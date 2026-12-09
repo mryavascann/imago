@@ -29,3 +29,4 @@ contracts/types/
 
 # Local tooling
 .claude/
+.stable/
