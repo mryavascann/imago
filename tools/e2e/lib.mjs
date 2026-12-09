@@ -64,6 +64,35 @@ export function deployerWallet(provider) {
   return wallet;
 }
 
+/**
+ * Wallet for another Sepolia-only test key in the repo-root .env (e.g. "PLAYER2_PRIVATE_KEY").
+ * The key is held only inside the ethers Wallet object; never log it.
+ */
+export function envWallet(name, provider) {
+  loadEnv();
+  const pk = process.env[name];
+  if (!pk) throw new Error(`${name} missing from repo-root .env (create it with contracts/scripts/new-wallet.mjs)`);
+  return new ethers.Wallet(pk.startsWith("0x") ? pk : `0x${pk}`, provider);
+}
+
+/** Replaces every library placeholder of `artifact.bytecode` with the given addresses ({ "file": { "Lib": addr } }). */
+export function linkBytecode(artifact, addresses) {
+  let code = artifact.bytecode.slice(2);
+  for (const [file, libs] of Object.entries(artifact.linkReferences ?? {})) {
+    for (const [name, refs] of Object.entries(libs)) {
+      const addr = addresses[file]?.[name];
+      if (!addr) throw new Error(`no address for ${file}:${name}`);
+      const bare = ethers.getAddress(addr).slice(2).toLowerCase();
+      for (const { start, length } of refs) {
+        if (length !== 20) throw new Error("unexpected link length");
+        code = code.slice(0, start * 2) + bare + code.slice((start + length) * 2);
+      }
+    }
+  }
+  if (code.includes("__$")) throw new Error("unlinked placeholder left");
+  return "0x" + code;
+}
+
 export function deployerAddress() {
   loadEnv();
   const a = process.env.DEPLOYER_ADDRESS;
@@ -124,12 +153,15 @@ export function shortError(err) {
   return redact(parts.join(" ").slice(0, 2000));
 }
 
-/** Defensive: strip anything that looks like a 32-byte private key that equals the deployer key. */
+/** Defensive: strip every test-wallet private key from .env (any *_PRIVATE_KEY) from a text. */
 export function redact(text) {
-  const pk = process.env.DEPLOYER_PRIVATE_KEY;
-  if (!pk) return text;
-  const bare = pk.replace(/^0x/i, "").toLowerCase();
-  return bare.length >= 32 ? text.split(bare).join("<redacted>").split(bare.toUpperCase()).join("<redacted>") : text;
+  let out = text;
+  for (const [k, pk] of Object.entries(process.env)) {
+    if (!k.endsWith("_PRIVATE_KEY") || !pk) continue;
+    const bare = pk.replace(/^0x/i, "").toLowerCase();
+    if (bare.length >= 32) out = out.split(bare).join("<redacted>").split(bare.toUpperCase()).join("<redacted>");
+  }
+  return out;
 }
 
 export function withTimeout(p, ms) {

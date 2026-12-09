@@ -1,0 +1,5323 @@
+{
+  "kind": "career-run",
+  "sdk": "alpha",
+  "package": "@zama-fhe/sdk@4.0.0-alpha.15",
+  "at": "2026-12-09T14:47:04.594Z",
+  "node": "v24.19.0",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "game": "0xa77D112054f92Ef3B27bdbF0d8c90229814A4637",
+  "players": {
+    "P1": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+    "P2": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+    "stranger": "0xC20C11e4BA92C8B588415cc1dAA709Fb286423f0"
+  },
+  "creatures": {
+    "P2": 7,
+    "P1": 8,
+    "P2extra": [
+      9,
+      10
+    ]
+  },
+  "battles": [
+    {
+      "creature": 7,
+      "player": "P2",
+      "battleId": 1,
+      "battleNo": 1,
+      "defender": 1,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 1,
+      "setup": [
+        8,
+        0,
+        8,
+        0
+      ],
+      "focus": 2,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": null,
+      "settledEvent": [],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 3,
+        "arena": 1
+      },
+      "tx": "0x080ca3593b90868bb7627e09ba55ff00cae767458142e66611e40d6154dc9b93",
+      "txIndex": 2,
+      "gasEstimate": 15997582,
+      "gasUsed": 15870463,
+      "encryptSeconds": 9.196,
+      "confirmSeconds": 17.375,
+      "handles": {
+        "winner": "0xc7a5b11e6167a69f59709b18c6dee09214eaa5ba0fff0000000000aa36a70000",
+        "shared": [
+          "0xc9b3fae095be9feff133c8425b53ab4923083d1e78ff0000000000aa36a70200",
+          "0x204323b3cce5e7d904dab1108388611a5882659694ff0000000000aa36a70200",
+          "0xfa83acfc145aed9c6e8ac5b4155019ab7f4ae1754aff0000000000aa36a70200",
+          "0x6e3a8c7dd8fc3226cd97cd7796c87ef345809eed76ff0000000000aa36a70200",
+          "0xfc2c46502cdae160738c6251e653916572281a9f78ff0000000000aa36a70200",
+          "0x442b1e8bdb09f753c0c16078dd17a095d0f6e124c3ff0000000000aa36a70200",
+          "0xc86e7ef2b1ad1e83e3e44f5eb1fe2d57312d68b6eaff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xf7b5dcc414d00923fe947a0f171367a7f0d2b9d17bff0000000000aa36a70200",
+          "0x0dd48c2e270804817127836058f21875fb985699abff0000000000aa36a70200",
+          "0x6fa247b00dfd5aad30abf397baa89b0d77408d132fff0000000000aa36a70200",
+          "0x0e31978100b5deb31642e0d4af0698d1e1f90a657cff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x54be6beeec456c9a041acaade143f752eb5b4dbbf3000000000000aa36a70200",
+          "0x8d3895693a00957cf7a2045c6ca96c7a5cd0ecde5a010000000000aa36a70200",
+          "0x09de7f3d0908ec7149f62c6b19be59dbceb9dbecea020000000000aa36a70200",
+          "0xc98c99cbeda08f1a1869d8d11c02051f3fe27602f5030000000000aa36a70200",
+          "0x943799a7a7c7a844b4b000ce783666c19bfb17870d040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x22c43b4cbfd108c39de4b0f2b391e7bbb78d0681a0ff0000000000aa36a70200",
+          "0x70f39037db92674d281159c3cae54327c763af9190ff0000000000aa36a70200",
+          "0x5c6f0700725fecd7e5447ef4da04d19a611a43abf6ff0000000000aa36a70200",
+          "0x7e6fc16d550cae74675341b4d0c65003b32ef5ca1aff0000000000aa36a70200",
+          "0x57d94e373fbd7eb8f1568a7bb7d34519539c8a81cdff0000000000aa36a70200",
+          "0xbfd9d4dc0fdddd284f5fe9dda8924a998767e06473ff0000000000aa36a70200",
+          "0x88eec145bfab417cb7498e3f91a19f553c7ad62983ff0000000000aa36a70200",
+          "0x986b2af4ecab35ea99bbdfbb74281bce5770a0c8e6ff0000000000aa36a70200",
+          "0x0ffd34324882d69bcc75162298623500453fd8bd4dff0000000000aa36a70200",
+          "0x8aad34d66f11a5b832ce900286ad4c550c74f3e67bff0000000000aa36a70200",
+          "0x0fbd163f94651b65ca6cdcef278ca44404c35b8813ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 8.696,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xc7a5b11e6167a69f59709b18c6dee09214eaa5ba0fff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 0.373,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xc7a5b11e6167a69f59709b18c6dee09214eaa5ba0fff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 7.933,
+        "handles": 9,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637 is not authorized to user decrypt handle 0xc9b3fae095be9feff133c8425b53ab4923083d1e78ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 2.203,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637 is not authorized to user decrypt handle 0xc9b3fae095be9feff133c8425b53ab4923083d1e78ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 8.696,
+      "clickToResultSeconds": 35.267,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          9,
+          4,
+          6,
+          5,
+          5,
+          5
+        ],
+        "flags": 207,
+        "barsA": 27,
+        "extraA": 0
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": true,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 9,
+              "label": "18–19",
+              "crit": true
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": true
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "belowQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          2,
+          1
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 8,
+      "player": "P1",
+      "battleId": 2,
+      "battleNo": 1,
+      "defender": 5,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 2,
+      "setup": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "focus": 0,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": null,
+      "settledEvent": [],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 4,
+        "arena": 2
+      },
+      "tx": "0x6641de0e72bca5740276dc70197b4fd50824f35ad78efe6b36dcc766574aea26",
+      "txIndex": 4,
+      "gasEstimate": 15899619,
+      "gasUsed": 15772579,
+      "encryptSeconds": 5.864,
+      "confirmSeconds": 16.84,
+      "handles": {
+        "winner": "0x5b533d8aa7cac1d2e1fa70c2641cabe1c6d1a16b35ff0000000000aa36a70000",
+        "shared": [
+          "0x9b45f1dd22868e3a95e8264b741be93ed0c3dbd705ff0000000000aa36a70200",
+          "0xbb3bffa54aaa2bbce96739abc15a314c42e4ae078bff0000000000aa36a70200",
+          "0x663e1c0118e4b796f9e6a1fbb4fb95a788ea2f0565ff0000000000aa36a70200",
+          "0xffdf9ae1ff0cafff9c9fc0140b6f2974fe41a4367eff0000000000aa36a70200",
+          "0xb31c78e19e661342123178273d50ef8e2afa6e7767ff0000000000aa36a70200",
+          "0x4bb3f50c21bf6a335b3f127384a2fae4043daaf3ccff0000000000aa36a70200",
+          "0x09731bfbed21ec82f321c6e04c168b8fecccd07203ff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xb0c6abe361ad0b369967d1155a6d843629de552b5fff0000000000aa36a70200",
+          "0x9aefa49858ee6d95b1fd2f2dd57267d29b44f6b09cff0000000000aa36a70200",
+          "0xf7318e8ac4e9b5ff6ddd8f31cb5a4f54c9de005213ff0000000000aa36a70200",
+          "0x69ad57b5553ea70aa21b8db3e7f9dac2f19aea7629ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x4ea002746a736014c356cd74ee8def098f36a747ca000000000000aa36a70200",
+          "0x875f62f8abbce21e8b6a545432862050cd107419dd010000000000aa36a70200",
+          "0x93125089e464d04dc18916c8c99790ec2c35d27f84020000000000aa36a70200",
+          "0x818493e93985169a363b6af8f7527813a9dd1bb4e0030000000000aa36a70200",
+          "0xc914fb954a56728008effccd30804ef219b987fb27040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x456483b1c7429975fb3d794777f8d0db541493fd02ff0000000000aa36a70200",
+          "0xa5fa4267ed57400f5567b261ef333e9f6ad65b807aff0000000000aa36a70200",
+          "0xbe5e1ed14bdc11d2302c06a751b273a48418847c4eff0000000000aa36a70200",
+          "0x6b629c5a12df169b6fd99d721582a1e7819a6e012bff0000000000aa36a70200",
+          "0x49b491ab7cace69c315b268184af65f96f2eb758b9ff0000000000aa36a70200",
+          "0x4707acce1e5da7cda553ddd65379f5e61e4c46f7a1ff0000000000aa36a70200",
+          "0x02a40c02b58e350a01e37da406344c893c5560e131ff0000000000aa36a70200",
+          "0xf6a9a100f0278e96325b74258d64ad9ffb335b93a9ff0000000000aa36a70200",
+          "0x7a3ff27831bd399b5e21aa831d1c1145f37a8fed29ff0000000000aa36a70200",
+          "0x264fb32d0262fc36bb007d08083f418ceae530a9acff0000000000aa36a70200",
+          "0x5a96227939fc155b35088c7562be8fcb15bafde9fdff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 9.674,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 8.991,
+        "handles": 9,
+        "firstError": null,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 9.674,
+      "clickToResultSeconds": 32.378,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          3,
+          6,
+          3,
+          7,
+          6,
+          7
+        ],
+        "flags": 208,
+        "barsA": 63,
+        "extraA": 1
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 7,
+              "label": "14–15",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 7,
+              "label": "14–15",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": true
+            },
+            "bar": "aboveHalf"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "superior",
+        "effectivenessText": "Very effective",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 8,
+      "player": "P1",
+      "battleId": 3,
+      "battleNo": 2,
+      "defender": 4,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 2,
+      "setup": [
+        3,
+        3,
+        6,
+        4
+      ],
+      "focus": 1,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 2,
+      "settledEvent": [
+        {
+          "battleId": 2,
+          "challengerWins": true,
+          "wins": 1,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 3,
+        "arena": 2
+      },
+      "tx": "0x44cddf7cf3ea5f98b54bbe66c6ac781277e8ff11e975d3552d0255f8eecaaf39",
+      "txIndex": 5,
+      "gasEstimate": 15138974,
+      "gasUsed": 15020611,
+      "encryptSeconds": 4.234,
+      "confirmSeconds": 4.496,
+      "handles": {
+        "winner": "0xcb5395e829c6f1c224daf5839ee46b60916a381265ff0000000000aa36a70000",
+        "shared": [
+          "0x88f3dd79b5bb1a33cbf260ebf39046b7f88a56fe15ff0000000000aa36a70200",
+          "0x2d7ef7c57ae7eef9e3df82baec77d94f688c7099c7ff0000000000aa36a70200",
+          "0x4d6906dd07c4f185aa13de633658001f76922eb2beff0000000000aa36a70200",
+          "0x0cd57f3136a8c6732478520a849465e64421bf930cff0000000000aa36a70200",
+          "0xe584c0219c9ad69aed2414ed481e02568e5490f6e3ff0000000000aa36a70200",
+          "0x18216d10cafae603bef5463f6596ddc61b869b345aff0000000000aa36a70200",
+          "0x7a2c37a032ea27b91177beeac65fee28544065d7c4ff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xadb077aaf994dd19a2544aa9732fca43578e58535fff0000000000aa36a70200",
+          "0x0a50e35217f0dd98234c36faeedc5ff1f25d66c37fff0000000000aa36a70200",
+          "0xaed1e24027f8896707ebef208693d901952239d0a5ff0000000000aa36a70200",
+          "0xb16193187afee74371ce62fdd563261d39acaea69fff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0xedd25d5e58a3c21e0650175e848897c8d592aef034000000000000aa36a70200",
+          "0xda3aee6208b1781d26322717b337370b4806045907010000000000aa36a70200",
+          "0x50bf8c8389a0096b82436048f1fd31bf4054df67fc020000000000aa36a70200",
+          "0x0a8cd599bbb0b84185f698167c2785391a887f14e7030000000000aa36a70200",
+          "0x7dc59e6bd6fc94bd38bbcfa0cb830189468b860d94040000000000aa36a70200"
+        ],
+        "dice": [
+          "0xd36c9ec5fba472500d697e46bcb4b55a2de4837aeaff0000000000aa36a70200",
+          "0xced821f0eb93d40e917236707662390a80e4d69de6ff0000000000aa36a70200",
+          "0x0e082304b3abc0c1bedacaacd4e8112909e46f5a76ff0000000000aa36a70200",
+          "0x891563c5f57d81e4cf781e9d994a751822b768f2bcff0000000000aa36a70200",
+          "0xd4b740cf97e60b59a71f75969f2e7a2c866ee23e5aff0000000000aa36a70200",
+          "0x8c1d1555a324b1a582c2c52ba61f4a2a22e884ea6bff0000000000aa36a70200",
+          "0xd916916d9ecf0647018fb2d14dde4f0236b0e94e6cff0000000000aa36a70200",
+          "0xa5d007ce2c271b3c8f4da687863b54ae3b2507663dff0000000000aa36a70200",
+          "0x36ac81bff7435fe6b7350ab237f4e5aa6acc0e69e5ff0000000000aa36a70200",
+          "0x5bd54f129b8a515704f9023a8e80d5152e00d26877ff0000000000aa36a70200",
+          "0xa9aeb02dcba03db0f74c933596b73afa1c63051274ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 3,
+        "secondsFromReceipt": 10.265,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xf6783a57bc512c4044d31d72556b55d83e600e2b3fff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 0.272,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xf6783a57bc512c4044d31d72556b55d83e600e2b3fff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          },
+          {
+            "t": 2.007,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xf6783a57bc512c4044d31d72556b55d83e600e2b3fff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 4,
+        "secondsFromReceipt": 12.676,
+        "handles": 9,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637 is not authorized to user decrypt handle 0x4d6906dd07c4f185aa13de633658001f76922eb2beff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.817,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637 is not authorized to user decrypt handle 0x4d6906dd07c4f185aa13de633658001f76922eb2beff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+          },
+          {
+            "t": 4.474,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637 is not authorized to user decrypt handle 0x18216d10cafae603bef5463f6596ddc61b869b345aff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+          },
+          {
+            "t": 7.168,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x2d7ef7c57ae7eef9e3df82baec77d94f688c7099c7ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 12.676,
+      "clickToResultSeconds": 21.406,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          4,
+          3,
+          4,
+          4,
+          3,
+          3
+        ],
+        "flags": 193,
+        "barsA": 63,
+        "extraA": 0
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 8,
+      "player": "P1",
+      "battleId": 4,
+      "battleNo": 3,
+      "defender": 3,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 2,
+      "setup": [
+        5,
+        2,
+        5,
+        4
+      ],
+      "focus": 2,
+      "evolve": {
+        "guessElement": 0,
+        "guessAffinity": 0,
+        "reader": {
+          "best": {
+            "element": 0,
+            "affinity": 0,
+            "p": 0.151
+          },
+          "elementP": [
+            0.3305,
+            0.3305,
+            0.0089,
+            0.3305
+          ],
+          "affinityP": [
+            0.4551,
+            0.1091,
+            0.2181,
+            0.2181
+          ],
+          "top3": [
+            {
+              "element": 0,
+              "affinity": 0,
+              "p": 0.151
+            },
+            {
+              "element": 1,
+              "affinity": 0,
+              "p": 0.151
+            },
+            {
+              "element": 3,
+              "affinity": 0,
+              "p": 0.151
+            }
+          ]
+        }
+      },
+      "evolvedBefore": false,
+      "settledInThisTx": 3,
+      "settledEvent": [
+        {
+          "battleId": 3,
+          "challengerWins": true,
+          "wins": 2,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 2,
+        "arena": 3
+      },
+      "tx": "0x82d14ae7b985042b8272085ff431b833c3d0c05584a81a415c9cb2f3f7a908c6",
+      "txIndex": 6,
+      "gasEstimate": 16908156,
+      "gasUsed": 16768013,
+      "encryptSeconds": 4.02,
+      "confirmSeconds": 8.583,
+      "handles": {
+        "winner": "0x6db20f97a0575129692c89b5b83f2890a52c7d32aaff0000000000aa36a70000",
+        "shared": [
+          "0x2c30c33d159bcbff0012f25adc461aecbad1143221ff0000000000aa36a70200",
+          "0x7f29a51f30dcb010c3489e991dad3b5a57a647421fff0000000000aa36a70200",
+          "0x838769f53c89f272b54fabe0b615b6a50b1caf3aa3ff0000000000aa36a70200",
+          "0x50b3af53f4c4ee515d78ca74ecd9ceda0820419eaeff0000000000aa36a70200",
+          "0x2291b4e93649a6879713a110cb0b428b3b6a7c42bcff0000000000aa36a70200",
+          "0xc61d44a6e902f726596cbe2d473fb3de11e9a42170ff0000000000aa36a70200",
+          "0x7eee5f0d71f5b53da513e450b603cd7da4818d3e5eff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xbf1b70056fb8fb8a72a26339823e948873a902d341ff0000000000aa36a70200",
+          "0xd882c1960aa8cac60a1511f59fc3b19be4edbbec91ff0000000000aa36a70200",
+          "0xda424f3e246f2ae627d61555eb1f5a8d2bd3f2a0b2ff0000000000aa36a70200",
+          "0x72169f78b136176cfa761903659f8b06b6a9bec5f0ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0xfb53bb1128bd70304b6b12f896596b34a09aa9e83a000000000000aa36a70200",
+          "0x517b0805121e9f045dff2b2a67799b7d1fdf4b2fa1010000000000aa36a70200",
+          "0x8f425d3b534bd6321f7ce9886b150892b2a2de9fdc020000000000aa36a70200",
+          "0x601bf5187eb6b53fbc76e05c747d81e45bfbf967a4030000000000aa36a70200",
+          "0x8376269b8c03d24f18678c8c4b961a9547f3a59433040000000000aa36a70200"
+        ],
+        "dice": [
+          "0xd9f5482a39979bce01bdd13cbfd2b96e2dbb63ce2eff0000000000aa36a70200",
+          "0x675d9268a256d5140551f58b500ba6bd5f97c8216eff0000000000aa36a70200",
+          "0x3cad8e3030d3154a01bffd09250c514f3c1be00d38ff0000000000aa36a70200",
+          "0xd400616a685a95a1ff54bfff5912668725200bdbbeff0000000000aa36a70200",
+          "0x7cc903224757dc623007dcee06b99d95b529c18502ff0000000000aa36a70200",
+          "0xc7e127ce1000b454bb4fe82463e1478a0b53129a64ff0000000000aa36a70200",
+          "0x117f22f98676dd12151e8fa2099cb518f2ddb1bf12ff0000000000aa36a70200",
+          "0xebdc2b20bb7d7cb261d8899f85a3b4d9c8fab651b5ff0000000000aa36a70200",
+          "0xa3e410b3b21c647a84c125edd77435d8bf476f0348ff0000000000aa36a70200",
+          "0xc435b98b5854ad218699a0d4d1f47acb40820d7e13ff0000000000aa36a70200",
+          "0x531176846bc272d7ff446c8d4ff4580529149c7758ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 9.648,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 10.757,
+        "handles": 9,
+        "firstError": null,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 10.757,
+      "clickToResultSeconds": 23.36,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true,
+          "radiant": false,
+          "elementRight": true,
+          "element": 0
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          6,
+          6,
+          3,
+          6,
+          4,
+          6
+        ],
+        "flags": 195,
+        "barsA": 27,
+        "extraA": 0
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": true,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "bar": "belowQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          2,
+          1
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 8,
+      "player": "P1",
+      "battleId": 5,
+      "battleNo": 4,
+      "defender": 2,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 3,
+      "setup": [
+        4,
+        3,
+        4,
+        5
+      ],
+      "focus": 3,
+      "evolve": null,
+      "evolvedBefore": true,
+      "settledInThisTx": 4,
+      "settledEvent": [
+        {
+          "battleId": 4,
+          "challengerWins": false,
+          "wins": 2,
+          "hearts": 2
+        }
+      ],
+      "evolutionSettledEvent": [
+        {
+          "id": 8,
+          "evoClass": 2,
+          "element": 0,
+          "form": 0,
+          "cardX2": 2
+        }
+      ],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 4,
+        "arena": 1
+      },
+      "tx": "0xa48f76c7fbcb3098eb0e4c02adc226c1066dabef2d6b531336cf242be9e544b5",
+      "txIndex": 7,
+      "gasEstimate": 15365482,
+      "gasUsed": 15243336,
+      "encryptSeconds": 4.135,
+      "confirmSeconds": 8.737,
+      "handles": {
+        "winner": "0x6b5467791d765ded4789c3161d6280e8e512c57226ff0000000000aa36a70000",
+        "shared": [
+          "0x91d13be0847df9ff5233d6d98e4f164cc458609071ff0000000000aa36a70200",
+          "0xa95f6fe4b46f8a63e84c9097e8c1a60098eede1406ff0000000000aa36a70200",
+          "0xe553c1bb7cb6a5218f4da7afdfc1be860b40b48c3fff0000000000aa36a70200",
+          "0xa3323e11081f9b0a95447522a64f6177a213982530ff0000000000aa36a70200",
+          "0x1e408264523a306183f61cd1d33ae7ad06a53a3f9eff0000000000aa36a70200",
+          "0x3f50b33557a2f0bb2ef4ece9b7a17364e8a0b2f0c6ff0000000000aa36a70200",
+          "0x9df95582cea86c2e0f83b3d698f02a37108f54f7baff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x5f061825465f17f80afa513d16d478f166c6bbdc70ff0000000000aa36a70200",
+          "0x3c5e6119cf1aa68ca88f6b8d645b2b840931437784ff0000000000aa36a70200",
+          "0x203ef0e05f73181b6e09508217e508b59570dad831ff0000000000aa36a70200",
+          "0x417351a3c02b269dd6115927f88bd6f2e5e21e0466ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x16149b3570270a386ceebe7ea0397bf30c0c67f2cf000000000000aa36a70200",
+          "0x282e0518d6f233e3dae43d0e637b25517f55a4a16a010000000000aa36a70200",
+          "0x78e919da5bf8dd3ffd7d7881cfdf265202562f5a76020000000000aa36a70200",
+          "0x300530333836152ba4572f77f72c03dadd0eef6278030000000000aa36a70200",
+          "0xc0599b64361a9c60ae5fb2e4631066ad15709148d8040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x05ab6223df41b381682dc5f8d5984f28168bc30440ff0000000000aa36a70200",
+          "0x30b4494f553779380d33dc5909a120e7471a8e480aff0000000000aa36a70200",
+          "0x3293cdee588f7553f7509ea162903e3983cd503e82ff0000000000aa36a70200",
+          "0x42d5cc628d16fe78c3572e7419a01b0a3ca31223b1ff0000000000aa36a70200",
+          "0x67fc6f1ef328c482bd354fb6d467fd70a3f0001981ff0000000000aa36a70200",
+          "0xb949afffd2423dc39cdfc97fd9b75d67d2c8b19485ff0000000000aa36a70200",
+          "0x855e63431ccc611b99a33d776af837bd36ae657c15ff0000000000aa36a70200",
+          "0x3b91e946028ab2f378080e4a116b9201583e4fd56dff0000000000aa36a70200",
+          "0xbcc66c7a70fd632b6456792251adf66d58fe646ae1ff0000000000aa36a70200",
+          "0x6cb50a6262bb6ed1793388b1b60dcec8d7d15cc025ff0000000000aa36a70200",
+          "0xfccca68bd89599eb4b714b5148f1696093383ef9ccff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 9.349,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 9.08,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0xe553c1bb7cb6a5218f4da7afdfc1be860b40b48c3fff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not authorized to decrypt handle 0xe553c1bb7cb6a5218f4da7afdfc1be860b40b48c3fff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.631,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0xe553c1bb7cb6a5218f4da7afdfc1be860b40b48c3fff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 9.349,
+      "clickToResultSeconds": 22.221,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          4,
+          4,
+          3,
+          4,
+          3,
+          4
+        ],
+        "flags": 192,
+        "barsA": 63,
+        "extraA": 1
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "superior",
+        "effectivenessText": "Very effective",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 8,
+      "player": "P1",
+      "battleId": 6,
+      "battleNo": 5,
+      "defender": 4,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 1,
+      "setup": [
+        6,
+        2,
+        4,
+        4
+      ],
+      "focus": 0,
+      "evolve": null,
+      "evolvedBefore": true,
+      "settledInThisTx": 5,
+      "settledEvent": [
+        {
+          "battleId": 5,
+          "challengerWins": true,
+          "wins": 3,
+          "hearts": 2
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 4,
+        "arena": 3
+      },
+      "tx": "0x91d5121a0b950ddff4e224e9e5666b4d8e3165f464c91fc0ff9be7aea706f476",
+      "txIndex": 8,
+      "gasEstimate": 15357261,
+      "gasUsed": 15233176,
+      "encryptSeconds": 4.126,
+      "confirmSeconds": 8.673,
+      "handles": {
+        "winner": "0x54b53b0523cfe194ea4f09cc6ad5acebac0daabd8bff0000000000aa36a70000",
+        "shared": [
+          "0xd93743aaea900e53556803f5b854593991c4d43be8ff0000000000aa36a70200",
+          "0x6e91a13bec43f3b34d313a16e790eec864842b988aff0000000000aa36a70200",
+          "0xbc9d529a74f40fbabb24405f3ddfb79753359c57bbff0000000000aa36a70200",
+          "0xd9a4ee8245c9475fa14e231719f993db37eb46892aff0000000000aa36a70200",
+          "0x44d456b2f538f7f731bfc6bfe13a976f40ffe1a91eff0000000000aa36a70200",
+          "0x305829c67cb07d59e41bcb155fb02e41cffd35007cff0000000000aa36a70200",
+          "0xc015c7589184df7505c196285d52e01db3c6c89d2dff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xa3bb7c1974a5e105990b35940c94fcf27c0513f49bff0000000000aa36a70200",
+          "0xd1151508699a949620c3aa735df629ccf68171aae0ff0000000000aa36a70200",
+          "0xd7122b9ac2897321a48fb5e4256f2914c42694f27dff0000000000aa36a70200",
+          "0xc50776ab8842bbf2df3be49c110b7c297040e55f7bff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x571d78584a1e2642aa4c3e802c7a546741945cef49000000000000aa36a70200",
+          "0x8f06a3a0a2d434298b3cb3faa4541c128c23945702010000000000aa36a70200",
+          "0x9fe80edc5ae396b585a4e589f0038c8c87d84eb70e020000000000aa36a70200",
+          "0xf012194b592f43d80ae59c7a4304613b6cc8a6d60c030000000000aa36a70200",
+          "0xa74da5286db8f9cce5c49e754aa53193c18031ab31040000000000aa36a70200"
+        ],
+        "dice": [
+          "0xc0a40104d7fb857a53c0984f780a846da3dd1039d2ff0000000000aa36a70200",
+          "0x5e6032be49bfa7f390c918ce58208ba158d325f5ecff0000000000aa36a70200",
+          "0xb44fe306b6891546119f0472fb6cb88baa1c541931ff0000000000aa36a70200",
+          "0x967d90f2a92abe4d87a5bfbed242438f139e9c9031ff0000000000aa36a70200",
+          "0x7d2cd8fd3ff754d34dff47931ace57e2ddfbe510edff0000000000aa36a70200",
+          "0x6e3b54f8cc5f0f93e830fd468325d922a116be4a11ff0000000000aa36a70200",
+          "0xd7199a055170d5ddaff128f201304c302ba978a145ff0000000000aa36a70200",
+          "0xc97a2cc80f09357e415bdcb0f8fec4fb5cb78acd85ff0000000000aa36a70200",
+          "0x36d08dd6e16f612c72b562a2973d1a71a3183edcd7ff0000000000aa36a70200",
+          "0x874d448f1a0864df5daa11a0a56b78c3c9defd84c7ff0000000000aa36a70200",
+          "0x4992e3cd4c14519fc3eb24391e46ec2d3722ef33fcff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 9.547,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 10.452,
+        "handles": 9,
+        "firstError": null,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 10.452,
+      "clickToResultSeconds": 23.251,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          5,
+          4,
+          5,
+          4,
+          5,
+          5
+        ],
+        "flags": 192,
+        "barsA": 47,
+        "extraA": 0
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 8,
+      "player": "P1",
+      "battleId": 7,
+      "battleNo": 6,
+      "defender": 4,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 3,
+      "setup": [
+        5,
+        3,
+        4,
+        4
+      ],
+      "focus": 1,
+      "evolve": null,
+      "evolvedBefore": true,
+      "settledInThisTx": 6,
+      "settledEvent": [
+        {
+          "battleId": 6,
+          "challengerWins": false,
+          "wins": 3,
+          "hearts": 1
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": null,
+      "tx": "0x10d7fef232f9b1a1cd3a9245053ab3be712952aacec3a5fe075144d0d8510db8",
+      "txIndex": 9,
+      "gasEstimate": 15340057,
+      "gasUsed": 15218111,
+      "encryptSeconds": 4.053,
+      "confirmSeconds": 8.564,
+      "handles": {
+        "winner": "0xbfcf6620e3deb6deeb482008cc7833ccbd1f75e8c9ff0000000000aa36a70000",
+        "shared": [
+          "0x35a9776f1493b60a92edd9e54c557b9b5985930225ff0000000000aa36a70200",
+          "0x744deab2d5e35fd0378d78da2b0576f100edb5fc13ff0000000000aa36a70200",
+          "0x07d43b95b58e128b5049ff3c583660e2ace392e62dff0000000000aa36a70200",
+          "0x0e0f3db5490db2ac5bf677b56894ccca64890ec8e1ff0000000000aa36a70200",
+          "0xc9bc9a90c8a7c9219502f6ce5ee8f01587a57e126cff0000000000aa36a70200",
+          "0xc47e00de8bbf3729fee05b54c2ff89b353a7d2abcbff0000000000aa36a70200",
+          "0xe2333266e43ed352b10f8486aa0902e3ae64e62b6eff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x2358a0b9419af8809801ec743a93cb275ed8bb755eff0000000000aa36a70200",
+          "0x6b006629a1178d557f800eb80bd5bcac40778a6ae7ff0000000000aa36a70200",
+          "0x2a542ed9a4330c9dcccc3372ca161cd1108b6cbff1ff0000000000aa36a70200",
+          "0x6dc6dc7b6be1f6655639814d09870ab562bf333e7fff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x656d9bfd19d4f6a6b55c75dff4973959676678f3aa000000000000aa36a70200",
+          "0x4753731b54885a90eb92bdb0a36cbc2a6f5a82c226010000000000aa36a70200",
+          "0x4fd657cfbfcdfa85e7016fbc0a470fd795b31e44a0020000000000aa36a70200",
+          "0xc182a4cdd58cbd666bd3998cdd68546db5b63da810030000000000aa36a70200",
+          "0x7a80820a31f3a7f0e220d3d30d3c61f76506b07af6040000000000aa36a70200"
+        ],
+        "dice": [
+          "0xb923b7f0d4b4b74cd6b3a973f88ca9aff6b5473fdeff0000000000aa36a70200",
+          "0x91c6feadc9c5d4df8cfe709ab1b6ea2392258966c3ff0000000000aa36a70200",
+          "0xf4268422266ed6ea1851717c6fceb6c5a36565cd05ff0000000000aa36a70200",
+          "0xbf2adf1cda95ec4b6a1e259ce80aaae218c69a10a7ff0000000000aa36a70200",
+          "0x0ba4995aff9510616c9a4a3893be13e750c2d4ee14ff0000000000aa36a70200",
+          "0x5040cae1b08467908e2273ca425d5ddd5cd2c10a63ff0000000000aa36a70200",
+          "0x0c600118310b78b7c3a09461822e3de1d4de717f19ff0000000000aa36a70200",
+          "0x22150191d23175d4138c7dbddb6f64529b9c61d1b6ff0000000000aa36a70200",
+          "0xdcb03570f3c9494cc8ee8ac82cca931cd3e6cdbdfeff0000000000aa36a70200",
+          "0xec6c5643ee43a7c6c82ba94f35a8a010c88f792803ff0000000000aa36a70200",
+          "0x174dda8e00c39a6c10da667797563b6e005c2c7b82ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 3,
+        "secondsFromReceipt": 9.934,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0x5d4b1bfb709a73af4a52a87511d01dc55d53d53b3eff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 0.314,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0x5d4b1bfb709a73af4a52a87511d01dc55d53d53b3eff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          },
+          {
+            "t": 1.705,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0x5d4b1bfb709a73af4a52a87511d01dc55d53d53b3eff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 9.008,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x744deab2d5e35fd0378d78da2b0576f100edb5fc13ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not authorized to decrypt handle 0x744deab2d5e35fd0378d78da2b0576f100edb5fc13ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.701,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x744deab2d5e35fd0378d78da2b0576f100edb5fc13ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 9.934,
+      "clickToResultSeconds": 22.551,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          3,
+          3,
+          5,
+          4,
+          4,
+          5
+        ],
+        "flags": 192,
+        "barsA": 47,
+        "extraA": 0
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 7,
+      "player": "P2",
+      "battleId": 8,
+      "battleNo": 2,
+      "defender": 3,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 1,
+      "setup": [
+        2,
+        6,
+        2,
+        6
+      ],
+      "focus": 1,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 1,
+      "settledEvent": [
+        {
+          "battleId": 1,
+          "challengerWins": false,
+          "wins": 0,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 1,
+        "arena": 2
+      },
+      "tx": "0xfcb93914cb5c01d1744da92100555804118c4eb2a9fce75a5763976830d7a201",
+      "txIndex": 11,
+      "gasEstimate": 15140580,
+      "gasUsed": 15020105,
+      "encryptSeconds": 4.295,
+      "confirmSeconds": 8.582,
+      "handles": {
+        "winner": "0x679a5b3e48c066c4cf6479b4cf90f430f89d4ec1edff0000000000aa36a70000",
+        "shared": [
+          "0xe6065cda59803568e1bbbaa4446625533e8d90ebe7ff0000000000aa36a70200",
+          "0x4eeb47de3a4f19d92e321e3714490a3ed39e512f36ff0000000000aa36a70200",
+          "0xa530abe874881cb336ea9cdcff310fcbc37b14bbc4ff0000000000aa36a70200",
+          "0x6ba89bdf46d80277b63a1ecad35271332465239b60ff0000000000aa36a70200",
+          "0xf5d90e2058bd2b13cbb9650fed45603d274974ff3aff0000000000aa36a70200",
+          "0xf6eaf702b279979a52c03d562175c45166710c6b6dff0000000000aa36a70200",
+          "0xec141aa355e99d8ed7aa16c059706974190cb712b4ff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x692ff7b188268b9d8da7a46cd399f06844dc397001ff0000000000aa36a70200",
+          "0x9bb115c35fa6478d3a4c64a367f7e1dcd28affda79ff0000000000aa36a70200",
+          "0xe27c90f8b77e5955473b1377ef6ac721cb8f538898ff0000000000aa36a70200",
+          "0x3e64868b3d4538a9d29419fdf41e5dda6720621287ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0xfeea1c5508aa4f2d645c710e1c3cbd617bec2c1c24000000000000aa36a70200",
+          "0x53104491302f92ceb63907a7cbed3f8f8565d1f431010000000000aa36a70200",
+          "0x2ad92b23b067fdea1fad59d423e31c0aa3b7bd1a9c020000000000aa36a70200",
+          "0x5bc4eaf9766ef6aed1ab4e01decd42f6643f0149e9030000000000aa36a70200",
+          "0x7295dbaf49700213ea6a59a644c810e2ba98faa8fd040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x17209d9e50aa51188d355316c64211d0ed522a843dff0000000000aa36a70200",
+          "0x1b0b2cfd307f8981f62248400aaf244443e0c3a12cff0000000000aa36a70200",
+          "0xa0b02972c5e7aed6d225cf090beee702ceb24b1ba9ff0000000000aa36a70200",
+          "0xf261058f0920e0ce34f254b673b890854a87b6ed26ff0000000000aa36a70200",
+          "0x2e3b9059fe5eca02abf4d8e17c56a51868c16643a6ff0000000000aa36a70200",
+          "0x572b3527a9581372ab0e1222a550508c0ccb7f0405ff0000000000aa36a70200",
+          "0x0fa3d84f9b2e7c7f72f5d0af5a25ce36c1b60a1349ff0000000000aa36a70200",
+          "0x4ad0cb19bbf3bac5ae3e82fac5d7fd2cc768f45891ff0000000000aa36a70200",
+          "0x24595d4157af06166517220714604b260b5451cfd7ff0000000000aa36a70200",
+          "0xf7346834b3d5614adc20bdb66b5427d9d3ccb0543aff0000000000aa36a70200",
+          "0x3f585a4c6de3763373591b3925d09239a85cc9ec32ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 11.583,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 12.707,
+        "handles": 9,
+        "firstError": null,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 12.707,
+      "clickToResultSeconds": 25.584,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          2,
+          3,
+          2,
+          2,
+          3,
+          1
+        ],
+        "flags": 213,
+        "barsA": 63,
+        "extraA": 2
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 2,
+              "label": "4–5",
+              "crit": true
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 2,
+              "label": "4–5",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 2,
+              "label": "4–5",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": true
+            },
+            "receivedHit": {
+              "bucket": 1,
+              "label": "2–3",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "weak",
+        "effectivenessText": "Not very effective",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 7,
+      "player": "P2",
+      "battleId": 9,
+      "battleNo": 3,
+      "defender": 1,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 2,
+      "setup": [
+        6,
+        2,
+        6,
+        2
+      ],
+      "focus": 0,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 8,
+      "settledEvent": [
+        {
+          "battleId": 8,
+          "challengerWins": false,
+          "wins": 0,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 2,
+        "arena": 3
+      },
+      "tx": "0x350df5e3ef08b4b7f7b0e89501e0b8a3337f7d6c6cb39c6816e5f5168e71d406",
+      "txIndex": 12,
+      "gasEstimate": 15140604,
+      "gasUsed": 15020229,
+      "encryptSeconds": 4.152,
+      "confirmSeconds": 8.756,
+      "handles": {
+        "winner": "0x05d51d60f33a0ffa34e81bce34dfea8800d7ee2f89ff0000000000aa36a70000",
+        "shared": [
+          "0x84a4710c896110decbca9ba199f1f50f3acded3e35ff0000000000aa36a70200",
+          "0xb60f15bfb5cb3eecb78697ffe518708779a4e0e894ff0000000000aa36a70200",
+          "0x8010e7f0c1dd3634a5241deaea47d922f39071de9aff0000000000aa36a70200",
+          "0xf265cee8b69f5bc233951c765f53ffd212d23acad8ff0000000000aa36a70200",
+          "0x0b2eee7199cced4a818a20eeff99527020139e9cbcff0000000000aa36a70200",
+          "0x5a95ff90daa0a4abfd642457427a9344b80cc31d37ff0000000000aa36a70200",
+          "0xa9028bb4137bb63a305f8ca52c4a7d83338df4eb63ff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xef1f0e3a994969e7a102180ef9222d98e22af6002aff0000000000aa36a70200",
+          "0x2b4739e03811e9e47e108b9ac849914c3c85189a73ff0000000000aa36a70200",
+          "0xd0bcea8f11cecf7341e6c36158da9bbb0bc9c7c15dff0000000000aa36a70200",
+          "0xae58e2c8cdbc200eabcc15f39afbd0bbdf07c97511ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x70b881e62389d3800f673dc00d86d31b2d93e7bdd1000000000000aa36a70200",
+          "0x2d762b41a557f9c4bcd895971542ce8add6a14e357010000000000aa36a70200",
+          "0x4ee07f6e20cd75184c0ecb6125580fd92b66a806ef020000000000aa36a70200",
+          "0x42e47eb5dae265392c21758a65874cef40d4a290d7030000000000aa36a70200",
+          "0x7f53044c6eab13552e22cb07ad71320a884eb8ab1f040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x6de96eda4dbd6a12864ff88a982de66f2bdb88902cff0000000000aa36a70200",
+          "0x490920b77cc77bc6d17e6fe6bb79e565ba6e13924aff0000000000aa36a70200",
+          "0xfba518d3f559c26bda3fcb3947c65fe1f1574753b9ff0000000000aa36a70200",
+          "0x66739f5f0d354f2960e3f4d3180a1c6748e2f47c85ff0000000000aa36a70200",
+          "0xef2762b3cf848c6db14f66dae0782db6e0687fffabff0000000000aa36a70200",
+          "0x14322f1edf09999bdcbac7c7a88e78ec2658d2d5d5ff0000000000aa36a70200",
+          "0x03ded16ef443cc5ded3eb2e9e06f86071cb937e245ff0000000000aa36a70200",
+          "0x84179bce804497643653dd6225eaf77be803458fe3ff0000000000aa36a70200",
+          "0x365231b2e18b186d33b552d89bbeb16974e06b6e69ff0000000000aa36a70200",
+          "0x9e1c806f191c5e24e6b9ec55b65daefd855ee8c75eff0000000000aa36a70200",
+          "0xc66798289526f790a55122b80d831cc4d63eb84c05ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 7.199,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 6.665,
+        "handles": 9,
+        "firstError": null,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 7.199,
+      "clickToResultSeconds": 20.107,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          5,
+          3,
+          4,
+          4,
+          3,
+          3
+        ],
+        "flags": 195,
+        "barsA": 47,
+        "extraA": 0
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": true,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 7,
+      "player": "P2",
+      "battleId": 10,
+      "battleNo": 4,
+      "defender": 2,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 3,
+      "setup": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "focus": 3,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 9,
+      "settledEvent": [
+        {
+          "battleId": 9,
+          "challengerWins": false,
+          "wins": 0,
+          "hearts": 2
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 3,
+        "arena": 0
+      },
+      "tx": "0x98d249801a7963519b778b3aa618a96f1c9a79e61a5c24574573d320c271711d",
+      "txIndex": 13,
+      "gasEstimate": 15139212,
+      "gasUsed": 15020848,
+      "encryptSeconds": 4.093,
+      "confirmSeconds": 33.336,
+      "handles": {
+        "winner": "0x2d877ff8fbe9b176900c8217a011ee659445bedfabff0000000000aa36a70000",
+        "shared": [
+          "0xca1aa2835878c734375a6ecdc6772bdbb53900b308ff0000000000aa36a70200",
+          "0xdf76591f398077e7e876b3934252ec53db7cd6a732ff0000000000aa36a70200",
+          "0xfb27e711d66d4ca27e40756056b51fd493cb3658baff0000000000aa36a70200",
+          "0x9752ed7cb98e18d569f09c651d8d89830bd464c6ddff0000000000aa36a70200",
+          "0x855b6121efb27b2ba565ade1a92a4bdb654a3b64a2ff0000000000aa36a70200",
+          "0x11f1c9035fa041ef998699d9154420a0bbaab0de0dff0000000000aa36a70200",
+          "0xea6008f20a2f2fa7afd4b281efac1b3467591e44fdff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xbccd8878a43ecc365b033c3672ec67af65e5fe8597ff0000000000aa36a70200",
+          "0x0ea0ac900d96c2df147f2dc1da4019c8076b191470ff0000000000aa36a70200",
+          "0x5ea08aa5f1f7a0b92f70c3283b222c13247711a256ff0000000000aa36a70200",
+          "0xb7d5cf7832efe87b68592f63b2eaaa531a10c76f0bff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x85484f05252fe3b47b9f5d72bb007db485dd9b9115000000000000aa36a70200",
+          "0x93e060f1792cc55ec661f845f46973ad90008089e9010000000000aa36a70200",
+          "0xba368c98a259674d796ff8fe8cefc67f7998483d0d020000000000aa36a70200",
+          "0xd525e505294ec5f58b5b48b2c02a52e47117882011030000000000aa36a70200",
+          "0x6add9eaa553cb6d324f88c97b431f3b34d172d1985040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x56259821dbc949d8f1f41dd84e5ffb6bec3d7f0e42ff0000000000aa36a70200",
+          "0x820bd043b95789d2cfc2f3fd16f53f042e82eb2e7dff0000000000aa36a70200",
+          "0x339fb72f408fe9da45a0660ca9328beb41043d9b4dff0000000000aa36a70200",
+          "0x536254e43b6876cf29813a2e8fc7b9d5c39b357af7ff0000000000aa36a70200",
+          "0x27e7c01d6401b9d1116d37c90b09f0ba8fda5d9ad2ff0000000000aa36a70200",
+          "0xc06e9b80e8c6a8e3c3e1306705aa56e2e25c3f6e56ff0000000000aa36a70200",
+          "0x26ddcbafa20608fb3599d8580dccea956a9440b236ff0000000000aa36a70200",
+          "0x9aa4cba7b246a8c668136d1df5506385f58b233091ff0000000000aa36a70200",
+          "0x858fbe31d11b40c658907c4bb5cb3ee63b0296aa05ff0000000000aa36a70200",
+          "0x45df4eb7b31f9a70359d2f45f30a3f927433da55d2ff0000000000aa36a70200",
+          "0x0fd89c8f36ff23b052abf02ca7986cac0cefeffe48ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 11.757,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 12.975,
+        "handles": 9,
+        "firstError": null,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 12.975,
+      "clickToResultSeconds": 50.404,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          3,
+          5,
+          4,
+          6,
+          4,
+          6
+        ],
+        "flags": 192,
+        "barsA": 63,
+        "extraA": 0
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 7,
+      "player": "P2",
+      "battleId": 11,
+      "battleNo": 5,
+      "defender": 3,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 0,
+      "setup": [
+        7,
+        1,
+        7,
+        1
+      ],
+      "focus": 2,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 10,
+      "settledEvent": [
+        {
+          "battleId": 10,
+          "challengerWins": true,
+          "wins": 1,
+          "hearts": 2
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 5,
+        "arena": 1
+      },
+      "tx": "0xdb02ff21e33809fd725eb70cf1e45362b9084fa10d11e2db96d451cf58834eac",
+      "txIndex": 14,
+      "gasEstimate": 15138889,
+      "gasUsed": 15020527,
+      "encryptSeconds": 4.19,
+      "confirmSeconds": 8.596,
+      "handles": {
+        "winner": "0x87bf8f284c73150606b32f7162d55a30bc95b1ab9aff0000000000aa36a70000",
+        "shared": [
+          "0x16f0d980d3061ad14338ce3fbfc814ed45aa23d4f4ff0000000000aa36a70200",
+          "0xeb20ad82a3f7c358d6a695479f959872c9a3b7eea1ff0000000000aa36a70200",
+          "0x026c27e30adfe5946c17b72f8737aa0bdb50c1d960ff0000000000aa36a70200",
+          "0x489e2363612a90848c1ac1e0830d0e257af75e8fa8ff0000000000aa36a70200",
+          "0xbcff29d7878cdd954631a07f48b78d3e1d5811b7f3ff0000000000aa36a70200",
+          "0x87af0fe37603587fc9f180f458ea43e16ac968489bff0000000000aa36a70200",
+          "0x8317228e2bd98787bba97709c1f34a50c868392392ff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x287a1a23f400c453f687b507b651f7193d491b4f43ff0000000000aa36a70200",
+          "0x6b864a8159dd9ba1c7227fa992cbad5980fd9f9b84ff0000000000aa36a70200",
+          "0xcaa3bff150468631cd0c701255a4adc070bddd3453ff0000000000aa36a70200",
+          "0x72732e48927bfc99090353745b9372fd2568a61cc4ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x577abcb27f00ba78feea156ee5bb353502f8f86b1f000000000000aa36a70200",
+          "0x4bc276196ca296f297f2c09cb2b9394007c0e6cf5a010000000000aa36a70200",
+          "0x3f21b1c86bc6f5c6126b3326ece45224a5931b2128020000000000aa36a70200",
+          "0xfdf142495c6d458966b00144301a4c9da38b0109b7030000000000aa36a70200",
+          "0x4d00a8d55445c0586d4a70768299c9319aee859941040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x373dad6af23b7a897f21982505578afc88ac0842a4ff0000000000aa36a70200",
+          "0x35a5a49a50039fc9f2f25c59322ec03fe450d2c492ff0000000000aa36a70200",
+          "0xa40aa603609437a17f545a210b458907f34aeaa4d9ff0000000000aa36a70200",
+          "0x0a9cd30f32e4ae2d55ecae6e2d4dd8c6cc2c4399c8ff0000000000aa36a70200",
+          "0x3185ec5d98689611fec29d0712da55a637b66fb13dff0000000000aa36a70200",
+          "0x3b9eb44f4b24a7528f5839fbbdb4a024310446c4aeff0000000000aa36a70200",
+          "0x3b7e151ef16b708497f680925db537bbfb6b8ae498ff0000000000aa36a70200",
+          "0x8b99a9c05bfa1fa94f2dacbc90db42dc90e549a6d1ff0000000000aa36a70200",
+          "0xd12eb00cbc118a03f506c4ef74ca9ba47584401c95ff0000000000aa36a70200",
+          "0xcd2e299fc11c3c64196fdf15560e94db3e3e8dfb4aff0000000000aa36a70200",
+          "0xfd7712712c628f0e3337c142c7a9c33653aa04846aff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 8.526,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xf1e0038fad8bf217f4b9e3493121c8d93c1214b06bff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 0.217,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xf1e0038fad8bf217f4b9e3493121c8d93c1214b06bff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 9.001,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x16f0d980d3061ad14338ce3fbfc814ed45aa23d4f4ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not authorized to decrypt handle 0x16f0d980d3061ad14338ce3fbfc814ed45aa23d4f4ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.574,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x16f0d980d3061ad14338ce3fbfc814ed45aa23d4f4ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 9.001,
+      "clickToResultSeconds": 21.787,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          8,
+          5,
+          4,
+          4,
+          3,
+          4
+        ],
+        "flags": 199,
+        "barsA": 47,
+        "extraA": 2
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": true,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 8,
+              "label": "16–17",
+              "crit": true
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "weak",
+        "effectivenessText": "Not very effective",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 7,
+      "player": "P2",
+      "battleId": 12,
+      "battleNo": 6,
+      "defender": 5,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 1,
+      "setup": [
+        3,
+        5,
+        3,
+        5
+      ],
+      "focus": 1,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 11,
+      "settledEvent": [
+        {
+          "battleId": 11,
+          "challengerWins": false,
+          "wins": 1,
+          "hearts": 1
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": null,
+      "tx": "0x97aa0d95e78e40bba109af232d90e5a8fa09c9298e1a795365582203b38368de",
+      "txIndex": 15,
+      "gasEstimate": 15123796,
+      "gasUsed": 15003553,
+      "encryptSeconds": 4.233,
+      "confirmSeconds": 20.87,
+      "handles": {
+        "winner": "0xffd2fb21a386c6a0392d36a408cd9f811ee5b3e3acff0000000000aa36a70000",
+        "shared": [
+          "0x5d992b628c13d3efe7892ff651de18bb8071e4c011ff0000000000aa36a70200",
+          "0x15b39a953fe633199ea81617a24d040d0f897af663ff0000000000aa36a70200",
+          "0xc3b59a4597e2277af5f46b0bbe94916b6d4dbe3890ff0000000000aa36a70200",
+          "0x74d54cb69c51d6e65262636bd9747f1732edbdbe51ff0000000000aa36a70200",
+          "0xf5f7daf98393ec147eea166be66c6bb20bbc066183ff0000000000aa36a70200",
+          "0x2c8b2cdf028837263a7288d82755e3a172579a396bff0000000000aa36a70200",
+          "0xad08fc738c048293ced88590e1af5e08a8304cb94cff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x44a79eb5b4231477034f9785a770d3e29d1b8dac94ff0000000000aa36a70200",
+          "0x8fa1b5000ec72d14d5a1d174caf11cabd81d87467aff0000000000aa36a70200",
+          "0x6468893195b46cf5e7812d4f3b392a03744a52555eff0000000000aa36a70200",
+          "0x78f4e01aebf64b0f0e491222d3145b54eb5fe3433fff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0xd7c885c6ad462aaf38792888ffc8d21d55a44bd5e8000000000000aa36a70200",
+          "0x29f7eca366f278c710788497c188f7cc17997b2524010000000000aa36a70200",
+          "0x8ee6c6eae150f27cb64067b0c3b0c18c9e1915fc28020000000000aa36a70200",
+          "0x212a02682b40a9a59773317902076805b0d1f0a515030000000000aa36a70200",
+          "0xb51f507f32578c058932c634f7c38225ffeae4d5fc040000000000aa36a70200"
+        ],
+        "dice": [
+          "0xfe4729df00ecb49b61958b836f03dfb1f370ac622fff0000000000aa36a70200",
+          "0xddfa920f67d6a3fa44350e0080fae48c3d6d4fdec6ff0000000000aa36a70200",
+          "0x056a9eed59f44ab7a8f64a452df2a517482b19d704ff0000000000aa36a70200",
+          "0xbb6d4eb38981ba6b422505de656376d404c5003313ff0000000000aa36a70200",
+          "0xe0afab42beaa4dd4d838ed4e0bfc4fc98ed38f1337ff0000000000aa36a70200",
+          "0x3283f07f2519d1211ebdd0625c0f33ff28e2f79f15ff0000000000aa36a70200",
+          "0x05353c573384312fd588e35bcccec039100550e313ff0000000000aa36a70200",
+          "0x53998cb076ee80221df2cee47f1fd522dde4090f1eff0000000000aa36a70200",
+          "0xcf22433e186563d48da3fbfa4397419c4e0f1300a0ff0000000000aa36a70200",
+          "0xeadc8e733098bc0928db5d509ffab7bcac57d6a397ff0000000000aa36a70200",
+          "0xc8e07dffbf1940989655c00b0585a8a12dfdaebbfbff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 10.736,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xffd2fb21a386c6a0392d36a408cd9f811ee5b3e3acff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 0.221,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xffd2fb21a386c6a0392d36a408cd9f811ee5b3e3acff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 3,
+        "secondsFromReceipt": 11.63,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x5d992b628c13d3efe7892ff651de18bb8071e4c011ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not authorized to decrypt handle 0x5d992b628c13d3efe7892ff651de18bb8071e4c011ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.57,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x5d992b628c13d3efe7892ff651de18bb8071e4c011ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          },
+          {
+            "t": 4.2,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0xc3b59a4597e2277af5f46b0bbe94916b6d4dbe3890ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 11.63,
+      "clickToResultSeconds": 36.733,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "flags": 192,
+        "barsA": 47,
+        "extraA": 4
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": true
+      }
+    },
+    {
+      "creature": 9,
+      "player": "P2",
+      "battleId": 13,
+      "battleNo": 1,
+      "defender": 1,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 2,
+      "setup": [
+        8,
+        0,
+        8,
+        0
+      ],
+      "focus": 2,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": null,
+      "settledEvent": [],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 1,
+        "arena": 2
+      },
+      "tx": "0x0ecf371148203622703eb760fdcc98563db9781c92728a2a7c9401ff34092fed",
+      "txIndex": 18,
+      "gasEstimate": 15897563,
+      "gasUsed": 15770443,
+      "encryptSeconds": 10.272,
+      "confirmSeconds": 13.353,
+      "handles": {
+        "winner": "0x148bcdf61ac9637d53c75b23f611ba20a84d8397b1ff0000000000aa36a70000",
+        "shared": [
+          "0x0933511d41296b287b67bb0f9f978a1b5d86639ae7ff0000000000aa36a70200",
+          "0x329d2022c32e12b87212af2c5a1b0bd55be476b9ecff0000000000aa36a70200",
+          "0xe0ba3724b22dfd85f1701f12d379eb3b198e3e5343ff0000000000aa36a70200",
+          "0x958a64e60661cf2db0ab4b100fd106f49f71705bbdff0000000000aa36a70200",
+          "0x9da5518fe8fa14387b130259cafaa332932dbe2680ff0000000000aa36a70200",
+          "0xfe237d41cde38d12e06c1129bd5438573cd4dff576ff0000000000aa36a70200",
+          "0x63862e0961357875856d37ef602ac63dfde174c8cdff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xdb25f35498ca5a4cee589565a31ec6b9fba5e9645dff0000000000aa36a70200",
+          "0xbfc81ab36183bae2d5c8205fd60eb95c142fa01faeff0000000000aa36a70200",
+          "0x9f00f402fc385cb120de4e9e5fef37f26de885b5d3ff0000000000aa36a70200",
+          "0x97ebd5fa22e5a8010dcb55d2a66b714993a2152590ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0xc7589c223d77f06fb38ece23b677530db576fe77d8000000000000aa36a70200",
+          "0x4a6bce929ced5cb47ba3c6af1c1506e7c172f31210010000000000aa36a70200",
+          "0x3f76cf9d0c4d11314a9a2a3146339a300f3e092cb0020000000000aa36a70200",
+          "0x87a8f426f12d8685c59408474a813ef74815b37301030000000000aa36a70200",
+          "0x1671dd4ed4a33f94ad82152112009aff90560aa5d1040000000000aa36a70200"
+        ],
+        "dice": [
+          "0xddb5e03295cca8669b546d1d55d84707a9cf807dc7ff0000000000aa36a70200",
+          "0x6064c10905ecc3221e7998ae0f82edcc750343e7bdff0000000000aa36a70200",
+          "0xdfcbd4a16bfbe51293b56691e242417cb9bbf79443ff0000000000aa36a70200",
+          "0xcbd385a616192392c6ca301b7252dab76db012ead6ff0000000000aa36a70200",
+          "0x6ffbc3ae57b2d8cc6fed36c4e0ce60e1bff5e9db18ff0000000000aa36a70200",
+          "0xf9d8c95a08b1de18d3323b2d29202dd648cdbea645ff0000000000aa36a70200",
+          "0xb96016cb774ed440711051f8e4d27e5903c4071647ff0000000000aa36a70200",
+          "0xc406dafe72a0b9fe10b9d6892b0fe2c3dd1fe7f206ff0000000000aa36a70200",
+          "0xd30841b1e209e4f4786675aab89224e3be055e09d6ff0000000000aa36a70200",
+          "0xeb442d57525c6db84814069b624c8ccde24079c1edff0000000000aa36a70200",
+          "0x841be549bb21b004d723debd27400db7e484902741ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 9.544,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 8.922,
+        "handles": 9,
+        "firstError": null,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 9.544,
+      "clickToResultSeconds": 33.169,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          5,
+          4,
+          4,
+          6,
+          4,
+          5
+        ],
+        "flags": 203,
+        "barsA": 27,
+        "extraA": 2
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": true,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": true
+            },
+            "receivedHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "belowQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          2,
+          1
+        ],
+        "effectiveness": "weak",
+        "effectivenessText": "Not very effective",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 9,
+      "player": "P2",
+      "battleId": 14,
+      "battleNo": 2,
+      "defender": 1,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 2,
+      "setup": [
+        2,
+        6,
+        2,
+        6
+      ],
+      "focus": 1,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 13,
+      "settledEvent": [
+        {
+          "battleId": 13,
+          "challengerWins": false,
+          "wins": 0,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [
+        {
+          "id": 1,
+          "reason": 4
+        }
+      ],
+      "nextOpponent": {
+        "opponent": 2,
+        "arena": 0
+      },
+      "tx": "0xad3d5a1d872bd671b05ab0391d718aff32ff4630532586da77081e2d46f42c86",
+      "txIndex": 19,
+      "gasEstimate": 16076288,
+      "gasUsed": 15943429,
+      "encryptSeconds": 4.171,
+      "confirmSeconds": 8.624,
+      "handles": {
+        "winner": "0x7e372563e78f47af1ae63e455a1312a2f28976621dff0000000000aa36a70000",
+        "shared": [
+          "0x942b6103b9e3102b47cd416ddfbd26fb5428773aa9ff0000000000aa36a70200",
+          "0x560a5755ae21750a2c19ac3e6e94a41fc32cd2805bff0000000000aa36a70200",
+          "0xde22ca0562e4fce7c31962183f6088bfcd8f066a1fff0000000000aa36a70200",
+          "0xc199d78cdcff6355414d5894ea4da02361b36067f6ff0000000000aa36a70200",
+          "0xaba85bf7c1e276b14473d96a04c406779deb503bc7ff0000000000aa36a70200",
+          "0xa621cd6b1e38f9f6fd524f986d86fedc9c3b52f829ff0000000000aa36a70200",
+          "0xf6b50675e5fa367d14c9d8a37ddb5d570023afea9fff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x7770777b994a82e87d8f5c5fab3a8ddb261b21de84ff0000000000aa36a70200",
+          "0x80801fc217d9f0fc68cd0afc481270dc53a462ff58ff0000000000aa36a70200",
+          "0x962c2503c774b9b20a7cc52ffad0404633db5975d9ff0000000000aa36a70200",
+          "0x65f9d1d439475298d0c8b90d4a15c7942d9ab34715ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x4fcdabba202c79ae777b6dca54dcd9d7fa8685fed4000000000000aa36a70200",
+          "0x32a053852d841170b6df183ed7bf551555254755ab010000000000aa36a70200",
+          "0x44c28dd575a3e2985769e4777e9da4e803746e19da020000000000aa36a70200",
+          "0x445a8adc324ecf390dbfc437544a77469ecd5681e5030000000000aa36a70200",
+          "0x38907e6aab309193c5fd2987289a48d65df95d9f41040000000000aa36a70200"
+        ],
+        "dice": [
+          "0xfe920db1311eaaeeffb04c1d930e73560b22b4b4ccff0000000000aa36a70200",
+          "0x250aad5c41b0d0a3ca409c3312c61250ffff942bb6ff0000000000aa36a70200",
+          "0x20b00578a9e3facbf7244bceef91026c67dab47740ff0000000000aa36a70200",
+          "0x4adaf64502c67c4817b2f8bb5a6862d994134d92d1ff0000000000aa36a70200",
+          "0x5ffb31c21ac9d643b3a2914b823ff32d2a2b8f90c5ff0000000000aa36a70200",
+          "0x0b8a6643acf5729e0f90b36cb6f52cf2d59c20d824ff0000000000aa36a70200",
+          "0xc5533f169016d0654ebcd59fb227f099d2044d7c76ff0000000000aa36a70200",
+          "0xdd3ea47d1dd2b8f571ab9e911a4952939287791cf5ff0000000000aa36a70200",
+          "0xb939c9d18008accf16bab13d25da581469f67b0313ff0000000000aa36a70200",
+          "0xc2b38a11e0fbf15ff8f53eec5410b3e3f7d4b89943ff0000000000aa36a70200",
+          "0x9fe2df07e90fb3ea7d5619601004ba3f87f7ec687aff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 11.524,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 13.255,
+        "handles": 9,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637 is not authorized to user decrypt handle 0x942b6103b9e3102b47cd416ddfbd26fb5428773aa9ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.605,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637 is not authorized to user decrypt handle 0x942b6103b9e3102b47cd416ddfbd26fb5428773aa9ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 13.255,
+      "clickToResultSeconds": 26.05,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          3,
+          3,
+          2,
+          3,
+          2,
+          3
+        ],
+        "flags": 197,
+        "barsA": 63,
+        "extraA": 2
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": true
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 2,
+              "label": "4–5",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 2,
+              "label": "4–5",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "weak",
+        "effectivenessText": "Not very effective",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 9,
+      "player": "P2",
+      "battleId": 15,
+      "battleNo": 3,
+      "defender": 2,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 0,
+      "setup": [
+        6,
+        2,
+        6,
+        2
+      ],
+      "focus": 0,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 14,
+      "settledEvent": [
+        {
+          "battleId": 14,
+          "challengerWins": false,
+          "wins": 0,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 2,
+        "arena": 0
+      },
+      "tx": "0xd7768269804423aa10e26b353c2b8dd781d7a16db1307a7839e03968934df908",
+      "txIndex": 20,
+      "gasEstimate": 15140584,
+      "gasUsed": 15018205,
+      "encryptSeconds": 4.224,
+      "confirmSeconds": 4.532,
+      "handles": {
+        "winner": "0x81eb1a66ade10f128ac3410caf9b973c8e1adfddcdff0000000000aa36a70000",
+        "shared": [
+          "0xc8f043251e8d7da99ef6e57667c8a57bb2768ee27dff0000000000aa36a70200",
+          "0x96e63b8137663d1928d7122acd151ead88f93bb7ccff0000000000aa36a70200",
+          "0xc884faf399047746fbfda8ad4399e605f314f6fa92ff0000000000aa36a70200",
+          "0x70f378880d931261ccf11c39a261a7607fb56beb7aff0000000000aa36a70200",
+          "0xc55ffeed987f81d3b599763b909842d857c959a080ff0000000000aa36a70200",
+          "0x9fa5c3ad6c9c4053b5df97597cad2a995d7421db16ff0000000000aa36a70200",
+          "0xcd52ee952c8f159d068b5bee2f56c13500d027036eff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xb61c4fbfcd5f5c620ec0bbab0e16566f4b06829519ff0000000000aa36a70200",
+          "0x4b792776a81ea269b374e0da6241c77411a515276fff0000000000aa36a70200",
+          "0xd286c7bcebd4db6756d836dacc41ee9500e51cf945ff0000000000aa36a70200",
+          "0xffbb113c13c84f1ff736ca63f9aad3bd698035bdf6ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0xa2462fc38c0cb27aaaca963ce05c780c9f6b96a7ee000000000000aa36a70200",
+          "0x1859e8874e0819714dccbf1db3c3fffe9c2030a5cb010000000000aa36a70200",
+          "0x36433c69076616cd3b59419155db5cc02db78f2e5c020000000000aa36a70200",
+          "0x21c4cb6e93fbc3b4469e42a9bfe985e928be901266030000000000aa36a70200",
+          "0x10f15786f88973216e740fe866b9830f87dadc0675040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x7fdabd586766dbb3bd1ed718b78194ccfaedb80879ff0000000000aa36a70200",
+          "0x8aae2d5442ff2adc05213711b7c62f5379a2827a77ff0000000000aa36a70200",
+          "0xd13e07f8916dd391ab10bba4a7fd6d9f9d1b3cd8fcff0000000000aa36a70200",
+          "0x8d366519a3eedae2ad0d7453b828c2e7bbaaeff351ff0000000000aa36a70200",
+          "0xc8f6c5b8e876d12552f947b3a93d58ef34dfb1a22bff0000000000aa36a70200",
+          "0xcf06b17410e3faa1adce2250368c9dd8ed28fb44e9ff0000000000aa36a70200",
+          "0xa92967e886ec14e838df846bd80958316ce084271cff0000000000aa36a70200",
+          "0x182f492fc350136e17a2a48a87d0465d909630d42dff0000000000aa36a70200",
+          "0x1b8e0f3abf86dfb02b402b0cf9a55fe865a7e26a8dff0000000000aa36a70200",
+          "0x8611c8f4dc08774b0d20df7cd4edd3f2e1b6c59884ff0000000000aa36a70200",
+          "0x9d0f4b4bd74bb9f4d3b1640de94bc0bd87454c8a45ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 11.618,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 11.479,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0xc8f043251e8d7da99ef6e57667c8a57bb2768ee27dff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not authorized to decrypt handle 0xc8f043251e8d7da99ef6e57667c8a57bb2768ee27dff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.909,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0xc8f043251e8d7da99ef6e57667c8a57bb2768ee27dff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 11.618,
+      "clickToResultSeconds": 20.374,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          10,
+          5,
+          6,
+          4,
+          6,
+          5
+        ],
+        "flags": 197,
+        "barsA": 47,
+        "extraA": 1
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 10,
+              "label": "20–21",
+              "crit": true
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "superior",
+        "effectivenessText": "Very effective",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 9,
+      "player": "P2",
+      "battleId": 16,
+      "battleNo": 4,
+      "defender": 2,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 0,
+      "setup": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "focus": 3,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 15,
+      "settledEvent": [
+        {
+          "battleId": 15,
+          "challengerWins": true,
+          "wins": 1,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [
+        {
+          "id": 2,
+          "reason": 4
+        }
+      ],
+      "nextOpponent": {
+        "opponent": 3,
+        "arena": 0
+      },
+      "tx": "0x09231fb4e4cc88bc37943b7b0683db36398aaa75bfb222a910051b832841ee98",
+      "txIndex": 21,
+      "gasEstimate": 16070887,
+      "gasUsed": 15931479,
+      "encryptSeconds": 4.103,
+      "confirmSeconds": 8.611,
+      "handles": {
+        "winner": "0x3572793e90b0f46387e6702c08fe3be580c066f090ff0000000000aa36a70000",
+        "shared": [
+          "0x8bb1dec13885d0dc1a8ba42654de871ff8986aa80dff0000000000aa36a70200",
+          "0xd0571a5cf191eb2f0b123e8bcdd28008892f4b2523ff0000000000aa36a70200",
+          "0x2a423df1aa539361a10a66c1e890e0e407ccf4b120ff0000000000aa36a70200",
+          "0xbabd2c3613900ec751b519c78b885a4e44d2e49695ff0000000000aa36a70200",
+          "0xb222824bdd24921ae219ce6956bbb9238bffcf37faff0000000000aa36a70200",
+          "0xe38b58307856af12e7a9e6c7204e7614ed317ca408ff0000000000aa36a70200",
+          "0x251e04700b2ac3ec63e79f9abeed6946180015e704ff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x080a3a1ab02009cfdda9315a2c598a960b8bd6664dff0000000000aa36a70200",
+          "0x53089fb53cfb96f3f1fe069acb55e227bed2a9f7efff0000000000aa36a70200",
+          "0x2c2bf5fd483ec773e8593fbdb7228dbdd1c6ff2985ff0000000000aa36a70200",
+          "0x098d4369227efd4e3225d8f1d8273b2b93f9d29114ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x00cd7178fce8d35a64212ccdc077af3f13cb5d256f000000000000aa36a70200",
+          "0x0a0536e47bc06098c4f4b4a0916175a8985dea6381010000000000aa36a70200",
+          "0xb0a68f792703bfa863cca6471eb705ca2fcda96bed020000000000aa36a70200",
+          "0x92390300de357103da48c8577f504c58f8f224bade030000000000aa36a70200",
+          "0x79f979881bda3e9ef3c3d854b4d3eecae3dac1fabf040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x4b380b55848b1e93f828acbf8715fc09e672c61d16ff0000000000aa36a70200",
+          "0x3d74ba723b1b9474637edd95177f7dd67730fff87fff0000000000aa36a70200",
+          "0x92e32148061dc325ea1cc9d902c2949f3c6f2c24ebff0000000000aa36a70200",
+          "0xeb0ba0d1cf6178159373748ddeb9ebfd5c3824211eff0000000000aa36a70200",
+          "0x2f7cda8a10f5ed3e7d56132d50864927d60ef776b0ff0000000000aa36a70200",
+          "0xc5dbd16d97ebe9952d0f490f5ef32bc840ed248b87ff0000000000aa36a70200",
+          "0x1dab249a71080368af21147d38cb1ca5b4d2610ed2ff0000000000aa36a70200",
+          "0x78a1d25bb4819f1e7c8e6e84274bfe1398f929e98cff0000000000aa36a70200",
+          "0xec9def89277f38eedac2554f5575b87d401cc1c99cff0000000000aa36a70200",
+          "0xdf39581b43123009c904e2a252d4b53812d3a11c7dff0000000000aa36a70200",
+          "0x440ee00df00917d9335bb3cc19cbe5f1ef74433513ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 11.496,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 10.644,
+        "handles": 9,
+        "firstError": null,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 11.496,
+      "clickToResultSeconds": 24.21,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          4,
+          5,
+          3,
+          7,
+          2,
+          7
+        ],
+        "flags": 192,
+        "barsA": 63,
+        "extraA": 5
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 7,
+              "label": "14–15",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 7,
+              "label": "14–15",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 2,
+              "label": "4–5",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "superior",
+        "effectivenessText": "Very effective",
+        "attunedShown": true
+      }
+    },
+    {
+      "creature": 9,
+      "player": "P2",
+      "battleId": 17,
+      "battleNo": 5,
+      "defender": 3,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 0,
+      "setup": [
+        7,
+        1,
+        7,
+        1
+      ],
+      "focus": 2,
+      "evolve": {
+        "guessElement": 0,
+        "guessAffinity": 3,
+        "reader": {
+          "best": {
+            "element": 0,
+            "affinity": 3,
+            "p": 0.9989
+          },
+          "elementP": [
+            0.9989,
+            0.0006,
+            0,
+            0.0006
+          ],
+          "affinityP": [
+            0,
+            0,
+            0,
+            1.0001
+          ],
+          "top3": [
+            {
+              "element": 0,
+              "affinity": 3,
+              "p": 0.9989
+            },
+            {
+              "element": 1,
+              "affinity": 3,
+              "p": 0.0006
+            },
+            {
+              "element": 3,
+              "affinity": 3,
+              "p": 0.0006
+            }
+          ]
+        }
+      },
+      "evolvedBefore": false,
+      "settledInThisTx": 16,
+      "settledEvent": [
+        {
+          "battleId": 16,
+          "challengerWins": true,
+          "wins": 2,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [
+        {
+          "id": 3,
+          "reason": 4
+        }
+      ],
+      "nextOpponent": {
+        "opponent": 5,
+        "arena": 0
+      },
+      "tx": "0x362e2ef2fb2c9327b48f67ed077453f1d1f9deeca9fcef96785f59d636344083",
+      "txIndex": 22,
+      "gasEstimate": 17830056,
+      "gasUsed": 17671661,
+      "encryptSeconds": 4.756,
+      "confirmSeconds": 41.537,
+      "handles": {
+        "winner": "0xdb50a179f9bac3cb0923acf12ecf6d2e4db2ebcdb9ff0000000000aa36a70000",
+        "shared": [
+          "0x6d695a2f070e2045becff5cf73e2a1aed7671ff948ff0000000000aa36a70200",
+          "0xb9d13da4d3e8cbc25a20a9ae7e5c2427727002130bff0000000000aa36a70200",
+          "0x4e701ff6121bcec80fef9399d13802d4b77cf80645ff0000000000aa36a70200",
+          "0x55a141e64b2c50a6daf29216109516807bddf5b162ff0000000000aa36a70200",
+          "0xcfaf9cad2aaa25c9e99ace3d61fef14a9161f8e800ff0000000000aa36a70200",
+          "0xa33c53577519bf57ab45a7df052cc1b652a52dfc14ff0000000000aa36a70200",
+          "0x11de57b16291a329d1a4e263649009259c87015bd4ff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x0ced3cab3fdbf282a0a4bb0a721c00cdf7f1586267ff0000000000aa36a70200",
+          "0xbcc39bc131ce004253b345088dd54bb3fe69bd5845ff0000000000aa36a70200",
+          "0x62551b4bd07764b67838f0bb7e3c6433b7b13e56c9ff0000000000aa36a70200",
+          "0xde320c78e6d5a676274b733087e22c3c6acc1743ddff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0xf069b74de393014c4927141d9a58bd356f3a2e0d31000000000000aa36a70200",
+          "0x4c10fe6fb2fc8263ccbb3909677b7762452a589412010000000000aa36a70200",
+          "0x1a2097f631646f4ffe9598d6f73ab57d9e6a4426d4020000000000aa36a70200",
+          "0x77d0fcb825c4be9c1caa09b021be59ab11fdd47353030000000000aa36a70200",
+          "0x0a121e210e5fe0f4ebdf48e377810e4be349e8d23c040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x8ef991aeb50a1de8e6f5fff0e365ddabefda85348fff0000000000aa36a70200",
+          "0x9dcbf4933210a8a3d4b041932875b46f631b2352cdff0000000000aa36a70200",
+          "0x23d04ea60e3f65b7899ce4c7072c73696cce2c44e1ff0000000000aa36a70200",
+          "0xfc32067d1883087a1fbd2d9446c1534c415867f57aff0000000000aa36a70200",
+          "0xb7f3f94c4e89926689336337beacd071a1290857ceff0000000000aa36a70200",
+          "0x47ce3c86afd02e4d17122450136cbb46caa3e2ff0dff0000000000aa36a70200",
+          "0x6f1a86496512f95f75a8dfad50c886df1226834775ff0000000000aa36a70200",
+          "0x71d0ad3c943a293a883ff55f2a25dbf3ea91e0c149ff0000000000aa36a70200",
+          "0x29d31053178522491c2e74d75b88e4ca0d9431d011ff0000000000aa36a70200",
+          "0x3155149048b5760c11ea90dc6c67c9e559784c9b31ff0000000000aa36a70200",
+          "0x603f6026b054f2f656c7054b4fa59e27d28f70728fff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 3,
+        "secondsFromReceipt": 12.966,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError 2 handles are not allowed for public decryption: 0xdb50a179f9bac3cb0923acf12ecf6d2e4db2ebcdb9ff0000000000aa36a70000, 0x66f9a1716f13f0ce2cbe66200c7a9817d737a6ffebff0000000000aa36a70000\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 0.476,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError 2 handles are not allowed for public decryption: 0xdb50a179f9bac3cb0923acf12ecf6d2e4db2ebcdb9ff0000000000aa36a70000, 0x66f9a1716f13f0ce2cbe66200c7a9817d737a6ffebff0000000000aa36a70000\nVersion: @fhevm/sdk@0"
+          },
+          {
+            "t": 2.153,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0x66f9a1716f13f0ce2cbe66200c7a9817d737a6ffebff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 3,
+        "secondsFromReceipt": 11.745,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x6d695a2f070e2045becff5cf73e2a1aed7671ff948ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not authorized to decrypt handle 0x6d695a2f070e2045becff5cf73e2a1aed7671ff948ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.616,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x6d695a2f070e2045becff5cf73e2a1aed7671ff948ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          },
+          {
+            "t": 4.243,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0xb9d13da4d3e8cbc25a20a9ae7e5c2427727002130bff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 12.966,
+      "clickToResultSeconds": 59.259,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true,
+          "radiant": true,
+          "elementRight": true,
+          "element": 0
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          8,
+          5,
+          8,
+          4,
+          6,
+          5
+        ],
+        "flags": 195,
+        "barsA": 47,
+        "extraA": 4
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": true,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 8,
+              "label": "16–17",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 8,
+              "label": "16–17",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": true
+      }
+    },
+    {
+      "creature": 9,
+      "player": "P2",
+      "battleId": 18,
+      "battleNo": 6,
+      "defender": 5,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 0,
+      "setup": [
+        3,
+        5,
+        3,
+        5
+      ],
+      "focus": 1,
+      "evolve": null,
+      "evolvedBefore": true,
+      "settledInThisTx": 17,
+      "settledEvent": [
+        {
+          "battleId": 17,
+          "challengerWins": true,
+          "wins": 3,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [
+        {
+          "id": 9,
+          "evoClass": 1,
+          "element": 0,
+          "form": 1,
+          "cardX2": 8
+        }
+      ],
+      "retiredInTx": [],
+      "nextOpponent": null,
+      "tx": "0x49f6a0bf42b7ac91e9b8521ec342343ac89a4d8c76b3621354e386ddf22b452b",
+      "txIndex": 23,
+      "gasEstimate": 15457117,
+      "gasUsed": 15334249,
+      "encryptSeconds": 4.44,
+      "confirmSeconds": 8.636,
+      "handles": {
+        "winner": "0xd5644cc0ede182d91b74d63839dd6598eb9d3997f5ff0000000000aa36a70000",
+        "shared": [
+          "0x27199266d6f7a8514ad71188f3370c75ae1661fadeff0000000000aa36a70200",
+          "0xd4bc9952574c6aaa8e128edce0498e6dbd1dd84aa2ff0000000000aa36a70200",
+          "0xfe59f0930cefdafcff2bf58fd2f433e59b289a7251ff0000000000aa36a70200",
+          "0xf417a545b6afa36e09c7fe3906c77ceed187c84895ff0000000000aa36a70200",
+          "0xded2bf15fe15c067ac177f1fbcc7d023323374afabff0000000000aa36a70200",
+          "0x74432564504c648e797b7d210d68c002778e785686ff0000000000aa36a70200",
+          "0xaebc56ad87182cd96ffcc6b5d1df387f0218f42cb2ff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xb7fa860982d80a28e50e13ea525cd5448249a0e444ff0000000000aa36a70200",
+          "0x265b82e01124856eeab9c76c1085fa102eca9f568fff0000000000aa36a70200",
+          "0x00cb6967b584bb5ca1aca5b3db8cd54ebdbd624114ff0000000000aa36a70200",
+          "0x807075937f0bc7b722dc907244082ff81ce02c7fc4ff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0xa46e61d46644e79222ad0fbbbf29d3a61440a9c561000000000000aa36a70200",
+          "0x149cbf582943c6705f060f69e65e754418f4bb9082010000000000aa36a70200",
+          "0x910dfd89943d65ad41104b6dc81cdd4a7e71625ad3020000000000aa36a70200",
+          "0x8d751713d2b5a8bf25eaaa3a765a7dd22d381bd00f030000000000aa36a70200",
+          "0x5b6688517da6a37b5a389c1fcace89457cdf2ec191040000000000aa36a70200"
+        ],
+        "dice": [
+          "0xab45281b8e7e18bf362e4513d6a7cf4ef04639ee69ff0000000000aa36a70200",
+          "0x1142e3cd9cf0723fc7b7ef008ecfe8771551f87d13ff0000000000aa36a70200",
+          "0x2bb7c1c26fcf8291ef9d4bddf117c960a4acd0260bff0000000000aa36a70200",
+          "0xbe25fc066bd9b5eb7b1d0be47143ad107b73eefee0ff0000000000aa36a70200",
+          "0xd5c273d38f141e50f5165adfd82f478540a09717ebff0000000000aa36a70200",
+          "0x2113627da2400c4309e45e40b7c4fc70153d8961c9ff0000000000aa36a70200",
+          "0x3086486c7d8d0e19d8bb4f4103ba893dec5052365bff0000000000aa36a70200",
+          "0xff952bdc701668ecebb93a7344eafdf59202dc1c9fff0000000000aa36a70200",
+          "0xa0c3aea6e9fd0ed0a964cf83eaa6a76115c9ebea57ff0000000000aa36a70200",
+          "0x48c121257effcf1f44b6db1a7dc892c70f527ef235ff0000000000aa36a70200",
+          "0xd8d31eb8a578c6087fb57608ddada0c8835db71d5aff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 7.204,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 9.194,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x27199266d6f7a8514ad71188f3370c75ae1661fadeff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not authorized to decrypt handle 0x27199266d6f7a8514ad71188f3370c75ae1661fadeff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.612,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x27199266d6f7a8514ad71188f3370c75ae1661fadeff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 9.194,
+      "clickToResultSeconds": 22.27,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          4,
+          9,
+          4,
+          9,
+          3,
+          10
+        ],
+        "flags": 192,
+        "barsA": 63,
+        "extraA": 1
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 9,
+              "label": "18–19",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 9,
+              "label": "18–19",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 10,
+              "label": "20–21",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "superior",
+        "effectivenessText": "Very effective",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 10,
+      "player": "P2",
+      "battleId": 19,
+      "battleNo": 1,
+      "defender": 4,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 1,
+      "setup": [
+        8,
+        0,
+        8,
+        0
+      ],
+      "focus": 2,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": null,
+      "settledEvent": [],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [
+        {
+          "id": 4,
+          "reason": 4
+        }
+      ],
+      "nextOpponent": {
+        "opponent": 6,
+        "arena": 2
+      },
+      "tx": "0x5fbe170f90bee6d8392bb203febaf5fa4548bed7aef02867fd293d3d32ea78c0",
+      "txIndex": 26,
+      "gasEstimate": 16791537,
+      "gasUsed": 16641515,
+      "encryptSeconds": 4.752,
+      "confirmSeconds": 8.6,
+      "handles": {
+        "winner": "0x3caa204e19ccdc15aa84f2193c1c57e573cbc852b3ff0000000000aa36a70000",
+        "shared": [
+          "0xdfb9ef98e9510c8e3ad2ce32e5473878a4c43791e6ff0000000000aa36a70200",
+          "0x3e90b9deb0cb741cd4a2ccdd67c86cf6ddcf06b9a9ff0000000000aa36a70200",
+          "0xef920739b9b97697350522f7d16ba59b9ec28394f0ff0000000000aa36a70200",
+          "0xbe2a574d6ae929759e753736c0a40fe01c23b73bd1ff0000000000aa36a70200",
+          "0xee4884e7ea0302cbb7db63bcda3e557e9bb1f1bb76ff0000000000aa36a70200",
+          "0x4c2b5f86ecb7d86885ec623fe537562426a2932719ff0000000000aa36a70200",
+          "0x5709a7631fdacb3d777f5611ce222882e9310f631aff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x5a167a6f0ac3945d771ee57c9c3c9606d93b30fb89ff0000000000aa36a70200",
+          "0x3797e80aafc4d3e452de342a8e553e41c6aebd9646ff0000000000aa36a70200",
+          "0x3b3aaa59a6308ab62280c6a030713ef3b14731fbf6ff0000000000aa36a70200",
+          "0x78329ac1253ab50f658365778483a1f0dbe6f4a75aff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x30c26e6cb9eec19bedcd1006582c4e24ab3dedb48f000000000000aa36a70200",
+          "0x9936aa43cd59a213e248ade52e85139977317fc350010000000000aa36a70200",
+          "0x7a5d72258af276f4d3a1a997384ef86a63aae481e2020000000000aa36a70200",
+          "0x5c3fb5d02b97f2146df86241de9c4e452e852e8428030000000000aa36a70200",
+          "0xc396df4a60ec124db9c05a82f0a69faeba5b110486040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x9146c217d3a025dac2d47c0b94f57b019180d3a834ff0000000000aa36a70200",
+          "0x5b7ed0a2ab27597468ac83e394a55d2ea6d4bd003eff0000000000aa36a70200",
+          "0x632b353c91575263eaf4034eca2e480072ccd09f74ff0000000000aa36a70200",
+          "0xd9c1d0274865356906f7d076f9d2bede6db22033c8ff0000000000aa36a70200",
+          "0xfbe2c2493e02ff69714e0b536c3d20816ed1580652ff0000000000aa36a70200",
+          "0x279b6170d6f49610669b54ff0da81883f1e9dacddcff0000000000aa36a70200",
+          "0x0a7b79dc839846538af03d5f1a2e67817d61ca8a7eff0000000000aa36a70200",
+          "0x5a9cc9bb02dec9ba3320c10e9653f5dc19fd7a0ec1ff0000000000aa36a70200",
+          "0xa49c2528a798d9b4a8e57984e75b86b8c883a6f303ff0000000000aa36a70200",
+          "0x1528f804a55f160b5b98ee3753a70eb9e43ac30333ff0000000000aa36a70200",
+          "0xbda3c9298d957e2b6bb445e6f53d92616e357c1312ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 10.815,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 3,
+        "secondsFromReceipt": 9.698,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0xdfb9ef98e9510c8e3ad2ce32e5473878a4c43791e6ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not authorized to decrypt handle 0xdfb9ef98e9510c8e3ad2ce32e5473878a4c43791e6ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.568,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0xdfb9ef98e9510c8e3ad2ce32e5473878a4c43791e6ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          },
+          {
+            "t": 4.264,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637 is not authorized to user decrypt handle 0x3e90b9deb0cb741cd4a2ccdd67c86cf6ddcf06b9a9ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 10.815,
+      "clickToResultSeconds": 24.167,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          6,
+          7,
+          6,
+          8,
+          4,
+          7
+        ],
+        "flags": 195,
+        "barsA": 7,
+        "extraA": 0
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": true,
+        "surge": true,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 7,
+              "label": "14–15",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 8,
+              "label": "16–17",
+              "crit": false
+            },
+            "bar": "belowQuarter"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 4,
+              "label": "8–9",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 7,
+              "label": "14–15",
+              "crit": false
+            },
+            "bar": "fainted"
+          }
+        ],
+        "bars": [
+          3,
+          1,
+          0
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 10,
+      "player": "P2",
+      "battleId": 20,
+      "battleNo": 2,
+      "defender": 6,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 2,
+      "setup": [
+        2,
+        6,
+        2,
+        6
+      ],
+      "focus": 1,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 19,
+      "settledEvent": [
+        {
+          "battleId": 19,
+          "challengerWins": false,
+          "wins": 0,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [],
+      "nextOpponent": {
+        "opponent": 5,
+        "arena": 2
+      },
+      "tx": "0x2eadc6a43e44cd75180713926111fcc5a9af6cdece174c891c7c4080914e0955",
+      "txIndex": 27,
+      "gasEstimate": 15141282,
+      "gasUsed": 15020905,
+      "encryptSeconds": 4.413,
+      "confirmSeconds": 20.818,
+      "handles": {
+        "winner": "0x55182552c9eb5b2a668c687c34be63f162d9927bdaff0000000000aa36a70000",
+        "shared": [
+          "0xc017b4c55bbb9b9fb57e370fce8f2d050e4391bb44ff0000000000aa36a70200",
+          "0xc26f8ffb3dc3e49694ced229570a5ccfc7ae592454ff0000000000aa36a70200",
+          "0x4cd5c8530ec52c95faaa30a26f63762234aab7915bff0000000000aa36a70200",
+          "0xfb3a23bb79f72eafb78a602fe223cd0b92a22dcc40ff0000000000aa36a70200",
+          "0xc48485a284862e45a35fe73614b2f4550340d13d85ff0000000000aa36a70200",
+          "0x2687b9a8ce23a1a9c742b68f661ec8cabd903050f2ff0000000000aa36a70200",
+          "0xcd3b3ee0bd39f78660bc19a6e98d0362775fc0d79dff0000000000aa36a70200"
+        ],
+        "own": [
+          "0x4c24775bb5510ce7c6ba1bd11c82391e187b7b99eaff0000000000aa36a70200",
+          "0xe0536736d56c1847356d9a3a79ea2ac5f7288c4234ff0000000000aa36a70200",
+          "0xc31828c8a6268a3cc042fbf605debd58efa6ac2e28ff0000000000aa36a70200",
+          "0xb1caf3862fdda4af86686a990dc841cacdd2f4ddbeff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x5768f2d64767ddb4e040eeed4b6e173eb5af1497c2000000000000aa36a70200",
+          "0xdd88b9227dd1d0a660728d0b3295f5cc7b01956709010000000000aa36a70200",
+          "0x640c164fef2b6926090ef17511b1a24030ad114b53020000000000aa36a70200",
+          "0x001cd22376cde63f641f9d3e2965c7276808e91f0e030000000000aa36a70200",
+          "0xa2a7cbfd017a42940bbaa52511ec8754fdd46d1c94040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x023375b38c78db87a7e2c7b3d1d847d52dae21a270ff0000000000aa36a70200",
+          "0xb6ee6de3ef4f8714922d9b5c3847ee3b3499f3faf4ff0000000000aa36a70200",
+          "0x8847e5c0ee2349a2ef58f1fb1e7ed887468d804b63ff0000000000aa36a70200",
+          "0x0ca1452bfb8b6cad70d56b51864ef20a1d553128a0ff0000000000aa36a70200",
+          "0xc3987ec8f6428b0f26cb24447b42f3b79e9dcc5290ff0000000000aa36a70200",
+          "0xc516285f15822a45518a3143c7e01db37305db1b91ff0000000000aa36a70200",
+          "0xd22536fd5d2766f3040e8c50a19ad83a202864bb88ff0000000000aa36a70200",
+          "0x575f64b87937aefb495f618d7bc7f3859d3e11fcd5ff0000000000aa36a70200",
+          "0x43d2f4a1c1332a483dc54ce2a35c38842eb29417c5ff0000000000aa36a70200",
+          "0x064e7549588d46f65470489cb0a5a7d8f273d0a118ff0000000000aa36a70200",
+          "0x21a3c03e0ebeb6e0660dfdfa081568beebef4ffaf7ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 9.326,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 8.543,
+        "handles": 9,
+        "firstError": null,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 9.326,
+      "clickToResultSeconds": 34.557,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          3,
+          5,
+          3,
+          5,
+          3,
+          5
+        ],
+        "flags": 192,
+        "barsA": 63,
+        "extraA": 0
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 3,
+              "label": "6–7",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          }
+        ],
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "neutral",
+        "effectivenessText": null,
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 10,
+      "player": "P2",
+      "battleId": 21,
+      "battleNo": 3,
+      "defender": 5,
+      "defenderKind": "seed",
+      "defenderSetupBattle": 0,
+      "defenderEvolved": false,
+      "arena": 2,
+      "setup": [
+        6,
+        2,
+        6,
+        2
+      ],
+      "focus": 0,
+      "evolve": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 20,
+      "settledEvent": [
+        {
+          "battleId": 20,
+          "challengerWins": true,
+          "wins": 1,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "retiredInTx": [
+        {
+          "id": 5,
+          "reason": 4
+        }
+      ],
+      "nextOpponent": {
+        "opponent": 6,
+        "arena": 3
+      },
+      "tx": "0xcf19d054dfe71accf20874f5f2e6f20dc3d533bb47dc53b1865b7d2f49cb7f0d",
+      "txIndex": 28,
+      "gasEstimate": 16076705,
+      "gasUsed": 15943109,
+      "encryptSeconds": 4.37,
+      "confirmSeconds": 8.858,
+      "handles": {
+        "winner": "0xebd8bcf7fe1a95e102d68f576e23c0470efbd7f702ff0000000000aa36a70000",
+        "shared": [
+          "0x83db3ae85bdacf846b203874b39bdcec826c8c400fff0000000000aa36a70200",
+          "0xfe5a6b2ba242bb00f2446a4032832f59c11562aef5ff0000000000aa36a70200",
+          "0x00358e3cf4d87e4cabe2752b2eb0dc860811e110d8ff0000000000aa36a70200",
+          "0x77c999574198644dcd267b86bfa72e035985235a9aff0000000000aa36a70200",
+          "0x02c4d0defb5ae30d9542532380b82f1893ba0d10c4ff0000000000aa36a70200",
+          "0x69271c638aadeb5b476fb2644a6f4d9a9ede95126cff0000000000aa36a70200",
+          "0x7584472d11718548797d440748cdeb77c5da429e5dff0000000000aa36a70200"
+        ],
+        "own": [
+          "0xe19ffcac2f28b66dd82b47f58ca2cf100e0d9c1816ff0000000000aa36a70200",
+          "0x03d246093caa6623087042685402bfb2c1897b3848ff0000000000aa36a70200",
+          "0x9981ad839542299a7015385a40d4c90f4fe6fa4e60ff0000000000aa36a70200",
+          "0x0b1226cc7728f8cfe07a951aef6f326d06ba8445afff0000000000aa36a70200"
+        ],
+        "setup": [
+          "0x1aa6806a2b386b7f8a49b36c200b2306693d17030f000000000000aa36a70200",
+          "0x91082c938174ad5af5ed740653d2eff163a48daeca010000000000aa36a70200",
+          "0xe1050bd1ec4cd23f7d481e116cd89b39b62c334d53020000000000aa36a70200",
+          "0x27d1c60c3093a08166a83b1723c2c80bb23c829597030000000000aa36a70200",
+          "0x4da5076e4dea41427b591f41f7d2868e99c501490d040000000000aa36a70200"
+        ],
+        "dice": [
+          "0x25f18de35728af01afab5900c547d14769916019e9ff0000000000aa36a70200",
+          "0x4d44d56ff581f1c7df58138cb0c47d2f0e01b92b3aff0000000000aa36a70200",
+          "0xcc31803b1a68472e1a66c6db5b754e616d78553c79ff0000000000aa36a70200",
+          "0xc08def9b4878be409f64bab849470dc760d93c0cd1ff0000000000aa36a70200",
+          "0xde47e4dc9b1871aba87c22f8e1517988b503c0ae4cff0000000000aa36a70200",
+          "0xaac8a5e2ce3bcfddfbf8abd467309cef6b65d492e8ff0000000000aa36a70200",
+          "0x46ff9f9486adff663ca80f4a8618e08da544e45a77ff0000000000aa36a70200",
+          "0x447a356c59417257cd583ee8bbb67dadb4093fd115ff0000000000aa36a70200",
+          "0xade369cb84c0cd85fb23a216f9da35923a3e8bdbd8ff0000000000aa36a70200",
+          "0x04f9b1386a08c0c0f8b14b5cbaf9d39f8c3adde21dff0000000000aa36a70200",
+          "0xd14989ac221d60517c1b673d2e1d10caae82b61dd3ff0000000000aa36a70200"
+        ]
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 8.736,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xdff5b32c3751f8fa0ebf0c108f7401e247fae08db6ff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 0.236,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0xdff5b32c3751f8fa0ebf0c108f7401e247fae08db6ff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 4,
+        "secondsFromReceipt": 12.014,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x00358e3cf4d87e4cabe2752b2eb0dc860811e110d8ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not authorized to decrypt handle 0x00358e3cf4d87e4cabe2752b2eb0dc860811e110d8ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.549,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x00358e3cf4d87e4cabe2752b2eb0dc860811e110d8ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          },
+          {
+            "t": 4.189,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x02c4d0defb5ae30d9542532380b82f1893ba0d10c4ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs"
+          },
+          {
+            "t": 6.843,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637 is not authorized to user decrypt handle 0x00358e3cf4d87e4cabe2752b2eb0dc860811e110d8ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 12.014,
+      "clickToResultSeconds": 25.242,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "orderOk": true,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          6,
+          10,
+          5,
+          9,
+          5,
+          10
+        ],
+        "flags": 192,
+        "barsA": 27,
+        "extraA": 2
+      },
+      "decodedView": {
+        "role": "challenger",
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "rounds": [
+          {
+            "round": 1,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 10,
+              "label": "20–21",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 6,
+              "label": "12–13",
+              "crit": false
+            },
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 9,
+              "label": "18–19",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "halfToQuarter"
+          },
+          {
+            "round": 3,
+            "challengerStruck": true,
+            "defenderStruck": true,
+            "iStruck": true,
+            "wasStruck": true,
+            "myHit": {
+              "bucket": 10,
+              "label": "20–21",
+              "crit": false
+            },
+            "receivedHit": {
+              "bucket": 5,
+              "label": "10–11",
+              "crit": false
+            },
+            "bar": "belowQuarter"
+          }
+        ],
+        "bars": [
+          3,
+          2,
+          1
+        ],
+        "effectiveness": "weak",
+        "effectivenessText": "Not very effective",
+        "attunedShown": false
+      }
+    }
+  ],
+  "txs": [
+    {
+      "n": 1,
+      "label": "P2 hatch",
+      "function": "hatch",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x2fd580e520c7478d61658582db96c57bd2f258b0982a15f05851cdbaec82937d",
+      "block": 12302845,
+      "status": 1,
+      "gasEstimate": 3035917,
+      "gasUsed": 3010650,
+      "pctOfCapUsed": 17.9,
+      "effectiveGasPrice": "78734",
+      "costWei": "237040517100",
+      "confirmSeconds": 8.948,
+      "creature": 7
+    },
+    {
+      "n": 2,
+      "label": "P2 battle 1",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x080ca3593b90868bb7627e09ba55ff00cae767458142e66611e40d6154dc9b93",
+      "block": 12302847,
+      "status": 1,
+      "gasEstimate": 15997582,
+      "gasUsed": 15870463,
+      "pctOfCapUsed": 94.6,
+      "effectiveGasPrice": "74312",
+      "costWei": "1179365846456",
+      "confirmSeconds": 17.375,
+      "encryptSeconds": 9.196,
+      "settlesBattle": null
+    },
+    {
+      "n": 3,
+      "label": "P1 hatch",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xfd4218c048d2cbe590647370adc8b9726dfdad8d8c85184c3cbcf4967371737f",
+      "block": 12302849,
+      "status": 1,
+      "gasEstimate": 3035913,
+      "gasUsed": 3010850,
+      "pctOfCapUsed": 17.9,
+      "effectiveGasPrice": "75909",
+      "costWei": "228550612650",
+      "confirmSeconds": 12.673,
+      "creature": 8
+    },
+    {
+      "n": 4,
+      "label": "P1 battle 1",
+      "function": "battle",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x6641de0e72bca5740276dc70197b4fd50824f35ad78efe6b36dcc766574aea26",
+      "block": 12302853,
+      "status": 1,
+      "gasEstimate": 15899619,
+      "gasUsed": 15772579,
+      "pctOfCapUsed": 94,
+      "effectiveGasPrice": "84638",
+      "costWei": "1334959541402",
+      "confirmSeconds": 16.84,
+      "encryptSeconds": 5.864,
+      "settlesBattle": null
+    },
+    {
+      "n": 5,
+      "label": "P1 battle 2 (settles 2)",
+      "function": "battle",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x44cddf7cf3ea5f98b54bbe66c6ac781277e8ff11e975d3552d0255f8eecaaf39",
+      "block": 12302856,
+      "status": 1,
+      "gasEstimate": 15138974,
+      "gasUsed": 15020611,
+      "pctOfCapUsed": 89.5,
+      "effectiveGasPrice": "97482",
+      "costWei": "1464239201502",
+      "confirmSeconds": 4.496,
+      "encryptSeconds": 4.234,
+      "settlesBattle": 2
+    },
+    {
+      "n": 6,
+      "label": "P1 battle 3 + evolve (settles 3)",
+      "function": "battle",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x82d14ae7b985042b8272085ff431b833c3d0c05584a81a415c9cb2f3f7a908c6",
+      "block": 12302858,
+      "status": 1,
+      "gasEstimate": 16908156,
+      "gasUsed": 16768013,
+      "pctOfCapUsed": 99.9,
+      "effectiveGasPrice": "96616",
+      "costWei": "1620058344008",
+      "confirmSeconds": 8.583,
+      "encryptSeconds": 4.02,
+      "settlesBattle": 3
+    },
+    {
+      "n": 7,
+      "label": "P1 battle 4 (settles 4)",
+      "function": "battle",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xa48f76c7fbcb3098eb0e4c02adc226c1066dabef2d6b531336cf242be9e544b5",
+      "block": 12302860,
+      "status": 1,
+      "gasEstimate": 15365482,
+      "gasUsed": 15243336,
+      "pctOfCapUsed": 90.9,
+      "effectiveGasPrice": "95043",
+      "costWei": "1448772383448",
+      "confirmSeconds": 8.737,
+      "encryptSeconds": 4.135,
+      "settlesBattle": 4
+    },
+    {
+      "n": 8,
+      "label": "P1 battle 5 (settles 5)",
+      "function": "battle",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x91d5121a0b950ddff4e224e9e5666b4d8e3165f464c91fc0ff9be7aea706f476",
+      "block": 12302862,
+      "status": 1,
+      "gasEstimate": 15357261,
+      "gasUsed": 15233176,
+      "pctOfCapUsed": 90.8,
+      "effectiveGasPrice": "98192",
+      "costWei": "1495776017792",
+      "confirmSeconds": 8.673,
+      "encryptSeconds": 4.126,
+      "settlesBattle": 5
+    },
+    {
+      "n": 9,
+      "label": "P1 battle 6 (settles 6)",
+      "function": "battle",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x10d7fef232f9b1a1cd3a9245053ab3be712952aacec3a5fe075144d0d8510db8",
+      "block": 12302864,
+      "status": 1,
+      "gasEstimate": 15340057,
+      "gasUsed": 15218111,
+      "pctOfCapUsed": 90.7,
+      "effectiveGasPrice": "111085",
+      "costWei": "1690503860435",
+      "confirmSeconds": 8.564,
+      "encryptSeconds": 4.053,
+      "settlesBattle": 6
+    },
+    {
+      "n": 10,
+      "label": "P1 settle battle 7 (final)",
+      "function": "settle",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x4fd550018bfbda6976c5d87b8998d7e4fee22680b3af3400440b8f75e6eafc1c",
+      "block": 12302866,
+      "status": 1,
+      "gasEstimate": 4288695,
+      "gasUsed": 4230353,
+      "pctOfCapUsed": 25.2,
+      "effectiveGasPrice": "104767",
+      "costWei": "443201392751",
+      "confirmSeconds": 12.637,
+      "battleId": 7
+    },
+    {
+      "n": 11,
+      "label": "P2 battle 2 (settles 1)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xfcb93914cb5c01d1744da92100555804118c4eb2a9fce75a5763976830d7a201",
+      "block": 12302867,
+      "status": 1,
+      "gasEstimate": 15140580,
+      "gasUsed": 15020105,
+      "pctOfCapUsed": 89.5,
+      "effectiveGasPrice": "112344",
+      "costWei": "1687418676120",
+      "confirmSeconds": 8.582,
+      "encryptSeconds": 4.295,
+      "settlesBattle": 1
+    },
+    {
+      "n": 12,
+      "label": "P2 battle 3 (settles 8)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x350df5e3ef08b4b7f7b0e89501e0b8a3337f7d6c6cb39c6816e5f5168e71d406",
+      "block": 12302869,
+      "status": 1,
+      "gasEstimate": 15140604,
+      "gasUsed": 15020229,
+      "pctOfCapUsed": 89.5,
+      "effectiveGasPrice": "113448",
+      "costWei": "1704014939592",
+      "confirmSeconds": 8.756,
+      "encryptSeconds": 4.152,
+      "settlesBattle": 8
+    },
+    {
+      "n": 13,
+      "label": "P2 battle 4 (settles 9)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x98d249801a7963519b778b3aa618a96f1c9a79e61a5c24574573d320c271711d",
+      "block": 12302873,
+      "status": 1,
+      "gasEstimate": 15139212,
+      "gasUsed": 15020848,
+      "pctOfCapUsed": 89.5,
+      "effectiveGasPrice": "118415",
+      "costWei": "1778693715920",
+      "confirmSeconds": 33.336,
+      "encryptSeconds": 4.093,
+      "settlesBattle": 9
+    },
+    {
+      "n": 14,
+      "label": "P2 battle 5 (settles 10)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xdb02ff21e33809fd725eb70cf1e45362b9084fa10d11e2db96d451cf58834eac",
+      "block": 12302875,
+      "status": 1,
+      "gasEstimate": 15138889,
+      "gasUsed": 15020527,
+      "pctOfCapUsed": 89.5,
+      "effectiveGasPrice": "117964",
+      "costWei": "1771881447028",
+      "confirmSeconds": 8.596,
+      "encryptSeconds": 4.19,
+      "settlesBattle": 10
+    },
+    {
+      "n": 15,
+      "label": "P2 battle 6 (settles 11)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x97aa0d95e78e40bba109af232d90e5a8fa09c9298e1a795365582203b38368de",
+      "block": 12302877,
+      "status": 1,
+      "gasEstimate": 15123796,
+      "gasUsed": 15003553,
+      "pctOfCapUsed": 89.4,
+      "effectiveGasPrice": "112852",
+      "costWei": "1693180963156",
+      "confirmSeconds": 20.87,
+      "encryptSeconds": 4.233,
+      "settlesBattle": 11
+    },
+    {
+      "n": 16,
+      "label": "P2 settle battle 12 (final)",
+      "function": "settle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xdcef1c0f0ed3bb8316f0ab7acab01005c858122290d066dba5d15ba57c01a237",
+      "block": 12302881,
+      "status": 1,
+      "gasEstimate": 4409138,
+      "gasUsed": 4361555,
+      "pctOfCapUsed": 26,
+      "effectiveGasPrice": "129316",
+      "costWei": "564018846380",
+      "confirmSeconds": 37.216,
+      "battleId": 12
+    },
+    {
+      "n": 17,
+      "label": "P2 hatch",
+      "function": "hatch",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x3935beb310e1dcaa556517c52ab644f1a2117d581681dc5281363ae83484630f",
+      "block": 12302897,
+      "status": 1,
+      "gasEstimate": 3035917,
+      "gasUsed": 3010654,
+      "pctOfCapUsed": 17.9,
+      "effectiveGasPrice": "175240",
+      "costWei": "527587006960",
+      "confirmSeconds": 8.572,
+      "creature": 9
+    },
+    {
+      "n": 18,
+      "label": "P2 battle 1",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x0ecf371148203622703eb760fdcc98563db9781c92728a2a7c9401ff34092fed",
+      "block": 12302899,
+      "status": 1,
+      "gasEstimate": 15897563,
+      "gasUsed": 15770443,
+      "pctOfCapUsed": 94,
+      "effectiveGasPrice": "166334",
+      "costWei": "2623160865962",
+      "confirmSeconds": 13.353,
+      "encryptSeconds": 10.272,
+      "settlesBattle": null
+    },
+    {
+      "n": 19,
+      "label": "P2 battle 2 (settles 13)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xad3d5a1d872bd671b05ab0391d718aff32ff4630532586da77081e2d46f42c86",
+      "block": 12302901,
+      "status": 1,
+      "gasEstimate": 16076288,
+      "gasUsed": 15943429,
+      "pctOfCapUsed": 95,
+      "effectiveGasPrice": "172385",
+      "costWei": "2748408008165",
+      "confirmSeconds": 8.624,
+      "encryptSeconds": 4.171,
+      "settlesBattle": 13
+    },
+    {
+      "n": 20,
+      "label": "P2 battle 3 (settles 14)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xd7768269804423aa10e26b353c2b8dd781d7a16db1307a7839e03968934df908",
+      "block": 12302903,
+      "status": 1,
+      "gasEstimate": 15140584,
+      "gasUsed": 15018205,
+      "pctOfCapUsed": 89.5,
+      "effectiveGasPrice": "186869",
+      "costWei": "2806436950145",
+      "confirmSeconds": 4.532,
+      "encryptSeconds": 4.224,
+      "settlesBattle": 14
+    },
+    {
+      "n": 21,
+      "label": "P2 battle 4 (settles 15)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x09231fb4e4cc88bc37943b7b0683db36398aaa75bfb222a910051b832841ee98",
+      "block": 12302905,
+      "status": 1,
+      "gasEstimate": 16070887,
+      "gasUsed": 15931479,
+      "pctOfCapUsed": 95,
+      "effectiveGasPrice": "195020",
+      "costWei": "3106957034580",
+      "confirmSeconds": 8.611,
+      "encryptSeconds": 4.103,
+      "settlesBattle": 15
+    },
+    {
+      "n": 22,
+      "label": "P2 battle 5 + evolve (settles 16)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x362e2ef2fb2c9327b48f67ed077453f1d1f9deeca9fcef96785f59d636344083",
+      "block": 12302909,
+      "status": 1,
+      "gasEstimate": 17830056,
+      "gasUsed": 17671661,
+      "pctOfCapUsed": 105.3,
+      "effectiveGasPrice": "217582",
+      "costWei": "3845035343702",
+      "confirmSeconds": 41.537,
+      "encryptSeconds": 4.756,
+      "settlesBattle": 16
+    },
+    {
+      "n": 23,
+      "label": "P2 battle 6 (settles 17)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x49f6a0bf42b7ac91e9b8521ec342343ac89a4d8c76b3621354e386ddf22b452b",
+      "block": 12302911,
+      "status": 1,
+      "gasEstimate": 15457117,
+      "gasUsed": 15334249,
+      "pctOfCapUsed": 91.4,
+      "effectiveGasPrice": "239346",
+      "costWei": "3670191161154",
+      "confirmSeconds": 8.636,
+      "encryptSeconds": 4.44,
+      "settlesBattle": 17
+    },
+    {
+      "n": 24,
+      "label": "P2 settle battle 18 (final)",
+      "function": "settle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x6c8e50a2fc5a72cc6a1e87002b4fbbc3c2c2d5e462c586dca935a141cc5ea4c8",
+      "block": 12302913,
+      "status": 1,
+      "gasEstimate": 4288707,
+      "gasUsed": 4230365,
+      "pctOfCapUsed": 25.2,
+      "effectiveGasPrice": "230358",
+      "costWei": "974498420670",
+      "confirmSeconds": 24.933,
+      "battleId": 18
+    },
+    {
+      "n": 25,
+      "label": "P2 hatch",
+      "function": "hatch",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xa2b0af3518d08ac45a1e6c7aef0d665d4b1a771edd92ab43523b612f1033c524",
+      "block": 12302914,
+      "status": 1,
+      "gasEstimate": 3035727,
+      "gasUsed": 3010866,
+      "pctOfCapUsed": 17.9,
+      "effectiveGasPrice": "257045",
+      "costWei": "773928050970",
+      "confirmSeconds": 8.552,
+      "creature": 10
+    },
+    {
+      "n": 26,
+      "label": "P2 battle 1",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x5fbe170f90bee6d8392bb203febaf5fa4548bed7aef02867fd293d3d32ea78c0",
+      "block": 12302915,
+      "status": 1,
+      "gasEstimate": 16791537,
+      "gasUsed": 16641515,
+      "pctOfCapUsed": 99.2,
+      "effectiveGasPrice": "256218",
+      "costWei": "4263855690270",
+      "confirmSeconds": 8.6,
+      "encryptSeconds": 4.752,
+      "settlesBattle": null
+    },
+    {
+      "n": 27,
+      "label": "P2 battle 2 (settles 19)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x2eadc6a43e44cd75180713926111fcc5a9af6cdece174c891c7c4080914e0955",
+      "block": 12302917,
+      "status": 1,
+      "gasEstimate": 15141282,
+      "gasUsed": 15020905,
+      "pctOfCapUsed": 89.5,
+      "effectiveGasPrice": "270476",
+      "costWei": "4062794300780",
+      "confirmSeconds": 20.818,
+      "encryptSeconds": 4.413,
+      "settlesBattle": 19
+    },
+    {
+      "n": 28,
+      "label": "P2 battle 3 (settles 20)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xcf19d054dfe71accf20874f5f2e6f20dc3d533bb47dc53b1865b7d2f49cb7f0d",
+      "block": 12302919,
+      "status": 1,
+      "gasEstimate": 16076705,
+      "gasUsed": 15943109,
+      "pctOfCapUsed": 95,
+      "effectiveGasPrice": "305016",
+      "costWei": "4862903334744",
+      "confirmSeconds": 8.858,
+      "encryptSeconds": 4.37,
+      "settlesBattle": 20
+    },
+    {
+      "n": 29,
+      "label": "revealDice 1",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xd54f409a472f4e8d7ae17cfa2b87e13502c633985a50e56a7bd8c63deee5f38c",
+      "block": 12302921,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "309648",
+      "costWei": "432833096304",
+      "confirmSeconds": 8.532,
+      "battleId": 1
+    },
+    {
+      "n": 30,
+      "label": "revealDice 2",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x985966cad37af36bfcd0a4c5a91c79d6c66ac1f33fd906dc276a80ed2da46ab2",
+      "block": 12302923,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "306120",
+      "costWei": "427901576760",
+      "confirmSeconds": 37.429,
+      "battleId": 2
+    },
+    {
+      "n": 31,
+      "label": "revealDice 3",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xc1f770575d0ba82c1b1671c433b718fab6ad26e768e1c0e545a8e7ee964de27c",
+      "block": 12302925,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "335520",
+      "costWei": "468997572960",
+      "confirmSeconds": 33.119,
+      "battleId": 3
+    },
+    {
+      "n": 32,
+      "label": "revealDice 4",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xbb1bb615ac33d7d77d17a40df6eced498163d910354156af9c7cec35bf8e7375",
+      "block": 12302926,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "360305",
+      "costWei": "503642616015",
+      "confirmSeconds": 12.654,
+      "battleId": 4
+    },
+    {
+      "n": 33,
+      "label": "revealDice 5",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xcb1ec78f1e0bb671ba0b8060fa1fc9c65257e509a8eecbd2126121ad23dedd74",
+      "block": 12302927,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "360123",
+      "costWei": "503388212229",
+      "confirmSeconds": 12.589,
+      "battleId": 5
+    },
+    {
+      "n": 34,
+      "label": "revealDice 6",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x306caecd536f0bb4e95b3fc6d3232cedea0acf14f7420f9d75000e807e3ffbdf",
+      "block": 12302928,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "369567",
+      "costWei": "516589252641",
+      "confirmSeconds": 12.663,
+      "battleId": 6
+    },
+    {
+      "n": 35,
+      "label": "revealDice 7",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x593279dfe173601f715c4367682aa03967c04ddf799729b3bc84c1dbe3a5ede6",
+      "block": 12302929,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "364660",
+      "costWei": "509730135180",
+      "confirmSeconds": 8.519,
+      "battleId": 7
+    },
+    {
+      "n": 36,
+      "label": "revealDice 8",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x31ed83eeb240ad24b857b3e0c57015d4e04758be73a27f6950eb28e8d823aa20",
+      "block": 12302930,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "392708",
+      "costWei": "548936274684",
+      "confirmSeconds": 24.934,
+      "battleId": 8
+    },
+    {
+      "n": 37,
+      "label": "revealDice 9",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x214699213dce46e14065af215a9c5288f04a8dc22e8e1a3791e679d4ba8b8bd3",
+      "block": 12302931,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "401941",
+      "costWei": "561842374443",
+      "confirmSeconds": 12.617,
+      "battleId": 9
+    },
+    {
+      "n": 38,
+      "label": "revealDice 10",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x8bd4caf019852609c85247e0532c1263c8afa7b193779fb8730e356862104b11",
+      "block": 12302932,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "435909",
+      "costWei": "609323626107",
+      "confirmSeconds": 16.67,
+      "battleId": 10
+    },
+    {
+      "n": 39,
+      "label": "revealDice 11",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xe534e4e6f9df657e3c9d77db67300d08d52b52223633d7346ef78aac56d1b29f",
+      "block": 12302933,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "475554",
+      "costWei": "664740318942",
+      "confirmSeconds": 4.42,
+      "battleId": 11
+    },
+    {
+      "n": 40,
+      "label": "revealDice 12",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x858fa8bfe2e4e9604f637a836c633d3be3111e48fd3167c1df1463503cc5d509",
+      "block": 12302934,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "477103",
+      "costWei": "666905546769",
+      "confirmSeconds": 12.645,
+      "battleId": 12
+    },
+    {
+      "n": 41,
+      "label": "revealDice 13",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x48114c2169c6489dfe1eee5a0d03d2be2ebdf3cbae00c02a893f6f4ea6db08f8",
+      "block": 12302935,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "483404",
+      "costWei": "675713229492",
+      "confirmSeconds": 12.613,
+      "battleId": 13
+    },
+    {
+      "n": 42,
+      "label": "revealDice 14",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x87a936a125062f16c0fc06ff0a1cef4fda53e3508cb24905f071b6b1729dc883",
+      "block": 12302936,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "473153",
+      "costWei": "661384145919",
+      "confirmSeconds": 8.546,
+      "battleId": 14
+    },
+    {
+      "n": 43,
+      "label": "revealDice 15",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x77b17da8748dcd71ab710add8e1bfa9d3706ed109243ccc85a993900f91bd654",
+      "block": 12302937,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "458896",
+      "costWei": "641455383408",
+      "confirmSeconds": 12.619,
+      "battleId": 15
+    },
+    {
+      "n": 44,
+      "label": "revealDice 16",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x2a32c8cfccca6c1a1065fd961024624b6bd5113b0c8a9d06fd0957e0dc164e9b",
+      "block": 12302938,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "500403",
+      "costWei": "699474822669",
+      "confirmSeconds": 12.628,
+      "battleId": 16
+    },
+    {
+      "n": 45,
+      "label": "revealDice 17",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x88f472cfcb678b792b757c50cdbbf94d9cd2946c1e3cdaceaddb73a43510e058",
+      "block": 12302939,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "517190",
+      "costWei": "722940077370",
+      "confirmSeconds": 12.602,
+      "battleId": 17
+    },
+    {
+      "n": 46,
+      "label": "revealDice 18",
+      "function": "revealDice",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xb3e0306b215d56bfb2ec4c407fdc91e60a087a183f8655bdea33d1b473534d3b",
+      "block": 12302940,
+      "status": 1,
+      "gasEstimate": 1410084,
+      "gasUsed": 1397823,
+      "pctOfCapUsed": 8.3,
+      "effectiveGasPrice": "514547",
+      "costWei": "719245631181",
+      "confirmSeconds": 8.503,
+      "battleId": 18
+    }
+  ],
+  "negative": {
+    "ownNatureUserDecrypt": {
+      "refused": true,
+      "attempts": 8,
+      "seconds": 13.526,
+      "firstError": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not authorized to decrypt handle 0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+      "lastError": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not authorized to decrypt handle 0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+    },
+    "ownNaturePublicDecrypt": {
+      "refused": true,
+      "attempts": 8,
+      "seconds": 12.003,
+      "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError 2 handles are not allowed for public decryption: 0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200, 0x009aa8fbd2057b33466f053d49da315c3282782384ff0000000000aa36a70200\nVersion: @fhevm/sdk@0.14.8",
+      "lastError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError 2 handles are not allowed for public decryption: 0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200, 0x009aa8fbd2057b33466f053d49da315c3282782384ff0000000000aa36a70200\nVersion: @fhevm/sdk@0.14.8"
+    },
+    "ownNatureHandles": {
+      "element": "0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200",
+      "affinity": "0x009aa8fbd2057b33466f053d49da315c3282782384ff0000000000aa36a70200"
+    },
+    "settleWrongCleartext": {
+      "reverted": true,
+      "error": "KMSInvalidSigner(0xFC374EAF942de9c83214068E50adc66f84991970)",
+      "estimateError": "KMSInvalidSigner(0xFC374EAF942de9c83214068E50adc66f84991970)",
+      "tampered": "winner bit flipped, same proof"
+    },
+    "strangerViewUserDecrypt": {
+      "refused": true,
+      "attempts": 5,
+      "seconds": 14.022,
+      "firstError": "NotEntitledError [NOT_ENTITLED] Account 0xC20C11e4BA92C8B588415cc1dAA709Fb286423f0 is not entitled to decrypt encrypted value 0x9b45f1dd22868e3a95e8264b741be93ed0c3dbd705ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0xC20C11e4BA92C8B588415cc1dAA709Fb286423f0 is not authorized to decrypt handle 0x9b45f1dd22868e3a95e8264b741be93ed0c3dbd705ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+      "lastError": "NotEntitledError [NOT_ENTITLED] Account 0xC20C11e4BA92C8B588415cc1dAA709Fb286423f0 is not entitled to decrypt encrypted value 0x9b45f1dd22868e3a95e8264b741be93ed0c3dbd705ff0000000000aa36a70200 on contract 0xa77D112054f92Ef3B27bdbF0d8c90229814A4637. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0xC20C11e4BA92C8B588415cc1dAA709Fb286423f0 is not authorized to decrypt handle 0x9b45f1dd22868e3a95e8264b741be93ed0c3dbd705ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+    },
+    "p2OwnOfP1": "battle 1 defender is a seed; not applicable",
+    "battleWithoutSettling": {
+      "reverted": true,
+      "error": "EmptyDecryptionProof()",
+      "estimateError": "EmptyDecryptionProof()"
+    },
+    "battleWithWrongSettlement": {
+      "reverted": true,
+      "error": "KMSInvalidSigner(0xFC374EAF942de9c83214068E50adc66f84991970)",
+      "estimateError": "KMSInvalidSigner(0xFC374EAF942de9c83214068E50adc66f84991970)"
+    },
+    "secondSettlement": {
+      "reverted": true,
+      "error": "AlreadySettled(2)",
+      "estimateError": "AlreadySettled(2)"
+    }
+  },
+  "phases": [
+    {
+      "name": "P2 hatches and plays battle 1",
+      "at": "2026-12-09T14:47:04.789Z"
+    },
+    {
+      "name": "P1 hatches",
+      "at": "2026-12-09T14:47:50.102Z"
+    },
+    {
+      "name": "P1 career",
+      "at": "2026-12-09T14:48:28.616Z"
+    },
+    {
+      "name": "P2 finishes its career",
+      "at": "2026-12-09T14:51:26.091Z"
+    },
+    {
+      "name": "revealDice where both creatures are retired",
+      "at": "2026-12-09T14:54:41.021Z"
+    },
+    {
+      "name": "P1 career",
+      "at": "2026-12-09T14:57:53.596Z"
+    },
+    {
+      "name": "P2 finishes its career",
+      "at": "2026-12-09T14:57:53.799Z"
+    },
+    {
+      "name": "drain: P2 plays up to 30 more battles while seeds P1 fought are active",
+      "at": "2026-12-09T14:57:53.962Z"
+    },
+    {
+      "name": "revealDice where both creatures are retired",
+      "at": "2026-12-09T15:03:17.203Z"
+    }
+  ],
+  "balancesBefore": {
+    "P1": "1129931021710727511",
+    "P2": "50000000000000000"
+  },
+  "p1Final": {
+    "id": 8,
+    "owner": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+    "mode": 1,
+    "status": "Retired",
+    "endReason": "Finished",
+    "seed": false,
+    "battlesPlayed": 6,
+    "wins": 4,
+    "hearts": 1,
+    "defenses": 0,
+    "opponent": 0,
+    "arena": 3,
+    "inPool": false,
+    "evolvedAt": 3,
+    "evoClass": "plain",
+    "guessElement": 0,
+    "guessAffinity": 0,
+    "element": 0,
+    "form": 0,
+    "cardX2": 2,
+    "scoreX2": 10,
+    "lastBattle": 7,
+    "lastBattleSettled": true,
+    "setupBattle": 7,
+    "popped": false,
+    "battles": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "p2Final": {
+    "id": 7,
+    "owner": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+    "mode": 1,
+    "status": "Retired",
+    "endReason": "Finished",
+    "seed": false,
+    "battlesPlayed": 6,
+    "wins": 2,
+    "hearts": 1,
+    "defenses": 0,
+    "opponent": 0,
+    "arena": 1,
+    "inPool": false,
+    "evolvedAt": 0,
+    "evoClass": "none",
+    "guessElement": 0,
+    "guessAffinity": 0,
+    "element": 0,
+    "form": 0,
+    "cardX2": 0,
+    "scoreX2": 4,
+    "lastBattle": 12,
+    "lastBattleSettled": true,
+    "setupBattle": 12,
+    "popped": false,
+    "battles": [
+      1,
+      8,
+      9,
+      10,
+      11,
+      12
+    ]
+  },
+  "reveal": [
+    {
+      "battleId": 1,
+      "challenger": 7,
+      "defender": 1,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0xd54f409a472f4e8d7ae17cfa2b87e13502c633985a50e56a7bd8c63deee5f38c"
+    },
+    {
+      "battleId": 2,
+      "challenger": 8,
+      "defender": 5,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x985966cad37af36bfcd0a4c5a91c79d6c66ac1f33fd906dc276a80ed2da46ab2"
+    },
+    {
+      "battleId": 3,
+      "challenger": 8,
+      "defender": 4,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0xc1f770575d0ba82c1b1671c433b718fab6ad26e768e1c0e545a8e7ee964de27c"
+    },
+    {
+      "battleId": 4,
+      "challenger": 8,
+      "defender": 3,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0xbb1bb615ac33d7d77d17a40df6eced498163d910354156af9c7cec35bf8e7375"
+    },
+    {
+      "battleId": 5,
+      "challenger": 8,
+      "defender": 2,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0xcb1ec78f1e0bb671ba0b8060fa1fc9c65257e509a8eecbd2126121ad23dedd74"
+    },
+    {
+      "battleId": 6,
+      "challenger": 8,
+      "defender": 4,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x306caecd536f0bb4e95b3fc6d3232cedea0acf14f7420f9d75000e807e3ffbdf"
+    },
+    {
+      "battleId": 7,
+      "challenger": 8,
+      "defender": 4,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x593279dfe173601f715c4367682aa03967c04ddf799729b3bc84c1dbe3a5ede6"
+    },
+    {
+      "battleId": 8,
+      "challenger": 7,
+      "defender": 3,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x31ed83eeb240ad24b857b3e0c57015d4e04758be73a27f6950eb28e8d823aa20"
+    },
+    {
+      "battleId": 9,
+      "challenger": 7,
+      "defender": 1,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x214699213dce46e14065af215a9c5288f04a8dc22e8e1a3791e679d4ba8b8bd3"
+    },
+    {
+      "battleId": 10,
+      "challenger": 7,
+      "defender": 2,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x8bd4caf019852609c85247e0532c1263c8afa7b193779fb8730e356862104b11"
+    },
+    {
+      "battleId": 11,
+      "challenger": 7,
+      "defender": 3,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0xe534e4e6f9df657e3c9d77db67300d08d52b52223633d7346ef78aac56d1b29f"
+    },
+    {
+      "battleId": 12,
+      "challenger": 7,
+      "defender": 5,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x858fa8bfe2e4e9604f637a836c633d3be3111e48fd3167c1df1463503cc5d509"
+    },
+    {
+      "battleId": 13,
+      "challenger": 9,
+      "defender": 1,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x48114c2169c6489dfe1eee5a0d03d2be2ebdf3cbae00c02a893f6f4ea6db08f8"
+    },
+    {
+      "battleId": 14,
+      "challenger": 9,
+      "defender": 1,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x87a936a125062f16c0fc06ff0a1cef4fda53e3508cb24905f071b6b1729dc883"
+    },
+    {
+      "battleId": 15,
+      "challenger": 9,
+      "defender": 2,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x77b17da8748dcd71ab710add8e1bfa9d3706ed109243ccc85a993900f91bd654"
+    },
+    {
+      "battleId": 16,
+      "challenger": 9,
+      "defender": 2,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x2a32c8cfccca6c1a1065fd961024624b6bd5113b0c8a9d06fd0957e0dc164e9b"
+    },
+    {
+      "battleId": 17,
+      "challenger": 9,
+      "defender": 3,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0x88f472cfcb678b792b757c50cdbbf94d9cd2946c1e3cdaceaddb73a43510e058"
+    },
+    {
+      "battleId": 18,
+      "challenger": 9,
+      "defender": 5,
+      "challengerStatus": "Retired",
+      "defenderStatus": "Retired",
+      "result": "revealed",
+      "tx": "0xb3e0306b215d56bfb2ec4c407fdc91e60a087a183f8655bdea33d1b473534d3b"
+    },
+    {
+      "battleId": 19,
+      "challenger": 10,
+      "defender": 4,
+      "challengerStatus": "Active",
+      "defenderStatus": "Retired",
+      "result": "pending (not both retired)",
+      "estimate": "NotBothRetired(19)"
+    },
+    {
+      "battleId": 20,
+      "challenger": 10,
+      "defender": 6,
+      "challengerStatus": "Active",
+      "defenderStatus": "Active",
+      "result": "pending (not both retired)",
+      "estimate": "NotBothRetired(20)"
+    },
+    {
+      "battleId": 21,
+      "challenger": 10,
+      "defender": 5,
+      "challengerStatus": "Active",
+      "defenderStatus": "Retired",
+      "result": "pending (not both retired)",
+      "estimate": "NotBothRetired(21)"
+    }
+  ],
+  "balancesAfter": {
+    "P1": "1129910760605480450",
+    "P2": "49955118628880146"
+  },
+  "spentWei": {
+    "P1": "20261105247061",
+    "P2": "44881371119854"
+  },
+  "drainTargetsActive": []
+}

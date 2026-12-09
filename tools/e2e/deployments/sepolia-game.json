@@ -1,0 +1,67 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployer": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "timestamp": "2026-12-09T14:38:15.916Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "commit": "083a9c9ce4c4283883e93d3d291246fea967b8b8",
+  "contractsDirty": false,
+  "compiler": {
+    "solc": "0.8.27+commit.40a35a09",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 800
+      },
+      "viaIR": false
+    },
+    "buildInfoId": "solc-0_8_27-4fadc29c479884b160e1f83bd9b0cddf5985afc5"
+  },
+  "BattleLib": {
+    "address": "0xbaE4CDB702224074aA952267108225A26Ea59Eb5",
+    "txHash": "0x2d8024a4512a79d077376cf83ff5198588fd9b65cc2c114525743c61e2b8579d",
+    "block": 12302802,
+    "blockTimestamp": "2026-12-09T14:37:48.000Z",
+    "runtimeBytes": 12733,
+    "gasEstimate": "20057988",
+    "gasUsed": "19898893",
+    "effectiveGasPrice": "33581",
+    "costWei": "668224725833",
+    "reused": false,
+    "note": "Deployed by the first run of deploy-game.mjs (that run stopped on a lagging-node block read right after the receipt); the second run checked its runtime code against the artifact and linked ImagoGame to it."
+  },
+  "ImagoGame": {
+    "address": "0xa77D112054f92Ef3B27bdbF0d8c90229814A4637",
+    "txHash": "0xccd7d50b2ed50128c715744c01db3fcb479fc754c6a3cdf8968dae1cca1e38c8",
+    "block": 12302804,
+    "blockTimestamp": "2026-12-09T14:38:12.000Z",
+    "runtimeBytes": 22163,
+    "gasEstimate": "35096165",
+    "gasUsed": "34818659",
+    "effectiveGasPrice": "33637",
+    "costWei": "1171195232783",
+    "confirmSeconds": 9.168
+  },
+  "sanity": {
+    "LIFESPAN": 6,
+    "creatureCount": 0
+  },
+  "balanceBeforeWei": "1129932192905960294",
+  "balanceAfterWei": "1129931021710727511",
+  "spentWei": "1171195232783",
+  "verification": {
+    "sourcify": {
+      "BattleLib": {
+        "match": "exact_match",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0xbaE4CDB702224074aA952267108225A26Ea59Eb5"
+      },
+      "ImagoGame": {
+        "match": "match (partial: metadata hash differs; verified with the full solc input of the build)",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0xa77D112054f92Ef3B27bdbF0d8c90229814A4637"
+      },
+      "tool": "npx hardhat verify sourcify (Hardhat 3.24.0)"
+    },
+    "etherscan": "not attempted: needs an Etherscan API key"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Fixed seed setups for the Sepolia test pool. setup = [Power, Armor, Speed, Vitality] (sum 16, each 0..8); focus 0 Power, 1 Armor, 2 Speed, 3 Vitality. owner = name of the Sepolia-only test key in the repo-root .env.",
+  "seeds": [
+    { "name": "seed-1", "owner": "SEED1_PRIVATE_KEY", "setup": [1, 6, 1, 8], "focus": 1 },
+    { "name": "seed-2", "owner": "SEED1_PRIVATE_KEY", "setup": [4, 4, 4, 4], "focus": 0 },
+    { "name": "seed-3", "owner": "SEED2_PRIVATE_KEY", "setup": [2, 6, 0, 8], "focus": 3 },
+    { "name": "seed-4", "owner": "SEED2_PRIVATE_KEY", "setup": [5, 3, 4, 4], "focus": 2 },
+    { "name": "seed-5", "owner": "SEED3_PRIVATE_KEY", "setup": [6, 0, 6, 4], "focus": 0 },
+    { "name": "seed-6", "owner": "SEED3_PRIVATE_KEY", "setup": [3, 5, 2, 6], "focus": 1 }
+  ]
+}

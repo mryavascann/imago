@@ -1,0 +1,1405 @@
+{
+  "kind": "verify-career",
+  "at": "2026-12-09T15:09:50.316Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "game": "0xa77D112054f92Ef3B27bdbF0d8c90229814A4637",
+  "block": 12302948,
+  "creatures": [
+    {
+      "id": 8,
+      "owner": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "status": "Retired",
+      "endReason": "Finished",
+      "battles": [
+        {
+          "battleId": 2,
+          "battleNo": 1,
+          "defender": 5,
+          "defenderKind": "seed",
+          "arena": 2,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            4,
+            4,
+            4,
+            4,
+            0
+          ],
+          "defenderSetup": [
+            6,
+            0,
+            6,
+            4,
+            0
+          ],
+          "dice": [
+            0,
+            0,
+            3,
+            0,
+            2,
+            2,
+            3,
+            11,
+            1,
+            1,
+            0
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 2
+          },
+          "defenderNature": {
+            "element": 1,
+            "affinity": 3
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              3,
+              6,
+              3,
+              7,
+              6,
+              7
+            ],
+            "flags": 208,
+            "barsA": 63,
+            "barsB": 27,
+            "extraA": 1,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 3,
+          "battleNo": 2,
+          "defender": 4,
+          "defenderKind": "seed",
+          "arena": 2,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            3,
+            3,
+            6,
+            4,
+            1
+          ],
+          "defenderSetup": [
+            5,
+            3,
+            4,
+            4,
+            2
+          ],
+          "dice": [
+            3,
+            0,
+            2,
+            1,
+            0,
+            0,
+            15,
+            4,
+            10,
+            0,
+            0
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 2
+          },
+          "defenderNature": {
+            "element": 0,
+            "affinity": 0
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              4,
+              3,
+              4,
+              4,
+              3,
+              3
+            ],
+            "flags": 193,
+            "barsA": 63,
+            "barsB": 63,
+            "extraA": 0,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 4,
+          "battleNo": 3,
+          "defender": 3,
+          "defenderKind": "seed",
+          "arena": 2,
+          "settled": true,
+          "challengerWins": false,
+          "diceRevealed": true,
+          "challengerSetup": [
+            5,
+            2,
+            5,
+            4,
+            2
+          ],
+          "defenderSetup": [
+            2,
+            6,
+            0,
+            8,
+            3
+          ],
+          "dice": [
+            2,
+            1,
+            1,
+            1,
+            2,
+            1,
+            11,
+            15,
+            8,
+            0,
+            1
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 2
+          },
+          "defenderNature": {
+            "element": 2,
+            "affinity": 1
+          },
+          "engineWins": false,
+          "publicWinnerBit": false,
+          "engineView": {
+            "hitView": [
+              6,
+              6,
+              3,
+              6,
+              4,
+              6
+            ],
+            "flags": 195,
+            "barsA": 27,
+            "barsB": 63,
+            "extraA": 0,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 5,
+          "battleNo": 4,
+          "defender": 2,
+          "defenderKind": "seed",
+          "arena": 3,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            4,
+            3,
+            4,
+            5,
+            3
+          ],
+          "defenderSetup": [
+            4,
+            4,
+            4,
+            4,
+            0
+          ],
+          "dice": [
+            2,
+            3,
+            3,
+            0,
+            2,
+            1,
+            0,
+            15,
+            11,
+            0,
+            1
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 2
+          },
+          "defenderNature": {
+            "element": 1,
+            "affinity": 2
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              4,
+              4,
+              3,
+              4,
+              3,
+              4
+            ],
+            "flags": 192,
+            "barsA": 63,
+            "barsB": 47,
+            "extraA": 1,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 6,
+          "battleNo": 5,
+          "defender": 4,
+          "defenderKind": "seed",
+          "arena": 1,
+          "settled": true,
+          "challengerWins": false,
+          "diceRevealed": true,
+          "challengerSetup": [
+            6,
+            2,
+            4,
+            4,
+            0
+          ],
+          "defenderSetup": [
+            5,
+            3,
+            4,
+            4,
+            2
+          ],
+          "dice": [
+            0,
+            1,
+            1,
+            1,
+            3,
+            1,
+            8,
+            4,
+            3,
+            1,
+            0
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 2
+          },
+          "defenderNature": {
+            "element": 0,
+            "affinity": 0
+          },
+          "engineWins": false,
+          "publicWinnerBit": false,
+          "engineView": {
+            "hitView": [
+              5,
+              4,
+              5,
+              4,
+              5,
+              5
+            ],
+            "flags": 192,
+            "barsA": 47,
+            "barsB": 47,
+            "extraA": 0,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 7,
+          "battleNo": 6,
+          "defender": 4,
+          "defenderKind": "seed",
+          "arena": 3,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            5,
+            3,
+            4,
+            4,
+            1
+          ],
+          "defenderSetup": [
+            5,
+            3,
+            4,
+            4,
+            2
+          ],
+          "dice": [
+            0,
+            0,
+            2,
+            3,
+            3,
+            2,
+            11,
+            3,
+            1,
+            0,
+            0
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 2
+          },
+          "defenderNature": {
+            "element": 0,
+            "affinity": 0
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              3,
+              3,
+              5,
+              4,
+              4,
+              5
+            ],
+            "flags": 192,
+            "barsA": 47,
+            "barsB": 47,
+            "extraA": 0,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        }
+      ],
+      "verified": 6,
+      "pending": [],
+      "mismatches": [],
+      "revealedNature": {
+        "element": 0,
+        "affinity": 2
+      },
+      "evolve": {
+        "guesses": [
+          0,
+          0
+        ],
+        "rulesClass": "plain",
+        "form": "embermoth"
+      },
+      "chain": {
+        "wins": 4,
+        "hearts": 1,
+        "evoClass": "plain",
+        "evolvedAt": 3,
+        "element": 0,
+        "form": 0,
+        "cardX2": 2,
+        "scoreX2": 10,
+        "status": "Retired",
+        "endReason": "Finished"
+      },
+      "rules": {
+        "wins": 4,
+        "hearts": 1,
+        "status": "retired",
+        "evolution": {
+          "class": "plain",
+          "battle": 3,
+          "remaining": 4
+        },
+        "cardX2": 2,
+        "scoreX2": 10
+      },
+      "careerChecks": {
+        "wins": true,
+        "hearts": true,
+        "evoClass": true,
+        "evolvedAt": true,
+        "cardX2": true,
+        "scoreX2": true,
+        "status": true,
+        "evolveClassFromRevealedNature": true,
+        "element": true,
+        "form": true
+      },
+      "careerOk": true,
+      "summary": "6/6 verified; career fields match the rules"
+    },
+    {
+      "id": 7,
+      "owner": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "status": "Retired",
+      "endReason": "Finished",
+      "battles": [
+        {
+          "battleId": 1,
+          "battleNo": 1,
+          "defender": 1,
+          "defenderKind": "seed",
+          "arena": 1,
+          "settled": true,
+          "challengerWins": false,
+          "diceRevealed": true,
+          "challengerSetup": [
+            8,
+            0,
+            8,
+            0,
+            2
+          ],
+          "defenderSetup": [
+            1,
+            6,
+            1,
+            8,
+            1
+          ],
+          "dice": [
+            1,
+            0,
+            2,
+            1,
+            3,
+            1,
+            3,
+            6,
+            14,
+            0,
+            1
+          ],
+          "challengerNature": {
+            "element": 3,
+            "affinity": 1
+          },
+          "defenderNature": {
+            "element": 3,
+            "affinity": 0
+          },
+          "engineWins": false,
+          "publicWinnerBit": false,
+          "engineView": {
+            "hitView": [
+              9,
+              4,
+              6,
+              5,
+              5,
+              5
+            ],
+            "flags": 207,
+            "barsA": 27,
+            "barsB": 43,
+            "extraA": 0,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 8,
+          "battleNo": 2,
+          "defender": 3,
+          "defenderKind": "seed",
+          "arena": 1,
+          "settled": true,
+          "challengerWins": false,
+          "diceRevealed": true,
+          "challengerSetup": [
+            2,
+            6,
+            2,
+            6,
+            1
+          ],
+          "defenderSetup": [
+            2,
+            6,
+            0,
+            8,
+            3
+          ],
+          "dice": [
+            0,
+            3,
+            2,
+            2,
+            2,
+            0,
+            1,
+            12,
+            1,
+            0,
+            0
+          ],
+          "challengerNature": {
+            "element": 3,
+            "affinity": 1
+          },
+          "defenderNature": {
+            "element": 2,
+            "affinity": 1
+          },
+          "engineWins": false,
+          "publicWinnerBit": false,
+          "engineView": {
+            "hitView": [
+              2,
+              3,
+              2,
+              2,
+              3,
+              1
+            ],
+            "flags": 213,
+            "barsA": 63,
+            "barsB": 63,
+            "extraA": 2,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 9,
+          "battleNo": 3,
+          "defender": 1,
+          "defenderKind": "seed",
+          "arena": 2,
+          "settled": true,
+          "challengerWins": false,
+          "diceRevealed": true,
+          "challengerSetup": [
+            6,
+            2,
+            6,
+            2,
+            0
+          ],
+          "defenderSetup": [
+            1,
+            6,
+            1,
+            8,
+            1
+          ],
+          "dice": [
+            2,
+            1,
+            3,
+            3,
+            2,
+            1,
+            10,
+            13,
+            14,
+            1,
+            0
+          ],
+          "challengerNature": {
+            "element": 3,
+            "affinity": 1
+          },
+          "defenderNature": {
+            "element": 3,
+            "affinity": 0
+          },
+          "engineWins": false,
+          "publicWinnerBit": false,
+          "engineView": {
+            "hitView": [
+              5,
+              3,
+              4,
+              4,
+              3,
+              3
+            ],
+            "flags": 195,
+            "barsA": 47,
+            "barsB": 63,
+            "extraA": 0,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 10,
+          "battleNo": 4,
+          "defender": 2,
+          "defenderKind": "seed",
+          "arena": 3,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            4,
+            4,
+            4,
+            4,
+            3
+          ],
+          "defenderSetup": [
+            4,
+            4,
+            4,
+            4,
+            0
+          ],
+          "dice": [
+            0,
+            0,
+            2,
+            3,
+            2,
+            3,
+            12,
+            8,
+            4,
+            0,
+            0
+          ],
+          "challengerNature": {
+            "element": 3,
+            "affinity": 1
+          },
+          "defenderNature": {
+            "element": 1,
+            "affinity": 2
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              3,
+              5,
+              4,
+              6,
+              4,
+              6
+            ],
+            "flags": 192,
+            "barsA": 63,
+            "barsB": 47,
+            "extraA": 0,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 11,
+          "battleNo": 5,
+          "defender": 3,
+          "defenderKind": "seed",
+          "arena": 0,
+          "settled": true,
+          "challengerWins": false,
+          "diceRevealed": true,
+          "challengerSetup": [
+            7,
+            1,
+            7,
+            1,
+            2
+          ],
+          "defenderSetup": [
+            2,
+            6,
+            0,
+            8,
+            3
+          ],
+          "dice": [
+            1,
+            3,
+            2,
+            0,
+            0,
+            1,
+            2,
+            12,
+            15,
+            0,
+            0
+          ],
+          "challengerNature": {
+            "element": 3,
+            "affinity": 1
+          },
+          "defenderNature": {
+            "element": 2,
+            "affinity": 1
+          },
+          "engineWins": false,
+          "publicWinnerBit": false,
+          "engineView": {
+            "hitView": [
+              8,
+              5,
+              4,
+              4,
+              3,
+              4
+            ],
+            "flags": 199,
+            "barsA": 47,
+            "barsB": 47,
+            "extraA": 2,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 12,
+          "battleNo": 6,
+          "defender": 5,
+          "defenderKind": "seed",
+          "arena": 1,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            3,
+            5,
+            3,
+            5,
+            1
+          ],
+          "defenderSetup": [
+            6,
+            0,
+            6,
+            4,
+            0
+          ],
+          "dice": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            14,
+            10,
+            4,
+            1,
+            1
+          ],
+          "challengerNature": {
+            "element": 3,
+            "affinity": 1
+          },
+          "defenderNature": {
+            "element": 1,
+            "affinity": 3
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              5,
+              5,
+              5,
+              5,
+              5,
+              5
+            ],
+            "flags": 192,
+            "barsA": 47,
+            "barsB": 47,
+            "extraA": 4,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        }
+      ],
+      "verified": 6,
+      "pending": [],
+      "mismatches": [],
+      "chain": {
+        "wins": 2,
+        "hearts": 1,
+        "evoClass": "none",
+        "evolvedAt": 0,
+        "element": 0,
+        "form": 0,
+        "cardX2": 0,
+        "scoreX2": 4,
+        "status": "Retired",
+        "endReason": "Finished"
+      },
+      "rules": {
+        "wins": 2,
+        "hearts": 1,
+        "status": "retired",
+        "evolution": null,
+        "cardX2": 0,
+        "scoreX2": 4
+      },
+      "careerChecks": {
+        "wins": true,
+        "hearts": true,
+        "evoClass": true,
+        "evolvedAt": true,
+        "cardX2": true,
+        "scoreX2": true,
+        "status": true
+      },
+      "careerOk": true,
+      "summary": "6/6 verified; career fields match the rules"
+    },
+    {
+      "id": 9,
+      "owner": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "status": "Retired",
+      "endReason": "Finished",
+      "battles": [
+        {
+          "battleId": 13,
+          "battleNo": 1,
+          "defender": 1,
+          "defenderKind": "seed",
+          "arena": 2,
+          "settled": true,
+          "challengerWins": false,
+          "diceRevealed": true,
+          "challengerSetup": [
+            8,
+            0,
+            8,
+            0,
+            2
+          ],
+          "defenderSetup": [
+            1,
+            6,
+            1,
+            8,
+            1
+          ],
+          "dice": [
+            0,
+            0,
+            0,
+            3,
+            3,
+            1,
+            10,
+            1,
+            8,
+            0,
+            1
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 3
+          },
+          "defenderNature": {
+            "element": 3,
+            "affinity": 0
+          },
+          "engineWins": false,
+          "publicWinnerBit": false,
+          "engineView": {
+            "hitView": [
+              5,
+              4,
+              4,
+              6,
+              4,
+              5
+            ],
+            "flags": 203,
+            "barsA": 27,
+            "barsB": 63,
+            "extraA": 2,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 14,
+          "battleNo": 2,
+          "defender": 1,
+          "defenderKind": "seed",
+          "arena": 2,
+          "settled": true,
+          "challengerWins": false,
+          "diceRevealed": true,
+          "challengerSetup": [
+            2,
+            6,
+            2,
+            6,
+            1
+          ],
+          "defenderSetup": [
+            1,
+            6,
+            1,
+            8,
+            1
+          ],
+          "dice": [
+            1,
+            3,
+            1,
+            3,
+            2,
+            2,
+            0,
+            1,
+            11,
+            0,
+            0
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 3
+          },
+          "defenderNature": {
+            "element": 3,
+            "affinity": 0
+          },
+          "engineWins": false,
+          "publicWinnerBit": false,
+          "engineView": {
+            "hitView": [
+              3,
+              3,
+              2,
+              3,
+              2,
+              3
+            ],
+            "flags": 197,
+            "barsA": 63,
+            "barsB": 63,
+            "extraA": 2,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 15,
+          "battleNo": 3,
+          "defender": 2,
+          "defenderKind": "seed",
+          "arena": 0,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            6,
+            2,
+            6,
+            2,
+            0
+          ],
+          "defenderSetup": [
+            4,
+            4,
+            4,
+            4,
+            0
+          ],
+          "dice": [
+            2,
+            3,
+            0,
+            2,
+            1,
+            3,
+            1,
+            8,
+            12,
+            0,
+            1
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 3
+          },
+          "defenderNature": {
+            "element": 1,
+            "affinity": 2
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              10,
+              5,
+              6,
+              4,
+              6,
+              5
+            ],
+            "flags": 197,
+            "barsA": 47,
+            "barsB": 27,
+            "extraA": 1,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 16,
+          "battleNo": 4,
+          "defender": 2,
+          "defenderKind": "seed",
+          "arena": 0,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            4,
+            4,
+            4,
+            4,
+            3
+          ],
+          "defenderSetup": [
+            4,
+            4,
+            4,
+            4,
+            0
+          ],
+          "dice": [
+            0,
+            3,
+            3,
+            1,
+            3,
+            0,
+            3,
+            0,
+            12,
+            1,
+            1
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 3
+          },
+          "defenderNature": {
+            "element": 1,
+            "affinity": 2
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              4,
+              5,
+              3,
+              7,
+              2,
+              7
+            ],
+            "flags": 192,
+            "barsA": 63,
+            "barsB": 27,
+            "extraA": 5,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 17,
+          "battleNo": 5,
+          "defender": 3,
+          "defenderKind": "seed",
+          "arena": 0,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            7,
+            1,
+            7,
+            1,
+            2
+          ],
+          "defenderSetup": [
+            2,
+            6,
+            0,
+            8,
+            3
+          ],
+          "dice": [
+            0,
+            3,
+            3,
+            1,
+            0,
+            3,
+            13,
+            15,
+            14,
+            1,
+            1
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 3
+          },
+          "defenderNature": {
+            "element": 2,
+            "affinity": 1
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              8,
+              5,
+              8,
+              4,
+              6,
+              5
+            ],
+            "flags": 195,
+            "barsA": 47,
+            "barsB": 27,
+            "extraA": 4,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        },
+        {
+          "battleId": 18,
+          "battleNo": 6,
+          "defender": 5,
+          "defenderKind": "seed",
+          "arena": 0,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": true,
+          "challengerSetup": [
+            3,
+            5,
+            3,
+            5,
+            1
+          ],
+          "defenderSetup": [
+            6,
+            0,
+            6,
+            4,
+            0
+          ],
+          "dice": [
+            1,
+            3,
+            1,
+            3,
+            3,
+            2,
+            6,
+            9,
+            13,
+            0,
+            0
+          ],
+          "challengerNature": {
+            "element": 0,
+            "affinity": 3
+          },
+          "defenderNature": {
+            "element": 1,
+            "affinity": 3
+          },
+          "engineWins": true,
+          "publicWinnerBit": true,
+          "engineView": {
+            "hitView": [
+              4,
+              9,
+              4,
+              9,
+              3,
+              10
+            ],
+            "flags": 192,
+            "barsA": 63,
+            "barsB": 11,
+            "extraA": 1,
+            "attunedShownB": 0
+          },
+          "viewMatchesOwnersDecryption": true,
+          "result": "verified"
+        }
+      ],
+      "verified": 6,
+      "pending": [],
+      "mismatches": [],
+      "revealedNature": {
+        "element": 0,
+        "affinity": 3
+      },
+      "evolve": {
+        "guesses": [
+          0,
+          3
+        ],
+        "rulesClass": "radiant",
+        "form": "magmaback"
+      },
+      "chain": {
+        "wins": 4,
+        "hearts": 3,
+        "evoClass": "radiant",
+        "evolvedAt": 5,
+        "element": 0,
+        "form": 1,
+        "cardX2": 8,
+        "scoreX2": 16,
+        "status": "Retired",
+        "endReason": "Finished"
+      },
+      "rules": {
+        "wins": 4,
+        "hearts": 3,
+        "status": "retired",
+        "evolution": {
+          "class": "radiant",
+          "battle": 5,
+          "remaining": 2
+        },
+        "cardX2": 8,
+        "scoreX2": 16
+      },
+      "careerChecks": {
+        "wins": true,
+        "hearts": true,
+        "evoClass": true,
+        "evolvedAt": true,
+        "cardX2": true,
+        "scoreX2": true,
+        "status": true,
+        "evolveClassFromRevealedNature": true,
+        "element": true,
+        "form": true
+      },
+      "careerOk": true,
+      "summary": "6/6 verified; career fields match the rules"
+    },
+    {
+      "id": 10,
+      "owner": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "status": "Active",
+      "endReason": "None",
+      "battles": [
+        {
+          "battleId": 19,
+          "battleNo": 1,
+          "defender": 4,
+          "defenderKind": "seed",
+          "arena": 1,
+          "settled": true,
+          "challengerWins": false,
+          "diceRevealed": false,
+          "result": "pending (seed #4 Retired, 4 defences; dice hidden)"
+        },
+        {
+          "battleId": 20,
+          "battleNo": 2,
+          "defender": 6,
+          "defenderKind": "seed",
+          "arena": 2,
+          "settled": true,
+          "challengerWins": true,
+          "diceRevealed": false,
+          "result": "pending (seed #6 Active, 1 defences; dice hidden)"
+        },
+        {
+          "battleId": 21,
+          "battleNo": 3,
+          "defender": 5,
+          "defenderKind": "seed",
+          "arena": 2,
+          "settled": false,
+          "challengerWins": false,
+          "diceRevealed": false,
+          "note": "not settled",
+          "result": "pending (seed #5 Retired, 4 defences; dice hidden)"
+        }
+      ],
+      "verified": 0,
+      "pending": [
+        19,
+        20,
+        21
+      ],
+      "mismatches": [],
+      "chain": {
+        "wins": 1,
+        "hearts": 3,
+        "evoClass": "none",
+        "evolvedAt": 0,
+        "element": 0,
+        "form": 0,
+        "cardX2": 0,
+        "scoreX2": 2,
+        "status": "Active",
+        "endReason": "None"
+      },
+      "rules": {
+        "wins": 1,
+        "hearts": 3,
+        "status": "active",
+        "evolution": null,
+        "cardX2": 0,
+        "scoreX2": 2
+      },
+      "careerChecks": {
+        "wins": true,
+        "hearts": true,
+        "evoClass": true,
+        "evolvedAt": true,
+        "cardX2": true,
+        "scoreX2": true,
+        "status": true
+      },
+      "careerOk": true,
+      "summary": "0/3 verified, pending 19,20,21; career fields match the rules"
+    }
+  ]
+}

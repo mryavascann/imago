@@ -1,0 +1,629 @@
+{
+  "method": "ACL slots from the receipt's ACL events (exact); other contracts from eth_createAccessList at the parent block; 0 -> non-zero via eth_getStorageAt",
+  "stateGasPerSlot": 97920,
+  "txs": {
+    "0x2fd580e520c7478d61658582db96c57bd2f258b0982a15f05851cdbaec82937d": {
+      "label": "P2 hatch",
+      "block": 12302845,
+      "gasUsed": 3010650,
+      "aclEventSlots": 11,
+      "newSlots": 24,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 13
+      },
+      "stateGas": 2350080,
+      "executionGas": 660570,
+      "executionPctOfCap": 3.9
+    },
+    "0x080ca3593b90868bb7627e09ba55ff00cae767458142e66611e40d6154dc9b93": {
+      "label": "P2 battle 1",
+      "block": 12302847,
+      "gasUsed": 15870463,
+      "aclEventSlots": 56,
+      "newSlots": 97,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 41
+      },
+      "stateGas": 9498240,
+      "executionGas": 6372223,
+      "executionPctOfCap": 38
+    },
+    "0xfd4218c048d2cbe590647370adc8b9726dfdad8d8c85184c3cbcf4967371737f": {
+      "label": "P1 hatch",
+      "block": 12302849,
+      "gasUsed": 3010850,
+      "aclEventSlots": 11,
+      "newSlots": 24,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 13
+      },
+      "stateGas": 2350080,
+      "executionGas": 660770,
+      "executionPctOfCap": 3.9
+    },
+    "0x6641de0e72bca5740276dc70197b4fd50824f35ad78efe6b36dcc766574aea26": {
+      "label": "P1 battle 1",
+      "block": 12302853,
+      "gasUsed": 15772579,
+      "aclEventSlots": 56,
+      "newSlots": 96,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 40
+      },
+      "stateGas": 9400320,
+      "executionGas": 6372259,
+      "executionPctOfCap": 38
+    },
+    "0x44cddf7cf3ea5f98b54bbe66c6ac781277e8ff11e975d3552d0255f8eecaaf39": {
+      "label": "P1 battle 2 (settles 2)",
+      "block": 12302856,
+      "gasUsed": 15020611,
+      "aclEventSlots": 56,
+      "newSlots": 85,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8323200,
+      "executionGas": 6697411,
+      "executionPctOfCap": 39.9
+    },
+    "0x82d14ae7b985042b8272085ff431b833c3d0c05584a81a415c9cb2f3f7a908c6": {
+      "label": "P1 battle 3 + evolve (settles 3)",
+      "block": 12302858,
+      "gasUsed": 16768013,
+      "aclEventSlots": 62,
+      "newSlots": 99,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 62,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 37
+      },
+      "stateGas": 9694080,
+      "executionGas": 7073933,
+      "executionPctOfCap": 42.2
+    },
+    "0xa48f76c7fbcb3098eb0e4c02adc226c1066dabef2d6b531336cf242be9e544b5": {
+      "label": "P1 battle 4 (settles 4)",
+      "block": 12302860,
+      "gasUsed": 15243336,
+      "aclEventSlots": 57,
+      "newSlots": 86,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 57,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8421120,
+      "executionGas": 6822216,
+      "executionPctOfCap": 40.7
+    },
+    "0x91d5121a0b950ddff4e224e9e5666b4d8e3165f464c91fc0ff9be7aea706f476": {
+      "label": "P1 battle 5 (settles 5)",
+      "block": 12302862,
+      "gasUsed": 15233176,
+      "aclEventSlots": 57,
+      "newSlots": 86,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 57,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8421120,
+      "executionGas": 6812056,
+      "executionPctOfCap": 40.6
+    },
+    "0x10d7fef232f9b1a1cd3a9245053ab3be712952aacec3a5fe075144d0d8510db8": {
+      "label": "P1 battle 6 (settles 6)",
+      "block": 12302864,
+      "gasUsed": 15218111,
+      "aclEventSlots": 57,
+      "newSlots": 86,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 57,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8421120,
+      "executionGas": 6796991,
+      "executionPctOfCap": 40.5
+    },
+    "0x4fd550018bfbda6976c5d87b8998d7e4fee22680b3af3400440b8f75e6eafc1c": {
+      "label": "P1 settle battle 7 (final)",
+      "block": 12302866,
+      "gasUsed": 4230353,
+      "aclEventSlots": 32,
+      "newSlots": 31,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 31
+      },
+      "stateGas": 3035520,
+      "executionGas": 1194833,
+      "executionPctOfCap": 7.1
+    },
+    "0xfcb93914cb5c01d1744da92100555804118c4eb2a9fce75a5763976830d7a201": {
+      "label": "P2 battle 2 (settles 1)",
+      "block": 12302867,
+      "gasUsed": 15020105,
+      "aclEventSlots": 56,
+      "newSlots": 85,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8323200,
+      "executionGas": 6696905,
+      "executionPctOfCap": 39.9
+    },
+    "0x350df5e3ef08b4b7f7b0e89501e0b8a3337f7d6c6cb39c6816e5f5168e71d406": {
+      "label": "P2 battle 3 (settles 8)",
+      "block": 12302869,
+      "gasUsed": 15020229,
+      "aclEventSlots": 56,
+      "newSlots": 85,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8323200,
+      "executionGas": 6697029,
+      "executionPctOfCap": 39.9
+    },
+    "0x98d249801a7963519b778b3aa618a96f1c9a79e61a5c24574573d320c271711d": {
+      "label": "P2 battle 4 (settles 9)",
+      "block": 12302873,
+      "gasUsed": 15020848,
+      "aclEventSlots": 56,
+      "newSlots": 85,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8323200,
+      "executionGas": 6697648,
+      "executionPctOfCap": 39.9
+    },
+    "0xdb02ff21e33809fd725eb70cf1e45362b9084fa10d11e2db96d451cf58834eac": {
+      "label": "P2 battle 5 (settles 10)",
+      "block": 12302875,
+      "gasUsed": 15020527,
+      "aclEventSlots": 56,
+      "newSlots": 85,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8323200,
+      "executionGas": 6697327,
+      "executionPctOfCap": 39.9
+    },
+    "0x97aa0d95e78e40bba109af232d90e5a8fa09c9298e1a795365582203b38368de": {
+      "label": "P2 battle 6 (settles 11)",
+      "block": 12302877,
+      "gasUsed": 15003553,
+      "aclEventSlots": 56,
+      "newSlots": 85,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8323200,
+      "executionGas": 6680353,
+      "executionPctOfCap": 39.8
+    },
+    "0xdcef1c0f0ed3bb8316f0ab7acab01005c858122290d066dba5d15ba57c01a237": {
+      "label": "P2 settle battle 12 (final)",
+      "block": 12302881,
+      "gasUsed": 4361555,
+      "aclEventSlots": 32,
+      "newSlots": 32,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 32
+      },
+      "stateGas": 3133440,
+      "executionGas": 1228115,
+      "executionPctOfCap": 7.3
+    },
+    "0x3935beb310e1dcaa556517c52ab644f1a2117d581681dc5281363ae83484630f": {
+      "label": "P2 hatch",
+      "block": 12302897,
+      "gasUsed": 3010654,
+      "aclEventSlots": 11,
+      "newSlots": 24,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 13
+      },
+      "stateGas": 2350080,
+      "executionGas": 660574,
+      "executionPctOfCap": 3.9
+    },
+    "0x0ecf371148203622703eb760fdcc98563db9781c92728a2a7c9401ff34092fed": {
+      "label": "P2 battle 1",
+      "block": 12302899,
+      "gasUsed": 15770443,
+      "aclEventSlots": 56,
+      "newSlots": 96,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 40
+      },
+      "stateGas": 9400320,
+      "executionGas": 6370123,
+      "executionPctOfCap": 38
+    },
+    "0xad3d5a1d872bd671b05ab0391d718aff32ff4630532586da77081e2d46f42c86": {
+      "label": "P2 battle 2 (settles 13)",
+      "block": 12302901,
+      "gasUsed": 15943429,
+      "aclEventSlots": 63,
+      "newSlots": 92,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 63,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 9008640,
+      "executionGas": 6934789,
+      "executionPctOfCap": 41.3
+    },
+    "0xd7768269804423aa10e26b353c2b8dd781d7a16db1307a7839e03968934df908": {
+      "label": "P2 battle 3 (settles 14)",
+      "block": 12302903,
+      "gasUsed": 15018205,
+      "aclEventSlots": 56,
+      "newSlots": 85,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8323200,
+      "executionGas": 6695005,
+      "executionPctOfCap": 39.9
+    },
+    "0x09231fb4e4cc88bc37943b7b0683db36398aaa75bfb222a910051b832841ee98": {
+      "label": "P2 battle 4 (settles 15)",
+      "block": 12302905,
+      "gasUsed": 15931479,
+      "aclEventSlots": 63,
+      "newSlots": 92,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 63,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 9008640,
+      "executionGas": 6922839,
+      "executionPctOfCap": 41.3
+    },
+    "0x362e2ef2fb2c9327b48f67ed077453f1d1f9deeca9fcef96785f59d636344083": {
+      "label": "P2 battle 5 + evolve (settles 16)",
+      "block": 12302909,
+      "gasUsed": 17671661,
+      "aclEventSlots": 69,
+      "newSlots": 106,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 69,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 37
+      },
+      "stateGas": 10379520,
+      "executionGas": 7292141,
+      "executionPctOfCap": 43.5
+    },
+    "0x49f6a0bf42b7ac91e9b8521ec342343ac89a4d8c76b3621354e386ddf22b452b": {
+      "label": "P2 battle 6 (settles 17)",
+      "block": 12302911,
+      "gasUsed": 15334249,
+      "aclEventSlots": 57,
+      "newSlots": 87,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 57,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 30
+      },
+      "stateGas": 8519040,
+      "executionGas": 6815209,
+      "executionPctOfCap": 40.6
+    },
+    "0x6c8e50a2fc5a72cc6a1e87002b4fbbc3c2c2d5e462c586dca935a141cc5ea4c8": {
+      "label": "P2 settle battle 18 (final)",
+      "block": 12302913,
+      "gasUsed": 4230365,
+      "aclEventSlots": 32,
+      "newSlots": 31,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 31
+      },
+      "stateGas": 3035520,
+      "executionGas": 1194845,
+      "executionPctOfCap": 7.1
+    },
+    "0xa2b0af3518d08ac45a1e6c7aef0d665d4b1a771edd92ab43523b612f1033c524": {
+      "label": "P2 hatch",
+      "block": 12302914,
+      "gasUsed": 3010866,
+      "aclEventSlots": 11,
+      "newSlots": 24,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 13
+      },
+      "stateGas": 2350080,
+      "executionGas": 660786,
+      "executionPctOfCap": 3.9
+    },
+    "0x5fbe170f90bee6d8392bb203febaf5fa4548bed7aef02867fd293d3d32ea78c0": {
+      "label": "P2 battle 1",
+      "block": 12302915,
+      "gasUsed": 16641515,
+      "aclEventSlots": 63,
+      "newSlots": 103,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 63,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 40
+      },
+      "stateGas": 10085760,
+      "executionGas": 6555755,
+      "executionPctOfCap": 39.1
+    },
+    "0x2eadc6a43e44cd75180713926111fcc5a9af6cdece174c891c7c4080914e0955": {
+      "label": "P2 battle 2 (settles 19)",
+      "block": 12302917,
+      "gasUsed": 15020905,
+      "aclEventSlots": 56,
+      "newSlots": 85,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 8323200,
+      "executionGas": 6697705,
+      "executionPctOfCap": 39.9
+    },
+    "0xcf19d054dfe71accf20874f5f2e6f20dc3d533bb47dc53b1865b7d2f49cb7f0d": {
+      "label": "P2 battle 3 (settles 20)",
+      "block": 12302919,
+      "gasUsed": 15943109,
+      "aclEventSlots": 63,
+      "newSlots": 92,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 63,
+        "0xa77d112054f92ef3b27bdbf0d8c90229814a4637": 29
+      },
+      "stateGas": 9008640,
+      "executionGas": 6934469,
+      "executionPctOfCap": 41.3
+    },
+    "0xd54f409a472f4e8d7ae17cfa2b87e13502c633985a50e56a7bd8c63deee5f38c": {
+      "label": "revealDice 1",
+      "block": 12302921,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x985966cad37af36bfcd0a4c5a91c79d6c66ac1f33fd906dc276a80ed2da46ab2": {
+      "label": "revealDice 2",
+      "block": 12302923,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0xc1f770575d0ba82c1b1671c433b718fab6ad26e768e1c0e545a8e7ee964de27c": {
+      "label": "revealDice 3",
+      "block": 12302925,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0xbb1bb615ac33d7d77d17a40df6eced498163d910354156af9c7cec35bf8e7375": {
+      "label": "revealDice 4",
+      "block": 12302926,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0xcb1ec78f1e0bb671ba0b8060fa1fc9c65257e509a8eecbd2126121ad23dedd74": {
+      "label": "revealDice 5",
+      "block": 12302927,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x306caecd536f0bb4e95b3fc6d3232cedea0acf14f7420f9d75000e807e3ffbdf": {
+      "label": "revealDice 6",
+      "block": 12302928,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x593279dfe173601f715c4367682aa03967c04ddf799729b3bc84c1dbe3a5ede6": {
+      "label": "revealDice 7",
+      "block": 12302929,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x31ed83eeb240ad24b857b3e0c57015d4e04758be73a27f6950eb28e8d823aa20": {
+      "label": "revealDice 8",
+      "block": 12302930,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x214699213dce46e14065af215a9c5288f04a8dc22e8e1a3791e679d4ba8b8bd3": {
+      "label": "revealDice 9",
+      "block": 12302931,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x8bd4caf019852609c85247e0532c1263c8afa7b193779fb8730e356862104b11": {
+      "label": "revealDice 10",
+      "block": 12302932,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0xe534e4e6f9df657e3c9d77db67300d08d52b52223633d7346ef78aac56d1b29f": {
+      "label": "revealDice 11",
+      "block": 12302933,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x858fa8bfe2e4e9604f637a836c633d3be3111e48fd3167c1df1463503cc5d509": {
+      "label": "revealDice 12",
+      "block": 12302934,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x48114c2169c6489dfe1eee5a0d03d2be2ebdf3cbae00c02a893f6f4ea6db08f8": {
+      "label": "revealDice 13",
+      "block": 12302935,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x87a936a125062f16c0fc06ff0a1cef4fda53e3508cb24905f071b6b1729dc883": {
+      "label": "revealDice 14",
+      "block": 12302936,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x77b17da8748dcd71ab710add8e1bfa9d3706ed109243ccc85a993900f91bd654": {
+      "label": "revealDice 15",
+      "block": 12302937,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x2a32c8cfccca6c1a1065fd961024624b6bd5113b0c8a9d06fd0957e0dc164e9b": {
+      "label": "revealDice 16",
+      "block": 12302938,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0x88f472cfcb678b792b757c50cdbbf94d9cd2946c1e3cdaceaddb73a43510e058": {
+      "label": "revealDice 17",
+      "block": 12302939,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    },
+    "0xb3e0306b215d56bfb2ec4c407fdc91e60a087a183f8655bdea33d1b473534d3b": {
+      "label": "revealDice 18",
+      "block": 12302940,
+      "gasUsed": 1397823,
+      "aclEventSlots": 11,
+      "newSlots": 11,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11
+      },
+      "stateGas": 1077120,
+      "executionGas": 320703,
+      "executionPctOfCap": 1.9
+    }
+  }
+}
