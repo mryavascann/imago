@@ -1,0 +1,300 @@
+{
+  "kind": "battle-run",
+  "sdk": "alpha",
+  "package": "@zama-fhe/sdk@4.0.0-alpha.15",
+  "at": "2026-12-09T13:24:14.328Z",
+  "node": "v24.19.0",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "harness": "0x61eD06fAC2c93d23B9bEF20C68adeb07A731B810",
+  "battleLib": "0x386a0039e2154dc684bF8077cC735045eEea286B",
+  "player": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "creatures": {
+    "challenger": "17968226543281",
+    "defender": "17968226543282"
+  },
+  "balanceBeforeWei": "1379946300279779823",
+  "estimates": {
+    "hatch": {
+      "gas": 2889808,
+      "pctOfCap": 17.2,
+      "errorsBefore": []
+    },
+    "seal (first seal of a creature)": {
+      "gas": 3168608,
+      "pctOfCap": 18.9,
+      "errorsBefore": []
+    },
+    "battleOneTx (first battle of the challenger)": {
+      "gas": 10926450,
+      "pctOfCap": 65.1,
+      "errorsBefore": []
+    },
+    "battleOneTx + evolve (first battle of the challenger)": {
+      "gas": 11963870,
+      "pctOfCap": 71.3,
+      "errorsBefore": []
+    }
+  },
+  "setupTxs": {
+    "hatchA": {
+      "tx": "0xa4db39ce5b95bbf5fa07e3912cd8b238e8a32f28146a7b72d0a2d69962d01c00",
+      "gasEstimate": 2889808,
+      "gasUsed": 2865896,
+      "pctOfCap": 17.1,
+      "block": 12302456,
+      "confirmSeconds": 20.993,
+      "costWei": "604907534616",
+      "status": 1
+    },
+    "hatchB": {
+      "tx": "0x017c75f71f5cc1b57619849772551e84fb1f93a5ae084b71a036da0e4e6dcd89",
+      "gasEstimate": 2889808,
+      "gasUsed": 2865892,
+      "pctOfCap": 17.1,
+      "block": 12302458,
+      "confirmSeconds": 17.533,
+      "costWei": "553839360784",
+      "status": 1
+    },
+    "sealB": {
+      "tx": "0x9e0d2bef9ecae8f69cf72481b3103ef8c2280910b12d3b5ab0ed797c435d0080",
+      "gasEstimate": 3168608,
+      "gasUsed": 3142504,
+      "pctOfCap": 18.7,
+      "block": 12302460,
+      "confirmSeconds": 12.83,
+      "costWei": "557781889984",
+      "status": 1,
+      "encryptSeconds": 16.464
+    }
+  },
+  "planA": [
+    {
+      "run": 1,
+      "plan": "A",
+      "evolve": false,
+      "setup": [
+        8,
+        0,
+        8,
+        0,
+        2
+      ],
+      "arena": 0,
+      "encryptSeconds": 4.249,
+      "tx": "0x08994400495eb66645a181d1fdc00f5bb604080cdd90adfa4af063b13a0e893f",
+      "gasEstimate": 10926474,
+      "gasUsed": 10839285,
+      "pctOfCap": 64.6,
+      "block": 12302462,
+      "confirmSeconds": 8.706,
+      "costWei": "1831047897195",
+      "status": 1,
+      "battleId": "0",
+      "getBattleReads": 1,
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 9.332,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 5,
+        "secondsFromReceipt": 21.911,
+        "handles": 9,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x527cca9bb938e2ca9b1ab8d16fe20f6c1119132828ff0000000000aa36a70200 on contract 0x61eD06fAC2c93d23B9bEF20C68adeb07A731B810. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not authorized to decrypt handle 0x527cca9bb938e2ca9b1ab8d16fe20f6c1119132828ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8",
+        "errors": [
+          {
+            "t": 1.811,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x527cca9bb938e2ca9b1ab8d16fe20f6c1119132828ff0000000000aa36a70200 on contract 0x61eD06fAC2c93d23B9bEF20C68adeb07A731B810. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x"
+          },
+          {
+            "t": 4.245,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x527cca9bb938e2ca9b1ab8d16fe20f6c1119132828ff0000000000aa36a70200 on contract 0x61eD06fAC2c93d23B9bEF20C68adeb07A731B810. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x"
+          },
+          {
+            "t": 7.8,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0x61eD06fAC2c93d23B9bEF20C68adeb07A731B810 is not authorized to user decrypt handle 0xb9bb5c51a5cc88d66685d139d521079e0a7eb0e119ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+          },
+          {
+            "t": 12.24,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0x61eD06fAC2c93d23B9bEF20C68adeb07A731B810 is not authorized to user decrypt handle 0x507fef98b4decdd6645590365f49af1212739b4054ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 21.911,
+      "challengerWins": false,
+      "decryptionProofBytes": 521,
+      "proofVerifiedOnChain": true,
+      "view": {
+        "hitView": [
+          12,
+          11,
+          10,
+          0,
+          0,
+          0
+        ],
+        "flags": 0,
+        "barsA": 2,
+        "extraA": 0
+      },
+      "checks": {
+        "ok": true,
+        "problems": [],
+        "derived": {
+          "aFirst": false,
+          "surge": false,
+          "crits": [
+            0,
+            0,
+            0
+          ],
+          "bars": [
+            2,
+            0,
+            0
+          ],
+          "effectiveness": 0,
+          "attunedShown": false,
+          "challengerFainted": true
+        }
+      },
+      "clickToResultSeconds": 34.866,
+      "ok": true
+    }
+  ],
+  "planB": [],
+  "balanceAfterWei": "1379942752703097244",
+  "spentWei": "3547576682579",
+  "summary": {
+    "planA": {
+      "ok": 1,
+      "n": 1,
+      "encryptSeconds": {
+        "n": 1,
+        "min": 4.249,
+        "median": 4.249,
+        "max": 4.249
+      },
+      "sealConfirmSeconds": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "confirmSeconds": {
+        "n": 1,
+        "min": 8.706,
+        "median": 8.706,
+        "max": 8.706
+      },
+      "publicSecondsFromReceipt": {
+        "n": 1,
+        "min": 9.332,
+        "median": 9.332,
+        "max": 9.332
+      },
+      "userSecondsFromReceipt": {
+        "n": 1,
+        "min": 21.911,
+        "median": 21.911,
+        "max": 21.911
+      },
+      "receiptToBothSeconds": {
+        "n": 1,
+        "min": 21.911,
+        "median": 21.911,
+        "max": 21.911
+      },
+      "clickToResultSeconds": {
+        "n": 1,
+        "min": 34.866,
+        "median": 34.866,
+        "max": 34.866
+      },
+      "publicAttemptsMax": 1,
+      "userAttemptsMax": 5,
+      "gasUsed": {
+        "n": 1,
+        "min": 10839285,
+        "median": 10839285,
+        "max": 10839285
+      },
+      "sealGasUsed": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "checksOk": 1
+    },
+    "planB": {
+      "ok": 0,
+      "n": 0,
+      "encryptSeconds": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "sealConfirmSeconds": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "confirmSeconds": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "publicSecondsFromReceipt": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "userSecondsFromReceipt": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "receiptToBothSeconds": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "clickToResultSeconds": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "publicAttemptsMax": 0,
+      "userAttemptsMax": 0,
+      "gasUsed": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "sealGasUsed": {
+        "n": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "checksOk": 0
+    }
+  }
+}

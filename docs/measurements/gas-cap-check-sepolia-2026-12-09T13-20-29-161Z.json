@@ -1,0 +1,40 @@
+{
+  "kind": "gas-cap-check",
+  "at": "2026-12-09T13:20:29.161Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "cap": "16777216",
+  "balanceBeforeWei": "1379964294257612481",
+  "balanceAfterWei": "1379956814871914838",
+  "results": [
+    {
+      "label": "self-transfer gasLimit = 2^24",
+      "gasLimit": "16777216",
+      "txHash": "0x4ed441efd88d31703c024b689305ef93627938ff5d5431b5be6da6405810fa99",
+      "accepted": true,
+      "status": 1,
+      "gasUsed": "12000",
+      "block": 12302436,
+      "contractAddress": null
+    },
+    {
+      "label": "self-transfer gasLimit = 2^24 + 1",
+      "gasLimit": "16777217",
+      "txHash": "0x6fcc8368fe43d493acf5ec150fc8ddd8b86b3fda134f98e9878823e65a5df0b4",
+      "accepted": true,
+      "status": 1,
+      "gasUsed": "12000",
+      "block": 12302437,
+      "contractAddress": null
+    },
+    {
+      "label": "monolithic BattleLib creation at estimate",
+      "gasLimit": "19375292",
+      "txHash": "0xd1bc04f0c9bac7b89aa2dbc044ed4286a2e2e53df280dd09eef70d7713e76cbb",
+      "accepted": true,
+      "status": 1,
+      "gasUsed": "19221573",
+      "block": 12302438,
+      "contractAddress": "0x386a0039e2154dc684bF8077cC735045eEea286B"
+    }
+  ]
+}

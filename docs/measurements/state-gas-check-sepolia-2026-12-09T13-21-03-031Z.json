@@ -1,0 +1,38 @@
+{
+  "kind": "state-gas-check",
+  "at": "2026-12-09T13:21:03.031Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "block": 12302441,
+  "selfTransfer": 12000,
+  "codeBytes": {
+    "0": 210483,
+    "1": 212047,
+    "100": 364746,
+    "1000": 1752943,
+    "4000": 6380243,
+    "10000": 15634968,
+    "20000": 31059802
+  },
+  "newSlots": {
+    "0": 210421,
+    "1": 321401,
+    "2": 432381,
+    "10": 1320222,
+    "20": 2430024,
+    "40": 4649627
+  },
+  "derived": {
+    "gasPerCodeByte_1000_to_10000": 1542.4472222222223,
+    "gasPerCodeByte_0_to_20000": 1542.46595,
+    "gasPerNewSlot_0_to_40": 110980.15,
+    "gasPerNewSlot_10_to_40": 110980.16666666667
+  },
+  "computeBurn": {
+    "gasLimit": "18000000",
+    "txHash": "0x6c30ed9bf2c3367eff4bd0aee784e5131f491fcadadb2b744afdd014913ccfab",
+    "accepted": true,
+    "status": 1,
+    "gasUsed": "16860852",
+    "block": 12302442
+  }
+}

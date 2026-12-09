@@ -15,7 +15,11 @@
     "deploy": "node deploy-probe.mjs",
     "run:stable": "node probe-run.mjs --sdk stable --rounds 2",
     "run:alpha": "node probe-run.mjs --sdk alpha --rounds 2",
-    "run:alpha10": "node probe-run.mjs --sdk alpha --rounds 10"
+    "run:alpha10": "node probe-run.mjs --sdk alpha --rounds 10",
+    "check:gas-cap": "node gas-cap-check.mjs",
+    "check:state-gas": "node state-gas-check.mjs",
+    "deploy:battle": "node deploy-battle.mjs",
+    "run:battle": "node battle-run.mjs --plan-a 10 --plan-b 3 --evolve-at 10"
   },
   "dependencies": {
     "@tanstack/query-core": "5.108.7",

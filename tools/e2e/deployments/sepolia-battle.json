@@ -1,0 +1,29 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployer": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "timestamp": "2026-12-09T13:22:40.220Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "BattleLib": {
+    "address": "0x386a0039e2154dc684bF8077cC735045eEea286B",
+    "txHash": "0xd1bc04f0c9bac7b89aa2dbc044ed4286a2e2e53df280dd09eef70d7713e76cbb",
+    "block": 12302438,
+    "runtimeBytes": 12295,
+    "gasEstimate": null,
+    "gasUsed": "19221573",
+    "costWei": "7469330273643",
+    "reused": true
+  },
+  "BattleHarness": {
+    "address": "0x61eD06fAC2c93d23B9bEF20C68adeb07A731B810",
+    "txHash": "0x89f841968115da97e04984b5a951a62be2cbc61da0d5a983ca993b15840047c9",
+    "block": 12302449,
+    "runtimeBytes": 11511,
+    "gasEstimate": "18496017",
+    "gasUsed": "18349221",
+    "costWei": "4887333362571",
+    "confirmSeconds": 13.466
+  },
+  "balanceBeforeWei": "1379951187613142394",
+  "balanceAfterWei": "1379946300279779823"
+}
