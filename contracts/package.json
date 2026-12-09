@@ -1,0 +1,23 @@
+{
+  "name": "@imago/contracts",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test",
+    "wallet:new": "node scripts/new-wallet.mjs"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "0.14.9-2"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin-v3": "0.14.0",
+    "@fhevm/sdk": "0.14.8",
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "4.0.0",
+    "ethers": "6.17.0",
+    "hardhat": "3.24.0",
+    "typescript": "7.0.2",
+    "viem": "2.58.10"
+  }
+}

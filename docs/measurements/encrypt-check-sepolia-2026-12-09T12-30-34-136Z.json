@@ -1,0 +1,45 @@
+{
+  "kind": "encrypt-check",
+  "at": "2026-12-09T12:30:34.139Z",
+  "node": "v24.19.0",
+  "results": [
+    {
+      "sdk": "stable",
+      "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+      "contractAddress": "0x000000000000000000000000000000000000dEaD",
+      "userAddress": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "values": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "package": "@zama-fhe/sdk@3.9.2",
+      "initSeconds": 3.387,
+      "ok": false,
+      "error": "RelayerRequestFailedError [RELAYER_REQUEST_FAILED] HTTP error! status: 503 on https://relayer.testnet.zama.org/v2/keyurl: failure to get a peer from the ring-balancer\nurl: https://relayer.testnet.zama.org/v2/keyurl\nmethod: GET\noperation: KEY_URL\nretryCount: 0\n\nVersion: @fhevm/sdk@0.13.9 <- RelayerFetchError HTTP error! status: 503 on https://relayer.testnet.zama.org/v2/keyurl: failure to get a peer from the ring-balancer\nurl: https://relayer.testnet.zama.org/v2/keyurl\nmethod: GET\noperation: KEY_URL\nretryCount: 0\n\nVersion: @fhevm/sdk@0.13.9",
+      "errorCode": "RELAYER_REQUEST_FAILED",
+      "errorName": "RelayerRequestFailedError",
+      "totalSeconds": 4.944
+    },
+    {
+      "sdk": "alpha",
+      "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+      "contractAddress": "0x000000000000000000000000000000000000dEaD",
+      "userAddress": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "values": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "package": "@zama-fhe/sdk@4.0.0-alpha.15",
+      "initSeconds": 0.877,
+      "ok": false,
+      "error": "RelayerRequestFailedError [RELAYER_REQUEST_FAILED] HTTP error! status: 503 on https://relayer.testnet.zama.org/v2/keyurl: failure to get a peer from the ring-balancer\nurl: https://relayer.testnet.zama.org/v2/keyurl\nmethod: GET\noperation: KEY_URL\nretryCount: 0\n\nVersion: @fhevm/sdk@0.14.8 <- RelayerFetchError HTTP error! status: 503 on https://relayer.testnet.zama.org/v2/keyurl: failure to get a peer from the ring-balancer\nurl: https://relayer.testnet.zama.org/v2/keyurl\nmethod: GET\noperation: KEY_URL\nretryCount: 0\n\nVersion: @fhevm/sdk@0.14.8",
+      "errorCode": "RELAYER_REQUEST_FAILED",
+      "errorName": "RelayerRequestFailedError",
+      "totalSeconds": 1.783
+    }
+  ]
+}

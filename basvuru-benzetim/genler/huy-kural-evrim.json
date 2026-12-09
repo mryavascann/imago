@@ -1,0 +1,20 @@
+{
+ "elemFirst": true,
+ "shiny": {
+  "hit": 1
+ },
+ "shinyFocusPermanent": true,
+ "ord": {
+  "hp": 1
+ },
+ "wound": {
+  "hp": -4
+ },
+ "card": {
+  "shiny": 3,
+  "ord": 1,
+  "wound": -5
+ },
+ "cardRem": 0.5,
+ "not": "parlak: uyum kalıcı (odak gerekmez) + her vuruşa +1; olağan: cana +1, odak seçimi sürer; yaralı: candan −4, odak seçimi sürer. Parlak kartı = 3 + 0,5 × kalan dövüş (evrimin eklendiği dövüş dahil)."
+}

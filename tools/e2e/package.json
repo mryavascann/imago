@@ -1,0 +1,22 @@
+{
+  "name": "@imago/e2e-sepolia",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Standalone Sepolia end-to-end probe (not part of the root pnpm workspace).",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "balance": "node balance.mjs",
+    "check:encrypt": "node encrypt-check.mjs",
+    "deploy": "node deploy-probe.mjs",
+    "run:alpha": "node probe-run.mjs --sdk alpha --rounds 2",
+    "run:stable": "node probe-run.mjs --sdk stable --rounds 2"
+  },
+  "dependencies": {
+    "@tanstack/query-core": "5.108.7",
+    "ethers": "6.17.0",
+    "viem": "2.58.10",
+    "zama-sdk-alpha": "npm:@zama-fhe/sdk@4.0.0-alpha.15",
+    "zama-sdk-stable": "npm:@zama-fhe/sdk@3.9.2"
+  }
+}

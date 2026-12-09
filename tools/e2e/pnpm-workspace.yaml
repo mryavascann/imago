@@ -1,0 +1,3 @@
+# Standalone package: installed with `pnpm install --ignore-workspace` from this folder.
+# Install scripts are not allowed (no allowBuilds entries).
+minimumReleaseAgeExclude: []

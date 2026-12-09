@@ -1,0 +1,59 @@
+{
+  "kind": "encrypt-check",
+  "at": "2026-12-09T12:58:04.416Z",
+  "node": "v24.19.0",
+  "results": [
+    {
+      "sdk": "stable",
+      "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+      "contractAddress": "0x000000000000000000000000000000000000dEaD",
+      "userAddress": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "values": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "package": "@zama-fhe/sdk@3.9.2",
+      "initSeconds": 1.49,
+      "encryptSeconds": 10.787,
+      "handleCount": 4,
+      "handles": [
+        "0xd560174d93360eb33a9e72cadd50978601a369f7f3000000000000aa36a70200",
+        "0x029cd1ac07518eeba71602446e9f5257de4cf0f79f010000000000aa36a70200",
+        "0xd559409551f91bcaad8a86020bb741c20997b8271c020000000000aa36a70200",
+        "0xc6c28be61ccc5805ced414567c9ab424c8bad39327030000000000aa36a70200"
+      ],
+      "proofBytes": 326,
+      "encryptSecondsWarm": 4.345,
+      "ok": true,
+      "totalSeconds": 16.622
+    },
+    {
+      "sdk": "alpha",
+      "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+      "contractAddress": "0x000000000000000000000000000000000000dEaD",
+      "userAddress": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "values": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "package": "@zama-fhe/sdk@4.0.0-alpha.15",
+      "initSeconds": 0.89,
+      "encryptSeconds": 15.523,
+      "handleCount": 4,
+      "handles": [
+        "0x7734d2253459eaad741ba73ac6342b1c5b366ef29c000000000000aa36a70200",
+        "0xbf6e51ec489db677ecc95d0c70dc19607e3dd477a7010000000000aa36a70200",
+        "0xecf54fc71acb1f15a298dcfcb3f4f57879e1b5e22b020000000000aa36a70200",
+        "0x948746ef57a18ac12fa4e7c9af648a3b64de30c487030000000000aa36a70200"
+      ],
+      "proofBytes": 326,
+      "encryptSecondsWarm": 4.176,
+      "ok": true,
+      "totalSeconds": 20.59
+    }
+  ]
+}

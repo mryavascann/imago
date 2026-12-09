@@ -1,0 +1,33 @@
+{
+  "kind": "public-decrypt-check",
+  "at": "2026-12-09T13:00:07.474Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "results": [
+    {
+      "sdk": "stable",
+      "handle": "0xb27d50d250cd57e420277f9a2acdd59204d165cd23ff0000000000aa36a70300",
+      "package": "@zama-fhe/sdk@3.9.2",
+      "seconds": 3.378,
+      "clearValue": "336",
+      "abiEncodedClearValues": "0x0000000000000000000000000000000000000000000000000000000000000150",
+      "decryptionProofBytes": 489,
+      "onChainVerify": {
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "sdk": "alpha",
+      "handle": "0xb27d50d250cd57e420277f9a2acdd59204d165cd23ff0000000000aa36a70300",
+      "package": "@zama-fhe/sdk@4.0.0-alpha.15",
+      "seconds": 2.948,
+      "clearValue": "336",
+      "abiEncodedClearValues": "0x0000000000000000000000000000000000000000000000000000000000000150",
+      "decryptionProofBytes": 521,
+      "onChainVerify": {
+        "ok": true
+      },
+      "ok": true
+    }
+  ]
+}

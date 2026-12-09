@@ -1,0 +1,47 @@
+{
+  "kind": "simulate-play",
+  "at": "2026-12-09T12:59:07.804Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "results": [
+    {
+      "sdk": "stable",
+      "simAddress": "0x00000000000000000000000000000000000E2e01",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "values": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "package": "@zama-fhe/sdk@3.9.2",
+      "encryptSeconds": 11.228,
+      "ethCall": {
+        "ok": true,
+        "returned": "0",
+        "seconds": 0.194
+      },
+      "estimateGas": "1608011",
+      "ok": true
+    },
+    {
+      "sdk": "alpha",
+      "simAddress": "0x00000000000000000000000000000000000E2e01",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "values": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "package": "@zama-fhe/sdk@4.0.0-alpha.15",
+      "encryptSeconds": 9.081,
+      "ethCall": {
+        "ok": true,
+        "returned": "0",
+        "seconds": 0.187
+      },
+      "estimateGas": "1608027",
+      "ok": true
+    }
+  ]
+}

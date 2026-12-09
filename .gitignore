@@ -1,0 +1,28 @@
+# İç tasarım ve araştırma notları: depoya girmez
+_tasarim/
+
+# Gizli değerler
+.env
+.env.*
+!.env.example
+
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+build/
+.next/
+out/
+artifacts/
+cache/
+typechain-types/
+coverage/
+fhevmTemp/
+
+# İşletim sistemi ve düzenleyici
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Generated contract typings
+contracts/types/
