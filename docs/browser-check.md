@@ -77,3 +77,9 @@ For each run (wallet × isolation on/off):
 
 To start clean between runs, click **Clear this run** on `/dev/pipeline`. The decryption permit is kept in the
 browser's IndexedDB, so the permit signature is asked only on the first run per account and browser profile.
+
+## Results
+
+| date | wallet | isolation headers | runs | outcome |
+|---|---|---|---|---|
+| 2026-12-09 | MetaMask (browser extension) | on (`crossOriginIsolated = true`) | 3 full runs, different inputs | all six steps completed: wallet popup, `play` signature, permit signature, both decryptions, `settle`, and the sealed value refused as expected |
