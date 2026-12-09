@@ -1,0 +1,78 @@
+// Turns any failure (contract revert, wallet, RPC, relayer) into one actionable message for the screen.
+import { classifyError } from "../fhe/errors";
+import { describeError } from "../lib/time";
+import { gameInterface } from "./chain";
+import { GameError } from "./gameError";
+
+/** What the screen offers next to the message. */
+export type ErrorAction = "retry" | "switch-network" | "get-eth" | "rematch" | "reload" | "connect";
+
+export type Explained = { message: string; actions: ErrorAction[]; code?: string };
+
+/** Revert data of a contract call, in whatever shape the provider or wallet reports it. */
+function revertData(err: unknown): string | null {
+  let e = err as Record<string, unknown> | undefined;
+  for (let i = 0; e && i < 6; i++) {
+    for (const v of [e.data, (e.info as { error?: { data?: unknown } })?.error?.data, (e.error as { data?: unknown })?.data]) {
+      if (typeof v === "string" && /^0x[0-9a-fA-F]{8}/.test(v)) return v;
+      if (v && typeof v === "object" && typeof (v as { data?: unknown }).data === "string") return (v as { data: string }).data;
+    }
+    e = (e.cause ?? e.error) as Record<string, unknown> | undefined;
+  }
+  const m = /(0x[0-9a-fA-F]{8,})/.exec(describeError(err));
+  return m ? m[1]! : null;
+}
+
+/** Name of the game contract's custom error, if the failure is one. */
+export function gameErrorName(err: unknown): string | null {
+  if (err instanceof GameError) return err.code;
+  const data = revertData(err);
+  if (!data) return null;
+  try {
+    return gameInterface.parseError(data)?.name ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export { GameError };
+
+const GAME_MESSAGES: Record<string, Explained> = {
+  NoRivals: { message: "No rival is waiting in the pool right now. Waiting for rivals: try again in a little while.", actions: ["retry"] },
+  NoOpponent: { message: "Your pre-selected rival has left the pool. Pick a new rival (no battle is lost).", actions: ["rematch"] },
+  OpponentStillAvailable: { message: "Your rival is still in the pool; no new rival is needed.", actions: ["reload"] },
+  CareerOver: { message: "This creature's career is over: settle its last battle to retire it.", actions: ["reload"] },
+  GateClosed: { message: "The evolution gate is closed for this battle.", actions: ["reload"] },
+  BadGuess: { message: "Each guess must be one of the four options.", actions: [] },
+  NotOwner: { message: "This creature belongs to another wallet. Switch to the owner's account.", actions: ["connect"] },
+  SeedsDoNotChallenge: { message: "Seed creatures only defend; they never challenge.", actions: [] },
+  AlreadySettled: { message: "This battle is already settled on-chain.", actions: ["reload"] },
+  NotRetirable: { message: "This creature cannot retire yet: its career is still running.", actions: ["reload"] },
+  NotBothRetired: { message: "The dice open only when both creatures of the battle are retired.", actions: ["reload"] },
+  DiceAlreadyRevealed: { message: "The dice of this battle are already public.", actions: ["reload"] },
+  UnknownCreature: { message: "There is no creature with this number.", actions: [] },
+  UnknownBattle: { message: "There is no battle with this number.", actions: [] },
+  ModeNotOpen: { message: "This game mode is not open yet.", actions: [] },
+  AlreadyPopped: { message: "This creature was already popped.", actions: ["reload"] },
+  SetupValid: { message: "This seed's setup is valid: it cannot be popped.", actions: [] },
+  NotASeed: { message: "Only seed creatures can be popped this way.", actions: [] },
+  InvalidSetup: { message: "This setup is not valid: spread exactly 16 points, at most 8 per stat, and pick a focus.", actions: [] },
+  WrongNetwork: { message: "Your wallet is not on Sepolia.", actions: ["switch-network"] },
+  NoWallet: { message: "Connect a wallet to do this.", actions: ["connect"] },
+};
+
+export function explainError(err: unknown): Explained {
+  const name = gameErrorName(err);
+  if (name && GAME_MESSAGES[name]) return { ...GAME_MESSAGES[name]!, code: name };
+  if (err instanceof GameError) return { message: err.message, actions: ["retry"], code: err.code };
+  const text = describeError(err);
+  const kind = classifyError(err);
+  if (kind === "rejected") return { message: "You rejected the request in the wallet. Nothing was sent.", actions: ["retry"] };
+  if (/insufficient funds|exceeds balance|gas required exceeds/i.test(text))
+    return { message: "Not enough Sepolia ETH to pay for the transaction.", actions: ["get-eth", "retry"] };
+  if (/chain ?id|wrong network|does not match the target chain/i.test(text)) return { message: "Your wallet is on the wrong network.", actions: ["switch-network"] };
+  if (kind === "timeout") return { message: `${text} The network is slow right now.`, actions: ["retry"] };
+  if (kind === "not-entitled") return { message: `The relayer says this value is not decryptable yet (${text}).`, actions: ["retry"] };
+  if (kind === "transient") return { message: `Network trouble: ${text}`, actions: ["retry"] };
+  return { message: text, actions: ["retry"] };
+}

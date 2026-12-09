@@ -18,14 +18,15 @@ Creatures: hunchling, embermoth, magmaback, thornspring, fungolem, quartzram, ge
 
 For every creature and sheet kind (attack, idle-hit, looks) the script takes the highest-versioned file present:
 `<base>.png` < `<base>-v2.png` < `<base>-v3.png` < ... Three tables at the top of the script handle the exceptions
-listed in the raw folder's `OKU.md`:
+listed in the raw folder's `OKU.md`, plus one for placement:
 
-- `OVERRIDES` (`"<creature>/<kind>": "<file>"`) pins a file when the newest one is marked invalid;
+- `OVERRIDES` (`"<creature>/<kind>": "<file>"`) pins a file when the newest one is marked invalid (currently empty);
 - `OBSOLETE` lists files that are never candidates (currently `quartzram/{idle-sheet,hit-sheet,radiant,scarred}.png`);
 - `MIRROR` lists exact files (`"<creature>/<file>"`) that face the other way from the creature's other sheets and are
-  flipped horizontally (currently `quartzram/attack-sheet.png`, which faces right while its idle-hit and looks sheets
-  face left). Because the key is the file name, a replacement sheet is never mirrored by accident; if a listed file
-  is no longer chosen the script prints a warning.
+  flipped horizontally (currently empty; the old `quartzram/attack-sheet.png` faced right, `attack-sheet-v2.png`
+  faces left). Because the key is the file name, a replacement sheet is never mirrored by accident; if a listed file
+  is no longer chosen the script prints a warning. Check the facing of every new sheet by eye.
+- `CELL_Y` lists, per exact file, frames that keep their height inside their cell (see "Foot line" below).
 
 The script prints the chosen file per creature and sheet kind, and the files it passed over. `plain.png` is not used
 (no output slot).
@@ -55,18 +56,30 @@ per sheet) and a line per arena. The output is deterministic: running it twice g
 - **Alpha.** Pixels with alpha < 16 become fully transparent with RGB set to 0, before and after resizing.
 - **Body.** The largest piece of a frame is its body. Pixels with alpha >= 128 of the body give:
   the foot line (bottom edge of the lowest such row), the horizontal anchor (their mean x) and the body mass
-  (square root of their count).
-- **Scale within a creature.** Each sheet gets one scale. The reference is the median body mass of its frames
-  (idle-hit and attack sheets) or the body mass of the Plain column (looks sheet). All sheets of a creature are scaled so
+  (square root of their count). Detached pieces (shadows, dust, sparks, splashes) never set the foot line.
+- **Foot line.** By default every frame stands with its body's lowest row on the common foot line. Frames listed in
+  `CELL_Y` instead keep their vertical position inside their cell: their ground is the foot position of a reference
+  frame of the same sheet, relative to its cell. Rule for listing a frame: the creature is meant to be off the ground
+  (a jump, usually drawn with a separate shadow below it), or a ground effect joined to the body (cracks, roots, a
+  fist slamming in front of the feet) reaches below the feet. Current entries: `hunchling/attack-sheet-v4.png`
+  frames 3-5 (leap, hang, fall; ground of frame 1), `fungolem/attack-sheet-v4.png` frames 4-5 (cracks and roots),
+  `magmaback/attack-sheet.png` frame 4 (fist below the feet). Unlisted frames stay bottom-aligned, so grounded
+  creatures have no foot-line jitter from cell placement. The script reports (does not act on) frames whose body
+  ends more than 3% of the cell height lower in their cell than the median of their row, and every frame whose
+  content reaches more than 6 output px below the foot line.
+- **Scale within a creature.** Each sheet gets one scale. The reference is the median body mass of the three idle
+  frames (idle-hit sheet; hit poses are often drawn smaller), of all eight frames (attack sheet), or the body mass of
+  the Plain column (looks sheet). All sheets of a creature are scaled so
   their references are equal; Radiant and Scarred keep their size relative to the Plain column.
 - **Scale between creatures (one global rule).** Every creature's reference body mass maps to `T x sizeClass` output
   pixels. `sizeClass` is 1 for the eight evolved creatures and 0.85 for the hatchling. `T` is the largest value for
-  which every frame and still of the whole set fits the frame box with an 8 px margin (currently 243.66 px, limited by
-  the width of riptide's Radiant still and the height of thornspring's Radiant still).
+  which every frame and still of the whole set fits the frame box with an 8 px margin (currently 235.05 px, limited by
+  the width of riptide's Radiant still and the height of thornspring's Radiant still plus the deepest below-foot
+  content, fungolem's cracks).
 - **Frame box.** All creature images are 640x512. The anchor is at x = 320, the foot line at y = `footY` from the
-  manifest (currently 480). Every frame of every creature stands on that line.
-- **Facing.** Sheets are never redrawn; a whole sheet may be mirrored to match the creature's other sheets
-  (quartzram's attack sheet). The creature's facing is recorded in the manifest; the battle screen mirrors with CSS.
+  manifest (currently 463). Every frame of every creature stands on that line, except the `CELL_Y` frames.
+- **Idle and hit.** The idle loop is frames 1-3 of the idle-hit sheet, hit is frames 4-5.
+- **Facing.** Sheets are never redrawn; a whole sheet may be mirrored (`MIRROR`) to match the creature's other sheets. The creature's facing is recorded in the manifest; the battle screen mirrors with CSS.
 - **Encoding.** PNG, 256-colour palette (libimagequant via sharp, dither 1.0, effort 10). Arenas: 1600x900, same
   encoding, alpha removed.
 

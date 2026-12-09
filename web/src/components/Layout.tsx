@@ -7,8 +7,6 @@ import { connect, disconnect, isSepolia, switchToSepolia, walletStore } from "..
 
 const NAV = [
   ["/", "Nest"],
-  ["/setup", "Setup"],
-  ["/arena", "Arena"],
   ["/watch", "Watch"],
   ["/how-to-play", "How to play"],
 ] as const;

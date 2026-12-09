@@ -19,6 +19,13 @@ import sharp from "sharp";
 const ALPHA_MIN = 16;
 /** Pieces are found on pixels at or above this alpha; fainter pixels (glow, soft edges) join the nearest piece. */
 const ALPHA_CORE = 64;
+/**
+ * A body that ends more than this fraction of the cell height lower in its cell than the median foot position of its row
+ * is reported (possible ground effect joined to the body; handle it with CELL_Y).
+ */
+const FOOT_TOLERANCE = 0.03;
+/** Content reaching more than this many output pixels below the foot line is reported. */
+const BELOW_FOOT_NOTE = 6;
 /** Pixels at or above this alpha count as "opaque body" for the foot line, the anchor and the size measure. */
 const ALPHA_SOLID = 128;
 /** Connected pieces smaller than this (source pixels) are dust and are dropped. */
@@ -75,9 +82,23 @@ const OBSOLETE = new Set(["quartzram/idle-sheet.png", "quartzram/hit-sheet.png",
 /**
  * Sheets that face the other way from the creature's other sheets, keyed by the exact file (relative to creatures/),
  * so a replaced sheet is never mirrored by accident. Re-check the facing of every new sheet before adding or keeping one.
- * quartzram/attack-sheet.png faces right; its idle-hit and looks sheets face left.
+ * Currently empty: every chosen sheet faces the same way as the creature's other sheets (the old
+ * quartzram/attack-sheet.png faced right and was mirrored; quartzram/attack-sheet-v2.png faces left).
  */
-const MIRROR = new Set(["quartzram/attack-sheet.png"]);
+const MIRROR = new Set([]);
+
+/**
+ * Frames that keep their vertical position inside their cell instead of standing on the foot line, keyed by exact
+ * file (relative to creatures/). The ground is the foot position of `ref` (a grounded frame of the same sheet)
+ * relative to its cell. Rule: list a frame here when the creature is meant to be off the ground (a jump, usually
+ * drawn with a separate shadow under it) or when a ground effect joined to the body (cracks, roots) reaches below
+ * the feet. All other frames stand on the foot line, so grounded creatures keep a jitter-free foot line.
+ */
+const CELL_Y = {
+  "hunchling/attack-sheet-v4.png": { ref: 1, frames: [3, 4, 5] }, // leap apex, hang (shadow below), falling stomp
+  "fungolem/attack-sheet-v4.png": { ref: 1, frames: [4, 5] }, // cracks and roots below the feet
+  "magmaback/attack-sheet.png": { ref: 1, frames: [4] }, // front fist slams below the feet (nearer the viewer)
+};
 
 const ARENAS = [
   { element: 0, name: "volcano", displayName: "Volcano" },
@@ -279,7 +300,7 @@ function components({ data, width: w, height: h }) {
  * Slices a sheet into frames: every connected piece goes to the grid cell that holds its centroid, so a limb or an
  * effect that crosses a cell border stays with its own frame and a neighbour's piece never leaks in.
  */
-async function sliceSheet(file, cols, rows, { mirror = false, label }) {
+async function sliceSheet(file, cols, rows, { mirror = false, label, cellY = null }) {
   const img = await loadRGBA(file, mirror);
   cleanAlpha(img.data);
   const { lab, comps } = components(img);
@@ -315,9 +336,33 @@ async function sliceSheet(file, cols, rows, { mirror = false, label }) {
       box,
       anchorX: body.osx / body.on,
       foot: body.oMaxY + 1, // bottom edge of the lowest opaque body row
+      cellTop: row * ch,
       size: Math.sqrt(body.on), // visual mass of the body
     };
   });
+  // Frames listed in CELL_Y keep their vertical position inside their cell: their foot line is the reference frame's
+  // foot position relative to its own cell. Used for jumps (the creature is meant to be in the air) and for ground
+  // effects joined to the body (cracks, roots), where the body's lowest row is not the ground.
+  if (cellY) {
+    const ref = out[cellY.ref - 1];
+    const refRel = ref.foot - ref.cellTop;
+    for (const n of cellY.frames) {
+      const f = out[n - 1];
+      const own = f.foot - f.cellTop;
+      f.foot = Math.round(f.cellTop + refRel);
+      const d = Math.round(refRel - own);
+      warnings.push(`frame ${n}: kept at its height in the cell (CELL_Y, ground of frame ${cellY.ref}); body bottom ${Math.abs(d)} px ${d >= 0 ? "above" : "below"} that ground`);
+    }
+  }
+  // Without CELL_Y a frame is bottom-aligned on its body. A body that ends clearly lower in its cell than the sheet's
+  // usual foot position is only reported: sheets are not laid out precisely enough to act on it automatically.
+  const usualByRow = Array.from({ length: rows }, (_, r) => median(out.filter((f, k) => Math.floor(k / cols) === r).map((f) => f.foot - f.cellTop)));
+  for (const [k, f] of out.entries()) {
+    const rel = f.foot - f.cellTop;
+    const usual = usualByRow[Math.floor(k / cols)];
+    if (rel > usual + FOOT_TOLERANCE * ch && !cellY?.frames.includes(k + 1))
+      warnings.push(`frame ${k + 1}: body ends ${Math.round(rel - usual)} px lower in its cell than the median of its row (ground effect joined to the body? see CELL_Y)`);
+  }
   return { img, lab, frames: out, warnings };
 }
 
@@ -332,16 +377,17 @@ const median = (xs) => {
 async function measureCreature(c, src) {
   const dir = `creatures/${c.name}`;
   const slice = (k) =>
-    sliceSheet(need(`${dir}/${src[k].file}`), src[k].cols, src[k].rows, { mirror: src[k].mirror, label: `${c.name} ${src[k].file}` });
+    sliceSheet(need(`${dir}/${src[k].file}`), src[k].cols, src[k].rows, { mirror: src[k].mirror, cellY: CELL_Y[`${c.name}/${src[k].file}`] ?? null, label: `${c.name} ${src[k].file}` });
   const idleHit = await slice("idleHit");
   const attack = await slice("attack");
   const looks = c.looks ? await slice("looks") : null;
   const label = (k) => src[k].file + (src[k].mirror ? " (mirrored)" : "");
 
-  // Per-sheet reference size: idle-hit and attack use the median body mass of all their frames; the looks sheet uses
-  // its Plain column (so Radiant and Scarred keep their own size relative to Plain).
+  // Per-sheet reference size: the idle-hit sheet uses the median body mass of its three idle frames (hit poses are
+  // often drawn smaller), the attack sheet the median of all its frames, the looks sheet its Plain column (so Radiant
+  // and Scarred keep their own size relative to Plain).
   const sheets = [
-    { key: "idleHit", file: label("idleHit"), sheet: idleHit, ref: median(idleHit.frames.map((f) => f.size)) },
+    { key: "idleHit", file: label("idleHit"), sheet: idleHit, ref: median(idleHit.frames.slice(0, 3).map((f) => f.size)) },
     { key: "attack", file: label("attack"), sheet: attack, ref: median(attack.frames.map((f) => f.size)) },
   ];
   if (looks) sheets.push({ key: "looks", file: label("looks"), sheet: looks, ref: looks.frames[0].size });
@@ -512,9 +558,13 @@ async function main() {
     const { c } = m;
     let bytes = 0;
     const tiles = [];
+    const notes = [];
     for (const [look, action, f, key, idx] of m.slots) {
       const s = m.sheets[key];
       const scale = (T * c.sizeClass) / s.ref;
+      const fr = s.sheet.frames[idx];
+      const below = Math.round((fr.box.maxY + 1 - fr.foot) * scale);
+      if (below > BELOW_FOOT_NOTE) notes.push(`${look}/${action}-${f}: content reaches ${below} px below the foot line`);
       try {
         const { png, raw } = await renderFrame(s.sheet, s.sheet.frames[idx], scale, layout);
         bytes += write(`creatures/${c.name}/${look}/${action}-${f}.png`, png);
@@ -542,6 +592,7 @@ async function main() {
       .join(", ");
     console.log(`${c.name.padEnd(12)} ${String(m.slots.length).padStart(2)} images  ${(bytes / 1024).toFixed(0).padStart(5)} KB  facing ${c.facing.padEnd(5)}  ${sc}`);
     for (const s of Object.values(m.sheets)) for (const w of s.sheet.warnings) console.log(`  ! ${s.file}: ${w}`);
+    for (const n of notes) console.log(`  · ${n}`);
     if (args.contact) await contactSheet(c.name, tiles, layout, resolve(args.contact));
   }
 

@@ -1,10 +1,15 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { Layout } from "./components/Layout";
 import { preloadFhe } from "./fhe/sdk";
 import { startDiscovery } from "./wallet/wallet";
-import { Arena, Card, HowToPlay, Nest, NotFound, Setup, Watch } from "./pages/placeholders";
+import { HowToPlay, NotFound, Watch } from "./pages/placeholders";
+import { DeploymentGate } from "./components/game/bits";
+import { Nest } from "./pages/game/Nest";
+import { Setup } from "./pages/game/Setup";
+import { Arena } from "./pages/game/Arena";
+import { Card } from "./pages/game/Card";
 import { Pipeline } from "./pages/dev/Pipeline";
 import { Diagnostics } from "./pages/dev/Diagnostics";
 import { ArtGallery } from "./pages/dev/ArtGallery";
@@ -14,10 +19,12 @@ const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: "/", element: <Nest /> },
-      { path: "/setup", element: <Setup /> },
-      { path: "/arena", element: <Arena /> },
-      { path: "/card/:id", element: <Card /> },
+      { path: "/", element: <DeploymentGate><Nest /></DeploymentGate> },
+      { path: "/setup/:id", element: <DeploymentGate><Setup /></DeploymentGate> },
+      { path: "/arena/:battleId", element: <DeploymentGate><Arena /></DeploymentGate> },
+      { path: "/card/:id", element: <DeploymentGate><Card /></DeploymentGate> },
+      { path: "/setup", element: <Navigate to="/" replace /> },
+      { path: "/arena", element: <Navigate to="/arena/pending" replace /> },
       { path: "/watch", element: <Watch /> },
       { path: "/how-to-play", element: <HowToPlay /> },
       { path: "/dev/pipeline", element: <Pipeline /> },

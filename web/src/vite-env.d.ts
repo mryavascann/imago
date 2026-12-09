@@ -10,3 +10,16 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Build-time copy of repo-root deployments/sepolia.json (see imagoDeployment in vite.config.ts). */
+declare module "virtual:imago-deployment" {
+  export const deployment: {
+    chainId: number;
+    game: string;
+    battleLib: string;
+    deployBlock: number;
+    deployedAt?: string;
+    commit?: string;
+  } | null;
+  export const deploymentError: string | null;
+}

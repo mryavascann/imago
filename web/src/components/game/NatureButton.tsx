@@ -1,0 +1,49 @@
+// "Decrypt my nature": a real decryption attempt with the owner's permit. Nobody may decrypt a hidden nature, not
+// even its owner, so the expected answer is the relayer's real "not entitled" error. That refusal is the game.
+import { useState } from "react";
+import { tryDecryptNature, type NatureAttempt } from "../../game/decrypt";
+import { describeError } from "../../lib/time";
+import { useWalletReady } from "./bits";
+
+export function NatureButton({ creatureId, owner }: { creatureId: number; owner: string }) {
+  const { wallet, ready } = useWalletReady();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<NatureAttempt | null>(null);
+  const isOwner = !!wallet && wallet.account.toLowerCase() === owner.toLowerCase();
+  if (!isOwner) return null;
+  return (
+    <div className="nature">
+      <button
+        disabled={!ready || busy}
+        onClick={async () => {
+          setBusy(true);
+          setResult(null);
+          try {
+            setResult(await tryDecryptNature(wallet!, creatureId));
+          } catch (err) {
+            setResult({ outcome: "error", message: describeError(err) });
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? "Asking the relayer…" : "Decrypt my nature"}
+      </button>
+      {result?.outcome === "not-entitled" && (
+        <div className="nature-result ok">
+          <p>
+            <strong>Not entitled.</strong> The network refused: nobody can decrypt this creature's nature, not even you. Read it from the signs of
+            your battles, then evolve it with your best guess.
+          </p>
+          <small className="muted">Relayer answer: {result.message}</small>
+        </div>
+      )}
+      {result?.outcome === "error" && (
+        <div className="nature-result">
+          <p className="error-text">The attempt did not reach the relayer's answer: {result.message}</p>
+        </div>
+      )}
+      {result?.outcome === "decrypted" && <p className="error-text">Unexpected: the nature decrypted ({result.values?.join(", ")}). Please report this.</p>}
+    </div>
+  );
+}

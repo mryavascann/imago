@@ -55,6 +55,12 @@ export async function decryptPublic(handles: Hex[]): Promise<PublicDecryption> {
   };
 }
 
+/** Public decryption for display (no proof; values already seen are served from the SDK cache). */
+export async function decryptPublicClear(handles: Hex[]): Promise<Record<string, ClearValue>> {
+  const sdk = await getReadOnlySdk();
+  return (await sdk.decryption.decryptPublicValues(handles, { proof: false })) as Record<string, ClearValue>;
+}
+
 /**
  * User decryption of values the connected account is allowed to read. The first call per account asks the wallet for
  * one gasless permit signature (EIP-712); the permit is kept in IndexedDB and reused afterwards.

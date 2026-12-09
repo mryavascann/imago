@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { cpSync, createReadStream, existsSync, statSync } from "node:fs";
+import { cpSync, createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
@@ -62,12 +62,43 @@ function imagoArt(): Plugin {
   };
 }
 
+/** Repo-root deployment record of the game contract, written by the deploy script. */
+const DEPLOYMENT_FILE = resolve(WEB_DIR, "..", "deployments", "sepolia.json");
+const DEPLOYMENT_MODULE = "virtual:imago-deployment";
+
+/**
+ * Exposes `deployments/sepolia.json` to the app at build time as `virtual:imago-deployment`.
+ * Only the public fields are copied. A missing or broken file does not fail the build: the module exports an
+ * `error` string instead, and the app shows it on screen.
+ */
+function imagoDeployment(): Plugin {
+  const resolvedId = "\0" + DEPLOYMENT_MODULE;
+  return {
+    name: "imago-deployment",
+    resolveId: (id) => (id === DEPLOYMENT_MODULE ? resolvedId : null),
+    load(id) {
+      if (id !== resolvedId) return null;
+      if (existsSync(DEPLOYMENT_FILE)) this.addWatchFile(DEPLOYMENT_FILE);
+      const out = (deployment: unknown, error: string | null) =>
+        `export const deployment = ${JSON.stringify(deployment)};\nexport const deploymentError = ${JSON.stringify(error)};\n`;
+      if (!existsSync(DEPLOYMENT_FILE)) return out(null, "deployments/sepolia.json is missing: the game contract has not been deployed yet.");
+      try {
+        const d = JSON.parse(readFileSync(DEPLOYMENT_FILE, "utf8")) as Record<string, unknown>;
+        const pick = { chainId: d.chainId, game: d.game, battleLib: d.battleLib, deployBlock: d.deployBlock, deployedAt: d.deployedAt, commit: d.commit };
+        return out(pick, null);
+      } catch (err) {
+        return out(null, `deployments/sepolia.json could not be read: ${(err as Error).message}`);
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, WEB_DIR, "VITE_"), ...process.env };
   const isolation = (env.VITE_ISOLATION ?? "on").toLowerCase() !== "off";
   const headers = isolation ? ISOLATION_HEADERS : {};
   return {
-    plugins: [react(), imagoArt()],
+    plugins: [react(), imagoArt(), imagoDeployment()],
     server: { port: 5173, strictPort: true, headers },
     preview: { port: 4173, strictPort: true, headers },
     // The SDK spawns its encrypt worker with `new URL("./encrypt.worker.js", import.meta.url)`;

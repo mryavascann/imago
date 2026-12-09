@@ -1,0 +1,105 @@
+import { battle, bucketLabel, expectedRange, VALID_SETUPS, type Side } from "@imago/rules";
+import { describe, expect, it } from "vitest";
+import { buildScript, ownerView, signsOf, type DecryptedView, type Step } from "./script";
+
+let seed = 12345;
+const rnd = (n: number) => {
+  seed = (seed * 1103515245 + 12345) % 2 ** 31;
+  return seed % n;
+};
+const side = (): Side => ({ setup: [...VALID_SETUPS[rnd(VALID_SETUPS.length)]!], focus: rnd(4), element: rnd(4), affinity: rnd(4) });
+const dice = () => ({ hits: Array.from({ length: 6 }, () => rnd(4)), crits: Array.from({ length: 3 }, () => rnd(16)), coins: [rnd(2), rnd(2)] });
+
+function sample() {
+  const input = { challenger: side(), defender: side(), arena: rnd(4), dice: dice() };
+  const r = battle(input);
+  const pv = r.privateView;
+  const shared = [...pv.hitView, pv.flags];
+  const asChallenger: DecryptedView = { role: "challenger", shared, own: [pv.barsA, pv.extraA] };
+  const asDefender: DecryptedView = { role: "defender", shared, own: [pv.barsB, pv.attunedShownB] };
+  return { input, r, asChallenger, asDefender };
+}
+
+const strikes = (steps: Step[]) => steps.filter((s): s is Extract<Step, { kind: "strike" }> => s.kind === "strike");
+
+describe("battle script from the decrypted view", () => {
+  it("plays exactly the strikes that happened, in strike order, with the engine's ranges and crits", () => {
+    for (let k = 0; k < 300; k++) {
+      const { r, asChallenger } = sample();
+      const steps = buildScript(ownerView(asChallenger));
+      const st = strikes(steps);
+      expect(st.length).toBe(r.strikeCount);
+      st.forEach((s, i) => {
+        const pos = i % 2;
+        const firstIsChallenger = r.firstStriker === "challenger";
+        const byChallenger = (pos === 0) === firstIsChallenger;
+        expect(s.by).toBe(byChallenger ? "me" : "rival");
+        expect(s.label).toBe(bucketLabel(r.strikeHits[i]! >> 1));
+        const exact = (byChallenger ? r.hits.challenger : r.hits.defender)[Math.floor(i / 2)];
+        expect(exact).not.toBeNull();
+        expect(s.crit).toBe((byChallenger ? r.crits.challenger : r.crits.defender)[Math.floor(i / 2)]);
+      });
+      expect(steps[0]).toEqual({ kind: "first", who: r.firstStriker === "challenger" ? "me" : "rival", surge: r.surge as boolean });
+    }
+  });
+
+  it("tells a faint apart from a weak hit and shows the rival's faint at the right strike", () => {
+    let rivalFaints = 0;
+    let iFaint = 0;
+    for (let k = 0; k < 3000; k++) {
+      const { r, asChallenger, asDefender } = sample();
+      for (const [d, me] of [[asChallenger, "challenger"], [asDefender, "defender"]] as const) {
+        const steps = buildScript(ownerView(d));
+        const faints = steps.filter((s) => s.kind === "faint");
+        const rivalSide = me === "challenger" ? "defender" : "challenger";
+        if (r.strikeCount < 6) {
+          // somebody fainted at the last strike, and the next one could not strike
+          expect(steps.at(-1)?.kind).toBe("noStrike");
+          const fainted = r.fainted[me] ? "me" : "rival";
+          expect(faints).toEqual([{ kind: "faint", who: fainted }]);
+          expect((steps.at(-1) as { by: string }).by).toBe(fainted);
+          if (fainted === "rival") rivalFaints++;
+          else iFaint++;
+          expect(r.fainted[rivalSide]).toBe(fainted === "rival");
+        } else {
+          expect(steps.some((s) => s.kind === "noStrike")).toBe(false);
+          // a faint at the very last strike is only visible for oneself (own bar)
+          expect(faints.length).toBe(r.fainted[me] ? 1 : 0);
+        }
+      }
+    }
+    expect(rivalFaints).toBeGreaterThan(10);
+    expect(iFaint).toBeGreaterThan(10);
+  });
+
+  it("shows the element effect only on the challenger's own hits, and hides Attuned! for a Radiant creature", () => {
+    for (let k = 0; k < 300; k++) {
+      const { r, asChallenger, asDefender } = sample();
+      const c = buildScript(ownerView(asChallenger));
+      const text = r.relation === "superior" ? "Very effective" : r.relation === "weak" ? "Not very effective" : null;
+      for (const s of strikes(c)) expect(s.effectiveness).toBe(s.by === "me" ? text : null);
+      for (const s of strikes(buildScript(ownerView(asDefender)))) expect(s.effectiveness).toBeNull();
+      const shown = (r.privateView.extraA & 4) !== 0;
+      expect(c.some((s) => s.kind === "attuned")).toBe(shown);
+      expect(buildScript(ownerView(asChallenger), { suppressAttuned: true }).some((s) => s.kind === "attuned")).toBe(false);
+    }
+  });
+
+  it("attaches the expected range to own hits and builds the notes row", () => {
+    const { input, asChallenger } = sample();
+    const expected = expectedRange({ setup: input.challenger.setup });
+    const view = ownerView(asChallenger);
+    const steps = buildScript(view, { expected });
+    for (const s of strikes(steps)) {
+      if (s.by === "me") expect(s.expected?.label).toBe(expected.label);
+      else expect(s.expected).toBeNull();
+    }
+    const signs = signsOf({ battleId: 3, battleNo: 1, arena: 2, view, suppressAttuned: false, expected, setup: input.challenger.setup, focus: 1 });
+    expect(signs.myHits.length).toBe(strikes(steps).filter((s) => s.by === "me").length);
+    expect(signs.expected).toBe(expected.label);
+  });
+
+  it("rejects a malformed view", () => {
+    expect(() => ownerView({ role: "challenger", shared: [1, 2], own: [0, 0] })).toThrow();
+  });
+});
