@@ -81,11 +81,24 @@ export function stillFor(m: ArtManifest, ref: CreatureRef, look: Look, base = AR
   return `${base}/${lookSpec(creatureEntry(m, ref), look).still}`;
 }
 
+/**
+ * Drawings the manifest calls "front" that are really three-quarter views turned to the LEFT in all three actions
+ * (checked frame by frame: the head and the attack effects lean left, and the hit frames recoil facing left). A
+ * "front" drawing is never mirrored, so on the left side of the arena these looked away from the rival, most
+ * visibly in their hit frames. The whole creature (idle, attack and hit) is treated as facing left, so the three
+ * actions always mirror the same way. Fungolem is truly frontal and stays "front".
+ */
+const LEANS_LEFT = new Set(["hunchling", "embermoth", "thornspring"]);
+
 export function facing(m: ArtManifest, ref: CreatureRef): Facing {
-  return creatureEntry(m, ref).facing;
+  const c = creatureEntry(m, ref);
+  return c.facing === "front" && LEANS_LEFT.has(c.name) ? "left" : c.facing;
 }
 
-/** Whether to mirror the drawing so it faces the middle of the battle screen from the given side. */
+/**
+ * Whether to mirror the drawing so it faces the middle of the battle screen from the given side. The same answer
+ * holds for every action (idle, attack, hit): a creature never flips between its frames.
+ */
 export function mirrorFor(m: ArtManifest, ref: CreatureRef, side: Side): boolean {
   const f = facing(m, ref);
   return side === "left" ? f === "left" : f === "right";
@@ -113,6 +126,7 @@ export function referencedFiles(m: ArtManifest): string[] {
 }
 
 let cached: Promise<ArtManifest> | null = null;
+let loaded: ArtManifest | null = null;
 
 export function loadManifest(): Promise<ArtManifest> {
   if (!cached) {
@@ -120,7 +134,15 @@ export function loadManifest(): Promise<ArtManifest> {
       if (!r.ok) throw new Error(`manifest.json: HTTP ${r.status}`);
       return r.json() as Promise<ArtManifest>;
     });
-    cached.catch(() => (cached = null));
+    cached.then(
+      (m) => (loaded = m),
+      () => (cached = null),
+    );
   }
   return cached;
+}
+
+/** The manifest if it has already loaded (lets a re-mounted sprite draw its first frame at once, without a blank). */
+export function peekManifest(): ArtManifest | null {
+  return loaded;
 }

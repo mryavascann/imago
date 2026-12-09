@@ -1,12 +1,11 @@
 // Small shared pieces of the game screens. Styling lives in styles.css (game section) via class names only.
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import { FAUCET_URL } from "../../config";
 import { creatureEntry, type CreatureRef, type Look } from "../../art/manifest";
 import { DEPLOYMENT_ERROR } from "../../game/deployment";
 import { explainError, type Explained } from "../../game/errors";
-import { MAX_HEARTS } from "../../game/model/career";
 import type { BarLevel } from "@imago/rules";
+import { GameNav } from "./GameNav";
 import { useElapsed } from "../../game/hooks";
 import { useStore } from "../../lib/store";
 import { connectedWallet, switchToSepolia, walletStore, isSepolia } from "../../wallet/wallet";
@@ -63,18 +62,6 @@ export function Waiting({ text, since }: { text: string; since?: number }) {
   );
 }
 
-export function Hearts({ hearts, max = MAX_HEARTS }: { hearts: number; max?: number }) {
-  return (
-    <span className="hearts" aria-label={`${hearts} of ${max} hearts`} title={`${hearts} of ${max} hearts`}>
-      {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={i < hearts ? "heart full" : "heart empty"}>
-          {i < hearts ? "♥" : "♡"}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 const BAR_TEXT: Record<BarLevel, string> = {
   aboveHalf: "above half",
   halfToQuarter: "half to a quarter",
@@ -84,11 +71,12 @@ const BAR_TEXT: Record<BarLevel, string> = {
 const BAR_FILL: Record<BarLevel, number> = { aboveHalf: 100, halfToQuarter: 50, belowQuarter: 25, fainted: 0 };
 
 /** Own HP bar: four states only (the exact HP is never shown). */
-export function HpBar({ level }: { level: BarLevel }) {
+export function HpBar({ level, pulse }: { level: BarLevel; /** Changes when the bar just changed: flashes it once. */ pulse?: number }) {
   return (
-    <div className={`hpbar ${level}`} role="meter" aria-label={`HP ${BAR_TEXT[level]}`} aria-valuenow={BAR_FILL[level]} aria-valuemin={0} aria-valuemax={100}>
+    <div className={`hpbar ${level}`} role="meter" aria-label={`Your HP: ${BAR_TEXT[level]}`} aria-valuenow={BAR_FILL[level]} aria-valuemin={0} aria-valuemax={100}>
       <div className="hpbar-fill" style={{ width: `${BAR_FILL[level]}%` }} />
-      <span className="hpbar-text">HP {BAR_TEXT[level]}</span>
+      {pulse !== undefined && <span key={pulse} className="hpbar-pulse" aria-hidden="true" />}
+      <span className="hpbar-text">Your HP: {BAR_TEXT[level]}</span>
     </div>
   );
 }
@@ -129,10 +117,7 @@ export function WalletHint({ action }: { action: string }) {
   return null;
 }
 
+/** Game navigation without a next step (error and loading screens). */
 export function BackToNest() {
-  return (
-    <p>
-      <Link to="/">← Back to the Nest</Link>
-    </p>
-  );
+  return <GameNav />;
 }

@@ -2,7 +2,9 @@
 // and, after retirement, the browser's recomputation of each battle from the publicly revealed values.
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { BackToNest, CreatureStill, ErrorBox, Hearts, Waiting, useArtName, useWalletReady } from "../../components/game/bits";
+import { BackToNest, CreatureStill, ErrorBox, Waiting, useArtName, useWalletReady } from "../../components/game/bits";
+import { GameNav, type NextStep } from "../../components/game/GameNav";
+import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { PoppedStamp } from "../../components/game/Popped";
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
@@ -10,7 +12,7 @@ import { addressUrl, txUrl } from "../../config";
 import { findRetired, readCreature } from "../../game/chain";
 import { GAME } from "../../game/deployment";
 import { useAsync, useTx } from "../../game/hooks";
-import { artOf, formatX2, lossesOf } from "../../game/model/career";
+import { artOf, FLED_TEXT, formatX2, heartsView, lossesOf } from "../../game/model/career";
 import { summarize } from "../../game/model/verify";
 import { verifyCareer, type BattleRow } from "../../game/verifyFlow";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, STAT_NAMES, type Creature, type EndReason } from "../../game/types";
@@ -18,7 +20,7 @@ import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, STAT_NAMES, type Creature, type E
 const END_TEXT: Record<EndReason, string> = {
   none: "",
   finished: "Retired after its sixth battle.",
-  fled: "Fled: it ran out of hearts before evolving.",
+  fled: FLED_TEXT,
   timeout: "Retired for inactivity.",
   seedDone: "Seed retired after its defences.",
   popped: "Popped: it sealed a setup that breaks the rules.",
@@ -42,17 +44,21 @@ export function Card() {
   if (!data.data)
     return (
       <section className="page">
+        <BackToNest />
         <Waiting text={`Reading creature #${id} from Sepolia…`} />
       </section>
     );
   const { c, retired } = data.data;
+  const next: NextStep | null =
+    c.status === "active" && !c.seed ? { label: c.battlesPlayed >= LIFESPAN ? "Retire" : "Continue the career", to: `/setup/${c.id}` } : null;
   return (
     <section className="page card-page">
-      <BackToNest />
+      <GameNav where={`Card of creature #${c.id}`} next={next} />
+      {c.status === "retired" && c.endReason === "fled" && <p className="notice fled">{FLED_TEXT}</p>}
       <CreatureCard c={c} />
       {retired && (
         <p className="muted">
-          {END_TEXT[retired.reason]}{" "}
+          {retired.reason !== "fled" && END_TEXT[retired.reason]}{" "}
           <a href={txUrl(retired.txHash)} target="_blank" rel="noreferrer">
             Retirement on Etherscan
           </a>
@@ -101,7 +107,9 @@ function CreatureCard({ c }: { c: Creature }) {
               : c.evolvedAt
                 ? "Evolving"
                 : c.status === "retired"
-                  ? "Hunchling, never evolved"
+                  ? c.endReason === "fled"
+                    ? "Hunchling, fled before evolving"
+                    : "Hunchling, never evolved"
                   : "Hunchling, nature hidden"}{" "}
           ·{" "}
           {c.status === "retired" ? "retired" : "active"} · owner{" "}
@@ -121,7 +129,7 @@ function CreatureCard({ c }: { c: Creature }) {
               <tr>
                 <th>Hearts</th>
                 <td>
-                  <Hearts hearts={c.hearts} />
+                  <HeartsDisplay view={heartsView(c, null)} compact />
                 </td>
               </tr>
               <tr>

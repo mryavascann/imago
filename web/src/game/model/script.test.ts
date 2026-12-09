@@ -1,6 +1,6 @@
 import { battle, bucketLabel, expectedRange, VALID_SETUPS, type Side } from "@imago/rules";
 import { describe, expect, it } from "vitest";
-import { buildScript, ownerView, signsOf, type DecryptedView, type Step } from "./script";
+import { buildScript, ownerView, signsOf, summarizeSigns, type DecryptedView, type Step } from "./script";
 
 let seed = 12345;
 const rnd = (n: number) => {
@@ -97,6 +97,33 @@ describe("battle script from the decrypted view", () => {
     const signs = signsOf({ battleId: 3, battleNo: 1, arena: 2, view, suppressAttuned: false, expected, setup: input.challenger.setup, focus: 1 });
     expect(signs.myHits.length).toBe(strikes(steps).filter((s) => s.by === "me").length);
     expect(signs.expected).toBe(expected.label);
+    expect(signs.first).toBe((steps[0] as { who: string }).who);
+    expect(signs.taken.length).toBe(strikes(steps).filter((s) => s.by === "rival").length);
+  });
+
+  it("summarizes the notes per focus and per arena", () => {
+    const row = (battleNo: number, arena: number, focus: number | undefined, attuned: boolean, compares: ("above" | "inside" | "below")[]) => ({
+      battleId: battleNo,
+      battleNo,
+      arena,
+      focus,
+      attuned,
+      effectiveness: null,
+      first: "me" as const,
+      surge: false,
+      crits: 0,
+      taken: [],
+      myHits: compares.map((compare) => ({ label: "6–7", crit: false, compare })),
+    });
+    const s = summarizeSigns([row(1, 2, 0, true, ["above", "inside"]), row(2, 2, 0, false, ["above"]), row(3, 1, 3, false, ["below"]), row(4, 1, undefined, false, [])]);
+    expect(s.byFocus).toEqual([
+      { focus: 0, battles: 2, attuned: 1, above: 2, hits: 3 },
+      { focus: 3, battles: 1, attuned: 0, above: 0, hits: 1 },
+    ]);
+    expect(s.byArena).toEqual([
+      { arena: 1, battles: 2, above: 0, hits: 1 },
+      { arena: 2, battles: 2, above: 2, hits: 3 },
+    ]);
   });
 
   it("rejects a malformed view", () => {

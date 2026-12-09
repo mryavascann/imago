@@ -1,12 +1,13 @@
 // Plays the drawn frames of one action in order, at the frame duration given by the manifest. Movement lives in the
 // art: nothing here moves or deforms the creature. `mirror` only flips the image horizontally (CSS transform).
 import { useEffect, useMemo, useState } from "react";
-import { creatureEntry, framesFor, loadManifest, stillFor, type Action, type ArtManifest, type CreatureRef, type Look } from "../art/manifest";
+import { creatureEntry, framesFor, loadManifest, peekManifest, stillFor, type Action, type ArtManifest, type CreatureRef, type Look } from "../art/manifest";
 
 export function useManifest(): { manifest: ArtManifest | null; error: string | null } {
-  const [manifest, setManifest] = useState<ArtManifest | null>(null);
+  const [manifest, setManifest] = useState<ArtManifest | null>(peekManifest);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    if (manifest) return;
     let live = true;
     loadManifest().then(
       (m) => live && setManifest(m),
@@ -15,6 +16,7 @@ export function useManifest(): { manifest: ArtManifest | null; error: string | n
     return () => {
       live = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return { manifest, error };
 }
@@ -30,11 +32,13 @@ type Props = {
   /** Mirror horizontally (see mirrorFor in art/manifest). This is layout, not motion. */
   mirror?: boolean;
   className?: string;
+  /** Hold the first frame (reduced motion: no idle loop). */
+  paused?: boolean;
 };
 
 const refKeyOf = (r: CreatureRef) => (r.kind === "hatchling" ? "h" : `${r.element}:${r.path}`);
 
-export function Sprite({ creature, look = "plain", action = "idle", size, onEnd, mirror, className }: Props) {
+export function Sprite({ creature, look = "plain", action = "idle", size, onEnd, mirror, className, paused }: Props) {
   const { manifest } = useManifest();
   const refKey = refKeyOf(creature);
   const frames = useMemo(() => (manifest ? framesFor(manifest, creature, look, action) : []),
@@ -53,7 +57,7 @@ export function Sprite({ creature, look = "plain", action = "idle", size, onEnd,
 
   useEffect(() => {
     setIndex(0);
-    if (!spec || frames.length === 0) return;
+    if (!spec || frames.length === 0 || paused) return;
     let i = 0;
     const timer = setInterval(() => {
       i++;
@@ -69,7 +73,7 @@ export function Sprite({ creature, look = "plain", action = "idle", size, onEnd,
     }, spec.frameMs);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frames, spec?.frameMs, spec?.loop]);
+  }, [frames, spec?.frameMs, spec?.loop, paused]);
 
   const box = boxSize(manifest, size);
   if (!manifest || !frames.length) return <div className={className} style={box} aria-busy="true" />;

@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { Creature } from "../types";
-import { artOf, careerFromChain, classAtBattle, creatureLabel, formatX2, gateFor, lossesOf, MAX_HEARTS, projectCareer } from "./career";
+import {
+  artOf,
+  careerFromChain,
+  classAtBattle,
+  creatureLabel,
+  fleesIfLost,
+  formatX2,
+  gateFor,
+  heartsView,
+  lossesOf,
+  MAX_HEARTS,
+  pendingState,
+  projectCareer,
+} from "./career";
 
 const creature = (over: Partial<Creature> = {}): Creature => ({
   id: 1,
@@ -69,12 +82,20 @@ describe("career summary", () => {
   });
 
   it("explains the evolution gate", () => {
-    expect(gateFor(careerFromChain(creature({ battlesPlayed: 1, wins: 1 })))).toMatchObject({ open: false, reason: "needsWins", winsNeeded: 1 });
+    const waiting = gateFor(careerFromChain(creature({ battlesPlayed: 1, wins: 1 })));
+    expect(waiting).toMatchObject({ open: false, reason: "needsWins", winsNeeded: 1, tone: "waiting" });
+    expect(waiting.headline).toBe("Evolution opens after 2 wins — you have 1");
     const open = gateFor(careerFromChain(creature({ battlesPlayed: 3, wins: 2 })));
-    expect(open.open).toBe(true);
-    expect(open.text).toMatch(/battle 4/);
-    expect(gateFor(careerFromChain(creature({ battlesPlayed: 5, wins: 2 })))).toMatchObject({ open: false, reason: "deadlinePassed" });
-    expect(gateFor(careerFromChain(creature({ battlesPlayed: 3, wins: 2, evolvedAt: 3, evoClass: "plain" }))).reason).toBe("alreadyEvolved");
+    expect(open).toMatchObject({ open: true, tone: "open", headline: "Evolution is open: add it to this battle" });
+    expect(open.detail).toMatch(/Battle 5 is the last battle/);
+    const last = gateFor(careerFromChain(creature({ battlesPlayed: 4, wins: 2 })));
+    expect(last).toMatchObject({ open: true, tone: "last", headline: "Last chance: this is the last battle that can carry evolution" });
+    const passed = gateFor(careerFromChain(creature({ battlesPlayed: 5, wins: 2 })));
+    expect(passed).toMatchObject({ open: false, reason: "deadlinePassed", tone: "closed", headline: "This career can no longer evolve (the deadline was battle 5)" });
+    // not enough battles left to collect the wins before the deadline
+    expect(gateFor(careerFromChain(creature({ battlesPlayed: 3, wins: 0 }))).tone).toBe("closed");
+    expect(gateFor(careerFromChain(creature({ battlesPlayed: 3, wins: 1 }))).tone).toBe("waiting");
+    expect(gateFor(careerFromChain(creature({ battlesPlayed: 3, wins: 2, evolvedAt: 3, evoClass: "plain" })))).toMatchObject({ reason: "alreadyEvolved", headline: "Evolved: Plain" });
   });
 
   it("labels, art and losses", () => {
@@ -88,5 +109,39 @@ describe("career summary", () => {
     expect(classAtBattle({ evolvedAt: 4, evoClass: "radiant" }, 3)).toBe("none");
     expect(classAtBattle({ evolvedAt: 4, evoClass: "radiant" }, 4)).toBe("radiant");
     expect(lossesOf(creature({ battlesPlayed: 4, wins: 1, lastBattleSettled: false }))).toBe(2);
+  });
+
+  it("warns before the battle that can make the hunchling flee", () => {
+    const c = careerFromChain(creature({ battlesPlayed: 3, wins: 1, hearts: 1 }));
+    expect(fleesIfLost(c, false)).toBe(true);
+    // evolving in this battle saves it: an evolved creature never flees
+    expect(fleesIfLost(careerFromChain(creature({ battlesPlayed: 3, wins: 2, hearts: 1 })), true)).toBe(false);
+    // protected battle: no heart is lost
+    expect(fleesIfLost(careerFromChain(creature({ battlesPlayed: 1, wins: 0, hearts: 1 })), false)).toBe(false);
+    expect(fleesIfLost(careerFromChain(creature({ battlesPlayed: 3, hearts: 2 })), false)).toBe(false);
+  });
+
+  it("says whether hearts are on-chain or after a battle not written yet", () => {
+    const chain = heartsView(creature({ battlesPlayed: 1, hearts: 3 }), null);
+    expect(chain).toMatchObject({ hearts: 3, source: "chain", afterBattle: null, nextBattle: 2, nextProtected: true, protectedBattles: 2 });
+    const c = creature({ battlesPlayed: 3, hearts: 3, lastBattle: 9, lastBattleSettled: false });
+    const after = heartsView(c, projectCareer(c, { won: false, valid: true }));
+    expect(after).toMatchObject({ hearts: 2, chainHearts: 3, source: "after", afterBattle: 3, nextBattle: 4, nextProtected: false });
+  });
+});
+
+describe("Nest: a fought battle whose result was already read", () => {
+  // Regression: between two battles the contract's pendingBattle() is ALWAYS the last battle, because its result is
+  // written on-chain with the next battle transaction. The Nest used to call it "waiting to be read" forever.
+  it("does not ask to read a result that was read", () => {
+    const c = creature({ battlesPlayed: 2, lastBattle: 5, lastBattleSettled: false });
+    const unread = pendingState(c, 5, false);
+    expect(unread).toMatchObject({ kind: "unread", battleId: 5, battleNo: 2 });
+    const read = pendingState(c, 5, true);
+    expect(read.kind).toBe("read");
+    expect((read as { text: string }).text).toBe("Battle 2 is done. Its result is written on-chain with your next battle.");
+    expect((read as { text: string }).text).not.toMatch(/waiting to be read/);
+    expect(pendingState(creature({ battlesPlayed: 6 }), 9, true)).toMatchObject({ kind: "read", text: "Battle 6 is done. Retire to write its result on-chain." });
+    expect(pendingState(c, 0, false)).toEqual({ kind: "none" });
   });
 });

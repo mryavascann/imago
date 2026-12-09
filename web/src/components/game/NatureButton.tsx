@@ -5,6 +5,19 @@ import { tryDecryptNature, type NatureAttempt } from "../../game/decrypt";
 import { describeError } from "../../lib/time";
 import { useWalletReady } from "./bits";
 
+/** The answer to "Decrypt my nature": the relayer's real refusal, explained. */
+export function NotEntitledNotice({ message }: { message?: string }) {
+  return (
+    <div className="nature-result ok">
+      <p>
+        <strong>Not entitled.</strong> This is the real permission error: nobody can decrypt this creature's nature, not even you. Read it from the signs of
+        your battles, then evolve it with your best guess.
+      </p>
+      {message && <small className="muted">Relayer answer: {message}</small>}
+    </div>
+  );
+}
+
 export function NatureButton({ creatureId, owner }: { creatureId: number; owner: string }) {
   const { wallet, ready } = useWalletReady();
   const [busy, setBusy] = useState(false);
@@ -29,15 +42,7 @@ export function NatureButton({ creatureId, owner }: { creatureId: number; owner:
       >
         {busy ? "Asking the relayer…" : "Decrypt my nature"}
       </button>
-      {result?.outcome === "not-entitled" && (
-        <div className="nature-result ok">
-          <p>
-            <strong>Not entitled.</strong> This is the real permission error: nobody can decrypt this creature's nature, not even you. Read it from the signs of
-            your battles, then evolve it with your best guess.
-          </p>
-          <small className="muted">Relayer answer: {result.message}</small>
-        </div>
-      )}
+      {result?.outcome === "not-entitled" && <NotEntitledNotice message={result.message} />}
       {result?.outcome === "error" && (
         <div className="nature-result">
           <p className="error-text">The attempt did not reach the relayer's answer: {result.message}</p>

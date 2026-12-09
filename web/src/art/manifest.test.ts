@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { arenaUrl, creatureName, framesFor, mirrorFor, referencedFiles, stillFor, type ArtManifest, type Element, type Look } from "./manifest";
+import { arenaUrl, creatureName, facing, framesFor, mirrorFor, referencedFiles, stillFor, type ArtManifest, type Element, type Look } from "./manifest";
 
 const ASSETS = fileURLToPath(new URL("../../../assets/", import.meta.url));
 const manifest = JSON.parse(readFileSync(`${ASSETS}manifest.json`, "utf8")) as ArtManifest;
@@ -65,6 +65,19 @@ describe("art manifest", () => {
     expect(manifest.creatures.geodillo!.facing).toBe("right");
     expect([mirrorFor(manifest, whale, "left"), mirrorFor(manifest, whale, "right")]).toEqual([false, true]);
     expect([mirrorFor(manifest, riptide, "left"), mirrorFor(manifest, riptide, "right")]).toEqual([true, false]);
+  });
+
+  it("turns the three-quarter 'front' drawings to face the rival, the same way in every action", () => {
+    // the hunchling's frames (idle, attack, hit) are a three-quarter view turned left: on the left side it is mirrored
+    const hunchling = { kind: "hatchling" } as const;
+    expect(manifest.creatures.hunchling!.facing).toBe("front");
+    expect(facing(manifest, hunchling)).toBe("left");
+    expect([mirrorFor(manifest, hunchling, "left"), mirrorFor(manifest, hunchling, "right")]).toEqual([true, false]);
+    const embermoth = { kind: "creature", element: 0, path: "attack" } as const;
+    expect(mirrorFor(manifest, embermoth, "left")).toBe(true);
+    // a truly frontal drawing is never mirrored
+    const fungolem = { kind: "creature", element: 1, path: "endurance" } as const;
+    expect([mirrorFor(manifest, fungolem, "left"), mirrorFor(manifest, fungolem, "right")]).toEqual([false, false]);
   });
 
   it("every file the manifest references exists on disk", () => {

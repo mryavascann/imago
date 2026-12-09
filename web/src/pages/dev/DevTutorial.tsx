@@ -1,0 +1,264 @@
+// Dev playground (/dev/tutorial): steps through the six first-game lessons with engine-generated battles, so the
+// copy and the feel can be reviewed without a wallet. Uses the same playback, reveal and tutorial components the
+// first-game flow will use. Nothing touches the chain.
+import { applyBattle, expectedRange, MODES, newCareer, PATH_OF_AFFINITY, type Career } from "@imago/rules";
+import { useEffect, useMemo, useState } from "react";
+import { arenaUrl, type CreatureRef, type Element } from "../../art/manifest";
+import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
+import { EvolutionOutcomes, EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
+import { useArtName } from "../../components/game/bits";
+import { GateBanner } from "../../components/game/GateBanner";
+import { NotEntitledNotice } from "../../components/game/NatureButton";
+import { SignsStrip } from "../../components/game/SignsStrip";
+import { Term } from "../../components/game/Term";
+import { Highlight, LessonCard, TutorialIntro } from "../../components/game/tutorial/Tutorial";
+import { useManifest } from "../../components/Sprite";
+import { gateFor } from "../../game/model/career";
+import { outcomeOf } from "../../game/model/outcome";
+import { signsOf, type BattleSigns } from "../../game/model/script";
+import { BUDGET, MAX_STAT, pointsLeft, setStat, type Stats } from "../../game/model/setup";
+import { ANY_SCENARIO, simulate } from "../../game/model/sim";
+import { LESSONS } from "../../game/model/tutorial";
+import { ELEMENT_NAMES, LIFESPAN, STAT_NAMES } from "../../game/types";
+
+type Phase = "before" | "battle" | "after";
+
+/** A first-game career after `n` battles, all won (the gate texts of the lessons). */
+function careerAfter(n: number): Career {
+  let c = newCareer("firstGame");
+  for (let i = 0; i < n; i++) c = applyBattle(c, { won: i !== 1 });
+  return c;
+}
+
+export function DevTutorial() {
+  const [intro, setIntro] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [n, setN] = useState(0);
+  const [phase, setPhase] = useState<Phase>("before");
+  const [stats, setStats] = useState<Stats>([6, 3, 4, 3]);
+  const [focus, setFocus] = useState(0);
+  const [seed, setSeed] = useState(1);
+  const [notes, setNotes] = useState<Record<number, BattleSigns>>({});
+  const lesson = LESSONS[n]!;
+  const { manifest } = useManifest();
+
+  // the intro waits for "the encryption library": simulated here
+  useEffect(() => {
+    if (!intro) return;
+    setReady(false);
+    const t = setTimeout(() => setReady(true), 2500);
+    return () => clearTimeout(t);
+  }, [intro]);
+
+  useEffect(() => {
+    setPhase("before");
+    if (lesson.suggestedSetup) setStats([...lesson.suggestedSetup] as Stats);
+  }, [n, lesson.suggestedSetup]);
+
+  const tutorialFocus = 0; // battle 1: the tutorial picks the focus
+  const battle = useMemo(
+    () =>
+      simulate({
+        ...ANY_SCENARIO,
+        seed: seed * 10 + lesson.battle,
+        ...lesson.devScenario,
+        mySetup: pointsLeft(stats) === 0 ? stats : undefined,
+        myFocus: lesson.focusHidden ? tutorialFocus : focus,
+      }),
+    [seed, lesson, stats, focus],
+  );
+  // "expected" is introduced in battle 3: the first two battles play without it
+  const steps = useMemo(
+    () => (!battle ? [] : lesson.battle >= 3 ? battle.steps : battle.steps.map((s) => (s.kind === "strike" ? { ...s, expected: null } : s))),
+    [battle, lesson.battle],
+  );
+  const evolvedRef: CreatureRef | null = battle?.evolution
+    ? { kind: "creature", element: (battle.evolution.element & 3) as Element, path: PATH_OF_AFFINITY[battle.evolution.guessAffinity] ?? "attack" }
+    : null;
+  const meRef: CreatureRef = evolvedRef ?? { kind: "hatchling" };
+  const meName = useArtName(meRef);
+  const rivalName = lesson.devScenario.rival?.startsWith("tutorial") ? "Training hunchling" : "Hunchling";
+  const arena = battle?.input.arena ?? 0;
+  const expected = pointsLeft(stats) === 0 ? expectedRange({ setup: stats }) : null;
+  const gate = gateFor(careerAfter(lesson.battle - 1));
+  const showExpected = lesson.battle >= 3;
+
+  const on = (id: string) => (phase === "before" ? lesson.highlight === id : lesson.afterHighlight === id);
+
+  const finishBattle = () => {
+    if (battle)
+      setNotes((x) => ({
+        ...x,
+        [lesson.battle]: signsOf({
+          battleId: lesson.battle,
+          battleNo: lesson.battle,
+          arena: battle.input.arena,
+          view: battle.view,
+          suppressAttuned: battle.input.challenger.evolution === "radiant",
+          setup: battle.input.challenger.setup,
+          focus: battle.input.challenger.focus,
+          expected: battle.expected,
+          won: battle.result.challengerWins,
+        }),
+      }));
+    setPhase("after");
+  };
+
+  if (intro)
+    return (
+      <section className="page dev-page">
+        <p className="dev-badge">Dev playground · first-game tutorial · engine battles in this browser · nothing is sent to the chain</p>
+        <TutorialIntro ready={ready} onDone={() => setIntro(false)} />
+        <p className="muted small">Here the “encryption library” is simulated: it is ready after 2.5 s.</p>
+      </section>
+    );
+
+  return (
+    <section className="page dev-page tutorial-page">
+      <p className="dev-badge">Dev playground · first-game tutorial · engine battles in this browser · nothing is sent to the chain</p>
+      <div className="row lesson-steps" role="tablist" aria-label="Lessons">
+        <button onClick={() => setIntro(true)}>Intro</button>
+        {LESSONS.map((l, i) => (
+          <button key={l.battle} role="tab" aria-selected={i === n} className={i === n ? "on" : ""} onClick={() => setN(i)}>
+            Battle {l.battle}
+          </button>
+        ))}
+        <button onClick={() => setSeed((s) => s + 1)} title="Draw a different battle for the same lesson">
+          Another battle
+        </button>
+      </div>
+
+      <h1>
+        Battle {lesson.battle} of {LIFESPAN}: {lesson.title}
+      </h1>
+      {phase === "before" && <LessonCard lesson={lesson} phase="before" />}
+
+      {phase === "before" && (
+        <div className="card mock-setup">
+          <div className="grid2">
+            <Highlight on={on("arena")}>
+              <div>
+                <h3>
+                  <Term k="arena">Arena</Term>: {manifest?.arenas[String(arena)]?.displayName ?? "…"}
+                </h3>
+                {manifest && <img className="arena-img" src={arenaUrl(manifest, arena as Element)} alt="" />}
+              </div>
+            </Highlight>
+            <div>
+              <Highlight on={on("stats")}>
+                <div>
+                  <h3>Your setup</h3>
+                  {STAT_NAMES.map((label, i) => (
+                    <label key={label} className="slider">
+                      <span className="slider-name">{label}</span>
+                      <input type="range" min={0} max={MAX_STAT} value={stats[i]} onChange={(e) => setStats((s) => setStat(s, i, Number(e.target.value)))} aria-label={label} />
+                      <span className="slider-value">{stats[i]}</span>
+                    </label>
+                  ))}
+                  <p className="muted small">
+                    {pointsLeft(stats) === 0 ? `All ${BUDGET} points spread.` : `${pointsLeft(stats)} points left.`}
+                    {lesson.suggestedSetup && " The tutorial suggested this spread; change it if you like."}
+                  </p>
+                </div>
+              </Highlight>
+              {lesson.focusHidden ? (
+                <p className="muted">The tutorial picked your focus for this battle.</p>
+              ) : (
+                <Highlight on={on("focus")}>
+                  <div className="row" role="radiogroup" aria-label="Focus">
+                    <Term k="focus">Focus</Term>:
+                    {STAT_NAMES.map((label, i) => (
+                      <button key={label} role="radio" aria-checked={focus === i} className={focus === i ? "on" : ""} onClick={() => setFocus(i)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </Highlight>
+              )}
+              {showExpected && expected && (
+                <Highlight on={on("expected")}>
+                  <p className="expected">
+                    <Term k="expected">Expected</Term> hit: <strong>{expected.label}</strong>
+                  </p>
+                </Highlight>
+              )}
+            </div>
+          </div>
+          {lesson.battle >= 4 && (
+            <Highlight on={on("gate") || on("evolve")}>
+              <GateBanner gate={gate}>
+                {lesson.battle === 5 && battle?.evolution && (
+                  <div className="guesses">
+                    <p>
+                      Evolve this battle · element guess <strong>{ELEMENT_NAMES[battle.evolution.guessElement]}</strong> · affinity guess{" "}
+                      <strong>{STAT_NAMES[battle.evolution.guessAffinity]}</strong> (drawn for the demo)
+                    </p>
+                    <EvolutionOutcomes />
+                  </div>
+                )}
+              </GateBanner>
+            </Highlight>
+          )}
+          <div className="row">
+            <button className="primary big" disabled={!battle} onClick={() => setPhase("battle")}>
+              Seal and battle (simulated)
+            </button>
+            {!battle && <span className="muted">No battle for this spread in this seed; try “Another battle”.</span>}
+          </div>
+          <p className="muted small">First-game mode: {MODES.firstGame.hearts} hearts, battles 1–{MODES.firstGame.protectedBattles} protected.</p>
+        </div>
+      )}
+
+      {phase !== "before" && battle && (
+        <>
+          {battle.evolution && evolvedRef && (
+            <EvolutionReveal after={evolvedRef} cls={battle.evolution.cls} element={battle.evolution.element} guesses={{ element: battle.evolution.guessElement, affinity: battle.evolution.guessAffinity }} />
+          )}
+          <BattlePlayback
+            key={`${n}-${seed}`}
+            arena={battle.input.arena}
+            me={{ ref: meRef, look: battle.evolution?.cls ?? "plain", name: `${meName} (you)` }}
+            rival={{ ref: { kind: "hatchling" }, look: "plain", name: rivalName }}
+            steps={steps}
+            outcome={outcomeOf({ steps: battle.steps, won: battle.result.challengerWins, role: "challenger", hpLeft: battle.hpLeft })}
+            onDone={finishBattle}
+          />
+        </>
+      )}
+
+      {phase === "after" && (
+        <>
+          <LessonCard lesson={lesson} phase="after" onNext={n < LESSONS.length - 1 ? () => setN(n + 1) : undefined} nextLabel={`On to battle ${lesson.battle + 1}`} />
+          {lesson.afterHighlight === "nature" && (
+            <Highlight on>
+              <div className="card">
+                <button disabled>Decrypt my nature</button>
+                <NotEntitledNotice message="(in the game this line is the relayer's own answer)" />
+              </div>
+            </Highlight>
+          )}
+          {lesson.afterHighlight === "signs" && (
+            <Highlight on>
+              <SignsStrip signs={Object.values(notes).sort((a, b) => a.battleNo - b.battleNo)} loading={false} />
+            </Highlight>
+          )}
+          {lesson.afterHighlight === "gate" && (
+            <Highlight on>
+              <GateBanner gate={gateFor(careerAfter(lesson.battle))} />
+            </Highlight>
+          )}
+          {lesson.highlight === "retire" && (
+            <Highlight on>
+              <div className="card verification">
+                <h2 className="ok-text">
+                  {LIFESPAN}/{LIFESPAN} verified
+                </h2>
+                <p className="muted">On the real card this line comes from recomputing every battle in your browser.</p>
+              </div>
+            </Highlight>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

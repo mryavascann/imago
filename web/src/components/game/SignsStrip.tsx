@@ -1,0 +1,102 @@
+// Notes of past battles, laid out to compare: per battle the arena, focus, who struck first, expected vs. what you
+// hit, what you took, "Attuned!" and the element effect; under it the same signs added up per focus and per arena.
+import { Link } from "react-router";
+import { summarizeSigns, type BattleSigns } from "../../game/model/script";
+import { STAT_NAMES } from "../../game/types";
+import { useManifest } from "../Sprite";
+import { Waiting } from "./bits";
+import { Term } from "./Term";
+
+const ARROW = { above: "↑", inside: "", below: "↓" } as const;
+
+export function SignsStrip({ signs, loading }: { signs: BattleSigns[]; loading: boolean }) {
+  const { manifest } = useManifest();
+  const arenaName = (a: number) => manifest?.arenas[String(a)]?.displayName ?? String(a);
+  const summary = summarizeSigns(signs);
+  return (
+    <div className="card signs">
+      <h2>Your notes</h2>
+      {loading && signs.length === 0 && <Waiting text="Collecting the signs of your earlier battles…" />}
+      {!loading && signs.length === 0 && <p className="muted">No battles in this browser yet. After each battle its signs are noted here, side by side.</p>}
+      {signs.length > 0 && (
+        <div className="table-scroll">
+          <table className="kv signs-table">
+            <thead>
+              <tr>
+                <th>Battle</th>
+                <th>
+                  <Term k="arena">Arena</Term>
+                </th>
+                <th>
+                  <Term k="focus">Focus</Term>
+                </th>
+                <th>First</th>
+                <th>
+                  <Term k="expected">Expected</Term> → you hit
+                </th>
+                <th>You took</th>
+                <th>Signs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {signs.map((s) => (
+                <tr key={s.battleId}>
+                  <td>
+                    <Link to={`/arena/${s.battleId}`}>{s.battleNo}</Link>
+                    {s.won !== undefined && <span className={s.won ? "ok-text" : "error-text"}> {s.won ? "won" : "lost"}</span>}
+                  </td>
+                  <td>{arenaName(s.arena)}</td>
+                  <td>{s.focus !== undefined ? STAT_NAMES[s.focus] : <span className="muted">not on this device</span>}</td>
+                  <td>
+                    {s.first === "me" ? "you" : "rival"}
+                    {s.surge && <span className="tag"> Surge</span>}
+                  </td>
+                  <td>
+                    <span className="muted">{s.expected ?? "?"}</span> →{" "}
+                    {s.myHits.map((h, i) => (
+                      <span key={i} className={`hit ${h.compare ?? ""}`}>
+                        {h.label}
+                        {h.crit ? "!" : ""}
+                        {h.compare ? ARROW[h.compare] : ""}{" "}
+                      </span>
+                    ))}
+                  </td>
+                  <td>{s.taken.join(" ") || "–"}</td>
+                  <td>
+                    {s.attuned && <span className="tag attuned">Attuned!</span>} {s.effectiveness && <span className="tag">{s.effectiveness}</span>}
+                    {s.crits > 0 && <span className="tag">{s.crits} crit</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {signs.length > 1 && (
+        <div className="signs-summary">
+          <div>
+            <h4>By focus</h4>
+            <ul>
+              {summary.byFocus.map((f) => (
+                <li key={f.focus}>
+                  <strong>{STAT_NAMES[f.focus]}</strong>: {f.battles} battle{f.battles === 1 ? "" : "s"}, Attuned! ×{f.attuned}, {f.above}/{f.hits} hits above expected
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4>By arena</h4>
+            <ul>
+              {summary.byArena.map((a) => (
+                <li key={a.arena}>
+                  <strong>{arenaName(a.arena)}</strong>: {a.battles} battle{a.battles === 1 ? "" : "s"}, {a.above}/{a.hits} hits above expected
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+      <p className="muted small">↑ above expected · ↓ below · ! critical hit. One battle proves little: every hit carries a hidden die.</p>
+    </div>
+  );
+}

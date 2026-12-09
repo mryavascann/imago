@@ -36,6 +36,8 @@ declare module "@imago/rules" {
     hpLeft: { challenger: number; defender: number };
     fainted: { challenger: boolean; defender: boolean };
     koRound: number;
+    /** Challenger's effective Speed minus the defender's. */
+    speedDiff: number;
     challengerWins: boolean;
     winner: "challenger" | "defender";
     privateView: PrivateView;
@@ -43,6 +45,24 @@ declare module "@imago/rules" {
   };
   export function battle(input: { challenger: Side; defender: Side; arena: number; dice: Dice }): BattleResult;
   export function isValidSetup(setup: number[], focus: number): boolean;
+
+  /** The frozen rule object (read-only). Only the fields the web app explains on screen are declared. */
+  export const RULE: {
+    /** Speed lead that triggers Surge, and Surge's bonus on the faster side's first hit. */
+    readonly atilimT: number;
+    readonly atilimX: number;
+    /** Speed lead that adds `roundX` to every hit of the faster side. */
+    readonly roundT: number;
+    readonly roundX: number;
+    /** Bonus on every hit of a creature whose element matches the arena. */
+    readonly arena: number;
+    /** Attunement bonus per focus [Power, Armor, Speed, Vitality]. */
+    readonly fB: readonly number[];
+  };
+  export const DIE_SIDES: number;
+  export function evolutionEffect(evolution: EvolutionClass): { hit: number; hp: number; attunementPermanent: boolean };
+  export const TUTORIAL_SEEDS: readonly { battle: number; setup: readonly number[]; weakening: { hit: number; hp: number } }[];
+  export function tutorialSeedSide(battle: 1 | 2, nature: { element: number; affinity: number; focus: number }): Side;
 
   export const ELEMENTS: readonly string[];
   export const STATS: readonly string[];

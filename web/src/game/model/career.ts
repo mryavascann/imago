@@ -1,6 +1,17 @@
 // Career view-model: the chain's creature record mapped onto the career rules of @imago/rules (gate, hearts,
 // flee, card and score), including the effect of a battle that is decided (public winner) but not settled yet.
-import { applyBattle, gateStatus, MODES, PATH_OF_AFFINITY, remainingBattles, type Career, type EvolutionClass, type GateStatus } from "@imago/rules";
+import {
+  applyBattle,
+  gateStatus,
+  isProtected,
+  lastEvolutionBattle,
+  MODES,
+  PATH_OF_AFFINITY,
+  remainingBattles,
+  type Career,
+  type EvolutionClass,
+  type GateStatus,
+} from "@imago/rules";
 import type { CreatureRef, Look } from "../../art/manifest";
 import { LIFESPAN, type Creature, type EvoClass } from "../types";
 import type { SettlementValues } from "./settlement";
@@ -57,20 +68,104 @@ export function projectCareer(c: Creature, pending: SettlementValues | null): Ca
   }
 }
 
-/** Evolution gate for the next battle, with a plain-language reason. */
-export function gateFor(career: Career): GateStatus & { text: string } {
+export type GateTone = "waiting" | "open" | "last" | "closed" | "evolved" | "over";
+
+/**
+ * Evolution gate for the next battle, in plain words: a headline that is always shown on Setup, and one line of
+ * detail. Every number (wins needed, last battle that can carry evolution) comes from @imago/rules.
+ */
+export function gateFor(career: Career): GateStatus & { tone: GateTone; headline: string; detail: string; text: string } {
   const g = gateStatus(career);
-  const text =
-    g.reason === "open"
-      ? `The evolution gate is open: you can evolve in battle ${g.nextBattle}${g.deadline ? ` (the last chance is battle ${g.deadline - 1})` : ""}.`
-      : g.reason === "needsWins"
-        ? `The evolution gate opens after ${MODES[career.mode].gateWins} wins: ${g.winsNeeded} more to go${g.deadline ? `, before battle ${g.deadline}` : ""}.`
-        : g.reason === "alreadyEvolved"
-          ? "Already evolved."
-          : g.reason === "deadlinePassed"
-            ? `Too late to evolve: evolution must come before battle ${g.deadline}.`
-            : "The career is over.";
-  return { ...g, text };
+  const m = MODES[career.mode];
+  const last = lastEvolutionBattle(career.mode);
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  let tone: GateTone;
+  let headline: string;
+  let detail = "";
+  if (g.reason === "open") {
+    if (g.nextBattle >= last) {
+      tone = "last";
+      headline = "Last chance: this is the last battle that can carry evolution";
+      detail = `Evolve now or this career ends unevolved.`;
+    } else {
+      tone = "open";
+      headline = "Evolution is open: add it to this battle";
+      detail = `Evolve when you are confident. Battle ${last} is the last battle that can carry evolution.`;
+    }
+  } else if (g.reason === "needsWins") {
+    // wins can still come in the battles before the last evolution battle
+    const battlesToWin = last - g.nextBattle;
+    if (g.winsNeeded > battlesToWin) {
+      tone = "closed";
+      headline = `This career can no longer evolve (the deadline is battle ${last})`;
+      detail = `Evolution needs ${plural(m.gateWins, "win")} before the battle that carries it, and there are not enough battles left to get them.`;
+    } else {
+      tone = "waiting";
+      headline = `Evolution opens after ${plural(m.gateWins, "win")} — you have ${career.wins}`;
+      detail = `Win ${plural(g.winsNeeded, "more battle")} to open it. Battle ${last} is the last battle that can carry evolution.`;
+    }
+  } else if (g.reason === "deadlinePassed") {
+    tone = "closed";
+    headline = `This career can no longer evolve (the deadline was battle ${last})`;
+    detail = "It plays its remaining battles as a hunchling and retires unevolved.";
+  } else if (g.reason === "alreadyEvolved") {
+    tone = "evolved";
+    const cls = career.evolution?.class;
+    headline = cls && cls !== "none" ? `Evolved: ${cls[0]!.toUpperCase()}${cls.slice(1)}` : "Evolved";
+    detail = career.evolution?.battle ? `Evolution came in battle ${career.evolution.battle}.` : "";
+  } else {
+    tone = "over";
+    headline = "The career is over";
+  }
+  return { ...g, tone, headline, detail, text: `${headline}. ${detail}`.trim() };
+}
+
+/**
+ * Whether losing the next battle would make the hunchling flee (hearts run out before evolving), given whether this
+ * battle carries the evolution. Uses the rule's own `applyBattle`.
+ */
+export function fleesIfLost(career: Career, evolvingNow: boolean): boolean {
+  if (career.status !== "active" || career.battlesPlayed >= LIFESPAN) return false;
+  try {
+    // any class stands in for "evolved in this battle": only evolved vs not matters for fleeing
+    return applyBattle(career, { won: false, evolution: evolvingNow ? "plain" : undefined }).status === "fled";
+  } catch {
+    return applyBattle(career, { won: false }).status === "fled";
+  }
+}
+
+/**
+ * Hearts as one display shows them everywhere. `source` says which number this is:
+ * - "chain": what the contract stores now;
+ * - "after": includes the result of battle `afterBattle`, decided but not written on-chain yet (it is written with
+ *   the next battle transaction or the retirement).
+ */
+export type HeartsView = {
+  hearts: number;
+  max: number;
+  source: "chain" | "after";
+  afterBattle: number | null;
+  chainHearts: number;
+  /** The next own battle, when the career goes on. */
+  nextBattle: number | null;
+  nextProtected: boolean;
+  protectedBattles: number;
+};
+
+export function heartsView(c: Pick<Creature, "hearts" | "battlesPlayed" | "lastBattleSettled">, projected: Career | null): HeartsView {
+  const after = projected && !c.lastBattleSettled && c.battlesPlayed > 0 ? projected : null;
+  const career = after ?? { battlesPlayed: c.battlesPlayed, hearts: c.hearts, status: "active" as const };
+  const next = career.status === "active" && career.battlesPlayed < LIFESPAN ? career.battlesPlayed + 1 : null;
+  return {
+    hearts: career.hearts,
+    max: MAX_HEARTS,
+    source: after ? "after" : "chain",
+    afterBattle: after ? c.battlesPlayed : null,
+    chainHearts: c.hearts,
+    nextBattle: next,
+    nextProtected: next !== null && isProtected(MODE, next),
+    protectedBattles: MODES[MODE].protectedBattles,
+  };
 }
 
 /** Evolution class the creature fought with in its own battle number `battleNo` (the evolution battle counts). */
@@ -96,6 +191,37 @@ export function artOf(c: Pick<Creature, "evolvedAt" | "evoClass" | "element" | "
   if (!c.evolvedAt || c.evoClass === "none") return { ref: { kind: "hatchling" }, look: "plain" };
   const element = (c.element & 3) as 0 | 1 | 2 | 3;
   return { ref: { kind: "creature", element, path: PATH_OF_AFFINITY[c.guessAffinity] ?? "attack" }, look: c.evoClass };
+}
+
+/** The one sentence for a hunchling that ran out of hearts (Arena, Nest and Card say the same). */
+export const FLED_TEXT = "Your hunchling fled: it ran out of hearts before evolving.";
+export const LAST_HEART_TEXT = "Last heart: lose this one unevolved and it flees.";
+
+/**
+ * What the player should do next with a creature that has a battle fought but not written on-chain (the contract's
+ * `pendingBattle`). The result of a battle is written on-chain together with the NEXT battle transaction (or the
+ * retirement), so between battles the last one is always "pending" on-chain. Whether its result was already READ
+ * is this browser's knowledge: the public result (settlement) is cached once it was decrypted here.
+ */
+export type PendingState =
+  | { kind: "none" }
+  | { kind: "unread"; battleId: number; battleNo: number; text: string }
+  | { kind: "read"; battleId: number; battleNo: number; text: string };
+
+export function pendingState(c: Pick<Creature, "battlesPlayed">, pendingBattleId: number, resultRead: boolean): PendingState {
+  if (!pendingBattleId) return { kind: "none" };
+  const battleNo = c.battlesPlayed;
+  if (!resultRead)
+    return { kind: "unread", battleId: pendingBattleId, battleNo, text: `Battle ${battleNo} is fought. Watch it to see the result.` };
+  return {
+    kind: "read",
+    battleId: pendingBattleId,
+    battleNo,
+    text:
+      battleNo >= LIFESPAN
+        ? `Battle ${battleNo} is done. Retire to write its result on-chain.`
+        : `Battle ${battleNo} is done. Its result is written on-chain with your next battle.`,
+  };
 }
 
 /** Losses so far (own settled battles minus wins). */

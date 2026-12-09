@@ -4,7 +4,10 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { Layout } from "./components/Layout";
 import { preloadFhe } from "./fhe/sdk";
 import { startDiscovery } from "./wallet/wallet";
-import { HowToPlay, NotFound, Watch } from "./pages/placeholders";
+import { NotFound, Watch } from "./pages/placeholders";
+import { HowToPlay } from "./pages/HowToPlay";
+import { DevArena } from "./pages/dev/DevArena";
+import { DevTutorial } from "./pages/dev/DevTutorial";
 import { DeploymentGate } from "./components/game/bits";
 import { Nest } from "./pages/game/Nest";
 import { Setup } from "./pages/game/Setup";
@@ -29,6 +32,9 @@ const router = createBrowserRouter([
       { path: "/how-to-play", element: <HowToPlay /> },
       { path: "/dev/pipeline", element: <Pipeline /> },
       { path: "/dev/diagnostics", element: <Diagnostics /> },
+      // engine-only playgrounds (no chain): the Arena playback and the first-game tutorial
+      { path: "/dev/arena", element: <DevArena /> },
+      { path: "/dev/tutorial", element: <DevTutorial /> },
       ...(import.meta.env.DEV ? [{ path: "/dev/art", element: <ArtGallery /> }] : []),
       { path: "*", element: <NotFound /> },
     ],

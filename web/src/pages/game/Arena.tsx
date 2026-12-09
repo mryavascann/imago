@@ -2,24 +2,29 @@
 // Status bar (sent -> confirmed -> decrypting, Etherscan link), then the battle played from the DECRYPTED view of
 // the connected owner: three rounds in strike order. The winner comes from the public bit. Reloading at any point
 // resumes from chain state plus the persisted record; nothing waits silently.
-import { expectedRange, type BarLevel, type EvolutionClass } from "@imago/rules";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { expectedRange, type EvolutionClass } from "@imago/rules";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { arenaUrl, mirrorFor, type CreatureRef, type Element, type Look } from "../../art/manifest";
-import { BackToNest, CreatureStill, ErrorBox, Hearts, HpBar, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
+import type { CreatureRef, Element, Look } from "../../art/manifest";
+import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
+import { EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
+import { BackToNest, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
+import { GameNav, type NextStep } from "../../components/game/GameNav";
+import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { NatureButton } from "../../components/game/NatureButton";
+import { NatureGuide } from "../../components/game/NatureGuide";
 import { PoppedSequence, PoppedStamp } from "../../components/game/Popped";
-import { Sprite, useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { battleFlow, failBattle, markBattle, resumeBattle } from "../../game/battleFlow";
 import { setupCache } from "../../game/cache";
 import { findBattleTx, readBattle, readCreature, readCreatureHandles, readWhen } from "../../game/chain";
 import { getOwnView, getSettlement, publicNumbers } from "../../game/decrypt";
 import { useAsync, useTx } from "../../game/hooks";
-import { artOf, classAtBattle, projectCareer } from "../../game/model/career";
+import { artOf, classAtBattle, FLED_TEXT, heartsView, projectCareer } from "../../game/model/career";
+import { outcomeOf } from "../../game/model/outcome";
 import { buildScript, ownerView, type DecryptedView, type Role, type Step } from "../../game/model/script";
 import { classFromBits, type Settlement } from "../../game/model/settlement";
-import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, type Battle, type Creature } from "../../game/types";
+import { LIFESPAN, type Battle, type Creature } from "../../game/types";
 import { PATH_OF_AFFINITY } from "@imago/rules";
 import { useStore } from "../../lib/store";
 import { advance, isTerminal, startAction, type ActionStatus } from "../../tx/status";
@@ -51,7 +56,7 @@ function PendingArena() {
   }, [r?.battleId, navigate]);
   return (
     <section className="page arena">
-      <BackToNest />
+      <GameNav where="Arena · battle on its way" next={r && r.action.phase === "failed" ? { label: "Back to the setup", to: `/setup/${r.creatureId}` } : null} />
       <h1>Arena</h1>
       {!r && <p className="muted">No battle is on its way in this browser. Your battles are listed on the Nest.</p>}
       {r && (
@@ -59,11 +64,6 @@ function PendingArena() {
           <p>Creature #{r.creatureId} is entering the arena.</p>
           <StatusBar title="Battle" status={r.action} detail={flow.note} />
           {r.action.phase === "sent" && <Waiting text="Waiting for the chain to include your battle (about 12 s on Sepolia)…" since={r.action.enteredAt} />}
-          {r.action.phase === "failed" && (
-            <p>
-              <Link to={`/setup/${r.creatureId}`}>Back to the setup</Link>
-            </p>
-          )}
         </>
       )}
     </section>
@@ -93,6 +93,7 @@ function BattleArena({ battleId }: { battleId: number }) {
   if (!data.data)
     return (
       <section className="page">
+        <BackToNest />
         <Waiting text={`Reading battle #${battleId} from Sepolia…`} />
       </section>
     );
@@ -208,19 +209,48 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
 
   const projected = c.lastBattle === b.id && !b.settled && settlement ? projectCareer(c, settlement.values) : null;
   const careerOver = projected ? projected.status !== "active" || projected.battlesPlayed >= LIFESPAN : c.status !== "active";
+  const fled = projected ? projected.status === "fled" : c.endReason === "fled";
 
   const me = role === "defender" ? { art: defenderArt, id: d.id } : { art: challengerArt, id: c.id };
   const rival = role === "defender" ? { art: challengerArt, id: c.id } : { art: defenderArt, id: d.id };
+  const myName = useArtName(me.art.ref);
+  const rivalName = useArtName(rival.art.ref);
+
+  const myWin = won === null ? null : role === "defender" ? !won : won;
+  const outcome =
+    script && myWin !== null && role !== "spectator"
+      ? outcomeOf({
+          steps: script,
+          won: myWin,
+          role,
+          // `valid` is the challenger's validity in THIS battle (public); the defender's is not published per battle
+          valid: role === "challenger" ? { me: valid, rival: true } : { me: true, rival: valid },
+        })
+      : null;
+
+  const isLast = role === "challenger" && c.lastBattle === b.id;
+  const next: NextStep | null =
+    role === "defender"
+      ? { label: "Your creature's card", to: `/card/${d.id}` }
+      : role !== "challenger"
+        ? null
+        : !isLast || c.status !== "active"
+          ? { label: "Card", to: `/card/${c.id}` }
+          : careerOver
+            ? { label: fled ? "Retire (it fled)" : "Retire", onClick: () => document.getElementById("after")?.scrollIntoView({ behavior: "smooth", block: "center" }) }
+            : won !== null
+              ? { label: `Prepare battle ${b.battleNo + 1}`, to: `/setup/${c.id}` }
+              : null;
 
   return (
     <section className="page arena">
-      <BackToNest />
+      <GameNav where={`Battle #${b.id} · ${role === "challenger" ? `your battle ${b.battleNo} of ${LIFESPAN}` : role === "defender" ? "a defence" : "spectating"}`} next={next} />
       <h1>
         Battle #{b.id} · creature #{c.id} challenges #{d.id}
       </h1>
       <p className="muted">
         {role === "challenger" && `Your battle ${b.battleNo} of ${LIFESPAN}.`}
-        {role === "defender" && `A defence of your creature #${d.id}: it was challenged with the setup it sealed last.`}
+        {role === "defender" && `A defence of your creature #${d.id}: it was challenged while you were away, and fought with the setup it sealed last.`}
         {role === "spectator" && "Only the two owners can decrypt the signs of this battle; everyone can read the winner."}
       </p>
       <StatusBar title="Battle" status={status} first={record ? "encrypting" : "sent"} />
@@ -230,16 +260,17 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
       {privErr ? <ErrorBox error={privErr} onRetry={() => setPrivTry((t) => t + 1)} /> : null}
       {role === "spectator" && <WalletHint action="see your own battle signs" />}
 
-      {b.evolved && evo && <EvolutionReveal before={{ kind: "hatchling" }} after={challengerArt.ref} cls={evo.cls as "radiant" | "plain" | "scarred"} element={evo.element} creatureId={c.id} />}
+      {b.evolved && evo && (
+        <EvolutionReveal after={challengerArt.ref} cls={evo.cls} element={evo.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }} />
+      )}
 
       {script && won !== null && (
-        <BattleStage
+        <BattlePlayback
           arena={b.arena}
-          me={me}
-          rival={rival}
+          me={{ ref: me.art.ref, look: me.art.look, name: `${myName} #${me.id} (you)` }}
+          rival={{ ref: rival.art.ref, look: rival.art.look, name: `${rivalName} #${rival.id}` }}
           steps={script}
-          result={role === "defender" ? !won : won}
-          role={role as Role}
+          outcome={outcome}
         />
       )}
       {!script && won !== null && (
@@ -247,12 +278,13 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
           <h2>{won ? `Creature #${c.id} (challenger) won` : `Creature #${d.id} (defender) won`}</h2>
         </div>
       )}
+      {role !== "spectator" && <NatureGuide />}
 
       {rivalPopped && won !== null && <PoppedSequence creature={rival.art.ref} look={rival.art.look} name={`Creature #${rival.id}`} />}
       {ownPopped && <PoppedSequence creature={challengerArt.ref} look={challengerArt.look} name={`Your creature #${c.id}`} />}
 
       {role === "challenger" && won !== null && (
-        <AfterBattle c={c} b={b} settlement={settlement} projected={projected} careerOver={careerOver} reload={reload} />
+        <AfterBattle c={c} b={b} settlement={settlement} projected={projected} careerOver={careerOver} fled={fled} reload={reload} />
       )}
       {role === "defender" && (
         <p>
@@ -264,169 +296,13 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
   );
 }
 
-const BAR_WORDS: Record<BarLevel, string> = { aboveHalf: "above half", halfToQuarter: "half to a quarter", belowQuarter: "below a quarter", fainted: "fainted" };
-
-function stepText(s: Step, rivalName: string): string {
-  switch (s.kind) {
-    case "first":
-      return s.who === "me" ? "You are faster: you strike first." : `${rivalName} is faster and strikes first.`;
-    case "attuned":
-      return "Attuned!";
-    case "round":
-      return `Round ${s.round}/3`;
-    case "strike": {
-      const extras = [s.surge ? "Surge!" : "", s.crit ? "Critical!" : "", s.effectiveness ?? ""].filter(Boolean).join(" ");
-      const exp = s.expected ? ` (expected ${s.expected.label} · you hit ${s.label})` : "";
-      return s.by === "me" ? `You hit ${s.label}. ${extras}${exp}`.trim() : `${rivalName} hits you for ${s.label}. ${extras}`.trim();
-    }
-    case "noStrike":
-      return s.by === "me" ? "You could not strike: fainted." : `${rivalName} could not strike: fainted.`;
-    case "bar":
-      return `Your HP: ${BAR_WORDS[s.level]}.`;
-    case "faint":
-      return s.who === "me" ? "Your creature fainted." : `${rivalName} fainted!`;
-  }
-}
-
-/** Plays the steps one by one (UI transitions only; the drawn frames do the moving). */
-export function BattleStage({
-  arena,
-  me,
-  rival,
-  steps,
-  result,
-  role,
-}: {
-  arena: number;
-  me: { art: { ref: CreatureRef; look: Look }; id: number };
-  rival: { art: { ref: CreatureRef; look: Look }; id: number };
-  steps: Step[];
-  result: boolean;
-  role: Role;
-}) {
-  const { manifest } = useManifest();
-  const myName = useArtName(me.art.ref);
-  const rivalName = `${useArtName(rival.art.ref)} #${rival.id}`;
-  const [shown, setShown] = useState(0);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const play = () => {
-    setShown(0);
-    if (timer.current) clearInterval(timer.current);
-    timer.current = setInterval(() => setShown((n) => (n >= steps.length ? n : n + 1)), 1100);
-  };
-  useEffect(() => {
-    play();
-    return () => {
-      if (timer.current) clearInterval(timer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [steps]);
-  const logRef = useRef<HTMLUListElement | null>(null);
-  useEffect(() => {
-    if (shown >= steps.length && timer.current) clearInterval(timer.current);
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [shown, steps.length]);
-
-  const done = shown >= steps.length;
-  const current = shown > 0 ? steps[shown - 1] : undefined;
-  const past = steps.slice(0, shown);
-  const bar: BarLevel = ([...past].reverse().find((s) => s.kind === "bar") as { level: BarLevel } | undefined)?.level ?? "aboveHalf";
-  const round = ([...past].reverse().find((s) => s.kind === "round") as { round: number } | undefined)?.round ?? 0;
-  const rivalFainted = past.some((s) => s.kind === "faint" && s.who === "rival");
-  const meFainted = past.some((s) => s.kind === "faint" && s.who === "me");
-  const strike = current?.kind === "strike" ? current : null;
-  const myAction = strike ? (strike.by === "me" ? "attack" : "hit") : "idle";
-  const rivalAction = strike ? (strike.by === "rival" ? "attack" : "hit") : "idle";
-  const attunedNow = current?.kind === "attuned";
-
-  return (
-    <div className="card stage-card">
-      <div className="stage" style={manifest ? { backgroundImage: `url(${arenaUrl(manifest, arena as Element)})` } : undefined}>
-        <div className="round-ind">{round ? `Round ${round}/3` : "Ready"}</div>
-        <div className={`fighter left ${strike?.by === "rival" ? "shake" : ""} ${meFainted ? "fainted" : ""}`}>
-          {attunedNow && <div className="float attuned">Attuned!</div>}
-          {strike?.by === "me" && (
-            <div className="float hit-label">
-              {strike.label}
-              {strike.crit && <small> Critical!</small>}
-              {strike.effectiveness && <small> {strike.effectiveness}</small>}
-            </div>
-          )}
-          {manifest && <Sprite key={`me-${shown}`} creature={me.art.ref} look="plain" action={myAction} size={170} mirror={mirrorFor(manifest, me.art.ref, "left")} />}
-          <HpBar level={bar} />
-          <div className="fighter-name">
-            {myName} #{me.id} (you)
-          </div>
-        </div>
-        <div className={`fighter right ${strike?.by === "me" ? "shake" : ""} ${rivalFainted ? "fainted" : ""}`}>
-          {strike?.by === "rival" && (
-            <div className="float hit-label rival-hit">
-              {strike.label}
-              {strike.crit && <small> Critical!</small>}
-            </div>
-          )}
-          {manifest && <Sprite key={`rv-${shown}`} creature={rival.art.ref} look="plain" action={rivalAction} size={170} mirror={mirrorFor(manifest, rival.art.ref, "right")} />}
-          <div className="fighter-name">{rivalName}</div>
-        </div>
-      </div>
-      <ul className="battle-log" ref={logRef} aria-live="polite">
-        {past.map((s, i) => (
-          <li key={i} className={`log-${s.kind} ${"by" in s ? s.by : ""} ${s.kind === "strike" && s.expected ? s.expected.compare : ""}`}>
-            {stepText(s, rivalName)}
-          </li>
-        ))}
-      </ul>
-      <div className="row">
-        {!done && <button onClick={() => setShown(steps.length)}>Skip</button>}
-        {done && <button onClick={play}>Replay</button>}
-      </div>
-      {done && (
-        <h2 className={`result ${result ? "win" : "loss"}`}>
-          {role === "challenger" ? (result ? "You won!" : "You lost.") : result ? "Your creature defended and won." : "Your creature defended and lost."}
-        </h2>
-      )}
-    </div>
-  );
-}
-
-function EvolutionReveal({ before, after, cls, element, creatureId }: { before: CreatureRef; after: CreatureRef; cls: "radiant" | "plain" | "scarred"; element: number; creatureId: number }) {
-  const [stage, setStage] = useState(0);
-  useEffect(() => {
-    const t1 = setTimeout(() => setStage(1), 900);
-    const t2 = setTimeout(() => setStage(2), 1800);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, []);
-  const name = useArtName(after);
-  return (
-    <div className="card evolution">
-      <h2>Evolution</h2>
-      <div className={`evo-stage s${stage}`}>
-        {stage < 2 ? <CreatureStill refx={before} look="plain" size={180} /> : <CreatureStill refx={after} look={cls} size={180} />}
-        {stage === 1 && <div className="evo-flash" aria-hidden="true" />}
-      </div>
-      {stage === 2 && (
-        <>
-          <p className={`stamp ${cls}`}>{CLASS_LABEL[cls]}</p>
-          <p>
-            Creature #{creatureId} became <strong>{name}</strong>, a {ELEMENT_NAMES[element]} imago. Its element and class are now public
-            {cls === "radiant" ? ", and so is its affinity: both guesses were right." : "; its affinity stays sealed until it retires."} It fought this
-            battle evolved.
-          </p>
-        </>
-      )}
-    </div>
-  );
-}
-
 function AfterBattle({
   c,
   b,
   settlement,
   projected,
   careerOver,
+  fled,
   reload,
 }: {
   c: Creature;
@@ -434,25 +310,27 @@ function AfterBattle({
   settlement: Settlement | null;
   projected: ReturnType<typeof projectCareer> | null;
   careerOver: boolean;
+  fled: boolean;
   reload: () => void;
 }) {
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
   const tx = useTx();
   const isLast = c.lastBattle === b.id;
-  const hearts = projected?.hearts ?? c.hearts;
+  const hearts = heartsView(c, projected);
   return (
-    <div className="card after">
+    <div className="card after" id="after">
+      {isLast && fled && <p className="notice fled">{FLED_TEXT}</p>}
       {isLast && (
         <p>
-          <Hearts hearts={hearts} /> · {projected?.wins ?? c.wins} won of {projected?.battlesPlayed ?? c.battlesPlayed} ·{" "}
-          {projected?.status === "fled" ? "Out of hearts before evolving: it flees." : careerOver ? "Career over." : `Next: battle ${c.battlesPlayed + 1}.`}
+          <HeartsDisplay view={hearts} /> · {projected?.wins ?? c.wins} won of {projected?.battlesPlayed ?? c.battlesPlayed} ·{" "}
+          {fled ? "Its career is over." : careerOver ? "Career over." : `Next: battle ${b.battleNo + 1}.`}
         </p>
       )}
       <div className="row">
         {isLast && !careerOver && c.status === "active" && (
           <Link className="button primary" to={`/setup/${c.id}`}>
-            Next battle
+            Prepare battle {b.battleNo + 1}
           </Link>
         )}
         {isLast && careerOver && c.status === "active" && settlement && (
@@ -471,6 +349,7 @@ function AfterBattle({
           </button>
         )}
         <Link to={`/card/${c.id}`}>Card</Link>
+        <Link to="/">Nest</Link>
         {c.status === "active" && <NatureButton creatureId={c.id} owner={c.owner} />}
       </div>
       {tx.status && <StatusBar title="Retire" status={tx.status} first="awaiting-signature" withDecrypt={false} />}

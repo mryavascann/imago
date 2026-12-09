@@ -110,6 +110,13 @@ export type BattleSigns = {
   expected?: string;
   attuned: boolean;
   effectiveness: string | null;
+  /** Who struck first, and whether that first strike had Surge. */
+  first: Who;
+  surge: boolean;
+  /** Crits on own hits. */
+  crits: number;
+  /** Hits taken, as ranges. */
+  taken: string[];
   won?: boolean;
 };
 
@@ -135,6 +142,43 @@ export function signsOf(input: {
     expected: input.expected?.label,
     attuned: strikes.some((s) => s.kind === "attuned"),
     effectiveness: input.view.role === "challenger" ? (input.view.effectivenessText ?? null) : null,
+    first: (strikes[0] as Extract<Step, { kind: "first" }>).who,
+    surge: input.view.surge,
+    crits: strikes.filter((s) => s.kind === "strike" && s.by === "me" && s.crit).length,
+    taken: strikes.flatMap((s) => (s.kind === "strike" && s.by === "rival" ? [s.label] : [])),
     won: input.won,
   };
+}
+
+/**
+ * Side-by-side reading of the notes: per focus and per arena, how many battles, how often "Attuned!" showed and how
+ * many own hits landed above "expected". Only battles whose setup this browser remembers count for the focus.
+ */
+export type SignsSummary = {
+  byFocus: { focus: number; battles: number; attuned: number; above: number; hits: number }[];
+  byArena: { arena: number; battles: number; above: number; hits: number }[];
+};
+
+export function summarizeSigns(signs: BattleSigns[]): SignsSummary {
+  const byFocus = new Map<number, SignsSummary["byFocus"][number]>();
+  const byArena = new Map<number, SignsSummary["byArena"][number]>();
+  for (const s of signs) {
+    const above = s.myHits.filter((h) => h.compare === "above").length;
+    const hits = s.myHits.filter((h) => h.compare).length;
+    if (s.focus !== undefined) {
+      const f = byFocus.get(s.focus) ?? { focus: s.focus, battles: 0, attuned: 0, above: 0, hits: 0 };
+      f.battles++;
+      f.attuned += s.attuned ? 1 : 0;
+      f.above += above;
+      f.hits += hits;
+      byFocus.set(s.focus, f);
+    }
+    const a = byArena.get(s.arena) ?? { arena: s.arena, battles: 0, above: 0, hits: 0 };
+    a.battles++;
+    a.above += above;
+    a.hits += hits;
+    byArena.set(s.arena, a);
+  }
+  const order = <T extends { battles: number }>(xs: T[], k: (x: T) => number) => xs.sort((x, y) => k(x) - k(y));
+  return { byFocus: order([...byFocus.values()], (x) => x.focus), byArena: order([...byArena.values()], (x) => x.arena) };
 }

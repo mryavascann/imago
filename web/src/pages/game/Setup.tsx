@@ -5,7 +5,14 @@ import { expectedRange, type EvolutionClass } from "@imago/rules";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { arenaUrl, type Element } from "../../art/manifest";
-import { BackToNest, CreatureStill, ErrorBox, Hearts, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
+import { EvolutionOutcomes } from "../../components/game/arena/EvolutionReveal";
+import { BackToNest, CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
+import { GameNav } from "../../components/game/GameNav";
+import { GateBanner } from "../../components/game/GateBanner";
+import { HeartsDisplay } from "../../components/game/HeartsDisplay";
+import { NatureGuide } from "../../components/game/NatureGuide";
+import { SignsStrip } from "../../components/game/SignsStrip";
+import { Term } from "../../components/game/Term";
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { grantPermit, hasPermit } from "../../fhe/api";
@@ -16,7 +23,18 @@ import { getSettlement } from "../../game/decrypt";
 import { GAME } from "../../game/deployment";
 import { explainError } from "../../game/errors";
 import { useAsync, useTx } from "../../game/hooks";
-import { artOf, classAtBattle, formatX2, gateFor, lossesOf, projectCareer } from "../../game/model/career";
+import {
+  artOf,
+  classAtBattle,
+  FLED_TEXT,
+  fleesIfLost,
+  formatX2,
+  gateFor,
+  heartsView,
+  LAST_HEART_TEXT,
+  lossesOf,
+  projectCareer,
+} from "../../game/model/career";
 import { ownerView, signsOf, type BattleSigns } from "../../game/model/script";
 import { BUDGET, DEFAULT_STATS, MAX_STAT, pointsLeft, setStat, setupProblems, type Stats } from "../../game/model/setup";
 import type { Settlement } from "../../game/model/settlement";
@@ -63,7 +81,13 @@ export function Setup() {
   }, [id]);
   if (!valid) return <ErrorBox error={new Error("This is not a creature number.")} />;
   if (data.error && !data.data) return <section className="page"><BackToNest /><ErrorBox error={data.error} onRetry={data.reload} /></section>;
-  if (!data.data) return <section className="page"><Waiting text={`Reading creature #${id} from Sepolia…`} /></section>;
+  if (!data.data)
+    return (
+      <section className="page">
+        <BackToNest />
+        <Waiting text={`Reading creature #${id} from Sepolia…`} />
+      </section>
+    );
   return <SetupLoaded c={data.data.c} rival={data.data.rival} pending={data.data.pending} reload={data.reload} />;
 }
 
@@ -97,6 +121,8 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   }, [pending, settleTry]);
 
   const projected = useMemo(() => projectCareer(c, pending ? (settlement?.values ?? null) : null), [c, pending, settlement]);
+  const careerNow = projected;
+  const hearts = heartsView(c, pending && settlement ? projected : null);
   const gate = gateFor(projected);
   const ownClass: EvolutionClass = projected.evolution?.class ?? "none";
   const radiant = ownClass === "radiant";
@@ -162,18 +188,38 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   };
 
   if (c.seed) return <Plain c={c} text="Seed creatures only defend: they never challenge." />;
-  if (c.status !== "active") return <Plain c={c} text="This creature's career is over." link />;
+  if (c.status !== "active") return <Plain c={c} text={c.endReason === "fled" ? FLED_TEXT : "This creature's career is over."} link />;
+
+  const fled = projected.status === "fled";
+  const lastHeart = !careerOver && fleesIfLost(careerNow, evolve && gate.open);
+  const scrollToSeal = () => document.getElementById("seal")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  const next = !isOwner
+    ? null
+    : fled || (careerOver && pending > 0 && settlement)
+      ? { label: "Retire", onClick: scrollToSeal }
+      : !careerOver && rivalGone
+        ? { label: "Pick a new rival", onClick: scrollToSeal }
+        : !careerOver
+          ? { label: evolve && gate.open ? "Seal, evolve and battle" : "Seal and battle", onClick: scrollToSeal }
+          : null;
 
   return (
     <section className="page setup">
-      <BackToNest />
-      <h1>
-        {careerOver ? "Career over" : `Battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`} · {name} #{c.id}
-      </h1>
-      <p>
-        <Hearts hearts={projected.hearts} /> · {projected.wins} won, {!pending || settlement ? projected.battlesPlayed - projected.wins : lossesOf(c)} lost
-        {ownClass !== "none" && <> · {CLASS_LABEL[ownClass as "radiant"]}</>}
-      </p>
+      <GameNav where={`${name} #${c.id} · ${careerOver ? "career over" : `battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`}`} next={next} />
+      <div className="setup-head">
+        <CreatureStill refx={art.ref} look={art.look} size={120} />
+        <div>
+          <h1>
+            {fled ? "Your hunchling fled" : careerOver ? "Career over" : `Battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`} · {name} #{c.id}
+          </h1>
+          <p className="setup-stats">
+            <HeartsDisplay view={hearts} /> · {projected.wins} won, {!pending || settlement ? projected.battlesPlayed - projected.wins : lossesOf(c)} lost
+            {ownClass !== "none" && <> · {CLASS_LABEL[ownClass as "radiant"]}</>}
+          </p>
+        </div>
+      </div>
+      {fled && <p className="notice fled">{FLED_TEXT} Its career is over; retire it below to write the result on-chain.</p>}
+      {!careerOver && <GateBanner gate={gate} />}
       {!isOwner && <WalletHint action="play this creature" />}
       {wallet && !isOwner && <p className="notice">This creature belongs to {c.owner}. Connect that wallet to play it.</p>}
 
@@ -195,7 +241,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
         </p>
       )}
 
-      {careerOver && pending > 0 && settlement && <CareerEnd c={c} pending={pending} settlement={settlement} tx={tx} reload={reload} />}
+      {careerOver && pending > 0 && settlement && <CareerEnd c={c} pending={pending} settlement={settlement} tx={tx} reload={reload} fled={fled} />}
 
       {!careerOver && rivalGone && <Rematch c={c} tx={tx} reload={reload} />}
 
@@ -209,7 +255,8 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
           <div className="card">
             <h2>Your setup</h2>
             <p className="muted">
-              Spread exactly {BUDGET} points, at most {MAX_STAT} per stat. Sealed encrypted: your rival never sees it.
+              Spread exactly {BUDGET} points, at most {MAX_STAT} per stat. It is sealed encrypted: your rival never sees it, and while you are away your
+              last sealed setup defends for you.
             </p>
             {STAT_NAMES.map((label, i) => (
               <label key={label} className="slider">
@@ -231,7 +278,9 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
               {pointsLeft(stats) === 0 ? "All 16 points spread." : `${pointsLeft(stats)} point${pointsLeft(stats) === 1 ? "" : "s"} left.`}
             </p>
 
-            <h3>Focus</h3>
+            <h3>
+              <Term k="focus">Focus</Term>
+            </h3>
             {radiant ? (
               <p className="muted">Radiant: its attunement is permanent, so the focus no longer matters.</p>
             ) : (
@@ -244,19 +293,27 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                 ))}
               </div>
             )}
-            {!radiant && <p className="muted">If the focus matches your creature's hidden affinity, it gets stronger, and sometimes your screen says “Attuned!”.</p>}
+            {!radiant && (
+              <p className="muted">
+                If the focus matches your creature's hidden affinity, that stat gets stronger, and in about half of those battles your screen says{" "}
+                <Term k="attuned">Attuned!</Term>
+              </p>
+            )}
 
             {expected && (
               <p className="expected">
-                Expected hit: <strong>{expected.label}</strong>{" "}
+                <Term k="expected">Expected</Term> hit: <strong>{expected.label}</strong>{" "}
                 <small className="muted">(from your Power{expected.parts.effectKnown ? " and the element match-up" : ""}, against a typical Armor)</small>
               </p>
             )}
+            <NatureGuide />
           </div>
 
-          <div className="card">
+          <div className={`card evolve-card tone-${gate.tone}`}>
             <h2>Evolution</h2>
-            <p>{gate.text}</p>
+            <p>
+              <strong>{gate.headline}.</strong> {gate.detail}
+            </p>
             {gate.open && (
               <>
                 <label className="toggle">
@@ -284,17 +341,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                         ))}
                       </select>
                     </label>
-                    <ul className="outcomes">
-                      <li>
-                        <strong>Radiant</strong>: both guesses right. Attunement becomes permanent and every hit +1. Best card.
-                      </li>
-                      <li>
-                        <strong>Plain</strong>: element right, affinity wrong. +1 HP.
-                      </li>
-                      <li>
-                        <strong>Scarred</strong>: element wrong. −4 HP and a negative card.
-                      </li>
-                    </ul>
+                    <EvolutionOutcomes />
                     <p className="muted">
                       The guesses are public. Your creature turns into its true element's form; a Power or Speed guess gives the attack form, Armor or HP the
                       endurance form. This battle is fought evolved.
@@ -308,8 +355,14 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
           <SignsStrip signs={signs.data ?? []} loading={signs.loading} />
 
           {isOwner && (
-            <div className="card">
+            <div className="card seal-card" id="seal">
               <h2>Seal and battle</h2>
+              {lastHeart && <p className="notice warn-heart">{LAST_HEART_TEXT}{gate.open && !evolve ? " Evolving in this battle would save it: an evolved creature never flees." : ""}</p>}
+              {hearts.nextProtected && (
+                <p className="muted">
+                  This battle is <Term k="protected">protected</Term>: losing it costs no heart.
+                </p>
+              )}
               {permit.data ? (
                 <p className="ok-text">Decrypt permit ready: it {PERMIT_REASON}.</p>
               ) : (
@@ -339,10 +392,9 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 function Plain({ c, text, link }: { c: Creature; text: string; link?: boolean }) {
   return (
     <section className="page">
-      <BackToNest />
+      <GameNav where={`Creature #${c.id}`} next={link ? { label: "See its card", to: `/card/${c.id}` } : null} />
       <h1>Creature #{c.id}</h1>
       <p>{text}</p>
-      {link && <Link to={`/card/${c.id}`}>See its card</Link>}
     </section>
   );
 }
@@ -380,56 +432,10 @@ function ArenaCard({ arena }: { arena: number }) {
     <div className="card">
       <h2>Arena: {a?.displayName ?? "…"}</h2>
       {manifest && <img className="arena-img" src={arenaUrl(manifest, arena as Element)} alt={a?.displayName} />}
-      <p className="muted">A creature whose element matches the arena hits harder here. Nothing on screen says so: compare “expected” with what you hit.</p>
-    </div>
-  );
-}
-
-function SignsStrip({ signs, loading }: { signs: BattleSigns[]; loading: boolean }) {
-  const { manifest } = useManifest();
-  return (
-    <div className="card signs">
-      <h2>Signs so far</h2>
-      {loading && signs.length === 0 && <Waiting text="Collecting the signs of your earlier battles…" />}
-      {!loading && signs.length === 0 && <p className="muted">No battles yet in this browser. After each battle, its signs collect here.</p>}
-      {signs.length > 0 && (
-        <table className="kv signs-table">
-          <thead>
-            <tr>
-              <th>Battle</th>
-              <th>Arena</th>
-              <th>Setup · focus</th>
-              <th>Expected · you hit</th>
-              <th>Signs</th>
-            </tr>
-          </thead>
-          <tbody>
-            {signs.map((s) => (
-              <tr key={s.battleId}>
-                <td>
-                  <Link to={`/arena/${s.battleId}`}>{s.battleNo}</Link>
-                  {s.won !== undefined && <> · {s.won ? "won" : "lost"}</>}
-                </td>
-                <td>{manifest?.arenas[String(s.arena)]?.displayName ?? s.arena}</td>
-                <td>{s.setup ? `${s.setup.join("-")} · ${STAT_NAMES[s.focus ?? 0]}` : <span className="muted">not on this device</span>}</td>
-                <td>
-                  {s.expected ?? "?"} ·{" "}
-                  {s.myHits.map((h, i) => (
-                    <span key={i} className={`hit ${h.compare ?? ""}`}>
-                      {h.label}
-                      {h.crit ? "!" : ""}
-                      {h.compare === "above" ? "↑" : h.compare === "below" ? "↓" : ""}{" "}
-                    </span>
-                  ))}
-                </td>
-                <td>
-                  {s.attuned && <span className="tag attuned">Attuned!</span>} {s.effectiveness && <span className="tag">{s.effectiveness}</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <p className="muted">
+        One <Term k="arena">arena</Term> per element. A creature whose element matches the arena hits harder here. Nothing on screen says so: compare
+        “expected” with what you hit.
+      </p>
     </div>
   );
 }
@@ -439,7 +445,7 @@ function Rematch({ c, tx, reload }: { c: Creature; tx: ReturnType<typeof useTx>;
   const isOwner = !!wallet && wallet.account.toLowerCase() === c.owner.toLowerCase();
   const noRivals = tx.error?.code === "NoRivals";
   return (
-    <div className="card">
+    <div className="card" id="seal">
       <h2>{c.opponent ? "Your rival left the pool" : "Waiting for rivals"}</h2>
       <p>{c.opponent ? "The creature picked for your next battle retired. Pick a new rival: nothing is lost." : "No rival was free when your last battle ended. Pick one now."}</p>
       <button
@@ -457,15 +463,29 @@ function Rematch({ c, tx, reload }: { c: Creature; tx: ReturnType<typeof useTx>;
   );
 }
 
-function CareerEnd({ c, pending, settlement, tx, reload }: { c: Creature; pending: number; settlement: Settlement; tx: ReturnType<typeof useTx>; reload: () => void }) {
+function CareerEnd({
+  c,
+  pending,
+  settlement,
+  tx,
+  reload,
+  fled,
+}: {
+  c: Creature;
+  pending: number;
+  settlement: Settlement;
+  tx: ReturnType<typeof useTx>;
+  reload: () => void;
+  fled: boolean;
+}) {
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
   return (
-    <div className="card">
-      <h2>Career over</h2>
+    <div className="card" id="seal">
+      <h2>{fled ? "It fled" : "Career over"}</h2>
       <p>
-        {settlement.values.won ? "Your last battle was won." : "Your last battle was lost."} Writing this result on-chain retires creature #{c.id}: its
-        nature and every setup become public, and its card is final.
+        {fled ? FLED_TEXT : settlement.values.won ? "Your last battle was won." : "Your last battle was lost."} Writing this result on-chain retires
+        creature #{c.id}: its nature and every setup become public, and its card is final.
       </p>
       <button
         className="primary"

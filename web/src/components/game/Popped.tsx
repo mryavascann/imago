@@ -1,29 +1,35 @@
-// The cheater joke: a creature whose sealed setup was proven invalid is "popped". An "ADMIN" banner drops in and
-// the creature pops (a UI effect only: scale and fade, no drawn motion). Honest play can never trigger it: the
-// Setup screen cannot submit an invalid setup.
+// The cheater joke: a creature whose sealed setup was proven invalid is "popped". An "ADMIN" banner drops in, the
+// creature pops (a UI effect: scale and fade, no drawn motion), and its card is stamped "Popped". Honest play can
+// never trigger it: the Setup screen cannot submit an invalid setup.
 import { useEffect, useState } from "react";
 import type { CreatureRef, Look } from "../../art/manifest";
 import { Still } from "../Sprite";
+import { usePrefersReducedMotion } from "./motion";
 
-export function PoppedSequence({ creature, look = "plain", name }: { creature: CreatureRef; look?: Look; name: string }) {
-  const [stage, setStage] = useState<"banner" | "pop" | "gone">("banner");
+export function PoppedSequence({ creature, look = "plain", name, reducedMotion }: { creature: CreatureRef; look?: Look; name: string; reducedMotion?: boolean }) {
+  const systemReduced = usePrefersReducedMotion();
+  const reduced = reducedMotion ?? systemReduced;
+  const [stage, setStage] = useState<"banner" | "pop" | "gone">(reduced ? "gone" : "banner");
   useEffect(() => {
-    const a = setTimeout(() => setStage("pop"), 1200);
-    const b = setTimeout(() => setStage("gone"), 2000);
+    if (reduced) return setStage("gone");
+    setStage("banner");
+    const a = setTimeout(() => setStage("pop"), 1100);
+    const b = setTimeout(() => setStage("gone"), 1600);
     return () => {
       clearTimeout(a);
       clearTimeout(b);
     };
-  }, []);
+  }, [reduced]);
   return (
-    <div className="popped-seq" role="status">
+    <div className={`popped-seq ${reduced ? "rm" : ""}`} role="status">
       <div className="admin-banner">ADMIN</div>
       <div className={`popped-creature ${stage}`}>
-        {stage !== "gone" ? <Still creature={creature} look={look} size={160} /> : <div className="pop-puff">pop!</div>}
+        {stage !== "gone" ? <Still creature={creature} look={look} size={160} /> : <div className="pop-puff">pop.</div>}
       </div>
       <p>
-        <strong>{name}</strong> sealed a setup that breaks the rules, and the proof is public. It has been <strong>popped</strong>: career over, score 0.
+        <strong>{name}</strong> sealed a setup outside the rules. The proof is public, so: <strong>popped</strong>. Career over, score 0.
       </p>
+      <PoppedStamp />
     </div>
   );
 }

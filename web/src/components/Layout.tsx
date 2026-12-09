@@ -38,6 +38,13 @@ export function Layout() {
         <p>This project is not audited, endorsed or operated by Zama. Use at your own risk.</p>
         <p className="muted">
           Sepolia testnet · <NavLink to="/dev/pipeline">Pipeline check</NavLink> · <NavLink to="/dev/diagnostics">Diagnostics</NavLink>
+          {import.meta.env.DEV && (
+            <>
+              {" "}
+              · <NavLink to="/dev/arena">Arena playground</NavLink> · <NavLink to="/dev/tutorial">Tutorial playground</NavLink> ·{" "}
+              <NavLink to="/dev/art">Art</NavLink>
+            </>
+          )}
         </p>
       </footer>
     </div>
