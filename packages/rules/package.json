@@ -1,0 +1,17 @@
+{
+  "name": "@imago/rules",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Deterministic rules of Imago: battle engine with the contract's private-view encoding, expected range, evolution and career rules. Plain ESM, no build step.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./reference/*": "./reference/*"
+  },
+  "files": ["src", "reference"],
+  "scripts": {
+    "selfcheck": "node reference/huy-sinama.mjs",
+    "test": "node reference/huy-sinama.mjs && node --test \"test/**/*.test.js\""
+  }
+}
