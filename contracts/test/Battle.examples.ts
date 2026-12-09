@@ -14,6 +14,8 @@ import {
   readSealed,
   sealCreature,
 } from "./helpers/battle.js";
+// @ts-expect-error plain ESM module with JSDoc types, no declaration file
+import { unpackShared, unpackOwnChallenger, unpackOwnDefender } from "../../packages/rules/src/index.js";
 
 const conn = await connectBattleChain(network);
 const { ethers } = conn;
@@ -126,15 +128,16 @@ describe("Battle: rule section 10 examples", function () {
       // permit start: earlier of the chain clock (checked on-chain) and the wall clock (checked by the SDK)
       const latest = await ethers.provider.getBlock("latest");
       const options = { validity: { startTimestamp: Math.min(latest.timestamp, Math.floor(Date.now() / 1000)) - 60, durationDays: 1 } };
-      const dec = (handle: string, user: string) =>
-        conn.fhevm.helpers.decryptUint8({ euint8: handle, contractAddress: h.address, userAddress: user, options });
-      assert.equal(await dec(v.hitView[0], ownerB.address), strike[0] >> 1, "shared hit visible to defender");
-      assert.equal(await dec(v.hitView[0], ownerA.address), strike[0] >> 1, "shared hit visible to challenger");
-      assert.equal(await dec(v.barsA, ownerA.address), e.barsA, "challenger reads own bars");
-      assert.equal(await dec(v.barsB, ownerB.address), e.barsB, "defender reads own bars");
-      await assert.rejects(dec(v.barsB, ownerA.address), "challenger must not read defender bars");
-      await assert.rejects(dec(v.barsA, ownerB.address), "defender must not read challenger bars");
-      await assert.rejects(dec(v.extraA, ownerB.address), "defender must not read challenger extra");
+      const args = (user: string) => ({ contractAddress: h.address, userAddress: user, options });
+      const shared = (user: string) => conn.fhevm.helpers.decryptUint64({ euint64: v.shared, ...args(user) }).then((x: any) => unpackShared(x));
+      const ownA = (user: string) => conn.fhevm.helpers.decryptUint16({ euint16: v.ownA, ...args(user) }).then((x: any) => unpackOwnChallenger(x));
+      const ownB = (user: string) => conn.fhevm.helpers.decryptUint8({ euint8: v.ownB, ...args(user) }).then((x: any) => unpackOwnDefender(x));
+      assert.equal((await shared(ownerB.address)).hitView[0], strike[0] >> 1, "shared hit visible to defender");
+      assert.equal((await shared(ownerA.address)).hitView[0], strike[0] >> 1, "shared hit visible to challenger");
+      assert.equal((await ownA(ownerA.address)).barsA, e.barsA, "challenger reads own bars");
+      assert.equal((await ownB(ownerB.address)).barsB, e.barsB, "defender reads own bars");
+      await assert.rejects(ownB(ownerA.address), "challenger must not read defender bars");
+      await assert.rejects(ownA(ownerB.address), "defender must not read challenger bars and extra");
     });
   }
 

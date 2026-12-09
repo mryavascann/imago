@@ -1,5 +1,7 @@
 // ACL == the visibility table in docs/confidentiality.md (who can see which value, and when), at every stage:
-// before evolution, after evolution, after the challenger retires, after both sides retire.
+// before evolution, after evolution, after the challenger retires, after both sides retire. Packed handles: one
+// shared view handle (both owners), one own view handle per side (that owner), one setup handle and one dice handle
+// per battle, one evolution code (public from the evolution battle); the nature is element + affinity only.
 // Parties: the challenger's owner (alice), the defender's owner (the seed owner), a stranger. Every probe reads the
 // ACL contract (persistent allowance per account, public decryptability); the key rows are also checked with
 // real user / public decryption.
@@ -8,6 +10,8 @@ import { network } from "hardhat";
 import { connectBattleChain } from "./helpers/battle.js";
 import { guessesFor, rejectsWith, STATUS, VALID, type GameDriver } from "./helpers/game.js";
 import { freshGame, scriptedBattle, type Nature, type Seed } from "./helpers/scripted.js";
+// @ts-expect-error plain ESM module with JSDoc types, no declaration file
+import { decodeEvolutionCode } from "../../packages/rules/src/index.js";
 
 const conn = await connectBattleChain(network);
 const { ethers } = conn;
@@ -42,11 +46,9 @@ describe("ImagoGame: who can decrypt what (ACL), stage by stage", function () {
     return {
       element: h.nature.element as string,
       affinity: h.nature.affinity as string,
-      derived: [h.nature.beats, ...h.nature.elementIs, ...h.nature.affinityIs] as string[],
-      elementIs: [...h.nature.elementIs] as string[],
       evo: h.evo,
       record: h.record,
-      seedSetup: [...h.seedSetup] as string[],
+      seedSetup: h.seedSetup as string,
     };
   };
 
@@ -63,7 +65,6 @@ describe("ImagoGame: who can decrypt what (ACL), stage by stage", function () {
     const n = await natureHandles(A);
     await expectAcl("nature element", n.element, [], false);
     await expectAcl("nature affinity", n.affinity, [], false);
-    for (const [i, h] of n.derived.entries()) await expectAcl(`nature derived bit #${i}`, h, [], false);
     const opts = await g.decryptOptions();
     await assert.rejects(
       conn.fhevm.helpers.decryptUint8({ euint8: n.element, contractAddress: g.address, userAddress: alice.address, options: opts }),
@@ -76,10 +77,10 @@ describe("ImagoGame: who can decrypt what (ACL), stage by stage", function () {
     const sn = await natureHandles(seed);
     await expectAcl("defender (seed) element", sn.element, [], false);
     await expectAcl("defender (seed) affinity", sn.affinity, [], false);
-    for (const h of sn.seedSetup) await expectAcl("seed setup", h, [], false);
+    await expectAcl("seed setup (packed)", sn.seedSetup, [], false);
 
-    for (const [i, h] of [...b.setup].entries()) await expectAcl(`challenger setup #${i}`, h, [], false);
-    for (const [i, h] of [...b.dice].entries()) await expectAcl(`die #${i}`, h, [], false);
+    await expectAcl("challenger setup (packed)", b.setup, [], false);
+    await expectAcl("dice (packed)", b.dice, [], false);
 
     // sealed record: only the validity bit is public (true for honest setups); the attunement bit nobody
     await expectAcl("record validity", n.record.valid, [], true);
@@ -89,42 +90,38 @@ describe("ImagoGame: who can decrypt what (ACL), stage by stage", function () {
     await expectAcl("winner", b.winner, [], true);
     assert.equal(typeof (await g.publicDecryptBool(b.winner)), "boolean");
 
-    for (const [i, h] of [...b.shared].entries()) await expectAcl(`shared view #${i}`, h, ["alice", "seedOwner"], false);
-    await expectAcl("challenger bars", b.own[0], ["alice"], false);
-    await expectAcl("challenger effectiveness / Attuned!", b.own[1], ["alice"], false);
-    await expectAcl("defender bars", b.own[2], ["seedOwner"], false);
-    await expectAcl("defender Attuned!", b.own[3], ["seedOwner"], false);
+    const v = await g.battleHandles(battles[0]);
+    assert.equal(v.winner, b.winner);
+    assert.deepEqual([v.setup, v.dice], [b.setup, b.dice], "event handles = stored handles");
+    await expectAcl("shared view (hit buckets + flags)", v.shared, ["alice", "seedOwner"], false);
+    await expectAcl("challenger own view (bars, effectiveness, Attuned!)", v.ownChallenger, ["alice"], false);
+    await expectAcl("defender own view (bars, Attuned!)", v.ownDefender, ["seedOwner"], false);
 
     // real user decryption agrees
-    assert.equal(await g.userDecrypt8(b.shared[6], alice.address), await g.userDecrypt8(b.shared[6], seedOwner.address));
-    await g.userDecrypt8(b.own[0], alice.address);
-    await g.userDecrypt8(b.own[2], seedOwner.address);
-    await assert.rejects(g.userDecrypt8(b.shared[0], stranger.address), "stranger cannot read the shared view");
-    await assert.rejects(g.userDecrypt8(b.own[0], seedOwner.address), "the defender's owner cannot read the challenger's bars");
-    await assert.rejects(g.userDecrypt8(b.own[2], alice.address), "the challenger's owner cannot read the defender's bars");
+    assert.equal(await g.userDecrypt64(v.shared, alice.address), await g.userDecrypt64(v.shared, seedOwner.address));
+    await g.userDecrypt16(v.ownChallenger, alice.address);
+    await g.userDecrypt8(v.ownDefender, seedOwner.address);
+    await assert.rejects(g.userDecrypt64(v.shared, stranger.address), "stranger cannot read the shared view");
+    await assert.rejects(g.userDecrypt16(v.ownChallenger, seedOwner.address), "the defender's owner cannot read the challenger's own view");
+    await assert.rejects(g.userDecrypt8(v.ownDefender, alice.address), "the challenger's owner cannot read the defender's own view");
   });
 
-  it("stage 2, after evolution (Plain): element and class bits public; affinity and the rest of the nature still hidden", async function () {
+  it("stage 2, after evolution (Plain): evolution code (element + class bits) public; affinity still hidden", async function () {
     battles.push((await scriptedBattle(g, seeds, alice, A, { ...NATURE, evo: "none" }, true)).battleId);
     const req = guessesFor(NATURE.element, NATURE.affinity, "plain");
     battles.push((await scriptedBattle(g, seeds, alice, A, { ...NATURE, evo: "plain" }, true, req)).battleId);
     // settle the evolution battle (anyone)
     await g.settle(battles[2], stranger);
     const n = await natureHandles(A);
-    await expectAcl("element after evolution", n.element, [], true);
-    assert.equal(await g.publicDecrypt8(n.element), NATURE.element);
-    await expectAcl("Radiant bit", n.evo.radiant, [], true);
-    await expectAcl("element-right bit", n.evo.elementRight, [], true);
-    await expectAcl("Plain bit (derivable, not opened)", n.evo.plain, [], false);
+    // the true element and the class bits are public through one handle: the evolution code
+    await expectAcl("evolution code after evolution", n.evo.code, [], true);
+    assert.deepEqual(decodeEvolutionCode(await g.publicDecrypt8(n.evo.code)), { element: NATURE.element, elementRight: true, radiant: false, class: "plain" });
+    await expectAcl("element handle (its value is public through the code)", n.element, [], false);
     await expectAcl("affinity after Plain", n.affinity, [], false);
-    for (const [i, h] of n.elementIs.entries()) {
-      if (i === req.guessElement) continue; // = the element-right bit
-      await expectAcl(`element one-hot #${i}`, h, [], false);
-    }
     for (const bid of battles) {
       const b = await g.game.getBattle(bid);
-      for (const h of b.setup) await expectAcl("setup before retirement", h, [], false);
-      for (const h of b.dice) await expectAcl("dice before retirement", h, [], false);
+      await expectAcl("setup before retirement", b.setup, [], false);
+      await expectAcl("dice before retirement", b.dice, [], false);
     }
     const c = await g.creature(A);
     assert.deepEqual([c.element, c.form], [NATURE.element, NATURE.element * 2 + (req.guessAffinity % 2)]);
@@ -141,12 +138,12 @@ describe("ImagoGame: who can decrypt what (ACL), stage by stage", function () {
     await expectAcl("attunement bit after retirement", n.record.attuned, [], false);
     for (const bid of battles) {
       const b = await g.game.getBattle(bid);
-      for (const h of b.setup) await expectAcl("own setup after retirement", h, [], true);
-      for (const h of b.shared) await expectAcl("shared view stays with the owners", h, ["alice", "seedOwner"], false);
+      await expectAcl("own setup after retirement", b.setup, [], true);
+      await expectAcl("shared view stays with the owners", (await g.battleHandles(bid)).shared, ["alice", "seedOwner"], false);
       const defender = Number(b.defender);
       if ((await g.creature(defender)).status === STATUS.active) {
-        for (const h of (await natureHandles(defender)).seedSetup) await expectAcl("active defender's setup", h, [], false);
-        for (const h of b.dice) await expectAcl("dice: defender not retired", h, [], false);
+        await expectAcl("active defender's setup", (await natureHandles(defender)).seedSetup, [], false);
+        await expectAcl("dice: defender not retired", b.dice, [], false);
         await rejectsWith(g.game.connect(stranger).revealDice(bid), g.game, "NotBothRetired");
       }
     }
@@ -165,13 +162,13 @@ describe("ImagoGame: who can decrypt what (ACL), stage by stage", function () {
     for (const bid of battles) {
       const b = await g.game.getBattle(bid);
       await g.tx(g.game.connect(stranger).revealDice(bid));
-      for (const h of b.dice) await expectAcl("die after both retired", h, [], true);
+      await expectAcl("dice after both retired", b.dice, [], true);
       await rejectsWith(g.game.connect(stranger).revealDice(bid), g.game, "DiceAlreadyRevealed");
       const sn = await natureHandles(Number(b.defender));
       await expectAcl("seed element", sn.element, [], true);
       await expectAcl("seed affinity", sn.affinity, [], true);
-      for (const h of sn.seedSetup) await expectAcl("seed setup", h, [], true);
-      assert.deepEqual(await Promise.all(sn.seedSetup.slice(0, 4).map((h) => g.publicDecrypt8(h))), VALID);
+      await expectAcl("seed setup", sn.seedSetup, [], true);
+      assert.deepEqual((await g.publicSetup(sn.seedSetup)).slice(0, 4), VALID);
     }
   });
 });

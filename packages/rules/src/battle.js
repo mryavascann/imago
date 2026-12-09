@@ -12,6 +12,7 @@ import { rel, coreDmg } from '../reference/huy-cekirdek.mjs';
 import {
   RULE, EVOLUTION_GENES, SETUP_BUDGET, STAT_MAX, FOCUS_COUNT, ROUNDS, MAX_EFFECTIVE_ARMOR, armorMultiplier,
 } from './rule.js';
+import { packView } from './view.js';
 
 /**
  * @typedef {'none' | 'radiant' | 'plain' | 'scarred'} EvolutionClass
@@ -271,5 +272,6 @@ export function battle({ challenger, defender, arena, dice }) {
     challengerWins,
     winner: challengerWins ? 'challenger' : 'defender',
     privateView,
+    packedView: packView(privateView), // the three view handles' cleartexts, bit for bit as the contract
   };
 }

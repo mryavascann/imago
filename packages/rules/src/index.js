@@ -7,6 +7,9 @@ export { battle, sealSide, isValidSetup, evolutionEffect, u8 } from './battle.js
 export {
   bucketOf, bucketLabel, decodeFlags, decodeBars, decodeExtraA, viewFor, strikeHappened,
   BAR_LEVELS, EFFECTIVENESS_CODES, EFFECTIVENESS_TEXT,
+  unpackShared, packShared, unpackOwnChallenger, packOwnChallenger, unpackOwnDefender, packOwnDefender,
+  packView, unpackView, unpackSetup, packSetup, unpackDice, packDice, diceList,
+  EVOLUTION_CODE_CLASSES, decodeEvolutionCode, evolutionCode,
 } from './view.js';
 export { expectedRange, compareToExpected, TYPICAL_OPPONENT_ARMOR } from './expected.js';
 export { evolve, remainingBattles, cardValueX2, PATH_OF_AFFINITY, FORMS, HATCHLING } from './evolution.js';
@@ -16,4 +19,7 @@ export {
   rankedDelta, MATCH_SHORTLIST, MATCH_MIN_SAME_STATE, MATCH_CANDIDATES, pickOpponent, pickPoolOpponent,
   currentOpponent, pickStockSeed, firstGameRival,
 } from './career.js';
-export { TUTORIAL_SEEDS, SEED_KINDS, tutorialWeakening, tutorialSeedSide, publishedBattleInput } from './seeds.js';
+export {
+  TUTORIAL_SEEDS, SEED_KINDS, tutorialWeakening, tutorialSeedSide, publishedBattleInput, MINTED_RIVAL_SETUPS,
+  mintedRivalSide,
+} from './seeds.js';

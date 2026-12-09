@@ -1,12 +1,12 @@
-// Private view: contract == engine. For seeded cases (valid and invalid inputs, every evolution class), the view
-// bytes each owner decrypts with user decryption equal `battle().privateView` from @imago/rules
-// (packages/rules/src). Set VIEW_SEED to reproduce another run.
+// Private view: contract == engine. For seeded cases (valid and invalid inputs, every evolution class), the packed
+// view handles each owner decrypts with user decryption equal `battle().packedView` bit for bit, and decode to
+// `battle().privateView` from @imago/rules (packages/rules/src). Set VIEW_SEED to reproduce another run.
 import assert from "node:assert/strict";
 import { network } from "hardhat";
 import { seededRng, type Dice, type EvoClass, type Side } from "./helpers/reference.js";
 import { battleWithDice, connectBattleChain, deployHarness, makeCreature, sealCreature } from "./helpers/battle.js";
 // @ts-expect-error plain ESM module with JSDoc types, no declaration file
-import { battle as engineBattle, VALID_SETUPS } from "../../packages/rules/src/index.js";
+import { battle as engineBattle, VALID_SETUPS, unpackView } from "../../packages/rules/src/index.js";
 
 const conn = await connectBattleChain(network);
 const { ethers } = conn;
@@ -93,22 +93,17 @@ describe("Battle: private view equals the @imago/rules engine (user decryption)"
       const v = await h.harness.getBattle(battleId);
       const latest = await ethers.provider.getBlock("latest");
       const options = { validity: { startTimestamp: Math.min(latest.timestamp, Math.floor(Date.now() / 1000)) - 60, durationDays: 1 } };
-      const dec = (handle: string, user: string): Promise<number> =>
-        conn.fhevm.helpers.decryptUint8({ euint8: handle, contractAddress: h.address, userAddress: user, options }).then(Number);
-
-      const onChain = {
-        hitView: await Promise.all([...v.hitView].map((x: string) => dec(x, ownerA.address))),
-        flags: await dec(v.flags, ownerA.address),
-        barsA: await dec(v.barsA, ownerA.address),
-        barsB: await dec(v.barsB, ownerB.address),
-        extraA: await dec(v.extraA, ownerA.address),
-        attunedShownB: await dec(v.attunedShownB, ownerB.address),
+      const args = (user: string) => ({ contractAddress: h.address, userAddress: user, options });
+      const packed = {
+        shared: BigInt(await conn.fhevm.helpers.decryptUint64({ euint64: v.shared, ...args(ownerA.address) })),
+        ownChallenger: Number(await conn.fhevm.helpers.decryptUint16({ euint16: v.ownA, ...args(ownerA.address) })),
+        ownDefender: Number(await conn.fhevm.helpers.decryptUint8({ euint8: v.ownB, ...args(ownerB.address) })),
       };
-      // the shared values decrypt the same for the defender
-      assert.deepEqual(await Promise.all([...v.hitView].map((x: string) => dec(x, ownerB.address))), onChain.hitView, "defender sees the same hit buckets");
-      assert.equal(await dec(v.flags, ownerB.address), onChain.flags, "defender sees the same flags");
+      // the shared handle decrypts the same for the defender
+      assert.equal(BigInt(await conn.fhevm.helpers.decryptUint64({ euint64: v.shared, ...args(ownerB.address) })), packed.shared, "defender sees the same shared view");
 
-      assert.deepEqual(onChain, e.privateView, `${c.label}: private view`);
+      assert.deepEqual(packed, e.packedView, `${c.label}: packed view handles, bit for bit`);
+      assert.deepEqual(unpackView(packed), e.privateView, `${c.label}: private view`);
       assert.equal(await conn.fhevm.helpers.decryptPublicBool({ ebool: v.challengerWins }), e.challengerWins, `${c.label}: winner`);
     });
   }

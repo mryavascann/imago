@@ -3,7 +3,8 @@
 // tutorial opponent hits a negative per-round base (clamped at 0 like the reference `roundBases`), and slow
 // challengers against which the seed strikes first (surge/quick added before the clamp). Every view byte (shared
 // and both own views, read from the mock's cleartext store since the seed side belongs to the contract) and the
-// public winner bit must equal the engine; the seed's HP (weakened at mint) must equal the engine's and not wrap.
+// public winner bit must equal the engine. The seed's sealed record is not stored (it is prepared, weakened, inside the
+// battle that fights it); its HP enters every bar byte of both sides, and the engine's HP must not wrap.
 import assert from "node:assert/strict";
 import { network } from "hardhat";
 import { connectBattleChain } from "./helpers/battle.js";
@@ -35,7 +36,6 @@ describe("ImagoGame: tutorial seeds equal the engine with seedWeakening", functi
     const seedOwner = signers[0];
     const lib = await (await ethers.deployContract("BattleLib")).getAddress();
     const { g, known } = await firstGameWorld(conn, lib, seedOwner, { stock: 0, pool: 1 });
-    const read8 = async (h: string) => Number(await conn.fhevm.cleartextDb.readUint8({ euint8: h }));
     const seen = { clamped: 0, seedFirst: 0, seedFirstClamped: 0, challengerWins: 0, seedWins: 0, cases: 0 };
 
     for (const [i, setup] of SETUPS.entries()) {
@@ -65,18 +65,11 @@ describe("ImagoGame: tutorial seeds equal the engine with seedWeakening", functi
         });
         const label = `case ${i} (${mySetup.join("-")}) battle ${level}`;
         assert.equal(await g.publicDecryptBool(b.winner), e.challengerWins, `${label}: winner`);
-        const view = {
-          hitView: await Promise.all([...b.shared].slice(0, 6).map(read8)),
-          flags: await read8(b.shared[6]),
-          barsA: await read8(b.own[0]),
-          extraA: await read8(b.own[1]),
-          barsB: await read8(b.own[2]),
-          attunedShownB: await read8(b.own[3]),
-        };
+        const view = await g.cleartextView(battleId);
         assert.deepEqual(view, e.privateView, `${label}: private views`);
-        const hp = await read8((await g.game.getCreatureHandles(id + level)).record.hp);
-        assert.equal(hp, e.sides.defender.hp, `${label}: weakened seed HP`);
+        const hp = e.sides.defender.hp;
         assert.ok(hp >= 24 && hp <= 40, `${label}: HP ${hp} did not wrap`);
+        assert.equal((await g.battleHandles(battleId)).defenderValid, ethers.ZeroHash, "no stored record: valid by construction");
         const clamped = e.bases.defender.some((x: number) => x === 0);
         seen.cases++;
         if (clamped) seen.clamped++;

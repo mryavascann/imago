@@ -7,9 +7,9 @@ import { network } from "hardhat";
 import { connectBattleChain } from "./helpers/battle.js";
 import { AUTO_EVOLVED_AT, END, EVO, guessesFor, MODE, NO_EVOLVE, parseEvents, rejectsWith, SEED_KIND, STATUS, type GameDriver } from "./helpers/game.js";
 import { chooseSetup, type Nature } from "./helpers/scripted.js";
-import { firstGameWorld, hatchFirst, playFirst, type Step } from "./helpers/first.js";
+import { firstGameWorld, hatchFirst, playFirst, TUTORIAL_NATURES, type Step } from "./helpers/first.js";
 // @ts-expect-error plain ESM module with JSDoc types, no declaration file
-import { careerCardX2, careerScoreX2, MODES } from "../../packages/rules/src/index.js";
+import { careerCardX2, careerScoreX2, MODES, unpackSetup } from "../../packages/rules/src/index.js";
 
 const conn = await connectBattleChain(network);
 const { ethers } = conn;
@@ -55,9 +55,13 @@ describe("ImagoGame: first game (rules equal @imago/rules)", function () {
     assert.deepEqual(await g.pools(), poolBefore, "tutorial seeds never enter the pool");
     assert.deepEqual((await g.game.creaturesOf(player.address)).map(Number), [id]);
     assert.equal(await g.game.firstGameOpen(player.address), false);
-    // record of a tutorial seed: HP weakened (38 + 12 - 26 = 24, Vitality-attuned seeds +4) and valid
-    const h = await g.game.getCreatureHandles(id + 1);
-    assert.equal(Number(await conn.fhevm.cleartextDb.readUint8({ euint8: h.record.hp })), 24);
+    // a tutorial seed stores its nature and its packed setup (4-4-4-4 + focus), no sealed record (prepared in battle)
+    for (const [t, n] of [[id + 1, TUTORIAL_NATURES[0]], [id + 2, TUTORIAL_NATURES[1]]] as const) {
+      const h = await g.game.getCreatureHandles(t);
+      assert.equal(h.record.valid, ethers.ZeroHash, "no stored record");
+      assert.deepEqual(unpackSetup(await conn.fhevm.cleartextDb.readUint64({ euint64: h.seedSetup })), [4, 4, 4, 4, n.focus]);
+      assert.deepEqual(await g.natureOf(t), { element: n.element, affinity: n.affinity });
+    }
   });
 
   it("one first game per wallet: not twice, not after a free hatch; seeds do not count", async function () {
@@ -104,7 +108,7 @@ describe("ImagoGame: first game (rules equal @imago/rules)", function () {
       const { model, battles } = await playFirst(g, known, player, id, NATURE, script);
       const fought = await g.game.getBattle(battles[5]);
       assert.deepEqual([fought.autoEvolve, fought.evolved], [true, false]);
-      assert.equal(Number((await g.game.settlementHandles(battles[5])).length), 5, "battle 6 settles with the class bits");
+      assert.equal(Number((await g.game.settlementHandles(battles[5])).length), 3, "battle 6 settles with the evolution code");
       assert.equal((await g.creature(id)).evolvedAt, 0, "not evolved before battle 6 settles");
       const receipt = await g.settle(battles[5], stranger);
       const on = await assertCareer(g, id, model);

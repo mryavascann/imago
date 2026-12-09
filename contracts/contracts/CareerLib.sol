@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 pragma solidity ^0.8.27;
 
-import { FHE, ebool, euint8 } from "@fhevm/solidity/lib/FHE.sol";
+import { FHE, ebool, euint8, euint16, euint32, euint64 } from "@fhevm/solidity/lib/FHE.sol";
 import { BattleLib } from "./BattleLib.sol";
 import { ExitLib } from "./ExitLib.sol";
 import {
@@ -12,6 +12,8 @@ import {
     EvolveRequest,
     Creature,
     Battle,
+    MintDraw,
+    Draws,
     GameStorage,
     GameBase,
     IImagoGameEvents as E
@@ -19,7 +21,8 @@ import {
 
 /// @title CareerLib
 /// @notice Career flow of ImagoGame: hatch (free play and the first game with its two tutorial seeds), seeds
-///         (pool and first-game stock), the one-transaction battle, settlement, matchmaking with backups, rematch.
+///         (pool and first-game stock), the one-transaction battle, settlement, matchmaking with backups, rematch,
+///         and the rival minted by the contract when the first-game stock is empty.
 /// @dev    Linked library (linked to BattleLib and ExitLib): public functions run by DELEGATECALL in ImagoGame's
 ///         context. Career rules mirror packages/rules (career.js); every career score is stored doubled (x2).
 library CareerLib {
@@ -32,14 +35,16 @@ library CareerLib {
     function hatchFree(GameStorage storage s, euint8 element, euint8 affinity) public returns (uint256 id) {
         if (_pickPool(s, msg.sender, false, _random(s.creatureCount + 1, 0))[0] == 0) revert E.NoRivals();
         s.hatched[msg.sender] = true;
-        id = _newCreature(s, msg.sender, false, K.MODE_FREE, element, affinity);
+        id = _newCreature(s, msg.sender, false, K.MODE_FREE);
+        _setNature(s.creatures[id], element, affinity);
         _selectOpponent(s, id, s.creatures[id]);
     }
 
     /// @notice First game (a wallet's first hatch only): the creature (4 hearts) and its two tutorial seeds, minted
-    ///         right after it (ids id+1 and id+2): random nature, setup 4-4-4-4 (public constants, trivially
-    ///         encrypted), random focus, weakened (battle 1: every hit -7, HP -26; battle 2: -5 / -18). They are
-    ///         reserved for this creature, never in the pool, and retire with it.
+    ///         right after it (ids id+1 and id+2): random nature, setup 4-4-4-4 (public constants), random focus,
+    ///         weakened (battle 1: every hit -7, HP -26; battle 2: -5 / -18). They are reserved for this creature,
+    ///         never in the pool, and retire with it. Only their nature and packed setup are stored: their sealed
+    ///         record is prepared inside the battle that fights them (each defends exactly once).
     /// @param natures element, affinity of the creature, then of tutorial seed 1, then of tutorial seed 2.
     /// @param focus focus of tutorial seed 1 and 2.
     function hatchFirst(
@@ -49,11 +54,10 @@ library CareerLib {
     ) public returns (uint256 id) {
         if (s.hatched[msg.sender]) revert E.FirstGameUsed();
         s.hatched[msg.sender] = true;
-        id = _newCreature(s, msg.sender, false, K.MODE_FIRST_GAME, natures[0], natures[1]);
-        euint8 four = FHE.asEuint8(4);
-        FHE.allowThis(four);
-        _mintTutorial(s, id, K.SEED_TUTORIAL_1, natures[2], natures[3], four, focus[0]);
-        _mintTutorial(s, id, K.SEED_TUTORIAL_2, natures[4], natures[5], four, focus[1]);
+        id = _newCreature(s, msg.sender, false, K.MODE_FIRST_GAME);
+        _setNature(s.creatures[id], natures[0], natures[1]);
+        _mintTutorial(s, id, K.SEED_TUTORIAL_1, natures[2], natures[3], focus[0]);
+        _mintTutorial(s, id, K.SEED_TUTORIAL_2, natures[4], natures[5], focus[1]);
         _selectOpponent(s, id, s.creatures[id]);
     }
 
@@ -63,19 +67,28 @@ library CareerLib {
         uint8 kind,
         euint8 element,
         euint8 affinity,
-        euint8 four,
         euint8 focus
     ) private {
-        uint256 id = _newCreature(s, address(this), true, K.MODE_FIRST_GAME, element, affinity);
+        uint256 id = _newRival(s, player, kind);
+        Creature storage c = s.creatures[id];
+        _setNature(c, element, affinity);
+        // packed 4-4-4-4 + focus (byte 4)
+        _setSeedSetup(id, c, FHE.or(FHE.shl(FHE.asEuint64(focus), 32), 0x04040404));
+    }
+
+    /// @dev A contract-owned first-game rival reserved for `player` (public part only).
+    function _newRival(GameStorage storage s, uint256 player, uint8 kind) private returns (uint256 id) {
+        id = _newCreature(s, address(this), true, K.MODE_FIRST_GAME);
         Creature storage c = s.creatures[id];
         c.seedKind = kind;
         c.reservedFor = uint32(player);
-        BattleLib.Setup memory st = BattleLib.Setup(four, four, four, four, focus);
-        uint8 hpCut = kind == K.SEED_TUTORIAL_1 ? K.WEAK_HP_1 : K.WEAK_HP_2;
-        _storeRecord(c, BattleLib.weaken(BattleLib.prepare(st, c.nature, c.evo), hpCut));
-        FHE.allowThis(focus);
-        c.seedSetup = [four, four, four, four, focus];
         emit E.SeedKind(id, kind, player);
+    }
+
+    function _setSeedSetup(uint256 id, Creature storage c, euint64 packed) private {
+        FHE.allowThis(packed);
+        c.seedSetup = packed;
+        emit E.SeedSealed(id, euint64.unwrap(packed));
     }
 
     /// @notice A seed sealed with its owner's setup. kind 0: pool seed (retires after SEED_DEFENSES defences);
@@ -89,25 +102,17 @@ library CareerLib {
         euint8 affinity
     ) public returns (uint256 id) {
         if (kind > K.SEED_STOCK) revert E.BadSeedKind(kind);
-        id = _newCreature(s, msg.sender, true, K.MODE_FREE, element, affinity);
+        id = _newCreature(s, msg.sender, true, K.MODE_FREE);
         Creature storage c = s.creatures[id];
         c.seedKind = kind;
+        _setNature(c, element, affinity);
         _storeRecord(c, BattleLib.prepare(st, c.nature, c.evo));
-        euint8[5] memory raw = _rawSetup(st);
-        c.seedSetup = raw;
         GameBase.poolAdd(s, id, c, kind == K.SEED_STOCK ? K.POOL_STOCK : K.POOL_UNEVOLVED);
-        emit E.SeedSealed(id, GameBase.ids5(raw));
+        _setSeedSetup(id, c, BattleLib.packSetup(st));
         if (kind != K.SEED_POOL) emit E.SeedKind(id, kind, 0);
     }
 
-    function _newCreature(
-        GameStorage storage s,
-        address owner,
-        bool seed,
-        uint8 mode,
-        euint8 element,
-        euint8 affinity
-    ) private returns (uint256 id) {
+    function _newCreature(GameStorage storage s, address owner, bool seed, uint8 mode) private returns (uint256 id) {
         id = ++s.creatureCount;
         Creature storage c = s.creatures[id];
         c.owner = owner;
@@ -121,17 +126,14 @@ library CareerLib {
             (uint8 hearts, , , , ) = GameBase.modeRules(mode);
             c.hearts = hearts;
         }
-        BattleLib.Nature memory n = BattleLib.nature(element, affinity);
-        c.nature = n;
-        FHE.allowThis(n.element);
-        FHE.allowThis(n.affinity);
-        FHE.allowThis(n.beats);
-        for (uint256 i = 0; i < 4; i++) {
-            FHE.allowThis(n.elementIs[i]);
-            FHE.allowThis(n.affinityIs[i]);
-        }
         s.owned[owner].push(uint32(id));
         emit E.Hatched(id, owner, mode, seed);
+    }
+
+    function _setNature(Creature storage c, euint8 element, euint8 affinity) private {
+        FHE.allowThis(element);
+        FHE.allowThis(affinity);
+        c.nature = BattleLib.Nature(element, affinity);
     }
 
     // ------------------------------------------------------------------------------------------------------
@@ -145,7 +147,7 @@ library CareerLib {
         uint256 id,
         BattleLib.Setup memory st,
         EvolveRequest calldata evo,
-        BattleLib.Dice memory dice,
+        Draws memory draws,
         bytes calldata prevCleartexts,
         bytes calldata prevProof
     ) public returns (uint256 bid) {
@@ -154,7 +156,7 @@ library CareerLib {
         uint32 prev = c.lastBattle;
         if (prev != 0 && !s.battles[prev].settled) _settle(s, prev, prevCleartexts, prevProof);
         uint32 opp = _checkBattle(s, id, c, evo);
-        bid = _fight(s, id, c, opp, st, evo, dice);
+        bid = _fight(s, id, c, opp, st, evo, draws);
         _afterBattle(s, id, c, bid);
     }
 
@@ -195,7 +197,7 @@ library CareerLib {
         uint32 opp,
         BattleLib.Setup memory st,
         EvolveRequest calldata req,
-        BattleLib.Dice memory dice
+        Draws memory draws
     ) private returns (uint256 bid) {
         bid = ++s.battleCount;
         Battle storage b = s.battles[bid];
@@ -206,7 +208,6 @@ library CareerLib {
         b.arena = c.arena;
         b.battleNo = c.battlesPlayed + 1;
         b.defenderEvolved = GameBase.evolvedInLife(d);
-        b.defenderValid = d.record.valid;
         b.weakHit = d.seedKind == K.SEED_TUTORIAL_1 ? K.WEAK_HIT_1 : (d.seedKind == K.SEED_TUTORIAL_2 ? K.WEAK_HIT_2 : 0);
         if (req.evolve) {
             b.evolved = true;
@@ -214,12 +215,13 @@ library CareerLib {
         }
         BattleLib.Sealed memory sl = BattleLib.prepare(st, c.nature, c.evo);
         _storeRecord(c, sl);
-        b.setup = _rawSetup(st);
-        _storeDice(b, dice);
+        _storeSetupAndDice(b, st, draws.dice);
+        (BattleLib.Sealed memory dl, bytes32 dValid) = _defenderRecord(opp, d, b.weakHit, draws.mint);
         BattleLib.Result memory r = BattleLib.fight(
-            _fighter(c, sl, b.arena, 0),
-            _fighter(d, d.record, b.arena, b.weakHit),
-            dice
+            BattleLib.Fighter(sl, c.nature.element, 0),
+            BattleLib.Fighter(dl, d.nature.element, b.weakHit),
+            b.arena,
+            draws.dice
         );
         _publish(b, r, c.owner, d.owner);
         if (!req.evolve && _autoEvolveDue(c)) {
@@ -228,14 +230,58 @@ library CareerLib {
             _evolve(id, bid, c, req, 0);
         }
         emit E.BattleFought(bid, id, opp, b.battleNo, b.arena, b.defenderSetup, b.evolved, b.defenderEvolved);
+        _emitHandles(bid, b, r, dValid);
+    }
+
+    /// @dev The challenger's packed setup (public at its retirement) and the packed dice (public once both sides
+    ///      retired) are kept; nothing else of the battle is stored encrypted.
+    function _storeSetupAndDice(Battle storage b, BattleLib.Setup memory st, BattleLib.Dice memory dice) private {
+        euint64 setup = BattleLib.packSetup(st);
+        FHE.allowThis(setup);
+        b.setup = setup;
+        euint32 packedDice = BattleLib.packDice(dice);
+        FHE.allowThis(packedDice);
+        b.dice = packedDice;
+    }
+
+    function _emitHandles(uint256 bid, Battle storage b, BattleLib.Result memory r, bytes32 dValid) private {
         emit E.BattleHandles(
             bid,
             ebool.unwrap(b.winner),
-            _ids7(b.shared),
-            [euint8.unwrap(b.own[0]), euint8.unwrap(b.own[1]), euint8.unwrap(b.own[2]), euint8.unwrap(b.own[3])],
-            GameBase.ids5(b.setup),
-            _ids11(b.dice)
+            euint64.unwrap(r.shared),
+            euint16.unwrap(r.ownA),
+            euint8.unwrap(r.ownB),
+            euint64.unwrap(b.setup),
+            euint32.unwrap(b.dice),
+            dValid
         );
+    }
+
+    /// @dev The defender's sealed record and its public validity handle. Contract-minted rivals have no stored
+    ///      record: a tutorial seed is prepared from 4-4-4-4 + its stored focus and weakened; a stock-empty rival
+    ///      is drawn now (nature, focus, setup table entry) if not drawn yet, and prepared. Both are valid by
+    ///      construction (validity handle 0).
+    function _defenderRecord(
+        uint32 opp,
+        Creature storage d,
+        uint8 weakHit,
+        MintDraw memory mint
+    ) private returns (BattleLib.Sealed memory dl, bytes32 dValid) {
+        if (!GameBase.contractMinted(d)) return (d.record, ebool.unwrap(d.record.valid));
+        BattleLib.Setup memory st;
+        if (weakHit != 0) {
+            euint8 four = FHE.asEuint8(4);
+            st = BattleLib.Setup(four, four, four, four, FHE.asEuint8(FHE.shr(d.seedSetup, 32)));
+        } else if (!FHE.isInitialized(d.nature.element)) {
+            _setNature(d, mint.element, mint.affinity);
+            euint64 packed;
+            (st, packed) = BattleLib.mintedSetup(mint.bits, mint.focus);
+            _setSeedSetup(opp, d, packed);
+        } else {
+            st = BattleLib.unpackSetup(d.seedSetup);
+        }
+        dl = BattleLib.prepare(st, d.nature, d.evo);
+        if (weakHit != 0) dl = BattleLib.weaken(dl, weakHit == K.WEAK_HIT_1 ? K.WEAK_HP_1 : K.WEAK_HP_2);
     }
 
     /// @dev battleNo 0: the first game's end-of-life guesses (evolvedAt is set only when battle 6 settles and the
@@ -246,19 +292,15 @@ library CareerLib {
         if (battleNo != 0) c.evolvedAt = battleNo;
         c.guessElement = req.guessElement;
         c.guessAffinity = req.guessAffinity;
-        FHE.allowThis(e.radiant);
-        FHE.allowThis(e.plain);
-        // Public at evolution: the class bits and the true element (Radiant also implies the affinity = guess).
-        FHE.makePubliclyDecryptable(e.radiant);
-        FHE.makePubliclyDecryptable(e.elementRight);
-        FHE.makePubliclyDecryptable(c.nature.element);
-        bytes32 rad = ebool.unwrap(e.radiant);
-        bytes32 right = ebool.unwrap(e.elementRight);
-        bytes32 el = euint8.unwrap(c.nature.element);
+        // Public at evolution: the class bits and the true element, as one code (Radiant also implies the
+        // affinity = guess).
+        FHE.allowThis(e.code);
+        FHE.makePubliclyDecryptable(e.code);
+        bytes32 code = euint8.unwrap(e.code);
         if (battleNo != 0) {
-            emit E.Evolved(id, bid, req.guessElement, req.guessAffinity, rad, right, el);
+            emit E.Evolved(id, bid, req.guessElement, req.guessAffinity, code);
         } else {
-            emit E.EndOfLifeGuesses(id, bid, req.guessElement, req.guessAffinity, rad, right, el);
+            emit E.EndOfLifeGuesses(id, bid, req.guessElement, req.guessAffinity, code);
         }
     }
 
@@ -312,7 +354,7 @@ library CareerLib {
         Creature storage c = s.creatures[cid];
         FHE.checkSignatures(GameBase.settlementHandles(b, c), cleartexts, proof);
         b.settled = true;
-        // [winner, validity] lead every settlement (an evolution battle adds three more words)
+        // [winner, validity] lead every settlement (an evolution battle adds the evolution code)
         (bool won, bool valid) = abi.decode(cleartexts, (bool, bool));
         if (valid && b.evolved) _settleEvolution(s, cid, c, cleartexts);
         b.challengerWins = won;
@@ -337,11 +379,10 @@ library CareerLib {
     }
 
     function _settleEvolution(GameStorage storage s, uint256 id, Creature storage c, bytes calldata cleartexts) private {
-        (, , bool radiant, bool elementRight, uint8 element) = abi.decode(
-            cleartexts,
-            (bool, bool, bool, bool, uint8)
-        );
-        EvoClass k = radiant ? EvoClass.Radiant : (elementRight ? EvoClass.Plain : EvoClass.Scarred);
+        // code = element + 4 * [element right] + 8 * [Radiant]
+        (, , uint8 code) = abi.decode(cleartexts, (bool, bool, uint8));
+        uint8 element = code & 3;
+        EvoClass k = code >= 12 ? EvoClass.Radiant : (code >= 4 ? EvoClass.Plain : EvoClass.Scarred);
         c.evoClass = k;
         c.element = element;
         // path group of the GUESSED affinity: Power or Speed -> attack (0); Armor or Vitality -> endurance (1)
@@ -379,8 +420,10 @@ library CareerLib {
     }
 
     /// @dev First game: battles 1 and 2 against its tutorial seeds; battles 3-6 against a seed reserved from the
-    ///      first-game stock (`_reserveStock`), else the regular pool. Everyone else: the regular pool, one primary
-    ///      and up to two backups (`_pickPool`; mirrored by `pickPoolOpponent` in packages/rules).
+    ///      first-game stock (`_reserveStock`), else a rival minted by the contract for it (`_newRival`, kind
+    ///      SEED_MINTED; its encrypted state is drawn at the start of the battle that fights it). Everyone else:
+    ///      the regular pool, one primary and up to two backups (`_pickPool`; mirrored by `pickPoolOpponent` in
+    ///      packages/rules).
     ///      Arena = (random >> 128) mod 4. Randomness: public, block.prevrandao.
     function _selectOpponent(GameStorage storage s, uint256 id, Creature storage c) private {
         uint256 r = _random(id, c.battlesPlayed);
@@ -388,6 +431,7 @@ library CareerLib {
         if (c.mode == K.MODE_FIRST_GAME) {
             uint256 next = uint256(c.battlesPlayed) + 1;
             cand[0] = next <= 2 ? uint32(id + next) : _reserveStock(s, id, c.owner, r);
+            if (cand[0] == 0) cand[0] = uint32(_newRival(s, id, K.SEED_MINTED));
         }
         if (cand[0] == 0) cand = _pickPool(s, c.owner, GameBase.evolvedInLife(c), r);
         uint8 arena = cand[0] == 0 ? 0 : uint8((r >> 128) % 4);
@@ -453,12 +497,6 @@ library CareerLib {
     // Handles and ACL
     // ------------------------------------------------------------------------------------------------------
 
-    /// @dev Raw setup handles kept for the retirement reveal (contract-only until then).
-    function _rawSetup(BattleLib.Setup memory st) private returns (euint8[5] memory raw) {
-        raw = [st.power, st.armor, st.speed, st.vitality, st.focus];
-        for (uint256 i = 0; i < 5; i++) FHE.allowThis(raw[i]);
-    }
-
     function _storeRecord(Creature storage c, BattleLib.Sealed memory sl) private {
         c.record = sl;
         FHE.allowThis(sl.valid);
@@ -473,58 +511,21 @@ library CareerLib {
         if (FHE.isInitialized(sl.hitBonus)) FHE.allowThis(sl.hitBonus);
     }
 
-    function _storeDice(Battle storage b, BattleLib.Dice memory d) private {
-        for (uint256 i = 0; i < 6; i++) b.dice[i] = d.hit[i];
-        for (uint256 i = 0; i < 3; i++) b.dice[6 + i] = d.crit[i];
-        b.dice[9] = d.coin[0];
-        b.dice[10] = d.coin[1];
-        for (uint256 i = 0; i < 11; i++) FHE.allowThis(b.dice[i]);
-    }
-
-    function _fighter(
-        Creature storage x,
-        BattleLib.Sealed memory sl,
-        uint8 arena,
-        uint8 weakHit
-    ) private view returns (BattleLib.Fighter memory f) {
-        f.s = sl;
-        f.element = x.nature.element;
-        f.beats = x.nature.beats;
-        f.onArena = x.nature.elementIs[arena];
-        f.weakHit = weakHit;
-    }
-
-    /// @dev ACL of one battle: winner public; shared view to both owners; own view to its owner only.
+    /// @dev ACL of one battle: winner public; shared view to both owners; own view to its owner only. The view
+    ///      handles are not stored (emitted in `BattleHandles`); the contract keeps access because user decryption
+    ///      needs it. A contract-owned defender's own view is granted to nobody (not even kept).
     function _publish(Battle storage b, BattleLib.Result memory r, address ownerA, address ownerB) private {
         FHE.allowThis(r.challengerWins);
         FHE.makePubliclyDecryptable(r.challengerWins);
         b.winner = r.challengerWins;
-        for (uint256 i = 0; i < 6; i++) b.shared[i] = _shared(r.hitView[i], ownerA, ownerB);
-        b.shared[6] = _shared(r.flags, ownerA, ownerB);
-        b.own[0] = _own(r.barsA, ownerA);
-        b.own[1] = _own(r.extraA, ownerA);
-        b.own[2] = _own(r.barsB, ownerB);
-        b.own[3] = _own(r.attunedShownB, ownerB);
-    }
-
-    function _shared(euint8 h, address ownerA, address ownerB) private returns (euint8) {
-        FHE.allowThis(h);
-        FHE.allow(h, ownerA);
-        if (ownerB != address(this)) FHE.allow(h, ownerB);
-        return h;
-    }
-
-    function _own(euint8 h, address owner) private returns (euint8) {
-        FHE.allowThis(h);
-        if (owner != address(this)) FHE.allow(h, owner);
-        return h;
-    }
-
-    function _ids7(euint8[7] memory a) private pure returns (bytes32[7] memory out) {
-        for (uint256 i = 0; i < 7; i++) out[i] = euint8.unwrap(a[i]);
-    }
-
-    function _ids11(euint8[11] memory a) private pure returns (bytes32[11] memory out) {
-        for (uint256 i = 0; i < 11; i++) out[i] = euint8.unwrap(a[i]);
+        FHE.allowThis(r.shared);
+        FHE.allow(r.shared, ownerA);
+        FHE.allowThis(r.ownA);
+        FHE.allow(r.ownA, ownerA);
+        if (ownerB != address(this)) {
+            FHE.allow(r.shared, ownerB);
+            FHE.allowThis(r.ownB);
+            FHE.allow(r.ownB, ownerB);
+        }
     }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 pragma solidity ^0.8.27;
 
-import { FHE, ebool, euint8 } from "@fhevm/solidity/lib/FHE.sol";
+import { FHE, ebool, euint8, euint32, euint64 } from "@fhevm/solidity/lib/FHE.sol";
 import {
     K,
     Status,
@@ -53,15 +53,15 @@ library ExitLib {
         c.backup1 = 0;
         c.backup2 = 0;
         if (c.pool != 0) GameBase.poolRemove(s, id, c);
-        FHE.makePubliclyDecryptable(c.nature.element);
-        FHE.makePubliclyDecryptable(c.nature.affinity);
+        // a minted rival that was never fought has no encrypted state
+        if (FHE.isInitialized(c.nature.element)) {
+            FHE.makePubliclyDecryptable(c.nature.element);
+            FHE.makePubliclyDecryptable(c.nature.affinity);
+        }
         if (c.seed) {
-            for (uint256 i = 0; i < 5; i++) FHE.makePubliclyDecryptable(c.seedSetup[i]);
+            if (FHE.isInitialized(c.seedSetup)) FHE.makePubliclyDecryptable(c.seedSetup);
         } else {
-            for (uint256 k = 0; k < c.battlesPlayed; k++) {
-                Battle storage b = s.battles[c.battles[k]];
-                for (uint256 i = 0; i < 5; i++) FHE.makePubliclyDecryptable(b.setup[i]);
-            }
+            for (uint256 k = 0; k < c.battlesPlayed; k++) FHE.makePubliclyDecryptable(s.battles[c.battles[k]].setup);
         }
         emit E.Retired(id, reason, GameBase.scoreX2(c));
         if (!c.seed && c.mode == K.MODE_FIRST_GAME) _releaseRivals(s, id, c, next);
@@ -70,7 +70,7 @@ library ExitLib {
     /// @dev First game over (finished, fled, popped or timed out): its rivals were reserved for it alone, so they
     ///      retire now (nature and setup public) and the dice of every battle against them open (both sides are
     ///      retired at this point). Rivals: the two tutorial seeds (ids id+1, id+2, minted with the creature), the
-    ///      stock seeds it fought, and a stock seed it had reserved but not fought yet.
+    ///      stock seeds and minted rivals it fought, and a rival it had reserved but not fought yet.
     function _releaseRivals(GameStorage storage s, uint256 id, Creature storage c, uint32 next) private {
         _release(s, id, id + 1);
         _release(s, id, id + 2);
@@ -106,19 +106,21 @@ library ExitLib {
 
     function _revealDice(Battle storage b, uint256 bid) private {
         b.diceRevealed = true;
-        for (uint256 i = 0; i < 11; i++) FHE.makePubliclyDecryptable(b.dice[i]);
+        FHE.makePubliclyDecryptable(b.dice);
         emit E.DiceRevealed(bid);
     }
 
     /// @notice Pops a seed whose sealed setup is invalid, with the KMS proof of its public validity bit
     ///         (`[record.valid]`). Anyone may call it. A valid seed cannot be popped. A first-game rival cannot be
     ///         popped while it is reserved and active (popping retires and reveals it; it is revealed with its
-    ///         player instead); after that, popping only sets the flag.
+    ///         player instead); after that, popping only sets the flag. Contract-minted rivals (tutorial seeds,
+    ///         stock-empty mints) are valid by construction: `SetupValid` without a proof.
     function popSeed(GameStorage storage s, uint256 id, bytes calldata cleartexts, bytes calldata proof) public {
         Creature storage c = GameBase.creature(s, id);
         if (!c.seed) revert E.NotASeed(id);
         if (c.popped) revert E.AlreadyPopped(id);
         if (c.reservedFor != 0 && c.status == Status.Active) revert E.SeedReserved(id);
+        if (GameBase.contractMinted(c)) revert E.SetupValid(id);
         bytes32[] memory h = new bytes32[](1);
         h[0] = ebool.unwrap(c.record.valid);
         FHE.checkSignatures(h, cleartexts, proof);
@@ -144,10 +146,10 @@ library ExitLib {
     // ------------------------------------------------------------------------------------------------------
 
     /// @notice Handles whose public decryption (in this order) `publish` checks: for each creature (retired)
-    ///         [element, affinity] and, for a seed, its seed setup [P, A, S, V, focus]; then for each battle
-    ///         (challenger retired) the challenger's setup [P, A, S, V, focus] and, if the dice are revealed, the
-    ///         11 dice [hit x6, crit x3, coin x2]. Callers split a career into several calls as needed (the KMS
-    ///         decrypts at most 2,048 bits per request: 256 euint8 values).
+    ///         [element, affinity] and, for a seed, its packed seed setup; then for each battle (challenger
+    ///         retired) the challenger's packed setup and, if the dice are revealed, the packed dice. Callers may
+    ///         split the work into several calls: the Sepolia relayer answered public-decryption requests of at
+    ///         most 50 handles (one first game: 7 creatures x 2-3 + 6 battles x 2 = 32 handles, one request).
     function publishHandles(
         GameStorage storage s,
         uint256[] calldata creatureIds,
@@ -157,12 +159,13 @@ library ExitLib {
         for (uint256 i = 0; i < creatureIds.length; i++) {
             Creature storage c = GameBase.creature(s, creatureIds[i]);
             if (c.status != Status.Retired) revert E.NotRetired(creatureIds[i]);
-            n += c.seed ? 7 : 2;
+            if (!FHE.isInitialized(c.nature.element)) revert E.NothingToPublish(creatureIds[i]);
+            n += c.seed ? 3 : 2;
         }
         for (uint256 i = 0; i < battleIds.length; i++) {
             Battle storage b = GameBase.battle(s, battleIds[i]);
             if (s.creatures[b.challenger].status != Status.Retired) revert E.NotRetired(b.challenger);
-            n += b.diceRevealed ? 16 : 5;
+            n += b.diceRevealed ? 2 : 1;
         }
         h = new bytes32[](n);
         uint256 w;
@@ -170,18 +173,18 @@ library ExitLib {
             Creature storage c = s.creatures[creatureIds[i]];
             h[w++] = euint8.unwrap(c.nature.element);
             h[w++] = euint8.unwrap(c.nature.affinity);
-            if (c.seed) for (uint256 j = 0; j < 5; j++) h[w++] = euint8.unwrap(c.seedSetup[j]);
+            if (c.seed) h[w++] = euint64.unwrap(c.seedSetup);
         }
         for (uint256 i = 0; i < battleIds.length; i++) {
             Battle storage b = s.battles[battleIds[i]];
-            for (uint256 j = 0; j < 5; j++) h[w++] = euint8.unwrap(b.setup[j]);
-            if (b.diceRevealed) for (uint256 j = 0; j < 11; j++) h[w++] = euint8.unwrap(b.dice[j]);
+            h[w++] = euint64.unwrap(b.setup);
+            if (b.diceRevealed) h[w++] = euint32.unwrap(b.dice);
         }
     }
 
     /// @notice Checks the KMS public-decryption proof of `publishHandles(creatureIds, battleIds)` and emits the
-    ///         cleartexts as `CreaturePublished` / `BattlePublished` events (no storage). Anyone may call it;
-    ///         publishing the same values again only re-emits the same (proven) events.
+    ///         cleartexts, unpacked, as `CreaturePublished` / `BattlePublished` events (no storage). Anyone may
+    ///         call it; publishing the same values again only re-emits the same (proven) events.
     function publish(
         GameStorage storage s,
         uint256[] calldata creatureIds,
@@ -193,19 +196,29 @@ library ExitLib {
         uint256 w;
         for (uint256 i = 0; i < creatureIds.length; i++) {
             Creature storage c = s.creatures[creatureIds[i]];
-            uint8 element = GameBase.word8(cleartexts, w++);
-            uint8 affinity = GameBase.word8(cleartexts, w++);
+            uint8 element = uint8(GameBase.word(cleartexts, w++));
+            uint8 affinity = uint8(GameBase.word(cleartexts, w++));
             uint8[5] memory setup;
-            if (c.seed) for (uint256 j = 0; j < 5; j++) setup[j] = GameBase.word8(cleartexts, w++);
+            if (c.seed) setup = _setupBytes(GameBase.word(cleartexts, w++));
             emit E.CreaturePublished(creatureIds[i], element, affinity, setup);
         }
         for (uint256 i = 0; i < battleIds.length; i++) {
             Battle storage b = s.battles[battleIds[i]];
-            uint8[5] memory setup;
+            uint8[5] memory setup = _setupBytes(GameBase.word(cleartexts, w++));
             uint8[11] memory dice;
-            for (uint256 j = 0; j < 5; j++) setup[j] = GameBase.word8(cleartexts, w++);
-            if (b.diceRevealed) for (uint256 j = 0; j < 11; j++) dice[j] = GameBase.word8(cleartexts, w++);
+            if (b.diceRevealed) {
+                uint256 x = GameBase.word(cleartexts, w++);
+                for (uint256 k = 0; k < 6; k++) dice[k] = uint8((x >> (2 * k)) & 3);
+                for (uint256 k = 0; k < 3; k++) dice[6 + k] = uint8((x >> (12 + 4 * k)) & 15);
+                dice[9] = uint8((x >> 24) & 1);
+                dice[10] = uint8((x >> 25) & 1);
+            }
             emit E.BattlePublished(battleIds[i], setup, b.diceRevealed, dice);
         }
+    }
+
+    /// @dev Bytes 0..4 of a packed setup: Power, Armor, Speed, Vitality, focus.
+    function _setupBytes(uint256 x) private pure returns (uint8[5] memory out) {
+        for (uint256 k = 0; k < 5; k++) out[k] = uint8(x >> (8 * k));
     }
 }

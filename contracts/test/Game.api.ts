@@ -6,6 +6,7 @@ import { connectBattleChain } from "./helpers/battle.js";
 import { deployGame, INVALID, MODE, rejectsWith, SEED_KIND, VALID } from "./helpers/game.js";
 // @ts-expect-error plain ESM module with JSDoc types, no declaration file
 import { SEED_DEFENSES, INACTIVITY_TIMEOUT_SECONDS, AUTO_EVOLVED_AT, LIFESPAN, SEED_KINDS } from "../../packages/rules/src/index.js";
+// stockCount, SEED_MINTED: M3
 
 const conn = await connectBattleChain(network);
 const { ethers } = conn;
@@ -21,13 +22,16 @@ describe("ImagoGame: API additions (creature list, defender validity, constants)
     assert.equal(Number(await g.game.AUTO_EVOLVED_AT()), AUTO_EVOLVED_AT);
     assert.equal(Number(await g.game.LIFESPAN()), LIFESPAN);
     assert.deepEqual(
-      await Promise.all(["SEED_POOL", "SEED_STOCK", "SEED_TUTORIAL_1", "SEED_TUTORIAL_2"].map(async (k) => Number(await g.game[k]()))),
-      [SEED_KINDS.pool, SEED_KINDS.stock, SEED_KINDS.tutorial1, SEED_KINDS.tutorial2],
+      await Promise.all(["SEED_POOL", "SEED_STOCK", "SEED_TUTORIAL_1", "SEED_TUTORIAL_2", "SEED_MINTED"].map(async (k) => Number(await g.game[k]()))),
+      [SEED_KINDS.pool, SEED_KINDS.stock, SEED_KINDS.tutorial1, SEED_KINDS.tutorial2, SEED_KINDS.minted],
     );
+    assert.equal(Number(await g.game.stockCount()), 0);
     const e = await g.enc(seedOwner, [...VALID, 0]);
     await rejectsWith(g.game.connect(seedOwner).hatchSeedKind(2, e.handles, e.proof), g.game, "BadSeedKind");
     const s = await g.hatchSeed(seedOwner, VALID, 0, SEED_KIND.stock);
     assert.deepEqual((await g.game.getStock()).map(Number), [s]);
+    assert.equal(Number(await g.game.stockCount()), 1, "stockCount == getStock().length");
+    await rejectsWith(g.game.connect(seedOwner).hatchSeedKind(SEED_KIND.minted, e.handles, e.proof), g.game, "BadSeedKind");
     assert.deepEqual(await g.pools(), { unevolved: [], evolved: [] });
     const counts = await g.game.poolCounts();
     assert.equal(Number(counts.seeds), 0, "stock seeds are not pool seeds");
@@ -61,8 +65,8 @@ describe("ImagoGame: API additions (creature list, defender validity, constants)
     }
     assert.ok(A, "B pre-selected for alice");
     const { battleId } = await g.battle(alice, A, VALID, 0);
-    const b = await g.game.getBattle(battleId);
-    assert.equal(b.defenderValid, bobRecord, "the defender's record of this battle");
+    const b = await g.battleHandles(battleId);
+    assert.equal(b.defenderValid, bobRecord, "the defender's record of this battle (BattleHandles event)");
     assert.equal(await g.isPublic(b.defenderValid), true);
     assert.equal(await g.publicDecryptBool(b.defenderValid), false, "B was invalid: the page can show 'popped'");
     assert.equal(await g.publicDecryptBool(b.winner), true, "a valid challenger beats an invalid defender");

@@ -3,7 +3,13 @@
 // gas minus the gas of the cleartext mirror calls (call trace; Battle.hcu.ts shows this equals the stubbed-mirror
 // gas within 0.02M; settlement needs the mock's public decryption, so the mirror cannot be stubbed here), and
 // storage slots created in the game contract and in the ACL (prestate diff; the mock's cleartext store is not
-// counted: it does not exist in production). Also bytecode sizes of every deployable unit. Free play and first game.
+// counted: it does not exist in production). Also bytecode sizes of every deployable unit. Free play and first game
+// (with a stocked first-game pool, and with an empty one: rivals minted by the contract).
+//
+// Sepolia total-gas estimate per transaction: execution gas (mock - mirror) + 105,000 x (new game slots + new ACL
+// slots). On Sepolia the 2^24 cap binds execution gas only and every new storage slot is charged ~98-111k of state
+// gas on top (docs/measurements-sepolia.md); a wallet or a future testnet may cap the TOTAL at 2^24. Target: every
+// player-facing transaction <= 12M; asserted: <= 14M. HCU, depth and execution gas: < 75% of their limits.
 import assert from "node:assert/strict";
 import hre, { network } from "hardhat";
 import { connectBattleChain } from "./helpers/battle.js";
@@ -12,27 +18,39 @@ import { LIMIT_DEPTH, LIMIT_HCU, mirrorGas, newSlots, TX_GAS_CAP } from "./helpe
 
 /** Measured on the mock (HCULimit v0.5.0 prices); a change in FHE work changes these numbers. */
 const EXPECTED: Record<string, { hcu: number; depth: number }> = {
-  hatchSeed: { hcu: 2_523_980, depth: 372_964 },
-  hatch: { hcu: 601_000, depth: 138_000 },
-  "battle (first)": { hcu: 8_520_694, depth: 2_310_860 },
-  "battle + settle previous": { hcu: 8_520_694, depth: 2_310_860 },
-  "battle + evolve + settle previous": { hcu: 8_630_892, depth: 2_334_860 },
-  "battle + settle previous evolution": { hcu: 8_580_890, depth: 2_334_860 },
+  hatchSeed: { hcu: 2_419_172, depth: 457_964 },
+  hatch: { hcu: 46_000, depth: 23_000 },
+  "battle (first)": { hcu: 10_031_526, depth: 2_470_792 },
+  "battle + settle previous": { hcu: 10_031_526, depth: 2_470_792 },
+  "battle + evolve + settle previous": { hcu: 10_457_788, depth: 2_698_826 },
+  "battle + settle previous evolution": { hcu: 10_195_724, depth: 2_494_792 },
   "settle (6th) + retirement": { hcu: 0, depth: 0 },
   popSeed: { hcu: 0, depth: 0 },
   revealDice: { hcu: 0, depth: 0 },
   "retire (timeout)": { hcu: 0, depth: 0 },
   rematch: { hcu: 0, depth: 0 },
-  "hatchSeedKind (stock)": { hcu: 2_523_980, depth: 372_964 },
-  "hatch (first game: + 2 tutorial seeds)": { hcu: 6_354_992, depth: 400_932 },
-  "battle vs tutorial seed 1 (first)": { hcu: 9_374_894, depth: 2_626_860 },
-  "battle vs tutorial seed 2 + settle previous": { hcu: 9_374_894, depth: 2_626_860 },
-  "battle vs stock seed + settle previous": { hcu: 8_520_694, depth: 2_310_860 },
-  "battle 6 + end-of-life guesses + settle previous": { hcu: 8_570_696, depth: 2_310_860 },
-  "settle (6th, first game): auto-evolution + retirement + 6 rivals + 66 dice": { hcu: 0, depth: 0 },
-  "publish (7 creatures)": { hcu: 0, depth: 0 },
-  "publish (6 battles with dice)": { hcu: 0, depth: 0 },
+  "hatchSeedKind (stock)": { hcu: 2_419_172, depth: 457_964 },
+  "hatch (first game: + 2 tutorial seeds)": { hcu: 320_064, depth: 91_032 },
+  "battle vs tutorial seed 1 (first)": { hcu: 13_347_802, depth: 2_820_824 },
+  "battle vs tutorial seed 2 + settle previous": { hcu: 13_347_802, depth: 2_820_824 },
+  "battle vs stock seed + settle previous": { hcu: 10_031_526, depth: 2_470_792 },
+  "battle 6 + end-of-life guesses + settle previous": { hcu: 10_293_590, depth: 2_470_792 },
+  "settle (6th, first game): auto-evolution + retirement + 6 rivals + 6 dice": { hcu: 0, depth: 0 },
+  "publish (first game: 7 creatures + 6 battles, one request)": { hcu: 0, depth: 0 },
+  "[stock empty] battle vs tutorial seed 2 + settle previous + mint next rival": { hcu: 13_347_802, depth: 2_820_824 },
+  "[stock empty] battle vs minted rival (drawn now) + mint next rival + settle previous": { hcu: 12_810_954, depth: 2_523_792 },
+  "[stock empty] battle 6 vs minted rival + end-of-life guesses + settle previous": { hcu: 13_073_018, depth: 2_523_792 },
+  "[stock empty] settle (6th, first game): retirement + 6 rivals + 6 dice": { hcu: 0, depth: 0 },
+  "[stock empty] publish (7 creatures + 6 battles, one request)": { hcu: 0, depth: 0 },
 };
+
+/** Rows the player (or the page on the player's behalf) sends: the total-gas target applies to these. */
+const PLAYER_FACING = (name: string) => !["hatchSeed", "hatchSeedKind (stock)", "popSeed", "revealDice", "retire (timeout)", "rematch"].includes(name);
+
+/** Sepolia state gas per new storage slot used by the estimate (measured 97,920-110,980). */
+const SLOT_GAS = 105_000;
+const TARGET_TOTAL = 12_000_000;
+const HARD_TOTAL = 14_000_000;
 
 type Row = { name: string; hash: string; gasUsed: number };
 type Conn = Awaited<ReturnType<typeof connectBattleChain>>;
@@ -97,6 +115,7 @@ async function scenario(conn: Conn): Promise<{ rows: Row[]; game: string }> {
   }
   await run("rematch", g.game.connect(carol).rematch(C));
   await firstGame(g, rows, run);
+  await firstGameStockEmpty(g, rows, run);
   return { rows, game: g.address };
 }
 
@@ -119,30 +138,65 @@ async function firstGame(g: any, rows: Row[], run: (name: string, p: Promise<any
     null,
     "battle 6 + end-of-life guesses + settle previous",
   ];
+  await playSix(g, dave, D, names, run);
+  const last = Number(await g.game.battleCount());
+  const s6 = await g.settlement(last);
+  await run("settle (6th, first game): auto-evolution + retirement + 6 rivals + 6 dice", g.game.connect(stranger).settle(last, s6.cleartexts, s6.proof));
+  const c = await g.creature(D);
+  if (c.evolvedAt !== 7 || c.status !== 2) throw new Error("first-game scenario did not end with the automatic evolution");
+  await publishAll(g, D, c.battles, "publish (first game: 7 creatures + 6 battles, one request)", run);
+}
+
+/**
+ * First game with an empty stock: battles 3-6 are against rivals minted by the contract (random nature, focus and
+ * table setup, so results are random; a first game cannot flee before battle 6). Worst-case battle: it fights a
+ * minted rival (drawn and prepared in that transaction) and mints the next one.
+ */
+async function firstGameStockEmpty(g: any, rows: Row[], run: (name: string, p: Promise<any>) => Promise<any>) {
+  const [, , , , stranger, , , , , erin] = await g.conn.ethers.getSigners();
+  assert.equal(Number(await g.game.stockCount()), 0, "stock empty");
+  await g.hatch(erin, MODE.firstGame);
+  const E = Number(await g.game.creatureCount()) - 2;
+  const names = [
+    null,
+    "[stock empty] battle vs tutorial seed 2 + settle previous + mint next rival",
+    "[stock empty] battle vs minted rival (drawn now) + mint next rival + settle previous",
+    null,
+    null,
+    "[stock empty] battle 6 vs minted rival + end-of-life guesses + settle previous",
+  ];
+  await playSix(g, erin, E, names, run);
+  const last = Number(await g.game.battleCount());
+  const s6 = await g.settlement(last);
+  await run("[stock empty] settle (6th, first game): retirement + 6 rivals + 6 dice", g.game.connect(stranger).settle(last, s6.cleartexts, s6.proof));
+  const c = await g.creature(E);
+  assert.equal(c.status, 2);
+  await publishAll(g, E, c.battles, "[stock empty] publish (7 creatures + 6 battles, one request)", run);
+}
+
+async function playSix(g: any, player: any, id: number, names: (string | null)[], run: (name: string, p: Promise<any>) => Promise<any>) {
   for (const [k, name] of names.entries()) {
-    const prev = await g.pendingSettlement(D);
-    const x = await g.enc(dave, [...VALID, k % 4]);
+    const prev = await g.pendingSettlement(id);
+    const x = await g.enc(player, [...VALID, k % 4]);
     const req = { evolve: false, guessElement: 1, guessAffinity: 2 };
-    const p = g.game.connect(dave).battle(D, x.handles, x.proof, req, prev.cleartexts, prev.proof);
+    const p = g.game.connect(player).battle(id, x.handles, x.proof, req, prev.cleartexts, prev.proof);
     if (name) await run(name, p);
     else await g.tx(p);
   }
-  const last = Number(await g.game.battleCount());
-  const s6 = await g.settlement(last);
-  await run("settle (6th, first game): auto-evolution + retirement + 6 rivals + 66 dice", g.game.connect(stranger).settle(last, s6.cleartexts, s6.proof));
-  const c = await g.creature(D);
-  if (c.evolvedAt !== 7 || c.status !== 2) throw new Error("first-game scenario did not end with the automatic evolution");
-  const creatures = [D, ...(await Promise.all(c.battles.map(async (b: number) => Number((await g.game.getBattle(b)).defender))))];
-  const pc = await g.publication(creatures, []);
-  await run("publish (7 creatures)", g.game.connect(stranger).publish(creatures, [], pc.cleartexts, pc.proof));
-  const pb = await g.publication([], c.battles);
-  await run("publish (6 battles with dice)", g.game.connect(stranger).publish([], c.battles, pb.cleartexts, pb.proof));
+}
+
+async function publishAll(g: any, id: number, battles: number[], name: string, run: (name: string, p: Promise<any>) => Promise<any>) {
+  const [, , , , stranger] = await g.conn.ethers.getSigners();
+  const creatures = [id, ...(await Promise.all(battles.map(async (b: number) => Number((await g.game.getBattle(b)).defender))))];
+  const pc = await g.publication(creatures, battles);
+  assert.equal(pc.handles.length, 32, "one first game = 32 handles (<= 50: one relayer request)");
+  await run(name, g.game.connect(stranger).publish(creatures, battles, pc.cleartexts, pc.proof));
 }
 
 const fmt = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number, of: number) => ((100 * x) / of).toFixed(1) + "%";
 
-describe("ImagoGame: cost (HCU, depth, gas, new storage slots) and bytecode size", function () {
+describe("ImagoGame: cost (HCU, depth, gas, new storage slots, Sepolia total estimate) and bytecode size", function () {
   this.timeout(1_800_000);
 
   it("every deployable unit is under 24,576 bytes with a 10% margin", async function () {
@@ -154,7 +208,7 @@ describe("ImagoGame: cost (HCU, depth, gas, new storage slots) and bytecode size
     }
   });
 
-  it("measures every state-changing function", async function () {
+  it("measures every state-changing function; player transactions fit the Sepolia total-gas target", async function () {
     const mock = await connectBattleChain(network, "prague");
     const { rows, game } = await scenario(mock);
     const cfg = await mock.fhevm.getCoprocessorConfig(game);
@@ -168,20 +222,27 @@ describe("ImagoGame: cost (HCU, depth, gas, new storage slots) and bytecode size
       const slots = await newSlots(mock.ethers, r.hash);
       r.gameSlots = slots[game.toLowerCase()] ?? 0;
       r.aclSlots = slots[cfg.ACLAddress.toLowerCase()] ?? 0;
+      r.total = r.prodGas + SLOT_GAS * (r.gameSlots + r.aclSlots);
     }
 
-    console.log("\n      " + "function".padEnd(76) + "| HCU total | HCU depth | gas (mock) | gas (mock - mirror) | new slots game / ACL | % 20M HCU | % 5M depth | % 16.78M gas");
+    console.log(
+      "\n      " +
+        "function".padEnd(84) +
+        "| HCU total | HCU depth | gas (mock) | exec gas (mock - mirror) | new slots game / ACL | Sepolia total est. | % 20M HCU | % 5M depth | % 2^24 exec",
+    );
     for (const r of results) {
-      const flags = [r.hcu / LIMIT_HCU, r.depth / LIMIT_DEPTH, r.prodGas / TX_GAS_CAP].some((x) => x > 0.75) ? "  <-- above 75% of a limit" : "";
+      const over75 = [r.hcu / LIMIT_HCU, r.depth / LIMIT_DEPTH, r.prodGas / TX_GAS_CAP].some((x) => x > 0.75) ? "  <-- above 75% of a limit" : "";
+      const overTarget = PLAYER_FACING(r.name) && r.total > TARGET_TOTAL ? "  <-- above the 12M target" : "";
       console.log(
-        `      ${r.name.padEnd(76)}| ${fmt(r.hcu).padStart(9)} | ${fmt(r.depth).padStart(9)} | ${fmt(r.gasUsed).padStart(10)} | ${fmt(r.prodGas).padStart(19)} | ${`${r.gameSlots} / ${r.aclSlots}`.padStart(20)} | ${pct(r.hcu, LIMIT_HCU).padStart(9)} | ${pct(r.depth, LIMIT_DEPTH).padStart(10)} | ${pct(r.prodGas, TX_GAS_CAP).padStart(12)}${flags}`,
+        `      ${r.name.padEnd(84)}| ${fmt(r.hcu).padStart(9)} | ${fmt(r.depth).padStart(9)} | ${fmt(r.gasUsed).padStart(10)} | ${fmt(r.prodGas).padStart(24)} | ${`${r.gameSlots} / ${r.aclSlots}`.padStart(20)} | ${fmt(r.total).padStart(18)} | ${pct(r.hcu, LIMIT_HCU).padStart(9)} | ${pct(r.depth, LIMIT_DEPTH).padStart(10)} | ${pct(r.prodGas, TX_GAS_CAP).padStart(11)}${over75}${overTarget}`,
       );
     }
 
     for (const r of results) {
-      assert.ok(r.hcu < LIMIT_HCU, `${r.name}: HCU total under 20M`);
-      assert.ok(r.depth < LIMIT_DEPTH, `${r.name}: HCU depth under 5M`);
-      assert.ok(r.prodGas < TX_GAS_CAP, `${r.name}: production-path gas under the per-transaction cap`);
+      assert.ok(r.hcu < 0.75 * LIMIT_HCU, `${r.name}: HCU total under 75% of 20M`);
+      assert.ok(r.depth < 0.75 * LIMIT_DEPTH, `${r.name}: HCU depth under 75% of 5M`);
+      assert.ok(r.prodGas < 0.75 * TX_GAS_CAP, `${r.name}: execution gas under 75% of the per-transaction cap`);
+      if (PLAYER_FACING(r.name)) assert.ok(r.total <= HARD_TOTAL, `${r.name}: Sepolia total estimate ${fmt(r.total)} <= 14M`);
       assert.deepEqual({ hcu: r.hcu, depth: r.depth }, EXPECTED[r.name], `${r.name}: measured HCU constants`);
     }
   });

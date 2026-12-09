@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 pragma solidity ^0.8.27;
 
-import { FHE, ebool, euint8, externalEuint8 } from "@fhevm/solidity/lib/FHE.sol";
+import { FHE, ebool, euint8, euint16, euint32, euint64, externalEuint8 } from "@fhevm/solidity/lib/FHE.sol";
 import { ZamaEthereumConfig } from "@fhevm/solidity/config/ZamaConfig.sol";
 import { BattleLib } from "../BattleLib.sol";
 
@@ -10,8 +10,8 @@ import { BattleLib } from "../BattleLib.sol";
 ///         results compared with the frozen reference rule.
 ///         Production-shaped entry points (measured): `hatch`, `seal`, `battleOneTx` (plan A), `battleSealed`
 ///         (plan B, second transaction). Their ACL work is the production one: the winner is made publicly
-///         decryptable, shared view values go to both owners, own-side values to that owner, and the contract
-///         keeps `allowThis` on everything it stores.
+///         decryptable, the packed shared view goes to both owners, each packed own view to that owner, and the
+///         contract keeps `allowThis` on everything it stores. (The game additionally packs the setup and dice.)
 ///         Test-only entry points: `setNature`, `forceEvolution`, `battleWithDice`, `battleSealedWithDice`.
 ///         They keep full-resolution handles in `_debug` for equality tests (read through the mock cleartext DB,
 ///         no ACL grant and no extra FHE operation).
@@ -30,12 +30,9 @@ contract BattleHarness is ZamaEthereumConfig {
         uint256 defender;
         uint8 arena;
         ebool challengerWins;
-        euint8[6] hitView;
-        euint8 flags;
-        euint8 barsA;
-        euint8 barsB;
-        euint8 extraA;
-        euint8 attunedShownB;
+        euint64 shared; // packed: hit buckets x6, flags
+        euint16 ownA; // packed: bars, effectiveness, "Attuned!"
+        euint8 ownB; // packed: bars, "Attuned!"
     }
 
     struct BattleDebug {
@@ -88,15 +85,9 @@ contract BattleHarness is ZamaEthereumConfig {
         if (c.hatched) revert AlreadyHatched(id);
         c.owner = msg.sender;
         c.hatched = true;
-        BattleLib.Nature memory n = BattleLib.nature(element, affinity);
-        c.nature = n;
-        FHE.allowThis(n.element);
-        FHE.allowThis(n.affinity);
-        FHE.allowThis(n.beats);
-        for (uint256 i = 0; i < 4; i++) {
-            FHE.allowThis(n.elementIs[i]);
-            FHE.allowThis(n.affinityIs[i]);
-        }
+        c.nature = BattleLib.Nature(element, affinity);
+        FHE.allowThis(element);
+        FHE.allowThis(affinity);
         emit Hatched(id, msg.sender);
     }
 
@@ -111,9 +102,7 @@ contract BattleHarness is ZamaEthereumConfig {
         if (req.guessElement > 3 || req.guessAffinity > 3) revert BadPublicInput();
         BattleLib.Evolution memory e = BattleLib.evolve(c.nature, req.guessElement, req.guessAffinity);
         c.evo = e;
-        FHE.allowThis(e.radiant);
-        FHE.allowThis(e.plain);
-        // e.elementRight is c.nature.elementIs[guess]: already allowed
+        FHE.allowThis(e.code);
         emit Evolved(id);
     }
 
@@ -258,12 +247,10 @@ contract BattleHarness is ZamaEthereumConfig {
         emit Sealed(id);
     }
 
-    function _fighter(uint256 id, uint8 arena) private view returns (BattleLib.Fighter memory f) {
+    function _fighter(uint256 id) private view returns (BattleLib.Fighter memory f) {
         Creature storage c = _creatures[id];
         f.s = c.record;
         f.element = c.nature.element;
-        f.beats = c.nature.beats;
-        f.onArena = c.nature.elementIs[arena];
     }
 
     function _fight(
@@ -273,7 +260,7 @@ contract BattleHarness is ZamaEthereumConfig {
         BattleLib.Dice memory dice
     ) private returns (BattleLib.Result memory) {
         if (arena > 3) revert BadPublicInput();
-        return BattleLib.fight(_fighter(challenger, arena), _fighter(defender, arena), dice);
+        return BattleLib.fight(_fighter(challenger), _fighter(defender), arena, dice);
     }
 
     function _drawDice() private returns (BattleLib.Dice memory d) {
@@ -314,13 +301,13 @@ contract BattleHarness is ZamaEthereumConfig {
         FHE.allowThis(r.challengerWins);
         FHE.makePubliclyDecryptable(r.challengerWins);
 
-        for (uint256 i = 0; i < 6; i++) _shared(r.hitView[i], ownerA, ownerB);
-        _shared(r.flags, ownerA, ownerB);
-
-        _own(r.barsA, ownerA);
-        _own(r.extraA, ownerA);
-        _own(r.barsB, ownerB);
-        _own(r.attunedShownB, ownerB);
+        FHE.allowThis(r.shared);
+        FHE.allow(r.shared, ownerA);
+        FHE.allow(r.shared, ownerB);
+        FHE.allowThis(r.ownA);
+        FHE.allow(r.ownA, ownerA);
+        FHE.allowThis(r.ownB);
+        FHE.allow(r.ownB, ownerB);
 
         id = battleCount++;
         BattleView storage v = _battles[id];
@@ -328,24 +315,34 @@ contract BattleHarness is ZamaEthereumConfig {
         v.defender = defender;
         v.arena = arena;
         v.challengerWins = r.challengerWins;
-        v.hitView = r.hitView;
-        v.flags = r.flags;
-        v.barsA = r.barsA;
-        v.barsB = r.barsB;
-        v.extraA = r.extraA;
-        v.attunedShownB = r.attunedShownB;
+        v.shared = r.shared;
+        v.ownA = r.ownA;
+        v.ownB = r.ownB;
         emit Battle(id, challenger, defender);
     }
 
-    function _shared(euint8 h, address ownerA, address ownerB) private {
-        FHE.allowThis(h);
-        FHE.allow(h, ownerA);
-        FHE.allow(h, ownerB);
+    // ------------------------------------------------------------------------------------------------------
+    // Packing round trip (TEST ONLY)
+    // ------------------------------------------------------------------------------------------------------
+
+    euint64 public packedSetup;
+    euint32 public packedDice;
+    euint8[5] private _unpacked;
+
+    /// @notice TEST ONLY: packs setup bytes [0..4] and dice [5..15] (same order as `battleWithDice`) with the
+    ///         game's packers, and unpacks the setup again; the handles are read through the mock cleartext DB.
+    function packInputs(externalEuint8[16] calldata v, bytes calldata proof) external {
+        externalEuint8[5] memory setup;
+        for (uint256 i = 0; i < 5; i++) setup[i] = v[i];
+        BattleLib.Setup memory st = _setupMem(setup, proof);
+        packedSetup = BattleLib.packSetup(st);
+        packedDice = BattleLib.packDice(_inputDice(v, 5, proof));
+        BattleLib.Setup memory back = BattleLib.unpackSetup(packedSetup);
+        _unpacked = [back.power, back.armor, back.speed, back.vitality, back.focus];
     }
 
-    function _own(euint8 h, address owner) private {
-        FHE.allowThis(h);
-        FHE.allow(h, owner);
+    function unpacked() external view returns (euint8[5] memory) {
+        return _unpacked;
     }
 
     // ------------------------------------------------------------------------------------------------------

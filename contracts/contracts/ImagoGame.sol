@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 pragma solidity ^0.8.27;
 
-import { FHE, euint8, externalEuint8 } from "@fhevm/solidity/lib/FHE.sol";
+import { FHE, ebool, euint8, euint64, externalEuint8 } from "@fhevm/solidity/lib/FHE.sol";
 import { ZamaEthereumConfig } from "@fhevm/solidity/config/ZamaConfig.sol";
 import { BattleLib } from "./BattleLib.sol";
 import { CareerLib } from "./CareerLib.sol";
@@ -14,6 +14,8 @@ import {
     EvolveRequest,
     Creature,
     Battle,
+    MintDraw,
+    Draws,
     GameStorage,
     GameBase,
     IImagoGameEvents
@@ -29,20 +31,22 @@ import {
 ///         linked libraries CareerLib (career flow), ExitLib (retirement, reveal, publication) and BattleLib (battle
 ///         math). All of them run by DELEGATECALL on this contract's storage, ACL rights and events.
 ///
-///         Who can decrypt what (ACL):
-///         - nature (element, affinity and their derived bits): nobody, owner included. Evolution makes the true
-///           element public (plus the class bits); retirement makes element and affinity public.
-///         - setup and focus of every own battle: nobody until the creature retires, then public.
+///         Who can decrypt what (ACL; packed layouts in BattleLib):
+///         - nature (element, affinity): nobody, owner included. Evolution makes the evolution code public (the
+///           true element plus the class bits, one handle); retirement makes element and affinity public.
+///         - packed setup (with focus) of every own battle: nobody until the creature retires, then public.
 ///         - winner of a battle: public right away.
-///         - shared battle view (6 hit buckets, flags): both owners. Own bars and "Attuned!"/effectiveness: that
-///           side's owner only (tutorial seeds are owned by this contract: nobody else).
-///         - dice: nobody until both creatures of the battle are retired, then public (`revealDice`, or at the end
-///           of a first game for its battles against its reserved rivals).
-///         - validity bit of every sealed record: public at sealing (true for every honest player). Settlement
-///           proves [winner, challenger validity]; an invalid setup "pops" the creature (career over, score 0).
-///           An invalid seed can be popped by anyone with the proof of its validity bit (`popSeed`).
-///         - first-game rivals (tutorial seeds, reserved stock seeds): nobody until their player's career ends; then
-///           they retire with it and their nature, setup and the dice of those battles are public.
+///         - shared battle view (one handle: 6 hit buckets, flags): both owners. Own view (one handle per side:
+///           bars and "Attuned!", plus effectiveness for the challenger): that side's owner only (contract-owned
+///           rivals: nobody).
+///         - packed dice: nobody until both creatures of the battle are retired, then public (`revealDice`, or at
+///           the end of a first game for its battles against its reserved rivals).
+///         - validity bit of every stored sealed record: public at sealing (true for every honest player).
+///           Settlement proves [winner, challenger validity]; an invalid setup "pops" the creature (career over,
+///           score 0). An invalid seed can be popped by anyone with the proof of its validity bit (`popSeed`).
+///           Contract-minted rivals have no stored record (valid by construction).
+///         - first-game rivals (tutorial seeds, reserved stock seeds, minted rivals): nobody until their player's
+///           career ends; then they retire with it and their nature, setup and the dice of those battles are public.
 ///         - rest of the sealed record and the attunement bit: nobody, ever (derivable after retirement).
 contract ImagoGame is ZamaEthereumConfig, IImagoGameEvents {
     // ------------------------------------------------------------------------------------------------------
@@ -67,6 +71,8 @@ contract ImagoGame is ZamaEthereumConfig, IImagoGameEvents {
     uint8 public constant SEED_STOCK = K.SEED_STOCK;
     uint8 public constant SEED_TUTORIAL_1 = K.SEED_TUTORIAL_1;
     uint8 public constant SEED_TUTORIAL_2 = K.SEED_TUTORIAL_2;
+    /// @notice Seed kind of a rival minted by the contract for a first-game battle 3-6 when the stock is empty.
+    uint8 public constant SEED_MINTED = K.SEED_MINTED;
 
     /// @notice Public view of a creature (no handles).
     struct CreatureView {
@@ -97,7 +103,7 @@ contract ImagoGame is ZamaEthereumConfig, IImagoGameEvents {
         bool popped;
         uint32[6] battles;
         uint32[3] candidates; // pre-selected primary and two backups, as selected (0 = none)
-        uint8 seedKind; // seeds: 0 pool, 1 first-game stock, 2/3 tutorial seed of battle 1/2
+        uint8 seedKind; // seeds: 0 pool, 1 first-game stock, 2/3 tutorial seed of battle 1/2, 4 minted rival
         uint32 reservedFor; // first-game rivals: the first-game creature they are reserved for
     }
 
@@ -155,7 +161,8 @@ contract ImagoGame is ZamaEthereumConfig, IImagoGameEvents {
     // ------------------------------------------------------------------------------------------------------
 
     /// @notice Fights the first still-active pre-selected candidate (primary, then the two backups) on the
-    ///         pre-selected arena.
+    ///         pre-selected arena. A first-game rival minted by the contract (stock empty) is drawn here, at the
+    ///         start of the battle that fights it (nature, focus, setup table entry; all encrypted).
     /// @param setup Power, Armor, Speed, Vitality, focus, encrypted under one proof.
     /// @param evo Optional evolution with two public guesses (gate must be open). First game, battle 6, not
     ///        evolving and not evolved: the guesses of the automatic end-of-life evolution (must be 0..3).
@@ -171,7 +178,18 @@ contract ImagoGame is ZamaEthereumConfig, IImagoGameEvents {
         bytes calldata prevProof
     ) external returns (uint256) {
         BattleLib.Setup memory st = _readSetup(setup, inputProof);
-        return CareerLib.battle(_s, id, st, evo, _drawDice(), prevCleartexts, prevProof);
+        Draws memory draws;
+        if (_mintPending(id)) draws.mint = _drawMinted();
+        draws.dice = _drawDice();
+        return CareerLib.battle(_s, id, st, evo, draws, prevCleartexts, prevProof);
+    }
+
+    /// @dev The opponent this battle fights is a minted rival whose encrypted state is not drawn yet.
+    function _mintPending(uint256 id) private view returns (bool) {
+        Creature storage c = _s.creatures[id];
+        if (c.mode != K.MODE_FIRST_GAME) return false;
+        Creature storage o = _s.creatures[GameBase.currentOpponent(_s, c)];
+        return o.seedKind == K.SEED_MINTED && !FHE.isInitialized(o.nature.element);
     }
 
     /// @notice Writes a battle's result with the KMS public-decryption proof of `settlementHandles(battleId)`.
@@ -229,9 +247,20 @@ contract ImagoGame is ZamaEthereumConfig, IImagoGameEvents {
         affinity = FHE.randEuint8(4);
     }
 
-    /// @dev Focus of a tutorial seed.
+    /// @dev Focus of a tutorial seed or a minted rival.
     function _drawFocus() internal virtual returns (euint8) {
         return FHE.randEuint8(4);
+    }
+
+    /// @dev A minted rival: nature, focus and the three bits of its setup table index (uniform over 8 entries).
+    function _drawMinted() internal returns (MintDraw memory m) {
+        (m.element, m.affinity) = _drawNature();
+        m.focus = _drawFocus();
+        m.bits = _drawSetupBits();
+    }
+
+    function _drawSetupBits() internal virtual returns (ebool[3] memory bits) {
+        for (uint256 i = 0; i < 3; i++) bits[i] = FHE.randEbool();
     }
 
     function _drawDice() internal virtual returns (BattleLib.Dice memory d) {
@@ -339,7 +368,7 @@ contract ImagoGame is ZamaEthereumConfig, IImagoGameEvents {
             BattleLib.Nature memory nature,
             BattleLib.Evolution memory evo,
             BattleLib.Sealed memory record,
-            euint8[5] memory seedSetup
+            euint64 seedSetup
         )
     {
         Creature storage c = GameBase.creature(_s, id);
@@ -378,6 +407,11 @@ contract ImagoGame is ZamaEthereumConfig, IImagoGameEvents {
     /// @notice First-game stock seeds not reserved yet, in selection order.
     function getStock() external view returns (uint32[] memory) {
         return _s.pools[K.POOL_STOCK];
+    }
+
+    /// @notice Number of first-game stock seeds not reserved yet (`getStock().length`).
+    function stockCount() external view returns (uint256) {
+        return _s.pools[K.POOL_STOCK].length;
     }
 
     /// @notice Pool size by evolution state and by kind (seed / player); first-game stock not included.

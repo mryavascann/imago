@@ -11,9 +11,31 @@ export const TUTORIAL_SEEDS = Object.freeze([
 
 /**
  * Seed kinds as the contract stores them (`getCreature(id).seedKind`, `SeedKind` event):
- * pool seed, first-game stock seed, tutorial seed of first-game battle 1 / battle 2.
+ * pool seed, first-game stock seed, tutorial seed of first-game battle 1 / battle 2, rival minted by the contract
+ * for a first-game battle 3-6 when the stock had no eligible seed.
  */
-export const SEED_KINDS = Object.freeze({ pool: 0, stock: 1, tutorial1: 2, tutorial2: 3 });
+export const SEED_KINDS = Object.freeze({ pool: 0, stock: 1, tutorial1: 2, tutorial2: 3, minted: 4 });
+
+/**
+ * Setups of a contract-minted first-game rival (contract `BattleLib.mintedSetup`): the entry is chosen under
+ * encryption, index = b0 + 2 b1 + 4 b2 from three random bits; nature and focus are random. All valid, no weakening.
+ * [Power, Armor, Speed, Vitality].
+ */
+export const MINTED_RIVAL_SETUPS = Object.freeze([
+  Object.freeze([1, 6, 1, 8]), Object.freeze([2, 6, 0, 8]), Object.freeze([4, 4, 4, 4]), Object.freeze([5, 3, 4, 4]),
+  Object.freeze([6, 0, 6, 4]), Object.freeze([3, 5, 2, 6]), Object.freeze([2, 4, 2, 8]), Object.freeze([4, 6, 2, 4]),
+]);
+
+/**
+ * Battle side of a contract-minted rival (as defender) for a table index.
+ * @param {{ index: number, element: number, affinity: number, focus: number }} x
+ * @returns {import('./battle.js').Side}
+ */
+export function mintedRivalSide({ index, element, affinity, focus }) {
+  const setup = MINTED_RIVAL_SETUPS[index];
+  if (!setup) throw new Error(`no minted rival setup ${index}`);
+  return { setup: [...setup], focus, element, affinity, evolution: 'none' };
+}
 
 /**
  * Weakening of a seed kind: the tutorial seeds' `{ hit, hp }`, `null` for pool and stock seeds.

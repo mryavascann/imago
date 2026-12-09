@@ -1,7 +1,7 @@
 // First-game rivals are single use and retire with the player: the tutorial seeds and the stock seeds reserved for
 // battles 3-6 are never offered to anyone else, nobody can decrypt them (and no dice of those battles) while the
 // player is mid-career, and the transaction that ends the career retires and reveals them all and opens the dice of
-// those battles. Stock empty -> the regular pool (those battles verify later). Plus `publish`: the chain-only
+// those battles. Stock empty -> the contract mints the rival (Game.minted.ts). Plus `publish`: the chain-only
 // publication of revealed values (KMS proof checked, cleartexts emitted as events).
 import assert from "node:assert/strict";
 import { network } from "hardhat";
@@ -10,7 +10,7 @@ import { END, MODE, parseEvents, rejectsWith, SEED_KIND, STATUS, VALID, type Gam
 import { firstGameWorld, hatchFirst, playFirst, type Step } from "./helpers/first.js";
 import type { Seed } from "./helpers/scripted.js";
 // @ts-expect-error plain ESM module with JSDoc types, no declaration file
-import { pickStockSeed } from "../../packages/rules/src/index.js";
+import { pickStockSeed, MINTED_RIVAL_SETUPS, unpackSetup, diceList } from "../../packages/rules/src/index.js";
 
 const conn = await connectBattleChain(network);
 const { ethers } = conn;
@@ -93,13 +93,16 @@ describe("ImagoGame: first-game rivals (reserved, single use, revealed with the 
       const h = await g.game.getCreatureHandles(r);
       await expectHidden(g, `rival ${r} element`, h.nature.element, parties);
       await expectHidden(g, `rival ${r} affinity`, h.nature.affinity, parties);
-      for (const x of [...h.seedSetup].slice(4)) await expectHidden(g, `rival ${r} focus`, x, parties);
-      if (v.seedKind === SEED_KIND.stock) for (const x of h.seedSetup) await expectHidden(g, `stock rival ${r} setup`, x, parties);
-      const pv = await conn.fhevm.client.decryptPublicValuesWithSignatures({ encryptedValues: [h.record.valid] });
-      await rejectsWith(g.game.connect(stranger).popSeed(r, pv.checkSignaturesArgs.abiEncodedCleartexts, pv.checkSignaturesArgs.decryptionProof), g.game, "SeedReserved");
+      await expectHidden(g, `rival ${r} setup and focus (packed)`, h.seedSetup, parties);
+      if (v.seedKind === SEED_KIND.stock) {
+        const pv = await conn.fhevm.client.decryptPublicValuesWithSignatures({ encryptedValues: [h.record.valid] });
+        await rejectsWith(g.game.connect(stranger).popSeed(r, pv.checkSignaturesArgs.abiEncodedCleartexts, pv.checkSignaturesArgs.decryptionProof), g.game, "SeedReserved");
+      } else {
+        await rejectsWith(g.game.connect(stranger).popSeed(r, "0x", "0x"), g.game, "SeedReserved");
+      }
     }
     for (const b of battles) {
-      for (const x of (await g.game.getBattle(b)).dice) await expectHidden(g, `battle ${b} die`, x, parties);
+      await expectHidden(g, `battle ${b} dice (packed)`, (await g.game.getBattle(b)).dice, parties);
       await rejectsWith(g.game.connect(stranger).revealDice(b), g.game, "NotBothRetired");
     }
     await rejectsWith(g.game.connect(stranger).publish([id + 1], [], "0x", "0x"), g.game, "NotRetired");
@@ -113,26 +116,38 @@ describe("ImagoGame: first-game rivals (reserved, single use, revealed with the 
     assert.deepEqual(parseEvents(g.game, receipt, "DiceRevealed").map((e: any) => Number(e.args.battleId)), battles, "dice of all six battles");
     for (const r of all) {
       const h = await g.game.getCreatureHandles(r);
-      for (const x of [h.nature.element, h.nature.affinity, ...h.seedSetup]) assert.equal(await g.isPublic(x), true);
+      for (const x of [h.nature.element, h.nature.affinity, h.seedSetup]) assert.equal(await g.isPublic(x), true);
+      if ((await g.creature(r)).seedKind !== SEED_KIND.stock) await rejectsWith(g.game.connect(stranger).popSeed(r, "0x", "0x"), g.game, "SetupValid");
     }
-    for (const b of battles) for (const x of (await g.game.getBattle(b)).dice) assert.equal(await g.isPublic(x), true);
+    for (const b of battles) assert.equal(await g.isPublic((await g.game.getBattle(b)).dice), true);
     console.log(`      career-ending settle: ${Number(receipt.gasUsed).toLocaleString("en-US")} gas (mock, incl. mirror)`);
   });
 
-  it("stock runs out -> the regular pool (with backups); those battles' dice stay hidden until the pool rival retires", async function () {
+  it("stock runs out -> minted rivals (never the regular pool); every battle's dice open with the career", async function () {
     const { g, known } = await firstGameWorld(conn, lib, seedOwner, { stock: 2, pool: 3 });
     const { id } = await hatchFirst(g, player, NATURE, known);
-    const { battles } = await playFirst(g, known, player, id, NATURE, SCRIPT);
-    const defenders = await Promise.all(battles.map(async (b) => g.creature(Number((await g.game.getBattle(b)).defender))));
-    assert.deepEqual(defenders.map((d) => d.seedKind), [SEED_KIND.tutorial1, SEED_KIND.tutorial2, SEED_KIND.stock, SEED_KIND.stock, SEED_KIND.pool, SEED_KIND.pool]);
-    const receipt = await g.settle(battles[5], stranger);
-    assert.deepEqual(parseEvents(g.game, receipt, "DiceRevealed").map((e: any) => Number(e.args.battleId)), battles.slice(0, 4));
-    for (const b of battles.slice(4)) {
-      const bb = await g.game.getBattle(b);
-      assert.equal((await g.creature(Number(bb.defender))).status, STATUS.active, "pool seed keeps defending");
-      for (const x of bb.dice) assert.equal(await g.isPublic(x), false, "dice: defender not retired");
-      await rejectsWith(g.game.connect(stranger).revealDice(b), g.game, "NotBothRetired");
+    // the rivals minted for battles 5 and 6: nature, focus and setup index drawn (queued) when each is fought
+    const minted = [{ element: 3, affinity: 1, focus: 1, index: 4 }, { element: 0, affinity: 2, focus: 2, index: 1 }];
+    const five = await playFirst(g, known, player, id, NATURE, SCRIPT.slice(0, 4));
+    const battles = [...five.battles];
+    let model: any = five;
+    for (const [k, m] of minted.entries()) {
+      const rid = (await g.creature(id)).opponent;
+      const r = await g.creature(rid);
+      assert.deepEqual([r.seedKind, r.reservedFor, r.owner, r.inPool], [SEED_KIND.minted, id, g.address, false], "a minted rival, reserved");
+      assert.equal((await g.game.getCreatureHandles(rid)).nature.element, ethers.ZeroHash, "not drawn before its battle");
+      await g.queueNature(player, m.element, m.affinity);
+      await g.queueFocus(player, m.focus);
+      await g.queueSetupIndex(player, m.index);
+      known.set(rid, { element: m.element, affinity: m.affinity, setup: [...MINTED_RIVAL_SETUPS[m.index]], focus: m.focus });
+      model = await playFirst(g, known, player, id, NATURE, [SCRIPT[4 + k]], model);
+      battles.push(model.battles[0]);
     }
+    const defenders = await Promise.all(battles.map(async (b) => g.creature(Number((await g.game.getBattle(b)).defender))));
+    assert.deepEqual(defenders.map((d) => d.seedKind), [SEED_KIND.tutorial1, SEED_KIND.tutorial2, SEED_KIND.stock, SEED_KIND.stock, SEED_KIND.minted, SEED_KIND.minted]);
+    for (const x of (await g.pools()).unevolved) assert.equal((await g.creature(x)).defenses, 0, "the regular pool was never used");
+    const receipt = await g.settle(battles[5], stranger);
+    assert.deepEqual(parseEvents(g.game, receipt, "DiceRevealed").map((e: any) => Number(e.args.battleId)), battles);
   });
 
   it("publish: proof checked (wrong cleartext rejected), emitted values == engine inputs, re-publishing re-emits the same", async function () {
@@ -142,8 +157,8 @@ describe("ImagoGame: first-game rivals (reserved, single use, revealed with the 
     const { battles } = await playFirst(g, known, player, id, NATURE, SCRIPT);
     for (const b of battles) {
       const bb = await g.game.getBattle(b);
-      const read = (h: string) => conn.fhevm.cleartextDb.readUint8({ euint8: h }).then(Number);
-      played.push({ setup: await Promise.all([...bb.setup].slice(0, 4).map(read)), focus: await read(bb.setup[4]), dice: await Promise.all([...bb.dice].map(read)) });
+      const setup = unpackSetup(await conn.fhevm.cleartextDb.readUint64({ euint64: bb.setup }));
+      played.push({ setup: setup.slice(0, 4), focus: setup[4], dice: diceList(await conn.fhevm.cleartextDb.readUint32({ euint32: bb.dice })) });
     }
     await g.settle(battles[5], stranger);
     const rivals = await Promise.all(battles.map(async (b) => Number((await g.game.getBattle(b)).defender)));
@@ -151,7 +166,7 @@ describe("ImagoGame: first-game rivals (reserved, single use, revealed with the 
 
     // chunk 1: creatures; chunk 2: battles
     const pc = await g.publication(creatures, []);
-    const bad = ethers.AbiCoder.defaultAbiCoder().encode(pc.values.map(() => "uint8"), pc.values.map((v, i) => (i === 0 ? (v + 1) % 4 : v)));
+    const bad = ethers.AbiCoder.defaultAbiCoder().encode(pc.values.map(() => "uint256"), pc.values.map((v, i) => (i === 0 ? (v + 1) % 4 : v)));
     await assert.rejects(g.game.connect(stranger).publish(creatures, [], bad, pc.proof), "a wrong cleartext fails the KMS check");
     const r1 = await g.tx(g.game.connect(stranger).publish(creatures, [], pc.cleartexts, pc.proof));
     const cEv = parseEvents(g.game, r1, "CreaturePublished");

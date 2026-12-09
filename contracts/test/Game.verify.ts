@@ -17,9 +17,33 @@ const { ethers } = conn;
 const CLASS_NAME = ["none", "radiant", "plain", "scarred"];
 
 async function setupOf(g: GameDriver, defenderId: number, setupBattle: number): Promise<number[]> {
-  const handles: string[] =
-    setupBattle === 0 ? [...(await g.game.getCreatureHandles(defenderId)).seedSetup] : [...(await g.game.getBattle(setupBattle)).setup];
-  return Promise.all(handles.map((h) => g.publicDecrypt8(h)));
+  const handle: string =
+    setupBattle === 0 ? (await g.game.getCreatureHandles(defenderId)).seedSetup : (await g.game.getBattle(setupBattle)).setup;
+  return g.publicSetup(handle);
+}
+
+/**
+ * The setup + focus with the best engine win rate (over sampled dice) against a known opponent. The battle itself
+ * uses the contract's on-chain random dice; this only keeps an unevolved creature from fleeing before battle 6
+ * (which would end the scripted career early).
+ */
+function strongSetup(me: { element: number; affinity: number; evolution: string }, opp: { element: number; affinity: number; setup: number[]; focus: number }, arena: number) {
+  let seed = 7;
+  const rnd = (n: number) => ((seed = (seed * 1103515245 + 12345) % 2 ** 31), seed % n);
+  const samples = Array.from({ length: 48 }, () => ({ hits: Array.from({ length: 6 }, () => rnd(4)), crits: Array.from({ length: 3 }, () => rnd(16)), coins: [0, 0] }));
+  let best = { setup: VALID_SETUPS[0] as number[], focus: 0, wins: -1 };
+  for (let i = 0; i < VALID_SETUPS.length; i += 3) {
+    const setup = VALID_SETUPS[i] as number[];
+    for (let focus = 0; focus < 4; focus++) {
+      let wins = 0;
+      for (const dice of samples) {
+        const r = engineBattle({ challenger: { setup, focus, ...me }, defender: { ...opp, evolution: "none" }, arena, dice });
+        if (r.challengerWins) wins++;
+      }
+      if (wins > best.wins) best = { setup, focus, wins };
+    }
+  }
+  return best;
 }
 
 async function publicNature(g: GameDriver, id: number) {
@@ -44,7 +68,8 @@ describe("ImagoGame: 6/6 verified (production contract, full reveal, engine reco
 
     const A = (await g.hatch(alice)).id;
     assert.equal((await g.creature(A)).opponent, B);
-    const nA = await g.natureOf(A); // cleartext DB, only to choose a Radiant guess when the gate opens
+    const nA = await g.natureOf(A); // cleartext DB, only to choose a Radiant guess and strong setups
+    const nB = { ...(await g.natureOf(B)), setup: pick(3), focus: 3 }; // B defends with its 4th battle's setup
     let evolvedAt = 0;
     for (let k = 0; k < 6; k++) {
       const pending = await g.pendingSettlement(A);
@@ -53,7 +78,8 @@ describe("ImagoGame: 6/6 verified (production contract, full reveal, engine reco
       const evolve = !evolvedAt && wins >= 2 && k + 1 <= 5;
       const req = evolve ? { evolve: true, guessElement: nA.element, guessAffinity: nA.affinity } : undefined;
       if (evolve) evolvedAt = k + 1;
-      await g.battle(alice, A, pick(10 + k), (k + 1) % 4, req, pending);
+      const s = strongSetup({ ...nA, evolution: evolvedAt ? "radiant" : "none" }, nB, c.arena);
+      await g.battle(alice, A, s.setup, s.focus, req, pending);
     }
     await g.settle((await g.creature(A)).lastBattle, stranger);
     const a = await g.creature(A);
@@ -80,9 +106,9 @@ describe("ImagoGame: 6/6 verified (production contract, full reveal, engine reco
       const cView = await g.creature(cId);
       const dView = await g.creature(dId);
       const classOf = (v: any, evolvedHere: boolean) => (evolvedHere || (v.evolvedAt && v.evolvedAt < Number(b.battleNo)) ? CLASS_NAME[v.evoClass] : "none");
-      const cSetup = await Promise.all([...b.setup].map((h: string) => g.publicDecrypt8(h)));
+      const cSetup = await g.publicSetup(b.setup);
       const dSetup = await setupOf(g, dId, Number(b.defenderSetup));
-      const dice = await Promise.all([...b.dice].map((h: string) => g.publicDecrypt8(h)));
+      const dice = await g.publicDice(b.dice);
       const cn = await publicNature(g, cId);
       const dn = await publicNature(g, dId);
       const e = engineBattle({
@@ -96,15 +122,10 @@ describe("ImagoGame: 6/6 verified (production contract, full reveal, engine reco
       assert.equal(await g.publicDecryptBool(b.winner), e.challengerWins, `battle ${bid}: public winner bit`);
       const ownerA = owners.get(cView.owner);
       const ownerB = owners.get(dView.owner);
-      const view = {
-        hitView: await Promise.all([...b.shared].slice(0, 6).map((h: string) => g.userDecrypt8(h, ownerA.address))),
-        flags: await g.userDecrypt8(b.shared[6], ownerB.address),
-        barsA: await g.userDecrypt8(b.own[0], ownerA.address),
-        barsB: await g.userDecrypt8(b.own[2], ownerB.address),
-        extraA: await g.userDecrypt8(b.own[1], ownerA.address),
-        attunedShownB: await g.userDecrypt8(b.own[3], ownerB.address),
-      };
+      const view = await g.userView(bid, ownerA.address, ownerB.address);
       assert.deepEqual(view, e.privateView, `battle ${bid}: private views`);
+      const h = await g.battleHandles(bid);
+      assert.equal(await g.userDecrypt64(h.shared, ownerB.address), e.packedView.shared, `battle ${bid}: the defender's owner reads the same shared view`);
       if (cId === A) verified++;
     }
     assert.equal(verified, 6, "6/6 verified");
@@ -128,7 +149,8 @@ describe("ImagoGame: 6/6 verified (production contract, full reveal, engine reco
     const settleReceipt = await g.settle((await g.creature(A)).lastBattle, stranger);
     assert.equal((await g.creature(A)).status, STATUS.retired);
 
-    // From here on: only events. Publication in two chunks (creatures, then battles), by a stranger.
+    // From here on: only events. Publication in ONE request / transaction (32 handles <= the relayer's 50), by a
+    // stranger.
     const iface = g.game.interface;
     const logs = async () =>
       (await ethers.provider.getLogs({ address: g.address, fromBlock: 0, toBlock: "latest" }))
@@ -138,10 +160,9 @@ describe("ImagoGame: 6/6 verified (production contract, full reveal, engine reco
     const fought = ev.filter((e: any) => e.name === "BattleFought" && Number(e.args.challenger) === A);
     const battleIds = fought.map((e: any) => Number(e.args.battleId));
     const rivalIds = fought.map((e: any) => Number(e.args.defender));
-    const pc = await g.publication([A, ...rivalIds], []);
-    await g.tx(g.game.connect(stranger).publish([A, ...rivalIds], [], pc.cleartexts, pc.proof));
-    const pb = await g.publication([], battleIds);
-    await g.tx(g.game.connect(stranger).publish([], battleIds, pb.cleartexts, pb.proof));
+    const pc = await g.publication([A, ...rivalIds], battleIds);
+    assert.equal(pc.handles.length, 32, "one first game: 2 + 6 x 3 + 6 x 2 handles");
+    await g.tx(g.game.connect(stranger).publish([A, ...rivalIds], battleIds, pc.cleartexts, pc.proof));
     void settleReceipt;
 
     ev = await logs();

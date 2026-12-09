@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 pragma solidity ^0.8.27;
 
-import { FHE, euint8, externalEuint8 } from "@fhevm/solidity/lib/FHE.sol";
+import { FHE, ebool, euint8, externalEuint8 } from "@fhevm/solidity/lib/FHE.sol";
 import { ImagoGame } from "../ImagoGame.sol";
 import { BattleLib } from "../BattleLib.sol";
 
 /// @title ImagoGameTestable (TEST ONLY - never deployed outside tests)
-/// @notice ImagoGame with chosen randomness: natures, tutorial-seed focuses and battle dice are taken from queues
-///         (first in, first out) of encrypted inputs; an empty queue falls back to the on-chain draw. Everything
-///         else is the production code path. A first-game hatch draws three natures (creature, tutorial seed 1,
-///         tutorial seed 2) and two focuses.
+/// @notice ImagoGame with chosen randomness: natures, tutorial-seed / minted-rival focuses, the minted rival's
+///         setup table index and battle dice are taken from queues (first in, first out) of encrypted inputs; an
+///         empty queue falls back to the on-chain draw. Everything else is the production code path. A first-game
+///         hatch draws three natures (creature, tutorial seed 1, tutorial seed 2) and two focuses; a battle that
+///         fights a minted rival draws its nature, its focus and its setup index first.
 contract ImagoGameTestable is ImagoGame {
     euint8[] private _qNature; // element, affinity pairs
     uint256 private _qNatureHead;
@@ -17,6 +18,8 @@ contract ImagoGameTestable is ImagoGame {
     uint256 private _qFocusHead;
     euint8[11] private _qDice;
     bool private _diceQueued;
+    ebool[3] private _qBits;
+    bool private _bitsQueued;
 
     function queueNature(externalEuint8 element, externalEuint8 affinity, bytes calldata proof) external {
         euint8 e = FHE.fromExternal(element, proof);
@@ -40,6 +43,22 @@ contract ImagoGameTestable is ImagoGame {
             FHE.allowThis(_qDice[i]);
         }
         _diceQueued = true;
+    }
+
+    /// @param index setup table index 0..7 of the next minted rival (test only: converted to the three bits here).
+    function queueSetupIndex(externalEuint8 index, bytes calldata proof) external {
+        euint8 i = FHE.fromExternal(index, proof);
+        for (uint8 k = 0; k < 3; k++) {
+            _qBits[k] = FHE.ne(FHE.and(i, uint8(1) << k), 0);
+            FHE.allowThis(_qBits[k]);
+        }
+        _bitsQueued = true;
+    }
+
+    function _drawSetupBits() internal override returns (ebool[3] memory bits) {
+        if (!_bitsQueued) return super._drawSetupBits();
+        _bitsQueued = false;
+        bits = _qBits;
     }
 
     function _drawNature() internal override returns (euint8 element, euint8 affinity) {

@@ -257,8 +257,8 @@ export function currentOpponent(candidates, isActive) {
 /**
  * First-game stock selection (battles 3-6 of a first game), as the contract runs it: start at `random mod length`
  * and walk forward (wrapping) to the first seed not owned by the player. The seed leaves the stock at once and is
- * reserved for that first game. `random` is the same public word as for the arena. No eligible seed: the regular
- * pool (`pickPoolOpponent`) is used.
+ * reserved for that first game. `random` is the same public word as for the arena. No eligible seed: the contract
+ * mints a rival reserved for that first game (seed kind `SEED_KINDS.minted`).
  * @template {{ owner: string }} S
  * @param {{ me: { owner: string }, stock: S[], random: bigint | number }} x
  * @returns {{ chosen: S | null, index: number }}
@@ -275,7 +275,8 @@ export function pickStockSeed({ me, stock, random }) {
 
 /**
  * Who the first game fights in battle n: its tutorial seeds in battles 1 and 2, a reserved stock seed in battles
- * 3-6 (the regular pool when the stock is empty).
+ * 3-6 (when the stock has no eligible seed: a rival the contract mints for it, seed kind `SEED_KINDS.minted`, setup
+ * from `MINTED_RIVAL_SETUPS`).
  * @param {number} battleNo 1..6
  * @returns {'tutorial1' | 'tutorial2' | 'stock'}
  */

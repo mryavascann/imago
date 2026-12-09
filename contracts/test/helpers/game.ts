@@ -2,6 +2,8 @@
 // BattleLib, encrypted inputs, hatch / seed / battle / settle wrappers, event parsing and ACL probes.
 import assert from "node:assert/strict";
 import { encrypt8 } from "./battle.js";
+// @ts-expect-error plain ESM module with JSDoc types, no declaration file
+import { unpackView, unpackSetup, diceList } from "../../../packages/rules/src/index.js";
 
 type Conn = { ethers: any; fhevm: any };
 
@@ -12,7 +14,7 @@ export const MODE = { firstGame: 0, free: 1, ranked: 2 } as const;
 export const STATUS = { none: 0, active: 1, retired: 2 } as const;
 export const END = { none: 0, finished: 1, fled: 2, timeout: 3, seedDone: 4, popped: 5, withPlayer: 6 } as const;
 export const EVO = { none: 0, radiant: 1, plain: 2, scarred: 3 } as const;
-export const SEED_KIND = { pool: 0, stock: 1, tutorial1: 2, tutorial2: 3 } as const;
+export const SEED_KIND = { pool: 0, stock: 1, tutorial1: 2, tutorial2: 3, minted: 4 } as const;
 export const AUTO_EVOLVED_AT = 7;
 export const NO_EVOLVE = { evolve: false, guessElement: 0, guessAffinity: 0 };
 export const VALID = [4, 4, 4, 4]; // a valid setup (sum 16, every stat <= 8)
@@ -104,6 +106,12 @@ export class GameDriver {
     await this.tx(this.game.connect(owner).queueFocus(e.handles[0], e.proof));
   }
 
+  /** Test-only subclass: the next minted rival gets this setup table index (0..7). */
+  async queueSetupIndex(owner: any, index: number) {
+    const e = await this.enc(owner, [index]);
+    await this.tx(this.game.connect(owner).queueSetupIndex(e.handles[0], e.proof));
+  }
+
   /** Test-only subclass: the next battle uses these dice (hit x6, crit x3, coin x2). */
   async queueDice(owner: any, dice: { hit: number[]; crit: number[]; coin: number[] }) {
     const e = await this.enc(owner, [...dice.hit, ...dice.crit, ...dice.coin]);
@@ -191,7 +199,7 @@ export class GameDriver {
       handles,
       cleartexts: res.checkSignaturesArgs.abiEncodedCleartexts as string,
       proof: res.checkSignaturesArgs.decryptionProof as string,
-      values: [...res.clearValues].map((v: any) => Number(v.value)),
+      values: [...res.clearValues].map((v: any) => Number(v.value)), // packed values fit in 2^53
     };
   }
 
@@ -245,6 +253,62 @@ export class GameDriver {
 
   async publicDecryptBool(handle: string): Promise<boolean> {
     return this.conn.fhevm.helpers.decryptPublicBool({ ebool: handle });
+  }
+
+  async userDecrypt16(handle: string, user: string): Promise<number> {
+    const options = await this.decryptOptions();
+    return Number(await this.conn.fhevm.helpers.decryptUint16({ euint16: handle, contractAddress: this.address, userAddress: user, options }));
+  }
+
+  async userDecrypt64(handle: string, user: string): Promise<bigint> {
+    const options = await this.decryptOptions();
+    return BigInt(await this.conn.fhevm.helpers.decryptUint64({ euint64: handle, contractAddress: this.address, userAddress: user, options }));
+  }
+
+  async publicDecrypt32(handle: string): Promise<number> {
+    return Number(await this.conn.fhevm.helpers.decryptPublicUint32({ euint32: handle }));
+  }
+
+  async publicDecrypt64(handle: string): Promise<bigint> {
+    return BigInt(await this.conn.fhevm.helpers.decryptPublicUint64({ euint64: handle }));
+  }
+
+  /** Public decryption of a packed setup handle: [Power, Armor, Speed, Vitality, focus]. */
+  async publicSetup(handle: string): Promise<number[]> {
+    return unpackSetup(await this.publicDecrypt64(handle));
+  }
+
+  /** Public decryption of a packed dice handle: hit x6, crit x3, coin x2. */
+  async publicDice(handle: string): Promise<number[]> {
+    return diceList(await this.publicDecrypt32(handle));
+  }
+
+  /** The view handles of a battle, from its `BattleHandles` event (they are not stored). */
+  async battleHandles(battleId: number): Promise<{ winner: string; shared: string; ownChallenger: string; ownDefender: string; setup: string; dice: string; defenderValid: string }> {
+    const logs = await this.game.queryFilter(this.game.filters.BattleHandles(battleId));
+    if (logs.length !== 1) throw new Error(`BattleHandles(${battleId}): ${logs.length} events`);
+    const a = logs[0].args;
+    return { winner: a.winner, shared: a.shared, ownChallenger: a.ownChallenger, ownDefender: a.ownDefender, setup: a.setup, dice: a.dice, defenderValid: a.defenderValid };
+  }
+
+  /** The decoded view of a battle as its two owners decrypt it (challenger: shared + own; defender: own). */
+  async userView(battleId: number, challengerOwner: string, defenderOwner?: string) {
+    const h = await this.battleHandles(battleId);
+    const shared = await this.userDecrypt64(h.shared, challengerOwner);
+    const ownChallenger = await this.userDecrypt16(h.ownChallenger, challengerOwner);
+    const ownDefender = defenderOwner ? await this.userDecrypt8(h.ownDefender, defenderOwner) : undefined;
+    return unpackView({ shared, ownChallenger, ownDefender });
+  }
+
+  /** The decoded view read from the mock's cleartext store (bypasses the ACL; contract-owned defenders). */
+  async cleartextView(battleId: number) {
+    const h = await this.battleHandles(battleId);
+    const db = this.conn.fhevm.cleartextDb;
+    return unpackView({
+      shared: await db.readUint64({ euint64: h.shared }),
+      ownChallenger: await db.readUint16({ euint16: h.ownChallenger }),
+      ownDefender: await db.readUint8({ euint8: h.ownDefender }),
+    });
   }
 
   // ---- cleartext DB (mock only; bypasses the ACL; used to choose guesses in scripted tests) ----

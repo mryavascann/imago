@@ -67,7 +67,7 @@ describe("ImagoGame: pool, matchmaking, seeds, waiting, rematch, timeout", funct
     assert.equal(hatched.args.seed, true);
     const S = Number(hatched.args.id);
     const sealed = parseEvents(g.game, receipt, "SeedSealed")[0];
-    assert.deepEqual([...sealed.args.setup], [...(await g.game.getCreatureHandles(S)).seedSetup]);
+    assert.equal(sealed.args.setup, (await g.game.getCreatureHandles(S)).seedSetup);
     assert.equal(Number(await g.game.seedCount()), 1);
     for (let k = 1; k <= 4; k++) {
       // all challengers are alice's: her own creatures are never her rivals, so S is always the opponent
@@ -129,7 +129,7 @@ describe("ImagoGame: pool, matchmaking, seeds, waiting, rematch, timeout", funct
     const h = await g.game.getCreatureHandles(A);
     assert.equal(await g.publicDecrypt8(h.nature.element), (await g.natureOf(A)).element);
     const b = await g.game.getBattle(battleId);
-    assert.deepEqual(await Promise.all([...b.setup].map((x: string) => g.publicDecrypt8(x))), [6, 2, 4, 4, 1]);
+    assert.deepEqual(await g.publicSetup(b.setup), [6, 2, 4, 4, 1]);
     await rejectsWith(g.battle(alice, A, VALID, 0), g.game, "CareerOver");
     await rejectsWith(g.game.connect(stranger).retire(A), g.game, "NotRetirable");
     // the unsettled battle can still be settled by anyone; the career stays retired

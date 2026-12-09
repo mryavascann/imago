@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 pragma solidity ^0.8.27;
 
-import { ebool, euint8 } from "@fhevm/solidity/lib/FHE.sol";
+import { ebool, euint8, euint32, euint64 } from "@fhevm/solidity/lib/FHE.sol";
 import { BattleLib } from "./BattleLib.sol";
 
 // Shared by ImagoGame and its linked libraries (CareerLib, ExitLib): game storage, rule constants, events, errors
@@ -30,6 +30,7 @@ library K {
     uint8 internal constant SEED_STOCK = 1; // first-game stock: single use, reserved by one first game
     uint8 internal constant SEED_TUTORIAL_1 = 2; // minted by the contract for first-game battle 1
     uint8 internal constant SEED_TUTORIAL_2 = 3; // minted by the contract for first-game battle 2
+    uint8 internal constant SEED_MINTED = 4; // minted by the contract for a first-game battle 3-6 (stock empty)
     // Tutorial weakenings (rule section 11, decision in section 9): every hit -7 / HP -26; every hit -5 / HP -18
     uint8 internal constant WEAK_HIT_1 = 7;
     uint8 internal constant WEAK_HP_1 = 26;
@@ -54,7 +55,7 @@ enum EndReason {
     Timeout, // retired by anyone after INACTIVITY_TIMEOUT
     SeedDone, // pool seed after SEED_DEFENSES defences
     Popped, // sealed an invalid setup (publicly proven): disqualified
-    WithPlayer // first-game rival (tutorial or stock seed): retired when its first-game player's career ended
+    WithPlayer // first-game rival (tutorial, stock or minted seed): retired when its first-game player's career ended
 }
 
 enum EvoClass {
@@ -99,7 +100,7 @@ struct Creature {
     uint32 setupBattle; // battle whose setup this creature defends with; 0 = its seed setup
     uint64 lastActive;
     bool popped; // disqualified: an invalid sealed setup was publicly proven
-    uint8 seedKind; // seeds only: K.SEED_*
+    uint8 seedKind; // seeds only: K.SEED_* (contract-minted rivals: tutorial 2/3, minted 4)
     // slot 2
     uint32 backup1; // pre-selected backup opponents (0 = none)
     uint32 backup2;
@@ -107,10 +108,10 @@ struct Creature {
     // slot 3
     uint32[6] battles; // own battles in order
     // encrypted state
-    BattleLib.Nature nature;
+    BattleLib.Nature nature; // contract-minted stock-empty rival: drawn at the start of the battle that fights it
     BattleLib.Evolution evo;
-    BattleLib.Sealed record; // what this creature defends with
-    euint8[5] seedSetup; // seeds only: Power, Armor, Speed, Vitality, focus
+    BattleLib.Sealed record; // what this creature defends with (contract-minted rivals: none, prepared in the fight)
+    euint64 seedSetup; // seeds only: packed Power, Armor, Speed, Vitality, focus (BattleLib.packSetup layout)
 }
 
 struct Battle {
@@ -127,13 +128,25 @@ struct Battle {
     bool diceRevealed;
     bool autoEvolve; // first game, battle 6: carries the end-of-life evolution guesses
     uint8 weakHit; // defender is a tutorial seed: public weakening of every hit (7 or 5); 0 otherwise
-    // handles
+    // handles kept for settlement and the reveal (the view handles are only emitted: `BattleHandles`)
     ebool winner; // publicly decryptable
-    euint8[7] shared; // hit buckets (strike order) x6, flags: both owners
-    euint8[4] own; // barsA, extraA (challenger's owner); barsB, attunedShownB (defender's owner)
-    euint8[5] setup; // challenger's setup: Power, Armor, Speed, Vitality, focus
-    euint8[11] dice; // hit x6, crit x3, coin x2
-    ebool defenderValid; // validity bit of the defender's sealed record used here (public since its sealing)
+    euint64 setup; // challenger's packed setup (BattleLib.packSetup layout)
+    euint32 dice; // packed dice (BattleLib.packDice layout)
+}
+
+/// @notice Encrypted draws of a contract-minted first-game rival, made by the game at the start of the battle
+///         that fights it (`ImagoGame._drawMinted`); empty (uninitialized) when the battle needs none.
+struct MintDraw {
+    euint8 element;
+    euint8 affinity;
+    euint8 focus;
+    ebool[3] bits; // setup table index b0 + 2 b1 + 4 b2
+}
+
+/// @notice Encrypted draws of one battle transaction: the dice, and a minted rival's draws when needed.
+struct Draws {
+    BattleLib.Dice dice;
+    MintDraw mint;
 }
 
 struct GameStorage {
@@ -154,9 +167,12 @@ struct GameStorage {
 /// @notice Events and errors of ImagoGame (emitted / raised by the game and its linked libraries).
 interface IImagoGameEvents {
     event Hatched(uint256 indexed id, address indexed owner, uint8 mode, bool seed);
-    event SeedSealed(uint256 indexed id, bytes32[5] setup);
-    /// @notice A seed of a non-pool kind: first-game stock (kind 1) or a tutorial seed minted for `player`
-    ///         (kinds 2, 3). `player` is 0 for stock seeds.
+    /// @notice Packed setup handle of a seed (BattleLib.packSetup layout): pool and stock seeds at hatch, tutorial
+    ///         seeds at the first-game hatch, a minted rival when it is drawn (start of the battle that fights it).
+    event SeedSealed(uint256 indexed id, bytes32 setup);
+    /// @notice A seed of a non-pool kind: first-game stock (kind 1), a tutorial seed minted for `player`
+    ///         (kinds 2, 3) or a rival minted for `player` when the stock was empty (kind 4). `player` is 0 for
+    ///         stock seeds.
     event SeedKind(uint256 indexed id, uint8 kind, uint256 indexed player);
     /// @notice Next opponent and arena; opponent 0 = no eligible rival right now (waiting for rivals).
     ///         The two backups (if any) are in `getCreature(id).backups`.
@@ -166,9 +182,7 @@ interface IImagoGameEvents {
         uint256 indexed battleId,
         uint8 guessElement,
         uint8 guessAffinity,
-        bytes32 radiant,
-        bytes32 elementRight,
-        bytes32 element
+        bytes32 evolution
     );
     /// @notice First game, battle 6 fought unevolved: the guesses of the automatic end-of-life evolution.
     event EndOfLifeGuesses(
@@ -176,9 +190,7 @@ interface IImagoGameEvents {
         uint256 indexed battleId,
         uint8 guessElement,
         uint8 guessAffinity,
-        bytes32 radiant,
-        bytes32 elementRight,
-        bytes32 element
+        bytes32 evolution
     );
     event BattleFought(
         uint256 indexed battleId,
@@ -190,13 +202,19 @@ interface IImagoGameEvents {
         bool evolved,
         bool defenderEvolved
     );
+    /// @notice Handles of a battle. `shared` (euint64, both owners), `ownChallenger` (euint16, challenger's owner),
+    ///         `ownDefender` (euint8, defender's owner; contract-owned defenders: nobody) are only emitted here.
+    ///         `defenderValid`: public validity bit of the defender's sealed record used here (0 for a
+    ///         contract-minted rival: valid by construction).
     event BattleHandles(
         uint256 indexed battleId,
         bytes32 winner,
-        bytes32[7] shared,
-        bytes32[4] own,
-        bytes32[5] setup,
-        bytes32[11] dice
+        bytes32 shared,
+        bytes32 ownChallenger,
+        bytes32 ownDefender,
+        bytes32 setup,
+        bytes32 dice,
+        bytes32 defenderValid
     );
     event BattleSettled(
         uint256 indexed battleId,
@@ -245,6 +263,8 @@ interface IImagoGameEvents {
     error BadSeedKind(uint8 kind);
     error SeedReserved(uint256 id);
     error NotRetired(uint256 id);
+    /// @notice A minted rival that was never fought has no encrypted state to publish.
+    error NothingToPublish(uint256 id);
 }
 
 /// @dev Internal helpers shared by the game and its libraries (inlined where used).
@@ -313,13 +333,15 @@ library GameBase {
         if (c.seed && p != K.POOL_STOCK) s.seedsInPool--;
     }
 
-    function ids5(euint8[5] memory a) internal pure returns (bytes32[5] memory out) {
-        for (uint256 i = 0; i < 5; i++) out[i] = euint8.unwrap(a[i]);
+    /// @dev Word `i` of ABI-encoded cleartexts (one 32-byte word per decrypted handle).
+    function word(bytes calldata cleartexts, uint256 i) internal pure returns (uint256) {
+        return uint256(bytes32(cleartexts[32 * i:32 * i + 32]));
     }
 
-    /// @dev Word `i` (uint8 value) of ABI-encoded cleartexts (one 32-byte word per decrypted handle).
-    function word8(bytes calldata cleartexts, uint256 i) internal pure returns (uint8) {
-        return uint8(uint256(bytes32(cleartexts[32 * i:32 * i + 32])));
+    /// @dev Contract-minted first-game rival (tutorial seed or stock-empty mint): no stored sealed record, valid by
+    ///      construction, prepared inside the battle that fights it.
+    function contractMinted(Creature storage c) internal view returns (bool) {
+        return c.seedKind >= K.SEED_TUTORIAL_1;
     }
 
     /// @dev Mode table (rule section 11): hearts, protected battles, wins that open the gate, battle count after
@@ -344,18 +366,14 @@ library GameBase {
     }
 
     /// @dev [winner, challenger validity] or, for the battle that carried an evolution (in-life or the first
-    ///      game's end-of-life guesses), [winner, validity, radiant, elementRight, element]. The validity bit is
+    ///      game's end-of-life guesses), [winner, validity, evolution code]. The validity bit is
     ///      the challenger's current sealed record: it is the record of this battle, because the next own battle
     ///      (which replaces it) settles this one first.
     function settlementHandles(Battle storage b, Creature storage c) internal view returns (bytes32[] memory h) {
         bool evo = b.evolved || b.autoEvolve;
-        h = new bytes32[](evo ? 5 : 2);
+        h = new bytes32[](evo ? 3 : 2);
         h[0] = ebool.unwrap(b.winner);
         h[1] = ebool.unwrap(c.record.valid);
-        if (evo) {
-            h[2] = ebool.unwrap(c.evo.radiant);
-            h[3] = ebool.unwrap(c.evo.elementRight);
-            h[4] = euint8.unwrap(c.nature.element);
-        }
+        if (evo) h[2] = euint8.unwrap(c.evo.code);
     }
 }

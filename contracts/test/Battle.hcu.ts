@@ -103,33 +103,50 @@ const sc = { scalar: true };
 
 /** Operation list of battleOneTx, step by step, mirroring BattleLib (challenger evolving or not). */
 function breakdown(evolve: boolean) {
+  const U16 = "Uint16";
+  const U64 = "Uint64";
   const steps: { part: string; step: string; list: Op[] }[] = [
     { part: "dice", step: "11 dice: 6 x randEuint8(4), 3 x randEuint8(16), 2 x randEuint8(2)", list: rep(11, ["FheRandBounded", U8]) },
   ];
-  if (evolve) steps.push({ part: "evolve", step: "evolution class (and / not on stored one-hot bits)", list: [["FheBitAnd", B], ["FheNot", B], ["FheBitAnd", B]] });
+  if (evolve) {
+    steps.push({
+      part: "evolve",
+      step: "evolution code: element right, affinity right, Radiant, code = element + 4 right + 8 Radiant",
+      list: [["FheEq", U8, sc], ["FheEq", U8, sc], ["FheBitAnd", B], ["Cast", B], ["Cast", B], sumN(13)],
+    });
+  }
   steps.push(
     { part: "prepare", step: "validity (sum, == 16, 5 x lt, and-tree)", list: [sumN(4), ["FheEq", U8, sc], ...rep(5, ["FheLt", U8, sc]), ...rep(5, ["FheBitAnd", B])] },
     {
       part: "prepare",
-      step: "attunement bit + 4 per-stat bonus bits",
-      list: [["FheEq", U8], ...(evolve ? ([["FheBitOr", B]] as Op[]) : []), ...rep(4, ["FheBitAnd", B], ["Cast", B])],
+      step: "attunement bit + boosted stat index + 4 per-stat bonus bits",
+      list: [
+        ["FheEq", U8],
+        ...(evolve ? ([["FheLt", U8, sc], ["FheNot", B], ["FheBitOr", B], ["Cast", B]] as Op[]) : []),
+        ["TrivialEncrypt", U8],
+        ["FheIfThenElse", U8],
+        ...rep(4, ["FheEq", U8, sc], ["Cast", B]),
+      ],
     },
     { part: "prepare", step: "effective Power (+7) and Speed", list: [["TrivialEncrypt", U8], sumN(5), sumN(4)] },
     { part: "prepare", step: "armor table T (8 threshold bits, one sum)", list: [sumN(4), ["TrivialEncrypt", U8], ...rep(8, ["FheLt", U8, sc], ["Cast", B]), sumN(13)] },
     {
       part: "prepare",
-      step: "HP (diminishing returns, attunement, evolution)",
+      step: "HP (diminishing returns, attunement, evolution code)",
       list: evolve
-        ? [["FheMin", U8, sc], ["TrivialEncrypt", U8], ["Cast", B], ["Cast", B], sumN(13), ["Cast", B]]
+        ? [["FheMin", U8, sc], ["TrivialEncrypt", U8], ["FheGe", U8, sc], ["Cast", B], ["Cast", B], sumN(14)]
         : [["FheMin", U8, sc], ["TrivialEncrypt", U8], sumN(8)],
     },
     { part: "prepare", step: "bar thresholds (hp - hp/2, hp - hp/4)", list: rep(2, ["FheShr", U8, sc], ["FheSub", U8]) },
     {
       part: "fight",
-      step: "element relation + per-hit flat part, both sides (u16 mul)",
+      step: "element relation (one sub) + arena bits + per-hit flat part, both sides (u16 mul)",
       list: [
-        ...rep(2, ["FheEq", U8]),
-        ...rep(2, ["Cast", U8], ["Cast", U8], ["FheMul", "Uint16"], ["FheShr", "Uint16", sc], ["Cast", "Uint16"], ["FheNot", B], ["Cast", B], ["Cast", B], sumN(8)),
+        ["TrivialEncrypt", U8],
+        ["FheSub", U8],
+        ["FheBitAnd", U8, sc],
+        ...rep(2, ["FheEq", U8, sc]),
+        ...rep(2, ["FheNot", B], ["FheEq", U8, sc], ["Cast", U8], ["Cast", U8], ["FheMul", U16], ["FheShr", U16, sc], ["Cast", U16], ["Cast", B], ["Cast", B], sumN(8)),
       ],
     },
     { part: "fight", step: "speed: order, |diff|, surge, +1 bits", list: [["FheGt", U8], ["FheIfThenElse", U8], ["FheIfThenElse", U8], ["FheSub", U8], ["FheGe", U8, sc], ["FheGe", U8, sc]] },
@@ -146,7 +163,7 @@ function breakdown(evolve: boolean) {
     {
       part: "fight",
       step: "strike chain: faint checks, zeroing, cumulative damage",
-      list: [["TrivialEncrypt", U8], ["FheLt", U8], ["FheLt", U8], ["FheIfThenElse", U8], ...rep(2, ["FheBitAnd", B], ["FheIfThenElse", U8], ["FheAdd", U8], ["FheLt", U8], ["FheBitAnd", B], ["FheIfThenElse", U8], ["FheAdd", U8], ["FheLt", U8])],
+      list: [["FheLt", U8], ["FheLt", U8], ["FheIfThenElse", U8], ...rep(2, ["FheBitAnd", B], ["FheIfThenElse", U8], ["FheAdd", U8], ["FheLt", U8], ["FheBitAnd", B], ["FheIfThenElse", U8], ["FheAdd", U8], ["FheLt", U8])],
     },
     {
       part: "fight",
@@ -155,11 +172,23 @@ function breakdown(evolve: boolean) {
     },
     {
       part: "fight",
-      step: "shared view: 6 hit buckets (>> 1) + packed flags (incl. strike count)",
-      list: [...rep(6, ["FheShr", U8, sc]), ["Cast", B], ...rep(2, ["FheBitAnd", B], ["Cast", B]), ["Cast", B], ...rep(5, ["Cast", B]), sumN(5), ["Cast", B], ["TrivialEncrypt", U8], sumN(64)],
+      step: "flags byte (first striker, surge, crits, strike count)",
+      list: [["Cast", B], ...rep(2, ["FheBitAnd", B], ["Cast", B]), ["Cast", B], ...rep(5, ["Cast", B]), sumN(5), ["Cast", B], ["TrivialEncrypt", U8], sumN(64)],
+    },
+    {
+      part: "fight",
+      step: "shared view handle: 6 hits + flags into one euint64, one >> 1, one mask",
+      list: [...rep(7, ["Cast", U8]), ...rep(6, ["FheShl", U64, sc]), ["FheSum", U64, { n: 7 }], ["FheShr", U64, sc], ["FheBitAnd", U64, sc]],
     },
     { part: "fight", step: "own HP bars, both sides (12 lt, 2 packed sums, map back)", list: [...rep(4, ["FheIfThenElse", U8]), ...rep(2, ...rep(3, ["FheLt", U8], ["FheLt", U8], ["Cast", B], ["Cast", B], ["Cast", B]), sumN(63)), ["FheIfThenElse", U8], ["FheIfThenElse", U8]] },
-    { part: "fight", step: "Attuned! (attunement and coin) + challenger effectiveness", list: [["Cast", B], ["FheBitAnd", U8], ["Cast", B], ["FheBitAnd", U8], ["Cast", B], ["Cast", B], sumN(7)] },
+    {
+      part: "fight",
+      step: "Attuned! + effectiveness; own view handles (challenger euint16, defender euint8)",
+      list: [
+        ["Cast", B], ["FheBitAnd", U8], ["Cast", B], ["FheBitAnd", U8], ["Cast", B], ["Cast", B], sumN(7),
+        ["Cast", U8], ["Cast", U8], ["FheShl", U16, sc], ["FheBitOr", U16], ["FheShl", U8, sc], ["FheBitOr", U8],
+      ],
+    },
   );
   return steps.map((s) => ({
     part: s.part,

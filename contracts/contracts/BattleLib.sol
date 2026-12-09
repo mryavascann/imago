@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 pragma solidity ^0.8.27;
 
-import { FHE, ebool, euint8, euint16 } from "@fhevm/solidity/lib/FHE.sol";
+import { FHE, ebool, euint8, euint16, euint32, euint64 } from "@fhevm/solidity/lib/FHE.sol";
 
 /// @title BattleLib
 /// @notice Encrypted battle rule of Imago (frozen rule, sections 1-5). Every value is an FHE handle; there is no
@@ -14,6 +14,19 @@ import { FHE, ebool, euint8, euint16 } from "@fhevm/solidity/lib/FHE.sol";
 ///         Cost techniques (see the measurements doc): scalar operand always on the right; multi-term additions
 ///         through `FHE.sum`; ebool -> euint8 casts (32 HCU) instead of `select` for 0/1 terms; armor table as a
 ///         sum of threshold bits; cumulative damage instead of decrementing HP; no `min` for the crit threshold.
+///         Storage is the dominant cost on Sepolia (every stored handle is a storage slot and an ACL slot), so
+///         the nature is stored as two handles and everything derived from it is recomputed where it is used,
+///         and the values that leave a battle (setup, dice, views) are packed into one wide handle each.
+///
+///         Packed layouts (bit 0 = least significant; the decoders are in packages/rules/src/view.js):
+///         - setup (euint64): byte k = [Power, Armor, Speed, Vitality, focus][k], k = 0..4 (the raw input bytes).
+///         - dice (euint32): bits 2k..2k+1 hit die k (k = 0..5, order A r1, B r1, A r2, ...); bits 12+4k..15+4k
+///           crit die k (k = 0..2); bit 24 coin of the challenger; bit 25 coin of the defender.
+///         - shared view (euint64): byte k = hit >> 1 of strike k (k = 0..5, strike order); byte 6 = flags.
+///         - challenger's own view (euint16): bits 0-5 bars; bits 6-7 effectiveness; bit 8 "Attuned!".
+///         - defender's own view (euint8): bits 0-5 bars; bit 6 "Attuned!".
+///         - evolution code (euint8): element + 4 * [element right] + 8 * [Radiant]
+///           (Scarred 0..3, Plain 4..7, Radiant 12..15).
 ///
 ///         Overflow analysis (all euint8 arithmetic wraps silently; for VALID inputs no value ever wraps):
 ///         - effective stat <= 8 + 3 (attunement) = 11; 7 + Power <= 18; armor multiplier T in [4, 16].
@@ -26,27 +39,24 @@ import { FHE, ebool, euint8, euint16 } from "@fhevm/solidity/lib/FHE.sol";
 ///           38 - 4 (Scarred) = 34, so `hp - 4` never goes below zero.
 ///         - final comparison hp + damage dealt + 1 <= 63 + 147 + 1 = 211 < 256.
 ///         Invalid inputs may wrap anywhere; the battle is still computed and the final `and` with the validity
-///         bit makes the challenger lose.
+///         bit makes the challenger lose. Packed values keep every byte as computed (wrapped bytes included).
 library BattleLib {
     // ------------------------------------------------------------------------------------------------------
     // Types
     // ------------------------------------------------------------------------------------------------------
 
     /// @notice Hidden nature drawn at hatch. Nobody (not even the owner) is ever granted these handles.
+    ///         Element relation, arena bonus, attunement bits and the evolution class are derived where used.
     struct Nature {
         euint8 element; // 0 Fire, 1 Grass, 2 Earth, 3 Water
         euint8 affinity; // 0 Power, 1 Armor, 2 Speed, 3 Vitality
-        euint8 beats; // (element + 1) mod 4: the element this creature is superior to
-        ebool[4] elementIs; // one-hot of element: arena bonus and the element guess become free lookups
-        ebool[4] affinityIs; // one-hot of affinity: attunement bonus and the affinity guess become free lookups
     }
 
-    /// @notice Evolution class, stored encrypted. Unevolved creatures carry no handles (`evolved == false`).
+    /// @notice Evolution class, stored encrypted as one code (public from the evolution battle on).
+    ///         Unevolved creatures carry no handle (`evolved == false`).
     struct Evolution {
-        bool evolved; // public: an evolution happened (the class itself stays encrypted here)
-        ebool radiant; // element and affinity guessed right: attunement permanent + 1 on every hit
-        ebool plain; // element right, affinity wrong: +1 HP
-        ebool elementRight; // false = Scarred: -4 HP
+        bool evolved; // public: an evolution happened
+        euint8 code; // element + 4 * [element right] + 8 * [Radiant]
     }
 
     /// @notice Setup of one battle, as encrypted inputs already converted with `fromExternal`.
@@ -71,12 +81,10 @@ library BattleLib {
         euint8 hitBonus; // evolution bonus on every hit (Radiant +1); uninitialized when not evolved
     }
 
-    /// @notice One side as the fight sees it: sealed record + the nature lookups for this arena.
+    /// @notice One side as the fight sees it: sealed record + element.
     struct Fighter {
         Sealed s;
         euint8 element;
-        euint8 beats;
-        ebool onArena; // elementIs[arena]
         uint8 weakHit; // PUBLIC tutorial-seed weakening of every hit (defender only; 0 = none, the ordinary path)
     }
 
@@ -87,18 +95,12 @@ library BattleLib {
         euint8[2] coin; // randEuint8(2): "Attuned!" display coin, [challenger, defender]
     }
 
-    /// @notice Result of a fight. View values are in strike order: the first striker's hit, then the second's.
+    /// @notice Result of a fight. View values are packed (layouts in the library header).
     struct Result {
         ebool challengerWins; // validity folded in; the only value made publicly decryptable
-        // --- shared view (both owners) ---
-        euint8[6] hitView; // hit >> 1 per strike, strike order; a strike that did not happen is 0
-        euint8 flags; // bit0 challenger struck first, bit1 surge, bits2-4 crit r1..r3 (strikes that happened),
-        //              bits5-7 number of strikes that happened (1..6; strikes stop at the first faint)
-        // --- private view ---
-        euint8 barsA; // challenger's own bar, 2 bits per round: 3 > half, 2 half..quarter, 1 <= quarter, 0 fainted
-        euint8 barsB; // defender's own bar, same encoding
-        euint8 extraA; // challenger only: bits0-1 effectiveness (0 neutral, 1 superior, 2 weak), bit2 "Attuned!"
-        euint8 attunedShownB; // defender only: 1 = show "Attuned!"
+        euint64 shared; // both owners: 6 hit buckets (strike order) + flags
+        euint16 ownA; // challenger's owner: bars, effectiveness, "Attuned!"
+        euint8 ownB; // defender's owner: bars, "Attuned!"
         // --- full resolution (intermediates that exist anyway; never granted by production code) ---
         euint8[6] hits; // exact hits, strike order
         ebool aFirst;
@@ -107,19 +109,8 @@ library BattleLib {
     }
 
     // ------------------------------------------------------------------------------------------------------
-    // Hatch and evolution
+    // Evolution
     // ------------------------------------------------------------------------------------------------------
-
-    /// @notice Derives the stored nature from an element and an affinity (both 0..3).
-    function nature(euint8 element, euint8 affinity) public returns (Nature memory n) {
-        n.element = element;
-        n.affinity = affinity;
-        n.beats = FHE.and(FHE.add(element, 1), 3);
-        for (uint8 i = 0; i < 4; i++) {
-            n.elementIs[i] = FHE.eq(element, i);
-            n.affinityIs[i] = FHE.eq(affinity, i);
-        }
-    }
 
     /// @notice Evolution class from two PUBLIC guesses (each 0..3, checked by the caller).
     ///         Radiant = element and affinity right; Plain = element right, affinity wrong; Scarred = element wrong.
@@ -128,12 +119,16 @@ library BattleLib {
         uint8 guessElement,
         uint8 guessAffinity
     ) public returns (Evolution memory e) {
-        ebool elementRight = n.elementIs[guessElement];
-        ebool affinityRight = n.affinityIs[guessAffinity];
+        ebool elementRight = FHE.eq(n.element, guessElement);
+        ebool radiant = FHE.and(elementRight, FHE.eq(n.affinity, guessAffinity));
+        euint8 right = FHE.asEuint8(elementRight);
+        euint8 rad = FHE.asEuint8(radiant);
+        euint8[] memory t = new euint8[](13);
+        t[0] = n.element;
+        for (uint256 i = 1; i < 5; i++) t[i] = right; // weight 4
+        for (uint256 i = 5; i < 13; i++) t[i] = rad; // weight 8
         e.evolved = true;
-        e.elementRight = elementRight;
-        e.radiant = FHE.and(elementRight, affinityRight);
-        e.plain = FHE.and(elementRight, FHE.not(affinityRight));
+        e.code = FHE.sum(t);
     }
 
     // ------------------------------------------------------------------------------------------------------
@@ -145,22 +140,29 @@ library BattleLib {
         s.valid = _validity(st);
 
         ebool attuned = FHE.eq(st.focus, n.affinity);
-        if (evo.evolved) attuned = FHE.or(attuned, evo.radiant);
+        ebool notRadiant;
+        if (evo.evolved) {
+            notRadiant = FHE.lt(evo.code, 12);
+            ebool radiant = FHE.not(notRadiant);
+            attuned = FHE.or(attuned, radiant);
+            s.hitBonus = FHE.asEuint8(radiant);
+        }
         s.attuned = attuned;
 
-        // Attunement bonus goes to the stat of the hidden affinity (= focus when attuned; Radiant ignores focus).
-        euint8 bP = FHE.asEuint8(FHE.and(attuned, n.affinityIs[0]));
-        euint8 bA = FHE.asEuint8(FHE.and(attuned, n.affinityIs[1]));
-        euint8 bS = FHE.asEuint8(FHE.and(attuned, n.affinityIs[2]));
-        euint8 bV = FHE.asEuint8(FHE.and(attuned, n.affinityIs[3]));
+        // Attunement bonus goes to the stat of the hidden affinity (= focus when attuned; Radiant ignores focus):
+        // the boosted stat index is the affinity when attuned, else 4 (no stat).
+        euint8 boosted = FHE.select(attuned, n.affinity, FHE.asEuint8(4));
+        euint8 bP = FHE.asEuint8(FHE.eq(boosted, 0));
+        euint8 bA = FHE.asEuint8(FHE.eq(boosted, 1));
+        euint8 bS = FHE.asEuint8(FHE.eq(boosted, 2));
+        euint8 bV = FHE.asEuint8(FHE.eq(boosted, 3));
 
         s.power7 = FHE.sum(_list5(st.power, bP, bP, bP, FHE.asEuint8(7)));
         s.speed = FHE.sum(_list4(st.speed, bS, bS, bS));
         s.armorT = _armorT(FHE.sum(_list4(st.armor, bA, bA, bA)));
-        s.hp = _hp(st.vitality, bV, evo);
+        s.hp = _hp(st.vitality, bV, evo, notRadiant);
         s.dmgHalf = FHE.sub(s.hp, FHE.shr(s.hp, 1));
         s.dmgQuarter = FHE.sub(s.hp, FHE.shr(s.hp, 2));
-        if (evo.evolved) s.hitBonus = FHE.asEuint8(evo.radiant);
     }
 
     function _validity(Setup memory st) private returns (ebool) {
@@ -192,9 +194,10 @@ library BattleLib {
     }
 
     /// @dev HP = 38 + 3*min(V,4) + 2*max(V-4,0) (+4 Vitality attunement) (+1 Plain) (-4 Scarred).
-    ///      For V <= 8: 3*min(V,4) + 2*max(V-4,0) = 2V + min(V,4). Scarred is written as base 34 + 4*[element right].
-    function _hp(euint8 v, euint8 bV, Evolution memory evo) private returns (euint8) {
-        euint8[] memory t = new euint8[](evo.evolved ? 13 : 8);
+    ///      For V <= 8: 3*min(V,4) + 2*max(V-4,0) = 2V + min(V,4). Evolved: base 33 + 5*[element right] +
+    ///      [not Radiant] (Radiant 38, Plain 39, Scarred 34), read from the evolution code.
+    function _hp(euint8 v, euint8 bV, Evolution memory evo, ebool notRadiant) private returns (euint8) {
+        euint8[] memory t = new euint8[](evo.evolved ? 14 : 8);
         t[0] = v;
         t[1] = v;
         t[2] = FHE.min(v, 4);
@@ -203,17 +206,83 @@ library BattleLib {
         t[5] = bV;
         t[6] = bV;
         if (evo.evolved) {
-            t[7] = FHE.asEuint8(34);
-            euint8 right = FHE.asEuint8(evo.elementRight);
-            t[8] = right;
-            t[9] = right;
-            t[10] = right;
-            t[11] = right;
-            t[12] = FHE.asEuint8(evo.plain);
+            t[7] = FHE.asEuint8(33);
+            euint8 right = FHE.asEuint8(FHE.ge(evo.code, 4));
+            for (uint256 i = 8; i < 13; i++) t[i] = right;
+            t[13] = FHE.asEuint8(notRadiant);
         } else {
             t[7] = FHE.asEuint8(38);
         }
         return FHE.sum(t);
+    }
+
+    /// @notice Tutorial-seed HP weakening of a sealed record: HP - `hpCut` and the two bar thresholds recomputed
+    ///         from the new HP. Seed HP >= 50 > 26: no wrap.
+    function weaken(Sealed memory s, uint8 hpCut) public returns (Sealed memory) {
+        s.hp = FHE.sub(s.hp, hpCut);
+        s.dmgHalf = FHE.sub(s.hp, FHE.shr(s.hp, 1));
+        s.dmgQuarter = FHE.sub(s.hp, FHE.shr(s.hp, 2));
+        return s;
+    }
+
+    // ------------------------------------------------------------------------------------------------------
+    // Packing (values that leave a battle: one wide handle each)
+    // ------------------------------------------------------------------------------------------------------
+
+    /// @notice Setup bytes [Power, Armor, Speed, Vitality, focus] packed into one euint64 (byte k = field k).
+    function packSetup(Setup memory st) public returns (euint64) {
+        euint64[] memory t = new euint64[](5);
+        t[0] = FHE.asEuint64(st.power);
+        t[1] = FHE.shl(FHE.asEuint64(st.armor), 8);
+        t[2] = FHE.shl(FHE.asEuint64(st.speed), 16);
+        t[3] = FHE.shl(FHE.asEuint64(st.vitality), 24);
+        t[4] = FHE.shl(FHE.asEuint64(st.focus), 32);
+        return FHE.sum(t);
+    }
+
+    /// @notice The five setup bytes of a packed setup.
+    function unpackSetup(euint64 p) public returns (Setup memory st) {
+        st.power = FHE.asEuint8(p);
+        st.armor = FHE.asEuint8(FHE.shr(p, 8));
+        st.speed = FHE.asEuint8(FHE.shr(p, 16));
+        st.vitality = FHE.asEuint8(FHE.shr(p, 24));
+        st.focus = FHE.asEuint8(FHE.shr(p, 32));
+    }
+
+    /// @notice The 11 dice packed into one euint32 (layout in the library header).
+    function packDice(Dice memory d) public returns (euint32) {
+        euint32[] memory t = new euint32[](11);
+        t[0] = FHE.asEuint32(d.hit[0]);
+        for (uint256 k = 1; k < 6; k++) t[k] = FHE.shl(FHE.asEuint32(d.hit[k]), uint8(2 * k));
+        for (uint256 k = 0; k < 3; k++) t[6 + k] = FHE.shl(FHE.asEuint32(d.crit[k]), uint8(12 + 4 * k));
+        t[9] = FHE.shl(FHE.asEuint32(d.coin[0]), 24);
+        t[10] = FHE.shl(FHE.asEuint32(d.coin[1]), 25);
+        return FHE.sum(t);
+    }
+
+    // ------------------------------------------------------------------------------------------------------
+    // Contract-minted first-game rival (stock empty): setup from a public table, chosen under encryption
+    // ------------------------------------------------------------------------------------------------------
+
+    /// @notice Setup of a contract-minted rival: table entry `b0 + 2 b1 + 4 b2` of MINTED_RIVAL_SETUPS (same
+    ///         table in packages/rules), chosen with a select tree on the three encrypted bits, so the result is
+    ///         always a table entry (valid by construction). Returns the setup and its packed form.
+    function mintedSetup(ebool[3] memory bits, euint8 focus) public returns (Setup memory st, euint64 packed) {
+        // entries as packed bytes P | A << 8 | S << 16 | V << 24
+        // 0: 1-6-1-8, 1: 2-6-0-8, 2: 4-4-4-4, 3: 5-3-4-4, 4: 6-0-6-4, 5: 3-5-2-6, 6: 2-4-2-8, 7: 4-6-2-4
+        euint64 x01 = FHE.select(bits[0], FHE.asEuint64(0x08000602), FHE.asEuint64(0x08010601));
+        euint64 x23 = FHE.select(bits[0], FHE.asEuint64(0x04040305), FHE.asEuint64(0x04040404));
+        euint64 x45 = FHE.select(bits[0], FHE.asEuint64(0x06020503), FHE.asEuint64(0x04060006));
+        euint64 x67 = FHE.select(bits[0], FHE.asEuint64(0x04020604), FHE.asEuint64(0x08020402));
+        euint64 x03 = FHE.select(bits[1], x23, x01);
+        euint64 x47 = FHE.select(bits[1], x67, x45);
+        euint64 x = FHE.select(bits[2], x47, x03);
+        st.power = FHE.asEuint8(x);
+        st.armor = FHE.asEuint8(FHE.shr(x, 8));
+        st.speed = FHE.asEuint8(FHE.shr(x, 16));
+        st.vitality = FHE.asEuint8(FHE.shr(x, 24));
+        st.focus = focus;
+        packed = FHE.or(x, FHE.shl(FHE.asEuint64(focus), 32));
     }
 
     // ------------------------------------------------------------------------------------------------------
@@ -243,16 +312,18 @@ library BattleLib {
         ebool[3] sStrikes; // S strikes in round 1..3
     }
 
-    /// @notice Fights challenger `a` against defender `b`.
-    function fight(Fighter memory a, Fighter memory b, Dice memory d) public returns (Result memory r) {
+    /// @notice Fights challenger `a` against defender `b` on the public `arena`.
+    function fight(Fighter memory a, Fighter memory b, uint8 arena, Dice memory d) public returns (Result memory r) {
         Frame memory f;
         f.zero = FHE.asEuint8(0);
-        ebool aBeatsB = FHE.eq(a.beats, b.element);
-        ebool bBeatsA = FHE.eq(b.beats, a.element);
+        // element relation: A is superior to B iff B = A + 1 (mod 4); B superior to A iff B = A + 3 (mod 4)
+        euint8 rel = FHE.and(FHE.sub(b.element, a.element), 3);
+        ebool aBeatsB = FHE.eq(rel, 1);
+        ebool bBeatsA = FHE.eq(rel, 3);
 
         // per-hit flat part, A/B frame: ((7 + P) * T[opponent armor]) >> 4 + element + arena + evolution
-        euint8 flatA = _flat(a, b.s.armorT, FHE.not(bBeatsA));
-        euint8 flatB = _flat(b, a.s.armorT, FHE.not(aBeatsB));
+        euint8 flatA = _flat(a.s, b.s.armorT, FHE.not(bBeatsA), FHE.eq(a.element, arena));
+        euint8 flatB = _flat(b.s, a.s.armorT, FHE.not(aBeatsB), FHE.eq(b.element, arena));
 
         _speed(f, a.s.speed, b.s.speed);
         f.flatF = FHE.select(f.aFirst, flatA, flatB);
@@ -267,20 +338,20 @@ library BattleLib {
         }
         _chain(f, r);
         _winner(f, r, a.s.valid, b.s.valid);
-        _view(f, r, a, b, d, aBeatsB, bBeatsA);
+        _view(f, r, a.s, b.s, d, aBeatsB, bBeatsA);
     }
 
-    function _flat(Fighter memory me, euint8 oppT, ebool notWeak) private returns (euint8) {
-        euint16 prod = FHE.mul(FHE.asEuint16(me.s.power7), FHE.asEuint16(oppT));
+    function _flat(Sealed memory me, euint8 oppT, ebool notWeak, ebool onArena) private returns (euint8) {
+        euint16 prod = FHE.mul(FHE.asEuint16(me.power7), FHE.asEuint16(oppT));
         euint8 core = FHE.asEuint8(FHE.shr(prod, 4));
         euint8 elem = FHE.asEuint8(notWeak); // elem bonus [1, 1, 0]: +1 unless weak
-        euint8 arena = FHE.asEuint8(me.onArena);
-        bool evolved = FHE.isInitialized(me.s.hitBonus);
+        euint8 arena = FHE.asEuint8(onArena);
+        bool evolved = FHE.isInitialized(me.hitBonus);
         euint8[] memory t = new euint8[](evolved ? 8 : 7);
         t[0] = core;
         t[1] = elem;
         for (uint256 i = 2; i < 7; i++) t[i] = arena; // +5 on the own-element arena
-        if (evolved) t[7] = me.s.hitBonus;
+        if (evolved) t[7] = me.hitBonus;
         return FHE.sum(t);
     }
 
@@ -339,15 +410,6 @@ library BattleLib {
         return FHE.sub(FHE.max(x, w), w);
     }
 
-    /// @notice Tutorial-seed HP weakening of a sealed record (the record is sealed once, at the seed's mint):
-    ///         HP - `hpCut` and the two bar thresholds recomputed from the new HP. Seed HP >= 50 > 26: no wrap.
-    function weaken(Sealed memory s, uint8 hpCut) public returns (Sealed memory) {
-        s.hp = FHE.sub(s.hp, hpCut);
-        s.dmgHalf = FHE.sub(s.hp, FHE.shr(s.hp, 1));
-        s.dmgQuarter = FHE.sub(s.hp, FHE.shr(s.hp, 2));
-        return s;
-    }
-
     /// @dev Strike order F1, S1, F2, S2, F3, S3 with cumulative damage. A strike happens only while both sides
     ///      stand, so after a faint every later hit is 0 and the damage totals freeze.
     function _chain(Frame memory f, Result memory r) private {
@@ -401,17 +463,28 @@ library BattleLib {
     function _view(
         Frame memory f,
         Result memory r,
-        Fighter memory a,
-        Fighter memory b,
+        Sealed memory a,
+        Sealed memory b,
         Dice memory d,
         ebool aBeatsB,
         ebool bBeatsA
     ) private {
-        for (uint256 k = 0; k < 6; k++) r.hitView[k] = FHE.shr(r.hits[k], 1);
+        r.shared = _sharedView(r.hits, _flags(f));
+        (euint8 barsA, euint8 barsB) = _barsView(f, a, b);
 
-        // shared flags: first striker, surge, crit per round (only for strikes that happened), strike count.
-        // Strike count = 1 (F r1 always strikes) + S r1 + F r2 + S r2 + F r3 + S r3, weight 32 (bits 5-7):
-        // the 5 bits are summed once and that sum is repeated 32 times in the flags sum (no shift).
+        // "Attuned!" = attunement AND that side's coin; challenger also sees its element effectiveness
+        euint8 shownA = FHE.and(FHE.asEuint8(a.attuned), d.coin[0]);
+        euint8 shownB = FHE.and(FHE.asEuint8(b.attuned), d.coin[1]);
+        euint8 weak = FHE.asEuint8(bBeatsA);
+        euint8 extraA = FHE.sum(_list7(FHE.asEuint8(aBeatsB), weak, weak, shownA, shownA, shownA, shownA));
+        r.ownA = FHE.or(FHE.asEuint16(barsA), FHE.shl(FHE.asEuint16(extraA), 6));
+        r.ownB = FHE.or(barsB, FHE.shl(shownB, 6));
+    }
+
+    /// @dev Shared flags: first striker, surge, crit per round (only for strikes that happened), strike count.
+    ///      Strike count = 1 (F r1 always strikes) + S r1 + F r2 + S r2 + F r3 + S r3, weight 32 (bits 5-7):
+    ///      the 5 bits are summed once and that sum is repeated 32 times in the flags sum (no shift).
+    function _flags(Frame memory f) private returns (euint8) {
         euint8 c0 = FHE.asEuint8(f.crit[0]);
         euint8 c1 = FHE.asEuint8(FHE.and(f.crit[1], f.bothAlive[0]));
         euint8 c2 = FHE.asEuint8(FHE.and(f.crit[2], f.bothAlive[1]));
@@ -432,27 +505,30 @@ library BattleLib {
         for (uint256 i = 15; i < 31; i++) t[i] = c2;
         for (uint256 i = 31; i < 63; i++) t[i] = extraStrikes;
         t[63] = FHE.asEuint8(32); // the first striker's round-1 strike always happens
-        r.flags = FHE.sum(t);
+        return FHE.sum(t);
+    }
 
-        _barsView(f, r, a.s, b.s);
-
-        // "Attuned!" = attunement AND that side's coin; challenger also sees its element effectiveness
-        euint8 shownA = FHE.and(FHE.asEuint8(a.s.attuned), d.coin[0]);
-        r.attunedShownB = FHE.and(FHE.asEuint8(b.s.attuned), d.coin[1]);
-        euint8 weak = FHE.asEuint8(bBeatsA);
-        r.extraA = FHE.sum(_list7(FHE.asEuint8(aBeatsB), weak, weak, shownA, shownA, shownA, shownA));
+    /// @dev Shared view: the exact hits at bytes 0..5 and the flags one bit further (bit 49), then one `>> 1`
+    ///      turns every hit byte into its bucket (hit >> 1) and moves the flags to byte 6; the mask clears the low
+    ///      bit of the next hit that the shift moved into bit 7 of each bucket byte.
+    function _sharedView(euint8[6] memory hits, euint8 flags) private returns (euint64) {
+        euint64[] memory sv = new euint64[](7);
+        sv[0] = FHE.asEuint64(hits[0]);
+        for (uint256 k = 1; k < 6; k++) sv[k] = FHE.shl(FHE.asEuint64(hits[k]), uint8(8 * k));
+        sv[6] = FHE.shl(FHE.asEuint64(flags), 49);
+        return FHE.and(FHE.shr(FHE.sum(sv), 1), 0x00FF7F7F7F7F7F7F);
     }
 
     /// @dev Own bars, computed in the F/S frame then mapped back to A/B.
-    function _barsView(Frame memory f, Result memory r, Sealed memory a, Sealed memory b) private {
+    function _barsView(Frame memory f, Sealed memory a, Sealed memory b) private returns (euint8 barsA, euint8 barsB) {
         euint8 halfF = FHE.select(f.aFirst, a.dmgHalf, b.dmgHalf);
         euint8 halfS = FHE.select(f.aFirst, b.dmgHalf, a.dmgHalf);
         euint8 quarterF = FHE.select(f.aFirst, a.dmgQuarter, b.dmgQuarter);
         euint8 quarterS = FHE.select(f.aFirst, b.dmgQuarter, a.dmgQuarter);
         euint8 barsF = _bars(f.dmgF, f.aliveF, halfF, quarterF);
         euint8 barsS = _bars(f.dmgS, f.aliveS, halfS, quarterS);
-        r.barsA = FHE.select(f.aFirst, barsF, barsS);
-        r.barsB = FHE.select(f.aFirst, barsS, barsF);
+        barsA = FHE.select(f.aFirst, barsF, barsS);
+        barsB = FHE.select(f.aFirst, barsS, barsF);
     }
 
     /// @dev Bar per round = [dmg < hp - hp/2] + [dmg < hp - hp/4] + [standing]; packed 2 bits per round.

@@ -3,6 +3,8 @@
 // owners' user decryption).
 import assert from "node:assert/strict";
 import type { Dice, EvoClass, Expected, Side } from "./reference.js";
+// @ts-expect-error plain ESM module with JSDoc types, no declaration file
+import { unpackShared, unpackOwnChallenger, unpackOwnDefender } from "../../../packages/rules/src/index.js";
 
 type Conn = { ethers: any; fhevm: any; provider?: any };
 
@@ -90,6 +92,8 @@ export async function battleWithDice(
 }
 
 const read8 = (conn: Conn, handle: string) => conn.fhevm.cleartextDb.readUint8({ euint8: handle }) as Promise<number>;
+const read16 = (conn: Conn, handle: string) => conn.fhevm.cleartextDb.readUint16({ euint16: handle }) as Promise<number>;
+const read64 = (conn: Conn, handle: string) => conn.fhevm.cleartextDb.readUint64({ euint64: handle }) as Promise<bigint>;
 const readB = (conn: Conn, handle: string) => conn.fhevm.cleartextDb.readBool({ ebool: handle }) as Promise<boolean>;
 
 export type OnChain = {
@@ -104,24 +108,28 @@ export type OnChain = {
   barsB: number;
   extraA: number;
   attunedShownB: number;
+  packed: { shared: bigint; ownChallenger: number; ownDefender: number };
 };
 
 /** Reads every result value straight from the mock cleartext DB (bypasses the ACL; tests only). */
 export async function readBattle(conn: Conn, harness: any, battleId: number): Promise<OnChain> {
   const v = await harness.getBattle(battleId);
   const dbg = await harness.getDebug(battleId);
+  const packed = {
+    shared: BigInt(await read64(conn, v.shared)),
+    ownChallenger: Number(await read16(conn, v.ownA)),
+    ownDefender: Number(await read8(conn, v.ownB)),
+  };
   return {
     challengerWins: await readB(conn, v.challengerWins),
     hits: await Promise.all([...dbg.hits].map((x: string) => read8(conn, x))),
     aFirst: await readB(conn, dbg.aFirst),
     dmgToFirst: await read8(conn, dbg.dmgToFirst),
     dmgToSecond: await read8(conn, dbg.dmgToSecond),
-    hitView: await Promise.all([...v.hitView].map((x: string) => read8(conn, x))),
-    flags: await read8(conn, v.flags),
-    barsA: await read8(conn, v.barsA),
-    barsB: await read8(conn, v.barsB),
-    extraA: await read8(conn, v.extraA),
-    attunedShownB: await read8(conn, v.attunedShownB),
+    ...unpackShared(packed.shared),
+    ...unpackOwnChallenger(packed.ownChallenger),
+    ...unpackOwnDefender(packed.ownDefender),
+    packed,
   };
 }
 

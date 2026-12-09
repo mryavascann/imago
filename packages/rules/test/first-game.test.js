@@ -14,7 +14,7 @@ test('game constants equal the contract (SEED_DEFENSES, INACTIVITY_TIMEOUT, cand
   assert.equal(MATCH_CANDIDATES, 3);
   assert.equal(AUTO_EVOLVED_AT, LIFESPAN + 1);
   assert.equal(remainingBattles(null, LIFESPAN), 0);
-  assert.deepEqual({ ...SEED_KINDS }, { pool: 0, stock: 1, tutorial1: 2, tutorial2: 3 });
+  assert.deepEqual({ ...SEED_KINDS }, { pool: 0, stock: 1, tutorial1: 2, tutorial2: 3, minted: 4 });
 });
 
 test('pool candidates: primary + up to two backups, contract walk order, own creatures skipped', () => {
