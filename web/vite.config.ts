@@ -1,0 +1,83 @@
+/// <reference types="vitest/config" />
+import { cpSync, createReadStream, existsSync, statSync } from "node:fs";
+import { extname, join, normalize, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig, loadEnv, type Plugin } from "vite";
+
+const WEB_DIR = fileURLToPath(new URL(".", import.meta.url));
+/** Repo-root `assets/` (placeholder art + manifest). Served at /art/ in dev, copied to dist/art/ on build. */
+const ASSETS_DIR = resolve(WEB_DIR, "..", "assets");
+const ART_PREFIX = "/art/";
+
+/** Cross-origin isolation headers (needed for multi-threaded encryption). VITE_ISOLATION=off disables them. */
+const ISOLATION_HEADERS = {
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Embedder-Policy": "require-corp",
+};
+
+const MIME: Record<string, string> = {
+  ".png": "image/png",
+  ".json": "application/json",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+};
+
+/**
+ * Makes the repo-root `assets/` folder available to the app without duplicating it in git:
+ * - dev server: a middleware serves `/art/<path>` straight from `assets/`;
+ * - build: `assets/` is copied into `dist/art/` (so `vite preview` and static hosts serve it too).
+ */
+function imagoArt(): Plugin {
+  let outDir = "dist";
+  let isBuild = false;
+  return {
+    name: "imago-art",
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+      isBuild = config.command === "build";
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url?.split("?")[0] ?? "";
+        if (!url.startsWith(ART_PREFIX)) return next();
+        const rel = normalize(decodeURIComponent(url.slice(ART_PREFIX.length)));
+        const file = join(ASSETS_DIR, rel);
+        if (!file.startsWith(ASSETS_DIR + sep) || !existsSync(file) || !statSync(file).isFile()) {
+          res.statusCode = 404;
+          return res.end("not found");
+        }
+        res.setHeader("Content-Type", MIME[extname(file)] ?? "application/octet-stream");
+        res.setHeader("Cache-Control", "no-cache");
+        createReadStream(file).pipe(res);
+      });
+    },
+    closeBundle() {
+      if (!isBuild || !existsSync(ASSETS_DIR)) return;
+      cpSync(ASSETS_DIR, join(outDir, "art"), {
+        recursive: true,
+        filter: (src) => !src.includes(`${sep}scripts`),
+      });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = { ...loadEnv(mode, WEB_DIR, "VITE_"), ...process.env };
+  const isolation = (env.VITE_ISOLATION ?? "on").toLowerCase() !== "off";
+  const headers = isolation ? ISOLATION_HEADERS : {};
+  return {
+    plugins: [react(), imagoArt()],
+    server: { port: 5173, strictPort: true, headers },
+    preview: { port: 4173, strictPort: true, headers },
+    // The SDK spawns its encrypt worker with `new URL("./encrypt.worker.js", import.meta.url)`;
+    // pre-bundling would move the module away from that file, so keep it out of the optimizer.
+    optimizeDeps: { exclude: ["@zama-fhe/sdk"] },
+    worker: { format: "es" },
+    build: { target: "es2022", sourcemap: false, chunkSizeWarningLimit: 4096 },
+    test: {
+      environment: "node",
+      include: ["src/**/*.test.ts"],
+    },
+  };
+});

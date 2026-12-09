@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "placeholder": true,
+  "layout": {
+    "creatureFrame": "creatures/{name}/{look}/{action}-{frame}.png",
+    "arena": "arenas/{name}.png",
+    "framesStartAt": 1
+  },
+  "frameSize": {
+    "width": 256,
+    "height": 256
+  },
+  "elements": [
+    "Fire",
+    "Grass",
+    "Earth",
+    "Water"
+  ],
+  "paths": [
+    "attack",
+    "endurance"
+  ],
+  "looks": [
+    "plain",
+    "radiant",
+    "scarred"
+  ],
+  "actions": [
+    "idle",
+    "attack",
+    "hit"
+  ],
+  "hatchling": "hunchling",
+  "creatures": {
+    "hunchling": {
+      "displayName": "Hunchling",
+      "element": null,
+      "path": null,
+      "looks": [
+        "plain"
+      ],
+      "actions": {
+        "idle": {
+          "frames": 3,
+          "fps": 4,
+          "loop": true
+        },
+        "attack": {
+          "frames": 8,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "embermoth": {
+      "displayName": "Embermoth",
+      "element": 0,
+      "path": "attack",
+      "looks": [
+        "plain",
+        "radiant",
+        "scarred"
+      ],
+      "actions": {
+        "idle": {
+          "frames": 3,
+          "fps": 4,
+          "loop": true
+        },
+        "attack": {
+          "frames": 8,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "magmaback": {
+      "displayName": "Magmaback",
+      "element": 0,
+      "path": "endurance",
+      "looks": [
+        "plain",
+        "radiant",
+        "scarred"
+      ],
+      "actions": {
+        "idle": {
+          "frames": 3,
+          "fps": 4,
+          "loop": true
+        },
+        "attack": {
+          "frames": 8,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "thornspring": {
+      "displayName": "Thornspring",
+      "element": 1,
+      "path": "attack",
+      "looks": [
+        "plain",
+        "radiant",
+        "scarred"
+      ],
+      "actions": {
+        "idle": {
+          "frames": 3,
+          "fps": 4,
+          "loop": true
+        },
+        "attack": {
+          "frames": 8,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "fungolem": {
+      "displayName": "Fungolem",
+      "element": 1,
+      "path": "endurance",
+      "looks": [
+        "plain",
+        "radiant",
+        "scarred"
+      ],
+      "actions": {
+        "idle": {
+          "frames": 3,
+          "fps": 4,
+          "loop": true
+        },
+        "attack": {
+          "frames": 8,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "quartzram": {
+      "displayName": "Quartzram",
+      "element": 2,
+      "path": "attack",
+      "looks": [
+        "plain",
+        "radiant",
+        "scarred"
+      ],
+      "actions": {
+        "idle": {
+          "frames": 3,
+          "fps": 4,
+          "loop": true
+        },
+        "attack": {
+          "frames": 8,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "geodillo": {
+      "displayName": "Geodillo",
+      "element": 2,
+      "path": "endurance",
+      "looks": [
+        "plain",
+        "radiant",
+        "scarred"
+      ],
+      "actions": {
+        "idle": {
+          "frames": 3,
+          "fps": 4,
+          "loop": true
+        },
+        "attack": {
+          "frames": 8,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "riptide": {
+      "displayName": "Riptide",
+      "element": 3,
+      "path": "attack",
+      "looks": [
+        "plain",
+        "radiant",
+        "scarred"
+      ],
+      "actions": {
+        "idle": {
+          "frames": 3,
+          "fps": 4,
+          "loop": true
+        },
+        "attack": {
+          "frames": 8,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    },
+    "shellwhale": {
+      "displayName": "Shellwhale",
+      "element": 3,
+      "path": "endurance",
+      "looks": [
+        "plain",
+        "radiant",
+        "scarred"
+      ],
+      "actions": {
+        "idle": {
+          "frames": 3,
+          "fps": 4,
+          "loop": true
+        },
+        "attack": {
+          "frames": 8,
+          "fps": 12,
+          "loop": false
+        },
+        "hit": {
+          "frames": 2,
+          "fps": 8,
+          "loop": false
+        }
+      }
+    }
+  },
+  "byElementPath": {
+    "0": {
+      "attack": "embermoth",
+      "endurance": "magmaback"
+    },
+    "1": {
+      "attack": "thornspring",
+      "endurance": "fungolem"
+    },
+    "2": {
+      "attack": "quartzram",
+      "endurance": "geodillo"
+    },
+    "3": {
+      "attack": "riptide",
+      "endurance": "shellwhale"
+    }
+  },
+  "arenas": {
+    "0": {
+      "name": "volcano",
+      "displayName": "Volcano",
+      "file": "arenas/volcano.png"
+    },
+    "1": {
+      "name": "forest",
+      "displayName": "Forest",
+      "file": "arenas/forest.png"
+    },
+    "2": {
+      "name": "canyon",
+      "displayName": "Canyon",
+      "file": "arenas/canyon.png"
+    },
+    "3": {
+      "name": "lagoon",
+      "displayName": "Lagoon",
+      "file": "arenas/lagoon.png"
+    }
+  }
+}

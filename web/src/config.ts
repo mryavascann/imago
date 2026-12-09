@@ -1,0 +1,50 @@
+// Public frontend configuration. Everything here ships to the browser: only RPC URLs and contract addresses.
+// Defaults are committed; each value can be overridden with a VITE_* variable at build time.
+
+const env = import.meta.env;
+
+const list = (value: string | undefined): string[] =>
+  (value ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+export const SEPOLIA_CHAIN_ID = 11155111;
+export const SEPOLIA_CHAIN_ID_HEX = "0xaa36a7";
+
+/** Public keyless Sepolia RPCs, tried in order. Reads never go through the wallet. */
+export const RPC_URLS: readonly string[] = list(env.VITE_RPC_URLS).length
+  ? list(env.VITE_RPC_URLS)
+  : [
+      "https://ethereum-sepolia-rpc.publicnode.com",
+      "https://1rpc.io/sepolia",
+      "https://sepolia.gateway.tenderly.co",
+    ];
+
+export const RELAYER_URL: string = env.VITE_RELAYER_URL || "https://relayer.testnet.zama.org";
+
+/** Deployed `Probe` test contract (contracts/contracts/Probe.sol). */
+export const PROBE_ADDRESS: `0x${string}` = (env.VITE_PROBE_ADDRESS ||
+  "0x4Ec34729606399012eD057Ccee29C1Ad03761245") as `0x${string}`;
+
+export const EXPLORER_URL = "https://sepolia.etherscan.io";
+export const FAUCET_URL = "https://cloud.google.com/application/web3/faucet/ethereum/sepolia";
+
+/** "off" when the dev/preview server was started with VITE_ISOLATION=off (COOP/COEP headers not sent). */
+export const ISOLATION_FLAG: "on" | "off" = (env.VITE_ISOLATION ?? "on").toLowerCase() === "off" ? "off" : "on";
+
+/** Base URL of the art folder (repo-root `assets/`, see vite.config.ts). */
+export const ART_BASE = "/art";
+
+export const txUrl = (hash: string) => `${EXPLORER_URL}/tx/${hash}`;
+export const addressUrl = (address: string) => `${EXPLORER_URL}/address/${address}`;
+
+/** Decryption retry policy (see fhe/retry.ts). */
+export const DECRYPT_RETRY = {
+  /** Give up after this long, measured from the first attempt. */
+  timeoutMs: 90_000,
+  /** Poll interval for the first 15 s, then the slower one. Never exponential. */
+  fastIntervalMs: 1_000,
+  fastPhaseMs: 15_000,
+  slowIntervalMs: 1_500,
+} as const;
