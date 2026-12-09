@@ -2,7 +2,9 @@
 
 **Imago: guess your hatchling's hidden nature right and it evolves Radiant; misread its element and it's Scarred. Even you can't see it.**
 
+<!-- TODO(screens): restore once docs/three-frames.png is built from real screenshots
 ![Three frames. 1: a colourless hatchling labelled "Element: encrypted · Trait: encrypted · Even its owner can't see them". 2: a battle showing "Attuned!", "expected 9–12 · you hit 13–14 · Very effective!" and two guess cards. 3: two stamps, "Guessed right → Radiant" and "Misread element → Scarred".](docs/three-frames.png)
+-->
 
 You hatch a hunchling. Its element (Fire, Grass, Earth, Water) and trait (Power, Armor, Speed, Vitality) are drawn onchain and encrypted with Zama FHEVM: the contract computes every battle on them without decrypting. No single party can decrypt them, no address (the owner's included) is ever granted them, and the contract has no admin or upgrade keys. You battle other players' registered creatures, whose setups stay sealed. Before each battle you set 16 points and pick a focus: if the focus matches your creature's hidden trait, it gets stronger, and now and then your screen says "Attuned!". You see the battle's hits only as 2-point ranges next to what you'd expect, and you read your nature from those signs. Evolve when you're sure: both right → Radiant (stronger for the rest of its career, and the earlier, the more the card is worth), element right → Plain, element wrong → Scarred. *Imago* is the biologist's word for a creature's final form.
 
