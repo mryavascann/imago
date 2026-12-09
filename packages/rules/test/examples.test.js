@@ -111,8 +111,8 @@ test('Example 1 private view bytes', () => {
   const r = battle({ challenger: ex.challenger, defender: ex.defender, arena: ex.arena, dice: ex.dice });
   // strike order (defender first): 24, 15, 9, 14, 16, 13 -> buckets 12, 7, 4, 7, 8, 6
   assert.deepEqual(r.privateView.hitView, [12, 7, 4, 7, 8, 6]);
-  // flags: defender first (bit0 = 0), surge (diff 9), crit r1 and r3 -> 2 + 4 + 16
-  assert.equal(r.privateView.flags, 22);
+  // flags: defender first (bit0 = 0), surge (diff 9), crit r1 and r3 -> 2 + 4 + 16; nobody fainted: 6 strikes << 5
+  assert.equal(r.privateView.flags, 22 | (6 << 5));
   // challenger hp 50: damage 24 / 33 / 49 -> remaining 26 (>25) 3, 17 (<=25, >12) 2, 1 (<=12) 1 -> 3 | 2<<2 | 1<<4
   assert.equal(r.privateView.barsA, 3 | (2 << 2) | (1 << 4));
   // defender hp 44: damage 15 / 29 / 42 -> remaining 29 3, 15 2, 2 1

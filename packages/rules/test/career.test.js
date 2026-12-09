@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MODES, LIFESPAN, newCareer, isProtected, gateStatus, lastEvolutionBattle, applyBattle, autoEvolve,
-  careerCardX2, careerScoreX2, rankedDelta, RANKED_TABLE, pickOpponent,
+  careerCardX2, careerScoreX2, rankedDelta, RANKED_TABLE, pickOpponent, pickPoolOpponent,
 } from '../src/index.js';
 
 const play = (c, results) => results.reduce((s, r) => applyBattle(s, typeof r === 'boolean' ? { won: r } : r), c);
@@ -176,4 +176,56 @@ test('matchmaking: same state first, 10 closest by score, public random picks', 
   // evolved player
   assert.equal(pickOpponent({ me: { score: 1000, evolved: true }, candidates, random: 0 }).pool, 'same');
   assert.equal(pickOpponent({ me, candidates: [], random: 0 }).chosen, null);
+});
+
+test('pool matchmaking (contract order): own creatures skipped, state fallback, start index, arena', () => {
+  const ME = '0xAa00000000000000000000000000000000000001';
+  const mk = (n, prefix, owner) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, owner }));
+  const other = '0xbb00000000000000000000000000000000000002';
+  const me = { owner: ME, evolved: false };
+  // 6 eligible unevolved + 2 of my own in between
+  const unevolved = [...mk(3, 'u', other), ...mk(2, 'mine', ME.toLowerCase()), ...mk(3, 'v', other)];
+  const evolved = mk(4, 'e', other);
+  const r1 = pickPoolOpponent({ me, pools: { unevolved, evolved }, random: 3n });
+  assert.equal(r1.pool, 'same');
+  assert.equal(r1.chosen.id, 'v0', 'indexes 3 and 4 are mine: walk to the next eligible');
+  assert.equal(r1.index, 5);
+  assert.equal(pickPoolOpponent({ me, pools: { unevolved, evolved }, random: 9n }).index, 1, '9 mod 8 = 1');
+  assert.equal(pickPoolOpponent({ me, pools: { unevolved, evolved }, random: 7n }).index, 7);
+  // wrap-around: start on my creature at the end of the list
+  const wrap = [...mk(5, 'u', other), ...mk(1, 'mine', ME)];
+  assert.equal(pickPoolOpponent({ me, pools: { unevolved: wrap, evolved }, random: 5n }).index, 0);
+  // fewer than 5 eligible in my state -> the other state; my own creatures do not count
+  const few = [...mk(4, 'u', other), ...mk(3, 'mine', ME)];
+  const r2 = pickPoolOpponent({ me, pools: { unevolved: few, evolved }, random: 2n });
+  assert.equal(r2.pool, 'other');
+  assert.equal(r2.chosen.id, 'e2');
+  // other state empty -> same state even with fewer than 5
+  assert.equal(pickPoolOpponent({ me, pools: { unevolved: few, evolved: [] }, random: 0n }).pool, 'same');
+  // nothing eligible anywhere
+  const none = pickPoolOpponent({ me, pools: { unevolved: mk(2, 'mine', ME), evolved: [] }, random: 1n });
+  assert.deepEqual([none.pool, none.chosen, none.index], ['none', null, -1]);
+  // evolved challenger looks at the evolved pool first
+  const evolvedMe = { owner: ME, evolved: true };
+  assert.equal(pickPoolOpponent({ me: evolvedMe, pools: { unevolved, evolved: mk(5, 'e', other) }, random: 0n }).pool, 'same');
+  assert.equal(pickPoolOpponent({ me: evolvedMe, pools: { unevolved, evolved }, random: 0n }).pool, 'other');
+  // arena from bits 128.. of the random word
+  const word = (5n << 128n) + 123n;
+  assert.equal(pickPoolOpponent({ me, pools: { unevolved, evolved }, random: word }).arena, 1);
+  assert.equal(pickPoolOpponent({ me, pools: { unevolved, evolved }, random: 2n ** 255n }).arena, 0);
+});
+
+test('popped: an invalid sealed setup ends the career at once, score 0, terminal', () => {
+  let c = applyBattle(play(newCareer('free'), [W, W]), { won: true, evolution: 'radiant' });
+  assert.equal(careerScoreX2(c), 2 * 3 + 6 + 4);
+  c = applyBattle(c, { won: false, valid: false });
+  assert.equal(c.status, 'popped');
+  assert.equal(c.battlesPlayed, 4);
+  assert.equal(careerCardX2(c), 0);
+  assert.equal(careerScoreX2(c), 0);
+  assert.equal(gateStatus(c).reason, 'careerOver');
+  assert.throws(() => applyBattle(c, { won: true }), /popped/);
+  // valid: true (the default) never pops
+  assert.equal(applyBattle(newCareer('free'), { won: false, valid: true }).status, 'active');
+  assert.equal(applyBattle(newCareer('free'), { won: false, valid: false }).status, 'popped', 'even a protected battle');
 });

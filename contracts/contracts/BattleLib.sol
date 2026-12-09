@@ -91,7 +91,8 @@ library BattleLib {
         ebool challengerWins; // validity folded in; the only value made publicly decryptable
         // --- shared view (both owners) ---
         euint8[6] hitView; // hit >> 1 per strike, strike order; a strike that did not happen is 0
-        euint8 flags; // bit0 challenger struck first, bit1 surge, bits2-4 crit r1..r3 (strikes that happened)
+        euint8 flags; // bit0 challenger struck first, bit1 surge, bits2-4 crit r1..r3 (strikes that happened),
+        //              bits5-7 number of strikes that happened (1..6; strikes stop at the first faint)
         // --- private view ---
         euint8 barsA; // challenger's own bar, 2 bits per round: 3 > half, 2 half..quarter, 1 <= quarter, 0 fainted
         euint8 barsB; // defender's own bar, same encoding
@@ -238,6 +239,7 @@ library BattleLib {
         ebool[3] aliveF; // F still standing after each round
         ebool[3] aliveS;
         ebool[2] bothAlive; // nobody fainted after rounds 1 and 2 (= F strikes in rounds 2 and 3)
+        ebool[3] sStrikes; // S strikes in round 1..3
     }
 
     /// @notice Fights challenger `a` against defender `b`.
@@ -310,6 +312,7 @@ library BattleLib {
         // round 1
         euint8 toS = f.rawF[0];
         ebool aliveS = FHE.lt(toS, f.hpS);
+        f.sStrikes[0] = aliveS;
         euint8 hS = FHE.select(aliveS, f.rawS[0], f.zero);
         euint8 toF = hS;
         ebool aliveF = FHE.lt(toF, f.hpF);
@@ -326,7 +329,8 @@ library BattleLib {
             euint8 hF = FHE.select(both, f.rawF[k], f.zero);
             toS = FHE.add(toS, hF);
             aliveS = FHE.lt(toS, f.hpS);
-            hS = FHE.select(FHE.and(aliveS, aliveF), f.rawS[k], f.zero);
+            f.sStrikes[k] = FHE.and(aliveS, aliveF);
+            hS = FHE.select(f.sStrikes[k], f.rawS[k], f.zero);
             toF = FHE.add(toF, hS);
             aliveF = FHE.lt(toF, f.hpF);
             r.hits[2 * k] = hF;
@@ -363,18 +367,29 @@ library BattleLib {
     ) private {
         for (uint256 k = 0; k < 6; k++) r.hitView[k] = FHE.shr(r.hits[k], 1);
 
-        // shared flags: first striker, surge, crit per round (only for strikes that happened)
+        // shared flags: first striker, surge, crit per round (only for strikes that happened), strike count.
+        // Strike count = 1 (F r1 always strikes) + S r1 + F r2 + S r2 + F r3 + S r3, weight 32 (bits 5-7):
+        // the 5 bits are summed once and that sum is repeated 32 times in the flags sum (no shift).
         euint8 c0 = FHE.asEuint8(f.crit[0]);
         euint8 c1 = FHE.asEuint8(FHE.and(f.crit[1], f.bothAlive[0]));
         euint8 c2 = FHE.asEuint8(FHE.and(f.crit[2], f.bothAlive[1]));
         euint8 sg = FHE.asEuint8(f.surge);
-        euint8[] memory t = new euint8[](31);
+        euint8[] memory sb = new euint8[](5);
+        sb[0] = FHE.asEuint8(f.sStrikes[0]);
+        sb[1] = FHE.asEuint8(f.bothAlive[0]);
+        sb[2] = FHE.asEuint8(f.sStrikes[1]);
+        sb[3] = FHE.asEuint8(f.bothAlive[1]);
+        sb[4] = FHE.asEuint8(f.sStrikes[2]);
+        euint8 extraStrikes = FHE.sum(sb);
+        euint8[] memory t = new euint8[](64);
         t[0] = FHE.asEuint8(f.aFirst);
         t[1] = sg;
         t[2] = sg;
         for (uint256 i = 3; i < 7; i++) t[i] = c0;
         for (uint256 i = 7; i < 15; i++) t[i] = c1;
         for (uint256 i = 15; i < 31; i++) t[i] = c2;
+        for (uint256 i = 31; i < 63; i++) t[i] = extraStrikes;
+        t[63] = FHE.asEuint8(32); // the first striker's round-1 strike always happens
         r.flags = FHE.sum(t);
 
         _barsView(f, r, a.s, b.s);

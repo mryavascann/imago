@@ -153,7 +153,11 @@ function breakdown(evolve: boolean) {
       step: "winner (tie to defender) + validity fold",
       list: [["FheNot", B], ["Cast", B], sumN(3), ["FheAdd", U8], ["FheGt", U8], ["FheBitXor", B], ["FheNot", B], ["FheNot", B], ["FheBitOr", B], ["FheBitAnd", B]],
     },
-    { part: "fight", step: "shared view: 6 hit buckets (>> 1) + packed flags", list: [...rep(6, ["FheShr", U8, sc]), ["Cast", B], ...rep(2, ["FheBitAnd", B], ["Cast", B]), ["Cast", B], ["Cast", B], sumN(31)] },
+    {
+      part: "fight",
+      step: "shared view: 6 hit buckets (>> 1) + packed flags (incl. strike count)",
+      list: [...rep(6, ["FheShr", U8, sc]), ["Cast", B], ...rep(2, ["FheBitAnd", B], ["Cast", B]), ["Cast", B], ...rep(5, ["Cast", B]), sumN(5), ["Cast", B], ["TrivialEncrypt", U8], sumN(64)],
+    },
     { part: "fight", step: "own HP bars, both sides (12 lt, 2 packed sums, map back)", list: [...rep(4, ["FheIfThenElse", U8]), ...rep(2, ...rep(3, ["FheLt", U8], ["FheLt", U8], ["Cast", B], ["Cast", B], ["Cast", B]), sumN(63)), ["FheIfThenElse", U8], ["FheIfThenElse", U8]] },
     { part: "fight", step: "Attuned! (attunement and coin) + challenger effectiveness", list: [["Cast", B], ["FheBitAnd", U8], ["Cast", B], ["FheBitAnd", U8], ["Cast", B], ["Cast", B], sumN(7)] },
   );

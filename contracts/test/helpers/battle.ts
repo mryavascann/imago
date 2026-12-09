@@ -143,7 +143,14 @@ export function armorT(z: number): number {
 
 /** Expected packed shared flags for a reference result. */
 export function expectedFlags(e: Expected): number {
-  return (e.aFirst ? 1 : 0) | (e.surge ? 2 : 0) | (e.crits[0] ? 4 : 0) | (e.crits[1] ? 8 : 0) | (e.crits[2] ? 16 : 0);
+  return (
+    (e.aFirst ? 1 : 0) |
+    (e.surge ? 2 : 0) |
+    (e.crits[0] ? 4 : 0) |
+    (e.crits[1] ? 8 : 0) |
+    (e.crits[2] ? 16 : 0) |
+    (e.strikes << 5)
+  );
 }
 
 /** Asserts on-chain == reference for everything that is defined for valid inputs. */

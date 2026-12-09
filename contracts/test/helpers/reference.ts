@@ -46,6 +46,8 @@ export type Expected = {
   surge: boolean;
   /** Exact hits in strike order (first striker r1, second striker r1, ...); a strike that did not happen is 0. */
   strikeHits: number[];
+  /** Strikes that happened (1..6): strike order, stopping at the first faint. */
+  strikes: number;
   /** Per-round crit flags of the first striker, only for strikes that happened. */
   crits: boolean[];
   hitsA: number[];
@@ -116,6 +118,17 @@ export function referenceBattle(A: Side, B: Side, arena: number, dice: Dice): Ex
   const strikeHits: number[] = [];
   for (let r = 0; r < 3; r++) strikeHits.push(first[r], second[r]);
   const crits = [0, 1, 2].map((r) => ((firstEv[r] ?? 0) & 4) !== 0);
+  const hpFirst = f.aFirst ? pa.hp : pb.hp;
+  const hpSecond = f.aFirst ? pb.hp : pa.hp;
+  let strikes = 0;
+  for (let r = 0, toF = 0, toS = 0; r < 3; r++) {
+    strikes++;
+    toS += first[r];
+    if (toS >= hpSecond) break;
+    strikes++;
+    toF += second[r];
+    if (toF >= hpFirst) break;
+  }
 
   // per-round own bars from the exact hits
   let barsA = 0;
@@ -140,6 +153,7 @@ export function referenceBattle(A: Side, B: Side, arena: number, dice: Dice): Ex
     aFirst: f.aFirst,
     surge: Math.abs(dS) >= RULE.atilimT,
     strikeHits,
+    strikes,
     crits,
     hitsA,
     hitsB,

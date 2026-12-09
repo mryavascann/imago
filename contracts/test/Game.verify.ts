@@ -1,0 +1,111 @@
+// "6/6 verified": a full career on the PRODUCTION contract (on-chain random natures and dice), both sides retired,
+// then everything is opened by public decryption and every battle is recomputed with the @imago/rules engine:
+// winner (on-chain settled result and the public winner bit) and both owners' private views must match.
+//
+// Cast: a seed S (seed owner), bob's creature B, alice's creature A. B fights S four times (S retires after its 4th
+// defence), so the pool holds only B when A hatches: A's six battles are all against B. B is retired by timeout.
+import assert from "node:assert/strict";
+import { network } from "hardhat";
+import { connectBattleChain } from "./helpers/battle.js";
+import { DAY, deployGame, END, EVO, increaseTime, STATUS, type GameDriver } from "./helpers/game.js";
+// @ts-expect-error plain ESM module with JSDoc types, no declaration file
+import { battle as engineBattle, VALID_SETUPS } from "../../packages/rules/src/index.js";
+
+const conn = await connectBattleChain(network);
+const { ethers } = conn;
+
+const CLASS_NAME = ["none", "radiant", "plain", "scarred"];
+
+async function setupOf(g: GameDriver, defenderId: number, setupBattle: number): Promise<number[]> {
+  const handles: string[] =
+    setupBattle === 0 ? [...(await g.game.getCreatureHandles(defenderId)).seedSetup] : [...(await g.game.getBattle(setupBattle)).setup];
+  return Promise.all(handles.map((h) => g.publicDecrypt8(h)));
+}
+
+async function publicNature(g: GameDriver, id: number) {
+  const h = await g.game.getCreatureHandles(id);
+  return { element: await g.publicDecrypt8(h.nature.element), affinity: await g.publicDecrypt8(h.nature.affinity) };
+}
+
+describe("ImagoGame: 6/6 verified (production contract, full reveal, engine recomputation)", function () {
+  this.timeout(900_000);
+
+  it("plays, retires both sides, opens nature + setups + dice and recomputes every battle", async function () {
+    const [alice, bob, seedOwner, stranger] = await ethers.getSigners();
+    const g = await deployGame(conn);
+    const owners = new Map<string, any>([[alice.address, alice], [bob.address, bob], [seedOwner.address, seedOwner]]);
+    const pick = (i: number) => VALID_SETUPS[(i * 97 + 13) % VALID_SETUPS.length] as number[];
+
+    const S = await g.hatchSeed(seedOwner, [5, 3, 4, 4], 2);
+    const B = (await g.hatch(bob)).id;
+    for (let k = 0; k < 4; k++) await g.battle(bob, B, pick(k), k % 4);
+    assert.equal((await g.creature(S)).endReason, END.seedDone, "the seed retired after 4 defences");
+    assert.equal((await g.creature(B)).opponent, 0, "B waits for rivals");
+
+    const A = (await g.hatch(alice)).id;
+    assert.equal((await g.creature(A)).opponent, B);
+    const nA = await g.natureOf(A); // cleartext DB, only to choose a Radiant guess when the gate opens
+    let evolvedAt = 0;
+    for (let k = 0; k < 6; k++) {
+      const pending = await g.pendingSettlement(A);
+      const c = await g.creature(A);
+      const wins = c.wins + (pending.proof !== "0x" && (pending as any).values[0] === true ? 1 : 0);
+      const evolve = !evolvedAt && wins >= 2 && k + 1 <= 5;
+      const req = evolve ? { evolve: true, guessElement: nA.element, guessAffinity: nA.affinity } : undefined;
+      if (evolve) evolvedAt = k + 1;
+      await g.battle(alice, A, pick(10 + k), (k + 1) % 4, req, pending);
+    }
+    await g.settle((await g.creature(A)).lastBattle, stranger);
+    const a = await g.creature(A);
+    assert.deepEqual([a.status, a.endReason, a.battlesPlayed], [STATUS.retired, END.finished, 6]);
+    if (evolvedAt) assert.equal(a.evoClass, EVO.radiant);
+    console.log(`      A: ${a.wins} wins, evolved at battle ${evolvedAt || "-"}, career score x2 ${a.scoreX2}`);
+
+    await increaseTime(conn, 7 * DAY);
+    await g.tx(g.game.connect(stranger).retire(B));
+    assert.equal((await g.creature(B)).endReason, END.timeout);
+    // B's 4th battle was never settled by its owner: anyone can still settle it after retirement
+    const lastB = (await g.creature(B)).lastBattle;
+    if (Number(await g.game.pendingBattle(B))) await g.settle(lastB, stranger);
+
+    const total = Number(await g.game.battleCount());
+    let verified = 0;
+    for (let bid = 1; bid <= total; bid++) {
+      await g.tx(g.game.connect(stranger).revealDice(bid));
+      const b = await g.game.getBattle(bid);
+      const cId = Number(b.challenger);
+      const dId = Number(b.defender);
+      const cView = await g.creature(cId);
+      const dView = await g.creature(dId);
+      const classOf = (v: any, evolvedHere: boolean) => (evolvedHere || (v.evolvedAt && v.evolvedAt < Number(b.battleNo)) ? CLASS_NAME[v.evoClass] : "none");
+      const cSetup = await Promise.all([...b.setup].map((h: string) => g.publicDecrypt8(h)));
+      const dSetup = await setupOf(g, dId, Number(b.defenderSetup));
+      const dice = await Promise.all([...b.dice].map((h: string) => g.publicDecrypt8(h)));
+      const cn = await publicNature(g, cId);
+      const dn = await publicNature(g, dId);
+      const e = engineBattle({
+        challenger: { setup: cSetup.slice(0, 4), focus: cSetup[4], ...cn, evolution: classOf(cView, b.evolved) },
+        defender: { setup: dSetup.slice(0, 4), focus: dSetup[4], ...dn, evolution: b.defenderEvolved ? CLASS_NAME[dView.evoClass] : "none" },
+        arena: Number(b.arena),
+        dice: { hits: dice.slice(0, 6), crits: dice.slice(6, 9), coins: dice.slice(9, 11) },
+      });
+      assert.equal(b.settled, true, `battle ${bid} settled`);
+      assert.equal(b.challengerWins, e.challengerWins, `battle ${bid}: settled winner`);
+      assert.equal(await g.publicDecryptBool(b.winner), e.challengerWins, `battle ${bid}: public winner bit`);
+      const ownerA = owners.get(cView.owner);
+      const ownerB = owners.get(dView.owner);
+      const view = {
+        hitView: await Promise.all([...b.shared].slice(0, 6).map((h: string) => g.userDecrypt8(h, ownerA.address))),
+        flags: await g.userDecrypt8(b.shared[6], ownerB.address),
+        barsA: await g.userDecrypt8(b.own[0], ownerA.address),
+        barsB: await g.userDecrypt8(b.own[2], ownerB.address),
+        extraA: await g.userDecrypt8(b.own[1], ownerA.address),
+        attunedShownB: await g.userDecrypt8(b.own[3], ownerB.address),
+      };
+      assert.deepEqual(view, e.privateView, `battle ${bid}: private views`);
+      if (cId === A) verified++;
+    }
+    assert.equal(verified, 6, "6/6 verified");
+    assert.equal(total, 10);
+  });
+});

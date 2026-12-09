@@ -31,7 +31,8 @@ import {
  * }} Dice
  * @typedef {{
  *   hitView: number[],      // hit >> 1 per strike, strike order; a strike that did not happen is 0
- *   flags: number,          // bit0 challenger struck first, bit1 surge, bits2-4 crit r1..r3 (strikes that happened)
+ *   flags: number,          // bit0 challenger struck first, bit1 surge, bits2-4 crit r1..r3 (strikes that happened),
+ *                           // bits5-7 number of strikes that happened (1..6, strike order, stop at the first faint)
  *   barsA: number,          // challenger's own bar, 2 bits per round (3 > half, 2 half..quarter, 1 <= quarter, 0 fainted)
  *   barsB: number,          // defender's own bar, same encoding
  *   extraA: number,         // challenger only: bits0-1 effectiveness (0 neutral, 1 superior, 2 weak), bit2 "Attuned!"
@@ -188,6 +189,7 @@ export function battle({ challenger, defender, arena, dice }) {
   const hits = { challenger: [null, null, null], defender: [null, null, null] };
   const crits = { challenger: [false, false, false], defender: [false, false, false] };
   let koRound = 0;
+  let strikeCount = 0;
   for (let r = 0; r < ROUNDS; r++) {
     const fStrikes = alive[F] && alive[S];
     const hF = fStrikes ? raw[F][r] : 0;
@@ -198,6 +200,7 @@ export function battle({ challenger, defender, arena, dice }) {
     dmgTo[F] = u8(dmgTo[F] + hS);
     alive[F] = dmgTo[F] < hpOf[F];
     strikeHits.push(hF, hS);
+    strikeCount += (fStrikes ? 1 : 0) + (sStrikes ? 1 : 0);
     critShown.push(fStrikes && critRolled[r]);
     if (fStrikes) { hits[F][r] = hF; crits[F][r] = critRolled[r]; }
     if (sStrikes) hits[S][r] = hS;
@@ -231,7 +234,11 @@ export function battle({ challenger, defender, arena, dice }) {
   /** @type {PrivateView} */
   const privateView = {
     hitView: strikeHits.map((h) => h >> 1),
-    flags: (challengerFirst ? 1 : 0) | (surge ? 2 : 0) | critShown.reduce((acc, c, r) => acc | (c ? 4 << r : 0), 0),
+    flags:
+      (challengerFirst ? 1 : 0) |
+      (surge ? 2 : 0) |
+      critShown.reduce((acc, c, r) => acc | (c ? 4 << r : 0), 0) |
+      (strikeCount << 5),
     barsA: pack('challenger'),
     barsB: pack('defender'),
     extraA: u8(effectivenessCode(relA) + 4 * shownA),
@@ -254,6 +261,7 @@ export function battle({ challenger, defender, arena, dice }) {
     hits, // exact hits per side and round; null where the strike did not happen
     crits, // crit per side and round (strikes that happened)
     strikeHits, // strike order F1, S1, F2, S2, F3, S3; 0 where the strike did not happen
+    strikeCount, // strikes that happened (1..6)
     rounds,
     damageTo: { ...dmgTo },
     hpLeft: { challenger: A.hp - dmgTo.challenger, defender: B.hp - dmgTo.defender },

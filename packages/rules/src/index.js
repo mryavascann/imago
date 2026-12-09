@@ -5,7 +5,7 @@ export {
 } from './rule.js';
 export { battle, sealSide, isValidSetup, evolutionEffect, u8 } from './battle.js';
 export {
-  bucketOf, bucketLabel, decodeFlags, decodeBars, decodeExtraA, viewFor,
+  bucketOf, bucketLabel, decodeFlags, decodeBars, decodeExtraA, viewFor, strikeHappened,
   BAR_LEVELS, EFFECTIVENESS_CODES, EFFECTIVENESS_TEXT,
 } from './view.js';
 export { expectedRange, compareToExpected, TYPICAL_OPPONENT_ARMOR } from './expected.js';
@@ -13,6 +13,6 @@ export { evolve, remainingBattles, cardValueX2, PATH_OF_AFFINITY, FORMS, HATCHLI
 export {
   LIFESPAN, MODES, newCareer, isProtected, gateStatus, lastEvolutionBattle, applyBattle, autoEvolve,
   careerCardX2, careerScoreX2, RANKED_TABLE, RANKED_CROSS, rankedDelta, MATCH_SHORTLIST, MATCH_MIN_SAME_STATE,
-  pickOpponent,
+  pickOpponent, pickPoolOpponent,
 } from './career.js';
 export { TUTORIAL_SEEDS, tutorialSeedSide } from './seeds.js';

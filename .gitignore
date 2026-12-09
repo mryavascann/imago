@@ -26,3 +26,6 @@ Thumbs.db
 
 # Generated contract typings
 contracts/types/
+
+# Local tooling
+.claude/

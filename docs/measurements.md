@@ -18,13 +18,13 @@ Limits per transaction: 20,000,000 HCU total and 5,000,000 HCU sequential depth 
 | function | HCU total | HCU depth | gas (production executor path) | gas (mock, incl. cleartext mirror) | % of 20M HCU | % of 5M depth | % of 16.78M gas |
 |---|---|---|---|---|---|---|---|
 | `hatch` | 601,000 | 138,000 | 835,312 | 1,316,957 | 3.0% | 2.8% | 5.0% |
-| `seal` | 1,922,980 | 349,964 | 1,858,442 | 4,411,400 | 9.6% | 7.0% | 11.1% |
-| `seal` (evolved creature) | 1,983,176 | 373,964 | 1,992,247 | 4,677,525 | 9.9% | 7.5% | 11.9% |
-| `battleOneTx` (plan A) | 8,418,602 | 2,310,860 | 6,308,743 | 15,727,084 | 42.1% | 46.2% | 37.6% |
-| `battleOneTx` + evolve (plan A) | 8,528,800 | 2,334,860 | 6,617,998 | 16,236,683 | 42.6% | 46.7% | 39.4% |
-| `battleSealed` (plan B, 2nd tx) | 6,495,622 | 1,960,896 | 4,548,777 | 11,388,048 | 32.5% | 39.2% | 27.1% |
+| `seal` | 1,922,980 | 349,964 | 1,858,502 | 4,411,400 | 9.6% | 7.0% | 11.1% |
+| `seal` (evolved creature) | 1,983,176 | 373,964 | 1,992,259 | 4,677,549 | 9.9% | 7.5% | 11.9% |
+| `battleOneTx` (plan A) | 8,520,694 | 2,310,860 | 6,522,186 | 16,251,555 | 42.6% | 46.2% | 38.9% |
+| `battleOneTx` + evolve (plan A) | 8,630,892 | 2,334,860 | 6,831,454 | 16,800,934 | 43.2% | 46.7% | 40.7% |
+| `battleSealed` (plan B, 2nd tx) | 6,597,714 | 1,960,896 | 4,762,221 | 11,972,214 | 33.0% | 39.2% | 28.4% |
 
-Plan B total over its two transactions: `seal` + `battleSealed` = 8,418,602 HCU (depth per transaction 349,964 and 1,960,896).
+Plan B total over its two transactions: `seal` + `battleSealed` = 8,520,694 HCU (depth per transaction 349,964 and 1,960,896).
 
 Measurement setup:
 
@@ -52,10 +52,10 @@ Operation counts per step, priced with the plugin's HCULimit v0.5.0 table; the s
 | fight | 6 raw hits (dice into frame, bonuses, crit) | 26 | 1,568,764 |
 | fight | strike chain: faint checks, zeroing, cumulative damage | 20 | 1,081,032 |
 | fight | winner (tie to defender) + validity | 10 | 308,938 |
-| fight | shared view: 6 hit buckets + packed flags | 14 | 390,160 |
+| fight | shared view: 6 hit buckets + packed flags (incl. strike count, bits 5-7) | 21 | 492,252 |
 | fight | own HP bars, both sides | 38 | 1,356,576 |
 | fight | "Attuned!" + challenger effectiveness | 7 | 153,028 |
-| **total** | | **206** | **8,418,602** |
+| **total** | | **213** | **8,520,694** |
 
 Evolution in the battle transaction adds 110,198 HCU (class bits + Radiant/Plain/Scarred terms in prepare).
 
@@ -73,5 +73,38 @@ Winner: `allowThis` + `makePubliclyDecryptable`. Shared view: `allowThis` + both
 
 | contract | deployed bytecode | limit |
 |---|---|---|
-| `BattleLib` (linked library) | 12,295 bytes | 24,576 bytes |
+| `BattleLib` (linked library) | 12,733 bytes | 24,576 bytes |
 | `BattleHarness` | 11,511 bytes | 24,576 bytes |
+| `ImagoGame` | 22,163 bytes | 24,576 bytes |
+
+Strike count in `flags` (bits 5-7, strikes that happened, 1..6): 5 bool casts, one 5-term `sum`, one trivial encrypt; the flags `sum` grows from 31 to 64 terms (next price bucket). +102,092 HCU on every battle, depth unchanged.
+
+## Game contract cost (local mock, HCULimit v0.5.0 prices)
+
+Date: 2026-12-09. Source: `contracts/test/Game.hcu.ts` (contracts `contracts/contracts/ImagoGame.sol`, `contracts/contracts/BattleLib.sol`).
+
+```sh
+cd contracts
+npx hardhat test mocha test/Game.hcu.ts
+```
+
+| function | HCU total | HCU depth | gas (mock) | gas (mock − mirror) | new slots: game / ACL | % of 20M HCU | % of 5M depth | % of 16.78M gas |
+|---|---|---|---|---|---|---|---|---|
+| `hatchSeed` | 2,523,980 | 372,964 | 5,666,642 | 2,951,180 | 27 / 25 | 12.6% | 7.5% | 17.6% |
+| `hatch` | 601,000 | 138,000 | 1,369,555 | 885,110 | 13 / 11 | 3.0% | 2.8% | 5.3% |
+| `battle` (first battle) | 8,520,694 | 2,310,860 | 17,815,548 | 7,453,513 | 41 / 56 | 42.6% | 46.2% | 44.4% |
+| `battle` + settle previous | 8,520,694 | 2,310,860 | 17,817,293 | 7,475,158 | 29 / 56 | 42.6% | 46.2% | 44.6% |
+| `battle` + evolve + settle previous | 8,630,892 | 2,334,860 | 18,451,797 | 7,968,955 | 37 / 62 | 43.2% | 46.7% | 47.5% |
+| `battle` (evolved) + settle previous evolution | 8,580,890 | 2,334,860 | 18,093,752 | 7,623,297 | 30 / 57 | 42.9% | 46.7% | 45.4% |
+| `settle` (6th battle) + retirement | 0 | 0 | 1,362,285 | 1,362,285 | 0 / 31 | 0.0% | 0.0% | 8.1% |
+| `popSeed` | 0 | 0 | 553,579 | 553,579 | 0 / 7 | 0.0% | 0.0% | 3.3% |
+| `revealDice` | 0 | 0 | 423,965 | 423,965 | 0 / 11 | 0.0% | 0.0% | 2.5% |
+| `retire` (timeout, 1 battle) | 0 | 0 | 313,418 | 313,418 | 0 / 7 | 0.0% | 0.0% | 1.9% |
+| `rematch` | 0 | 0 | 49,772 | 49,772 | 0 / 0 | 0.0% | 0.0% | 0.3% |
+
+Measurement setup:
+
+- HCU: `fhevm.computeTransactionHCU(txHash)`; the test asserts these exact numbers.
+- Gas (mock − mirror): mock gas minus the gas of the calls to the cleartext mirror (`callTracer`). `Battle.hcu.ts` shows this equals the gas with the mirror stubbed out within 0.02 M.
+- New slots: storage slots that go from zero to non-zero (`prestateTracer`, diff mode), in the game contract and in the ACL contract. The mock's cleartext store is not counted.
+- Scenario: seeds sealed with an invalid setup, so the challenger wins every battle and evolves at battle 3; `settle` of battle 6 retires the creature (2 nature handles + 30 setup handles made public; the element was already public since the evolution).

@@ -32,7 +32,7 @@ export const MODES = Object.freeze({
  *   wins: number,
  *   hearts: number,
  *   evolution: null | { class: import('./battle.js').EvolutionClass, battle: number | null, remaining: number },
- *   status: 'active' | 'awaitingAutoEvolution' | 'fled' | 'retired'
+ *   status: 'active' | 'awaitingAutoEvolution' | 'fled' | 'retired' | 'popped'
  * }} Career
  */
 
@@ -75,13 +75,16 @@ export function lastEvolutionBattle(mode) {
 /**
  * Applies one own battle. If `evolution` is given, it was attached to this battle's setup (the battle is fought
  * evolved); the gate must be open. Order: evolution, result, heart, flee check, end of life.
+ * `valid: false` (the sealed setup was invalid, publicly decrypted at settlement) pops the creature: a terminal
+ * state, career over at once, card and career score 0.
  * @param {Career} c
- * @param {{ won: boolean, evolution?: import('./battle.js').EvolutionClass }} battle
+ * @param {{ won: boolean, evolution?: import('./battle.js').EvolutionClass, valid?: boolean }} battle
  * @returns {Career}
  */
-export function applyBattle(c, { won, evolution }) {
+export function applyBattle(c, { won, evolution, valid = true }) {
   if (c.status !== 'active') throw new Error(`career is ${c.status}`);
   const n = c.battlesPlayed + 1;
+  if (!valid) return { ...c, battlesPlayed: n, status: 'popped' };
   let evo = c.evolution;
   if (evolution) {
     const g = gateStatus(c);
@@ -106,14 +109,15 @@ export function autoEvolve(c, evolutionClass) {
   return { ...c, evolution: { class: evolutionClass, battle: null, remaining: 0 }, status: 'retired' };
 }
 
-/** Card value in x2 units: 0 for fled or unevolved. @param {Career} c */
+/** Card value in x2 units: 0 for fled, popped or unevolved. @param {Career} c */
 export function careerCardX2(c) {
-  if (c.status === 'fled' || !c.evolution) return 0;
+  if (c.status === 'fled' || c.status === 'popped' || !c.evolution) return 0;
   return cardValueX2(c.evolution.class, c.evolution.remaining);
 }
 
-/** Career score = wins + card, in x2 units. @param {Career} c */
+/** Career score = wins + card, in x2 units; 0 for a popped creature. @param {Career} c */
 export function careerScoreX2(c) {
+  if (c.status === 'popped') return 0;
   return 2 * c.wins + careerCardX2(c);
 }
 
@@ -186,4 +190,32 @@ export function pickOpponent({ me, candidates, random }) {
     .map((x) => x.c);
   const index = Number(BigInt(random) % BigInt(shortlist.length));
   return { pool: /** @type {'same'|'other'} */ (pool), shortlist, chosen: shortlist[index], index };
+}
+
+/**
+ * Opponent and arena selection exactly as the game contract (ImagoGame) runs it outside ranked mode, where the
+ * score shortlist does not apply. The contract keeps two pool arrays (unevolved, evolved) in storage order; a
+ * candidate is eligible when its owner is not the challenger's owner (this also excludes the challenger itself).
+ * State choice as in `pickOpponent`: the same evolution state when it has at least 5 eligible candidates;
+ * otherwise the other state if it has any; otherwise the same state. Inside the chosen pool array: start at
+ * `random mod length` and walk forward (wrapping) to the first eligible candidate. Arena = bits 128.. of
+ * `random`, mod 4.
+ * @template {{ owner: string }} C
+ * @param {{ me: { owner: string, evolved: boolean }, pools: { unevolved: C[], evolved: C[] }, random: bigint | number }} x
+ * @returns {{ pool: 'same' | 'other' | 'none', chosen: C | null, index: number, arena: number }}
+ */
+export function pickPoolOpponent({ me, pools, random }) {
+  const r = BigInt(random);
+  const arena = Number((r >> 128n) % 4n);
+  const own = (/** @type {C} */ c) => c.owner.toLowerCase() === me.owner.toLowerCase();
+  const same = me.evolved ? pools.evolved : pools.unevolved;
+  const other = me.evolved ? pools.unevolved : pools.evolved;
+  const eligibleSame = same.filter((c) => !own(c)).length;
+  const eligibleOther = other.filter((c) => !own(c)).length;
+  const useSame = eligibleSame >= MATCH_MIN_SAME_STATE || eligibleOther === 0;
+  const list = useSame ? same : other;
+  if ((useSame ? eligibleSame : eligibleOther) === 0) return { pool: 'none', chosen: null, index: -1, arena: 0 };
+  let index = Number(r % BigInt(list.length));
+  while (own(list[index])) index = (index + 1) % list.length;
+  return { pool: useSame ? 'same' : 'other', chosen: list[index], index, arena };
 }
