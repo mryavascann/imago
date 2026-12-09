@@ -259,7 +259,7 @@ function StickerArt({ s, m, ui }: { s: Sticker; m: ArtManifest; ui: UiManifest }
   return <img className={`st-sticker k-${s.kind}`} src={src} alt={s.text} draggable={false} style={{ left: cq(x - width / 2), top: cq(y - width * 0.25), width: cq(width) }} />;
 }
 
-// ---- HUD (drawn parts; the plates overlap the stage edge a little) ---------------------------------------------------
+// ---- HUD (drawn parts; the plates sit fully inside the stage with a small margin) ----------------------------------------
 
 function RoundPlaque({ ui, round, done }: { ui: UiManifest; round: number; done: boolean }) {
   const part = uiPart(ui, "round-plaque");
@@ -302,7 +302,6 @@ function RivalPlate({ ui, info, fainted }: { ui: UiManifest; info: FighterInfo; 
   const tr = textRect(ui, "hp-plate-rival");
   const slot = part.slot;
   const plateW = 27; // cqw
-  const capCqw = slot ? ((plateW * (slot.height - 2 * SLOT_INSET)) / part.width) * ((uiPart(ui, "hp-fill-ghost")?.caps ?? 24) / (uiPart(ui, "hp-fill-ghost")?.height ?? 49)) : 0;
   return (
     <div className={`st-plate st-plate-rival ${fainted ? "fainted" : ""}`} style={{ width: cq(plateW), aspectRatio: `${part.width} / ${part.height}` }} aria-label={`Rival: ${info.name}`}>
       <img src={uiUrl(ui, "hp-plate-rival")!} alt="" draggable={false} />
@@ -311,10 +310,10 @@ function RivalPlate({ ui, info, fainted }: { ui: UiManifest; info: FighterInfo; 
           {info.name}
         </span>
       )}
-      {/* The rival never shows HP: the slot is covered with the neutral (ghost) fill and holds the tag, if any. */}
+      {/* The rival never shows HP. Until a plate without a bar slot is drawn, the slot is painted over with the
+          plate's own body colour, so no empty bar shows; the tag (e.g. "Training rival"), if any, sits there. */}
       {slot && (
-        <span className="st-slot" style={rectStyle(part, slot, SLOT_INSET)}>
-          <Fill ui={ui} name="hp-fill-ghost" width={1} capCqw={capCqw} className="st-fill cover" />
+        <span className="st-slot st-slot-patch" style={rectStyle(part, slot, -7)}>
           {info.tag && <span className="st-slot-tag">{info.tag}</span>}
         </span>
       )}

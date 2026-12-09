@@ -135,7 +135,7 @@ function StepLine({ s, rivalName }: { s: Step; rivalName: string }) {
     case "first":
       return (
         <>
-          {s.who === "me" ? "You are faster: you strike first." : `${rivalName} is faster and strikes first.`}
+          {s.who === "me" ? "You are faster: you strike first." : "The rival is faster and strikes first."}
           {s.surge && (
             <>
               {" "}
@@ -178,7 +178,7 @@ function StepLine({ s, rivalName }: { s: Step; rivalName: string }) {
       if (s.by === "rival")
         return (
           <>
-            {rivalName} hits you for {s.label}.{extras}
+            The rival hits you for {s.label}.{extras}
           </>
         );
       return (

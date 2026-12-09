@@ -184,7 +184,7 @@ export function timeline(steps: Step[], pace: Pace = DEFAULT_PACE, rivalName = "
       case "first": {
         state.log = i + 1;
         push(pace.first, {
-          banner: { id: id++, tone: "first", side: s.who, text: s.who === "me" ? "You strike first!" : `${rivalName} strikes first!` },
+          banner: { id: id++, tone: "first", side: s.who, text: s.who === "me" ? "You strike first!" : "The rival strikes first!" },
         });
         break;
       }

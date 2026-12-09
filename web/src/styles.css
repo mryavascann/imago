@@ -194,18 +194,20 @@ button.big { font-size: 1.1rem; padding: 0.6rem 1.4rem; }
 .st-plaque img, .st-plate > img { display: block; width: 100%; height: 100%; }
 .st-plaque-text { position: absolute; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: max(7px, 2.4cqw); line-height: 1; color: var(--ink); text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
 .st-plate { position: absolute; z-index: 3; }
-.st-plate-rival { left: -1.2cqw; top: 2cqw; }
-.st-plate-me { right: -1.2cqw; bottom: 1.4cqw; }
+.st-plate-rival { left: 1.6cqw; top: 2cqw; }
+.st-plate-me { right: 1.6cqw; bottom: 1.8cqw; }
 .st-plate-name { position: absolute; display: flex; align-items: center; justify-content: center; padding: 0 0.6cqw; font-family: var(--font-display); line-height: 1; color: var(--cream); -webkit-text-stroke: 0.32cqw var(--ink); paint-order: stroke fill; text-shadow: 0 0.22cqw 0 var(--ink); white-space: nowrap; }
 .st-plate-me .st-plate-name { font-size: max(9px, 2.45cqw); }
 .st-plate-rival .st-plate-name { font-size: max(8px, 1.8cqw); }
 .st-slot { position: absolute; display: block; }
+.st-slot-patch { background: #f4e2c4; border-radius: 1.2cqw; box-shadow: 0 0 0.5cqw 0.3cqw #f4e2c4; }
 .st-fill { position: absolute; left: 0; top: 0; height: 100%; border-style: solid; }
 .st-fill.ghost { transition: width var(--t-ghost) ease-out var(--t-ghost-delay), opacity 160ms linear calc(var(--t-ghost-delay) + var(--t-ghost)); }
 .st-fill.ghost.gone { opacity: 0; }
 .st-slot-tag { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-body); font-weight: 600; font-size: max(8px, 1.35cqw); line-height: 1; color: var(--ink); white-space: nowrap; }
 .st-plate-rival.fainted > img { filter: grayscale(0.8) brightness(0.92) drop-shadow(0 0.35cqw 0.3cqw rgba(30, 15, 10, 0.35)); }
 .st-plate-rival.fainted .st-slot { filter: grayscale(0.8) brightness(0.92); }
+.st-plate-rival.fainted .st-slot-patch { background: #e3e0da; }
 .st-hearts { position: absolute; right: 3%; bottom: 80%; display: flex; gap: 0.25cqw; }
 .st-heart { display: block; height: 3.5cqw; width: auto; }
 .rm .st-world, .rm .st-shake, .rm .st-pop, .rm .st-pop-in, .rm .st-sticker, .rm .st-end, .rm .st-plaque, .rm .st-callout, .rm .st-flash.on .st-sprite { animation: none !important; }
