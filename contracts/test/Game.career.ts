@@ -97,8 +97,9 @@ describe("ImagoGame: career rules equal @imago/rules (free play)", function () {
       assert.deepEqual([hearts, prot, gateWins, gateAfter || null, deadline || null], [m.hearts, m.protectedBattles, m.gateWins, m.gateOpensAfterBattle, m.evolutionDeadline]);
     }
     assert.equal(Number(await g.game.LIFESPAN()), LIFESPAN);
-    await rejectsWith(g.game.connect(player).hatch(0), g.game, "ModeNotOpen");
+    // M2: the first game is open (Game.first.ts); ranked is not
     await rejectsWith(g.game.connect(player).hatch(2), g.game, "ModeNotOpen");
+    await rejectsWith(g.game.connect(player).hatch(3), g.game, "ModeNotOpen");
   });
 
   it("protected losses, heart loss, Radiant at battle 5 (latest), finish: card 3 + 0.5 x 2", async function () {

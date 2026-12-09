@@ -1,4 +1,4 @@
-// ACL == the visibility table ("Hangi değer kime, ne zaman açılır", design analysis section 4), at every stage:
+// ACL == the visibility table in docs/confidentiality.md (who can see which value, and when), at every stage:
 // before evolution, after evolution, after the challenger retires, after both sides retire.
 // Parties: the challenger's owner (alice), the defender's owner (the seed owner), a stranger. Every probe reads the
 // ACL contract (persistent allowance per account, public decryptability); the key rows are also checked with

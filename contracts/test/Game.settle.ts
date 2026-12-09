@@ -142,7 +142,9 @@ describe("ImagoGame: settlement, replay and popping", function () {
     await rejectsWith(g.game.connect(stranger).popSeed(player, pb.cleartexts, pb.proof), g.game, "NotASeed");
   });
 
-  it("a popped creature pre-selected as someone's opponent: that battle stops with NoOpponent and rematch re-selects", async function () {
+  // M2 (backup opponents): the popped primary is replaced by the stored backup without `rematch` (was: NoOpponent
+  // + rematch; the all-candidates-gone case is in Game.backups.ts).
+  it("a popped creature pre-selected as someone's opponent: the battle fights the backup, no rematch needed", async function () {
     // one seed only, so that the cheater is one of two pool members
     const single = await deployGame(conn, { testable: true, lib });
     await single.queueNature(seedOwner, 1, 2);
@@ -157,11 +159,12 @@ describe("ImagoGame: settlement, replay and popping", function () {
       if ((await single.creature(id)).opponent === cheater) victim = id;
     }
     assert.ok(victim, "the cheater was pre-selected for one of bob's creatures");
+    assert.deepEqual((await single.creature(victim)).candidates, [cheater, seed, 0], "primary + the only other pool member");
     await single.settle(battleId, stranger); // pops the cheater
-    await rejectsWith(single.battle(bob, victim, VALID, 0), single.game, "NoOpponent");
-    await single.tx(single.game.connect(bob).rematch(victim));
     const v = await single.creature(victim);
-    assert.equal(v.opponent, seed, "re-selected from the pool");
-    await scriptedBattle(single, known, bob, victim, { ...(await single.natureOf(victim)), evo: "none" }, true);
+    assert.equal(v.opponent, seed, "the view shows the backup the battle will fight");
+    await rejectsWith(single.game.connect(bob).rematch(victim), single.game, "OpponentStillAvailable");
+    const r = await scriptedBattle(single, known, bob, victim, { ...(await single.natureOf(victim)), evo: "none" }, true);
+    assert.equal(Number((await single.game.getBattle(r.battleId)).defender), seed, "fought the backup");
   });
 });

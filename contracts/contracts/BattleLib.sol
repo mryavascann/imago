@@ -77,6 +77,7 @@ library BattleLib {
         euint8 element;
         euint8 beats;
         ebool onArena; // elementIs[arena]
+        uint8 weakHit; // PUBLIC tutorial-seed weakening of every hit (defender only; 0 = none, the ordinary path)
     }
 
     /// @notice Dice of one battle. Production draws them with FHE.rand*; tests pass encrypted inputs.
@@ -259,7 +260,11 @@ library BattleLib {
         f.hpF = FHE.select(f.aFirst, a.s.hp, b.s.hp);
         f.hpS = FHE.select(f.aFirst, b.s.hp, a.s.hp);
 
-        _rawHits(f, d);
+        if (b.weakHit == 0) {
+            _rawHits(f, d);
+        } else {
+            _rawHitsWeakB(f, d, b.weakHit);
+        }
         _chain(f, r);
         _winner(f, r, a.s.valid, b.s.valid);
         _view(f, r, a, b, d, aBeatsB, bBeatsA);
@@ -304,6 +309,43 @@ library BattleLib {
             f.rawF[k] = FHE.select(f.crit[k], FHE.add(h, FHE.shr(h, 1)), h);
             f.rawS[k] = FHE.add(f.flatS, dieS);
         }
+    }
+
+    /// @dev Raw hits when the defender (B) is a tutorial seed whose every hit is weakened by the public `w`.
+    ///      Reference `roundBases`: per-round base before the die = flat + surge (round 1) + quick for the faster
+    ///      side, then the weakening, clamped at 0 (`b < 0 ? 0 : b`); then the die; then the crit (first striker).
+    ///      Clamp without a signed type: max(base, w) - w. B is the first striker exactly when the challenger is not.
+    ///      Unweakened bases never wrap (<= 30), so the clamp is exact.
+    function _rawHitsWeakB(Frame memory f, Dice memory d, uint8 w) private {
+        euint8 quick = FHE.asEuint8(f.quick);
+        euint8 surge = FHE.asEuint8(f.surge);
+        euint8 baseF0 = FHE.sum(_list6(f.flatF, quick, surge, surge, surge, surge));
+        euint8 baseF1 = FHE.add(f.flatF, quick);
+        euint8 wF0 = FHE.select(f.aFirst, baseF0, _cut(baseF0, w));
+        euint8 wF1 = FHE.select(f.aFirst, baseF1, _cut(baseF1, w));
+        euint8 wS = FHE.select(f.aFirst, _cut(f.flatS, w), f.flatS);
+        for (uint256 k = 0; k < 3; k++) {
+            euint8 dieF = FHE.select(f.aFirst, d.hit[2 * k], d.hit[2 * k + 1]);
+            euint8 dieS = FHE.select(f.aFirst, d.hit[2 * k + 1], d.hit[2 * k]);
+            euint8 h = FHE.add(k == 0 ? wF0 : wF1, dieF);
+            f.crit[k] = FHE.lt(d.crit[k], f.diff);
+            f.rawF[k] = FHE.select(f.crit[k], FHE.add(h, FHE.shr(h, 1)), h);
+            f.rawS[k] = FHE.add(wS, dieS);
+        }
+    }
+
+    /// @dev max(x, w) - w: x - w clamped at 0.
+    function _cut(euint8 x, uint8 w) private returns (euint8) {
+        return FHE.sub(FHE.max(x, w), w);
+    }
+
+    /// @notice Tutorial-seed HP weakening of a sealed record (the record is sealed once, at the seed's mint):
+    ///         HP - `hpCut` and the two bar thresholds recomputed from the new HP. Seed HP >= 50 > 26: no wrap.
+    function weaken(Sealed memory s, uint8 hpCut) public returns (Sealed memory) {
+        s.hp = FHE.sub(s.hp, hpCut);
+        s.dmgHalf = FHE.sub(s.hp, FHE.shr(s.hp, 1));
+        s.dmgQuarter = FHE.sub(s.hp, FHE.shr(s.hp, 2));
+        return s;
     }
 
     /// @dev Strike order F1, S1, F2, S2, F3, S3 with cumulative damage. A strike happens only while both sides
@@ -462,6 +504,23 @@ library BattleLib {
         t[2] = x2;
         t[3] = x3;
         t[4] = x4;
+    }
+
+    function _list6(
+        euint8 x0,
+        euint8 x1,
+        euint8 x2,
+        euint8 x3,
+        euint8 x4,
+        euint8 x5
+    ) private pure returns (euint8[] memory t) {
+        t = new euint8[](6);
+        t[0] = x0;
+        t[1] = x1;
+        t[2] = x2;
+        t[3] = x3;
+        t[4] = x4;
+        t[5] = x5;
     }
 
     function _list7(

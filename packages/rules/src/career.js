@@ -9,6 +9,15 @@ import { cardValueX2, remainingBattles } from './evolution.js';
 /** Own battles in a life (rule section 6). */
 export const LIFESPAN = 6;
 
+/** A pool seed retires after this many defences (contract SEED_DEFENSES; default, not part of the frozen rule). */
+export const SEED_DEFENSES = 4;
+
+/** A creature whose owner did not act for this long can be retired by anyone (contract INACTIVITY_TIMEOUT). */
+export const INACTIVITY_TIMEOUT_SECONDS = 7 * 24 * 60 * 60;
+
+/** `evolvedAt` the contract stores for the first game's automatic end-of-life evolution (remaining battles 0). */
+export const AUTO_EVOLVED_AT = LIFESPAN + 1;
+
 /**
  * Mode table (rule section 11).
  * - hearts: starting hearts ("3 + 1" in the first game = 4).
@@ -192,17 +201,21 @@ export function pickOpponent({ me, candidates, random }) {
   return { pool: /** @type {'same'|'other'} */ (pool), shortlist, chosen: shortlist[index], index };
 }
 
+/** Opponent candidates the contract keeps at selection: one primary and two backups. */
+export const MATCH_CANDIDATES = 3;
+
 /**
- * Opponent and arena selection exactly as the game contract (ImagoGame) runs it outside ranked mode, where the
- * score shortlist does not apply. The contract keeps two pool arrays (unevolved, evolved) in storage order; a
- * candidate is eligible when its owner is not the challenger's owner (this also excludes the challenger itself).
- * State choice as in `pickOpponent`: the same evolution state when it has at least 5 eligible candidates;
- * otherwise the other state if it has any; otherwise the same state. Inside the chosen pool array: start at
- * `random mod length` and walk forward (wrapping) to the first eligible candidate. Arena = bits 128.. of
- * `random`, mod 4.
+ * Opponent and arena selection exactly as the game contract (ImagoGame / CareerLib) runs it outside ranked mode,
+ * where the score shortlist does not apply. The contract keeps two pool arrays (unevolved, evolved) in storage
+ * order; a candidate is eligible when its owner is not the challenger's owner (this also excludes the challenger
+ * itself). State choice as in `pickOpponent`: the same evolution state when it has at least 5 eligible
+ * candidates; otherwise the other state if it has any; otherwise the same state. Inside the chosen pool array:
+ * start at `random mod length` and walk forward (wrapping) collecting the first three eligible candidates (the
+ * primary `chosen` and up to two backups; distinct). Arena = bits 128.. of `random`, mod 4.
+ * The battle fights the first candidate that is still active: `currentOpponent`.
  * @template {{ owner: string }} C
  * @param {{ me: { owner: string, evolved: boolean }, pools: { unevolved: C[], evolved: C[] }, random: bigint | number }} x
- * @returns {{ pool: 'same' | 'other' | 'none', chosen: C | null, index: number, arena: number }}
+ * @returns {{ pool: 'same' | 'other' | 'none', chosen: C | null, index: number, arena: number, candidates: C[] }}
  */
 export function pickPoolOpponent({ me, pools, random }) {
   const r = BigInt(random);
@@ -214,8 +227,60 @@ export function pickPoolOpponent({ me, pools, random }) {
   const eligibleOther = other.filter((c) => !own(c)).length;
   const useSame = eligibleSame >= MATCH_MIN_SAME_STATE || eligibleOther === 0;
   const list = useSame ? same : other;
-  if ((useSame ? eligibleSame : eligibleOther) === 0) return { pool: 'none', chosen: null, index: -1, arena: 0 };
-  let index = Number(r % BigInt(list.length));
-  while (own(list[index])) index = (index + 1) % list.length;
-  return { pool: useSame ? 'same' : 'other', chosen: list[index], index, arena };
+  if ((useSame ? eligibleSame : eligibleOther) === 0) return { pool: 'none', chosen: null, index: -1, arena: 0, candidates: [] };
+  const start = Number(r % BigInt(list.length));
+  /** @type {C[]} */
+  const candidates = [];
+  let index = -1;
+  for (let k = 0; k < list.length && candidates.length < MATCH_CANDIDATES; k++) {
+    const i = (start + k) % list.length;
+    if (own(list[i])) continue;
+    if (index < 0) index = i;
+    candidates.push(list[i]);
+  }
+  return { pool: useSame ? 'same' : 'other', chosen: candidates[0], index, arena, candidates };
+}
+
+/**
+ * The opponent a battle fights (and the page shows): the first stored candidate that is still active (not
+ * retired, not popped). `null` when all are gone: then `rematch` is needed.
+ * @template T
+ * @param {T[]} candidates primary and backups as stored (0 / null = empty)
+ * @param {(id: T) => boolean} isActive
+ * @returns {T | null}
+ */
+export function currentOpponent(candidates, isActive) {
+  for (const c of candidates) if (c && isActive(c)) return c;
+  return null;
+}
+
+/**
+ * First-game stock selection (battles 3-6 of a first game), as the contract runs it: start at `random mod length`
+ * and walk forward (wrapping) to the first seed not owned by the player. The seed leaves the stock at once and is
+ * reserved for that first game. `random` is the same public word as for the arena. No eligible seed: the regular
+ * pool (`pickPoolOpponent`) is used.
+ * @template {{ owner: string }} S
+ * @param {{ me: { owner: string }, stock: S[], random: bigint | number }} x
+ * @returns {{ chosen: S | null, index: number }}
+ */
+export function pickStockSeed({ me, stock, random }) {
+  if (stock.length === 0) return { chosen: null, index: -1 };
+  const start = Number(BigInt(random) % BigInt(stock.length));
+  for (let k = 0; k < stock.length; k++) {
+    const i = (start + k) % stock.length;
+    if (stock[i].owner.toLowerCase() !== me.owner.toLowerCase()) return { chosen: stock[i], index: i };
+  }
+  return { chosen: null, index: -1 };
+}
+
+/**
+ * Who the first game fights in battle n: its tutorial seeds in battles 1 and 2, a reserved stock seed in battles
+ * 3-6 (the regular pool when the stock is empty).
+ * @param {number} battleNo 1..6
+ * @returns {'tutorial1' | 'tutorial2' | 'stock'}
+ */
+export function firstGameRival(battleNo) {
+  if (battleNo === 1) return 'tutorial1';
+  if (battleNo === 2) return 'tutorial2';
+  return 'stock';
 }

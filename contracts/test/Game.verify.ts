@@ -7,9 +7,9 @@
 import assert from "node:assert/strict";
 import { network } from "hardhat";
 import { connectBattleChain } from "./helpers/battle.js";
-import { DAY, deployGame, END, EVO, increaseTime, STATUS, type GameDriver } from "./helpers/game.js";
+import { DAY, deployGame, END, EVO, increaseTime, MODE, SEED_KIND, STATUS, type GameDriver } from "./helpers/game.js";
 // @ts-expect-error plain ESM module with JSDoc types, no declaration file
-import { battle as engineBattle, VALID_SETUPS } from "../../packages/rules/src/index.js";
+import { battle as engineBattle, publishedBattleInput, VALID_SETUPS } from "../../packages/rules/src/index.js";
 
 const conn = await connectBattleChain(network);
 const { ethers } = conn;
@@ -57,7 +57,9 @@ describe("ImagoGame: 6/6 verified (production contract, full reveal, engine reco
     }
     await g.settle((await g.creature(A)).lastBattle, stranger);
     const a = await g.creature(A);
-    assert.deepEqual([a.status, a.endReason, a.battlesPlayed], [STATUS.retired, END.finished, 6]);
+    // on-chain random dice: an unevolved creature can also flee in battle 6 (3 unprotected losses); both end the career
+    assert.deepEqual([a.status, a.battlesPlayed], [STATUS.retired, 6]);
+    assert.ok(a.endReason === END.finished || a.endReason === END.fled, "finished, or fled in battle 6");
     if (evolvedAt) assert.equal(a.evoClass, EVO.radiant);
     console.log(`      A: ${a.wins} wins, evolved at battle ${evolvedAt || "-"}, career score x2 ${a.scoreX2}`);
 
@@ -107,5 +109,67 @@ describe("ImagoGame: 6/6 verified (production contract, full reveal, engine reco
     }
     assert.equal(verified, 6, "6/6 verified");
     assert.equal(total, 10);
+  });
+
+  it("first game: 6/6 verified the moment the career ends, from chain events only (publish + @imago/rules)", async function () {
+    const [alice, seedOwner, stranger] = await ethers.getSigners();
+    const g = await deployGame(conn);
+    const pick = (i: number) => VALID_SETUPS[(i * 131 + 7) % VALID_SETUPS.length] as number[];
+    for (let i = 0; i < 4; i++) await g.hatchSeed(seedOwner, pick(i), i % 4, SEED_KIND.stock);
+    const A = (await g.hatch(alice, MODE.firstGame)).id;
+    for (let k = 0; k < 6; k++) {
+      const pending = await g.pendingSettlement(A);
+      const c = await g.creature(A);
+      let req: any = undefined;
+      if (k === 3) req = { evolve: true, guessElement: 2, guessAffinity: 1 }; // gate open from battle 4 in any case
+      await g.battle(alice, A, pick(20 + k), (k + 2) % 4, req, pending);
+      void c;
+    }
+    const settleReceipt = await g.settle((await g.creature(A)).lastBattle, stranger);
+    assert.equal((await g.creature(A)).status, STATUS.retired);
+
+    // From here on: only events. Publication in two chunks (creatures, then battles), by a stranger.
+    const iface = g.game.interface;
+    const logs = async () =>
+      (await ethers.provider.getLogs({ address: g.address, fromBlock: 0, toBlock: "latest" }))
+        .map((l: any) => { try { return iface.parseLog(l); } catch { return null; } })
+        .filter(Boolean);
+    let ev = await logs();
+    const fought = ev.filter((e: any) => e.name === "BattleFought" && Number(e.args.challenger) === A);
+    const battleIds = fought.map((e: any) => Number(e.args.battleId));
+    const rivalIds = fought.map((e: any) => Number(e.args.defender));
+    const pc = await g.publication([A, ...rivalIds], []);
+    await g.tx(g.game.connect(stranger).publish([A, ...rivalIds], [], pc.cleartexts, pc.proof));
+    const pb = await g.publication([], battleIds);
+    await g.tx(g.game.connect(stranger).publish([], battleIds, pb.cleartexts, pb.proof));
+    void settleReceipt;
+
+    ev = await logs();
+    const one = (name: string, key: string, id: number) => ev.find((e: any) => e.name === name && Number(e.args[key]) === id);
+    const creatureOf = (id: number) => {
+      const e = one("CreaturePublished", "id", id)!.args;
+      return { nature: { element: Number(e.element), affinity: Number(e.affinity) }, seedSetup: [...e.seedSetup].map(Number) };
+    };
+    const kindOf = (id: number) => Number(one("SeedKind", "id", id)?.args.kind ?? SEED_KIND.pool);
+    const evolvedIn = one("Evolved", "id", A);
+    const evoClass = one("EvolutionSettled", "id", A);
+    let verified = 0;
+    for (const f of fought) {
+      const bid = Number(f.args.battleId);
+      const pub = one("BattlePublished", "battleId", bid)!.args;
+      assert.equal(pub.withDice, true, `battle ${bid}: dice published (both sides retired)`);
+      const dId = Number(f.args.defender);
+      const classHere = evolvedIn && Number(evolvedIn.args.battleId) <= bid ? CLASS_NAME[Number(evoClass!.args.evoClass)] : "none";
+      const input = publishedBattleInput({
+        arena: Number(f.args.arena),
+        challenger: { nature: creatureOf(A).nature, setup: [...pub.setup].map(Number), evolution: classHere },
+        defender: { nature: creatureOf(dId).nature, setup: creatureOf(dId).seedSetup, evolution: "none", seedKind: kindOf(dId) },
+        dice: [...pub.dice].map(Number),
+      });
+      const settled = one("BattleSettled", "battleId", bid)!.args;
+      if (engineBattle(input).challengerWins === settled.challengerWins) verified++;
+    }
+    console.log(`      first game: ${verified}/6 verified from events (${rivalIds.map(kindOf).join(",")} seed kinds)`);
+    assert.equal(verified, 6, "6/6 verified");
   });
 });

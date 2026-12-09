@@ -25,6 +25,8 @@ async function checkSelections(g: GameDriver, receipt: any) {
     const r = pickPoolOpponent({ me: { owner: me.owner, evolved: me.evolvedAt !== 0 }, pools, random: BigInt(ev.args.random) });
     assert.equal(Number(ev.args.opponent), r.chosen ? r.chosen.id : 0, `creature ${id}: opponent as pickPoolOpponent`);
     assert.equal(Number(ev.args.arena), r.chosen ? r.arena : 0, `creature ${id}: arena`);
+    const want = r.candidates.map((c: any) => c.id);
+    assert.deepEqual(me.candidates, [...want, 0, 0, 0].slice(0, 3), `creature ${id}: primary + backups as pickPoolOpponent`);
     seen[r.pool as "same" | "other" | "none"]++;
     if (r.chosen) {
       const list = r.pool === "same" ? (me.evolvedAt ? pools.evolved : pools.unevolved) : me.evolvedAt ? pools.unevolved : pools.evolved;

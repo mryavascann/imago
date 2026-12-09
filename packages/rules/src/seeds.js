@@ -10,6 +10,23 @@ export const TUTORIAL_SEEDS = Object.freeze([
 ]);
 
 /**
+ * Seed kinds as the contract stores them (`getCreature(id).seedKind`, `SeedKind` event):
+ * pool seed, first-game stock seed, tutorial seed of first-game battle 1 / battle 2.
+ */
+export const SEED_KINDS = Object.freeze({ pool: 0, stock: 1, tutorial1: 2, tutorial2: 3 });
+
+/**
+ * Weakening of a seed kind: the tutorial seeds' `{ hit, hp }`, `null` for pool and stock seeds.
+ * @param {number} seedKind
+ * @returns {{ hit: number, hp: number } | null}
+ */
+export function tutorialWeakening(seedKind) {
+  if (seedKind === SEED_KINDS.tutorial1) return { ...TUTORIAL_SEEDS[0].weakening };
+  if (seedKind === SEED_KINDS.tutorial2) return { ...TUTORIAL_SEEDS[1].weakening };
+  return null;
+}
+
+/**
  * Battle side of a tutorial seed (as defender) for first-game battle 1 or 2.
  * @param {1 | 2} battle
  * @param {{ element: number, affinity: number, focus: number }} nature random nature and focus of the seed
@@ -19,4 +36,33 @@ export function tutorialSeedSide(battle, { element, affinity, focus }) {
   const s = TUTORIAL_SEEDS.find((x) => x.battle === battle);
   if (!s) throw new Error(`no tutorial seed for battle ${battle}`);
   return { setup: [...s.setup], focus, element, affinity, evolution: 'none', seedWeakening: { ...s.weakening } };
+}
+
+/**
+ * Engine input of one battle from published cleartexts (the contract's `CreaturePublished` / `BattlePublished`
+ * events) and public battle data (`BattleFought`: arena; evolution class per side from `EvolutionSettled` and the
+ * battle's `evolved` / `defenderEvolved` flags; the defender's seed kind). The watch page recomputes a battle with
+ * `battle(publishedBattleInput(...))` and compares the winner and views.
+ * @param {{
+ *   arena: number,
+ *   challenger: { nature: { element: number, affinity: number }, setup: number[], evolution: import('./battle.js').EvolutionClass },
+ *   defender: { nature: { element: number, affinity: number }, setup: number[], evolution: import('./battle.js').EvolutionClass, seedKind?: number },
+ *   dice: number[]
+ * }} x setup = [Power, Armor, Speed, Vitality, focus]; dice = hit x6, crit x3, coin x2
+ */
+export function publishedBattleInput({ arena, challenger, defender, dice }) {
+  const side = (/** @type {any} */ x) => ({
+    setup: x.setup.slice(0, 4),
+    focus: x.setup[4],
+    element: x.nature.element,
+    affinity: x.nature.affinity,
+    evolution: x.evolution,
+  });
+  const weak = tutorialWeakening(defender.seedKind ?? SEED_KINDS.pool);
+  return {
+    challenger: side(challenger),
+    defender: weak ? { ...side(defender), seedWeakening: weak } : side(defender),
+    arena,
+    dice: { hits: dice.slice(0, 6), crits: dice.slice(6, 9), coins: dice.slice(9, 11) },
+  };
 }

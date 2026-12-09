@@ -6,21 +6,31 @@ import { ImagoGame } from "../ImagoGame.sol";
 import { BattleLib } from "../BattleLib.sol";
 
 /// @title ImagoGameTestable (TEST ONLY - never deployed outside tests)
-/// @notice ImagoGame with chosen randomness: the next hatch takes a queued nature and the next battle takes queued
-///         dice, both given as encrypted inputs. Everything else is the production code path.
+/// @notice ImagoGame with chosen randomness: natures, tutorial-seed focuses and battle dice are taken from queues
+///         (first in, first out) of encrypted inputs; an empty queue falls back to the on-chain draw. Everything
+///         else is the production code path. A first-game hatch draws three natures (creature, tutorial seed 1,
+///         tutorial seed 2) and two focuses.
 contract ImagoGameTestable is ImagoGame {
-    euint8 private _qElement;
-    euint8 private _qAffinity;
-    bool private _natureQueued;
+    euint8[] private _qNature; // element, affinity pairs
+    uint256 private _qNatureHead;
+    euint8[] private _qFocus;
+    uint256 private _qFocusHead;
     euint8[11] private _qDice;
     bool private _diceQueued;
 
     function queueNature(externalEuint8 element, externalEuint8 affinity, bytes calldata proof) external {
-        _qElement = FHE.fromExternal(element, proof);
-        _qAffinity = FHE.fromExternal(affinity, proof);
-        FHE.allowThis(_qElement);
-        FHE.allowThis(_qAffinity);
-        _natureQueued = true;
+        euint8 e = FHE.fromExternal(element, proof);
+        euint8 a = FHE.fromExternal(affinity, proof);
+        FHE.allowThis(e);
+        FHE.allowThis(a);
+        _qNature.push(e);
+        _qNature.push(a);
+    }
+
+    function queueFocus(externalEuint8 focus, bytes calldata proof) external {
+        euint8 f = FHE.fromExternal(focus, proof);
+        FHE.allowThis(f);
+        _qFocus.push(f);
     }
 
     /// @param dice hit x6 (challenger r1, defender r1, ...), crit x3, coin x2 (challenger, defender).
@@ -33,9 +43,15 @@ contract ImagoGameTestable is ImagoGame {
     }
 
     function _drawNature() internal override returns (euint8 element, euint8 affinity) {
-        if (!_natureQueued) return super._drawNature();
-        _natureQueued = false;
-        return (_qElement, _qAffinity);
+        if (_qNatureHead >= _qNature.length) return super._drawNature();
+        element = _qNature[_qNatureHead];
+        affinity = _qNature[_qNatureHead + 1];
+        _qNatureHead += 2;
+    }
+
+    function _drawFocus() internal override returns (euint8 f) {
+        if (_qFocusHead >= _qFocus.length) return super._drawFocus();
+        f = _qFocus[_qFocusHead++];
     }
 
     function _drawDice() internal override returns (BattleLib.Dice memory d) {

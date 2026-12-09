@@ -73,34 +73,58 @@ Winner: `allowThis` + `makePubliclyDecryptable`. Shared view: `allowThis` + both
 
 | contract | deployed bytecode | limit |
 |---|---|---|
-| `BattleLib` (linked library) | 12,733 bytes | 24,576 bytes |
+| `BattleLib` (linked library) | 13,967 bytes (M1: 12,733) | 24,576 bytes |
 | `BattleHarness` | 11,511 bytes | 24,576 bytes |
-| `ImagoGame` | 22,163 bytes | 24,576 bytes |
+| `ImagoGame` (M1, single unit) | 22,163 bytes | 24,576 bytes |
+
+M2 deployable units (assert: each < 90% of 24,576 bytes, `Game.hcu.ts`):
+
+| unit | deployed bytecode | % of 24,576 | linked to |
+|---|---|---|---|
+| `ImagoGame` | 12,727 bytes | 51.8% | `CareerLib`, `ExitLib` |
+| `CareerLib` (linked library) | 18,013 bytes | 73.3% | `BattleLib`, `ExitLib` |
+| `ExitLib` (linked library) | 8,161 bytes | 33.2% | — |
+| `BattleLib` (linked library) | 13,967 bytes | 56.8% | — |
 
 Strike count in `flags` (bits 5-7, strikes that happened, 1..6): 5 bool casts, one 5-term `sum`, one trivial encrypt; the flags `sum` grows from 31 to 64 terms (next price bucket). +102,092 HCU on every battle, depth unchanged.
 
 ## Game contract cost (local mock, HCULimit v0.5.0 prices)
 
-Date: 2026-12-09. Source: `contracts/test/Game.hcu.ts` (contracts `contracts/contracts/ImagoGame.sol`, `contracts/contracts/BattleLib.sol`).
+Date: 2026-12-09. Source: `contracts/test/Game.hcu.ts` (contracts `contracts/contracts/ImagoGame.sol`, `CareerLib.sol`, `ExitLib.sol`, `BattleLib.sol`).
 
 ```sh
 cd contracts
 npx hardhat test mocha test/Game.hcu.ts
 ```
 
+Date: 2026-12-09 (M2: backup opponents, first game, linked `CareerLib` / `ExitLib`).
+
 | function | HCU total | HCU depth | gas (mock) | gas (mock − mirror) | new slots: game / ACL | % of 20M HCU | % of 5M depth | % of 16.78M gas |
 |---|---|---|---|---|---|---|---|---|
-| `hatchSeed` | 2,523,980 | 372,964 | 5,666,642 | 2,951,180 | 27 / 25 | 12.6% | 7.5% | 17.6% |
-| `hatch` | 601,000 | 138,000 | 1,369,555 | 885,110 | 13 / 11 | 3.0% | 2.8% | 5.3% |
-| `battle` (first battle) | 8,520,694 | 2,310,860 | 17,815,548 | 7,453,513 | 41 / 56 | 42.6% | 46.2% | 44.4% |
-| `battle` + settle previous | 8,520,694 | 2,310,860 | 17,817,293 | 7,475,158 | 29 / 56 | 42.6% | 46.2% | 44.6% |
-| `battle` + evolve + settle previous | 8,630,892 | 2,334,860 | 18,451,797 | 7,968,955 | 37 / 62 | 43.2% | 46.7% | 47.5% |
-| `battle` (evolved) + settle previous evolution | 8,580,890 | 2,334,860 | 18,093,752 | 7,623,297 | 30 / 57 | 42.9% | 46.7% | 45.4% |
-| `settle` (6th battle) + retirement | 0 | 0 | 1,362,285 | 1,362,285 | 0 / 31 | 0.0% | 0.0% | 8.1% |
-| `popSeed` | 0 | 0 | 553,579 | 553,579 | 0 / 7 | 0.0% | 0.0% | 3.3% |
-| `revealDice` | 0 | 0 | 423,965 | 423,965 | 0 / 11 | 0.0% | 0.0% | 2.5% |
-| `retire` (timeout, 1 battle) | 0 | 0 | 313,418 | 313,418 | 0 / 7 | 0.0% | 0.0% | 1.9% |
-| `rematch` | 0 | 0 | 49,772 | 49,772 | 0 / 0 | 0.0% | 0.0% | 0.3% |
+| `hatchSeed` | 2,523,980 | 372,964 | 5,698,794 | 2,963,432 | 27 / 25 | 12.6% | 7.5% | 17.7% |
+| `hatch` (free) | 601,000 | 138,000 | 1,470,195 | 985,750 | 17 / 11 | 3.0% | 2.8% | 5.9% |
+| `battle` (first battle) | 8,520,694 | 2,310,860 | 17,753,063 | 7,490,519 | 42 / 56 | 42.6% | 46.2% | 44.6% |
+| `battle` + settle previous | 8,520,694 | 2,310,860 | 17,837,013 | 7,514,769 | 30 / 56 | 42.6% | 46.2% | 44.8% |
+| `battle` + evolve + settle previous | 8,630,892 | 2,334,860 | 18,469,822 | 8,006,916 | 38 / 62 | 43.2% | 46.7% | 47.7% |
+| `battle` (evolved) + settle previous evolution | 8,580,890 | 2,334,860 | 17,917,273 | 7,639,727 | 30 / 57 | 42.9% | 46.7% | 45.5% |
+| `settle` (6th battle) + retirement | 0 | 0 | 1,371,027 | 1,371,027 | 0 / 31 | 0.0% | 0.0% | 8.2% |
+| `popSeed` | 0 | 0 | 559,970 | 559,970 | 0 / 7 | 0.0% | 0.0% | 3.3% |
+| `revealDice` | 0 | 0 | 426,629 | 426,629 | 0 / 11 | 0.0% | 0.0% | 2.5% |
+| `retire` (timeout, 1 battle) | 0 | 0 | 310,789 | 310,789 | 0 / 7 | 0.0% | 0.0% | 1.9% |
+| `rematch` | 0 | 0 | 70,230 | 70,230 | 0 / 0 | 0.0% | 0.0% | 0.4% |
+| `hatchSeedKind` (first-game stock) | 2,523,980 | 372,964 | 5,747,023 | 3,011,661 | 30 / 25 | 12.6% | 7.5% | 18.0% |
+| `hatch` (first game, + 2 tutorial seeds) | 6,354,992 | 400,932 | 11,594,303 | 5,813,792 | 72 / 54 | 31.8% | 8.0% | 34.7% |
+| `battle` vs tutorial seed 1 (first battle) | 9,374,894 | 2,626,860 | 17,571,278 | 7,386,632 | 41 / 47 | 46.9% | 52.5% | 44.0% |
+| `battle` vs tutorial seed 2 + settle previous | 9,374,894 | 2,626,860 | 18,073,644 | 7,471,147 | 31 / 47 | 46.9% | 52.5% | 44.5% |
+| `battle` vs stock seed + settle previous | 8,520,694 | 2,310,860 | 17,883,574 | 7,541,430 | 31 / 56 | 42.6% | 46.2% | 45.0% |
+| `battle` 6 + end-of-life guesses + settle previous | 8,570,696 | 2,310,860 | 18,148,423 | 7,774,101 | 34 / 61 | 42.9% | 46.2% | 46.3% |
+| `settle` (6th, first game): auto-evolution + retirement + 6 rivals + 66 dice | 0 | 0 | 4,966,404 | 4,966,404 | 0 / 132 | 0.0% | 0.0% | 29.6% |
+| `publish` (7 creatures, 44 values) | 0 | 0 | 483,101 | 483,101 | 0 / 0 | 0.0% | 0.0% | 2.9% |
+| `publish` (6 battles with dice, 96 values) | 0 | 0 | 714,138 | 714,138 | 0 / 0 | 0.0% | 0.0% | 4.3% |
+
+M1 numbers of the same rows (before backups and the per-battle defender validity): `hatch` 885,110 gas / 13 slots, `battle` (first) 7,453,513 gas / 41 slots, `rematch` 49,772 gas. HCU of ordinary battles unchanged.
+
+Tutorial-seed battles: +854,200 HCU and +316,000 depth over an ordinary battle (weakened raw hits: 3 clamps `max` + `sub`, 3 selects, separate die additions).
 
 Measurement setup:
 
@@ -108,3 +132,4 @@ Measurement setup:
 - Gas (mock − mirror): mock gas minus the gas of the calls to the cleartext mirror (`callTracer`). `Battle.hcu.ts` shows this equals the gas with the mirror stubbed out within 0.02 M.
 - New slots: storage slots that go from zero to non-zero (`prestateTracer`, diff mode), in the game contract and in the ACL contract. The mock's cleartext store is not counted.
 - Scenario: seeds sealed with an invalid setup, so the challenger wins every battle and evolves at battle 3; `settle` of battle 6 retires the creature (2 nature handles + 30 setup handles made public; the element was already public since the evolution).
+- First-game scenario (production contract): four stock seeds sealed invalid (battles 3-6 won, no flee), no evolution; battle 6 carries the end-of-life guesses; `settle` of battle 6 applies the automatic evolution, retires the creature and its 6 rivals (tutorial 2 + stock 4) and opens the dice of the 6 battles: 32 + 42 + 66 = 140 handles made public.

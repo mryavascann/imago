@@ -6,21 +6,35 @@ import { encrypt8 } from "./battle.js";
 type Conn = { ethers: any; fhevm: any };
 
 export const LIB_KEY = "project/contracts/BattleLib.sol:BattleLib";
+export const CAREER_KEY = "project/contracts/CareerLib.sol:CareerLib";
+export const EXIT_KEY = "project/contracts/ExitLib.sol:ExitLib";
 export const MODE = { firstGame: 0, free: 1, ranked: 2 } as const;
 export const STATUS = { none: 0, active: 1, retired: 2 } as const;
-export const END = { none: 0, finished: 1, fled: 2, timeout: 3, seedDone: 4, popped: 5 } as const;
+export const END = { none: 0, finished: 1, fled: 2, timeout: 3, seedDone: 4, popped: 5, withPlayer: 6 } as const;
 export const EVO = { none: 0, radiant: 1, plain: 2, scarred: 3 } as const;
+export const SEED_KIND = { pool: 0, stock: 1, tutorial1: 2, tutorial2: 3 } as const;
+export const AUTO_EVOLVED_AT = 7;
 export const NO_EVOLVE = { evolve: false, guessElement: 0, guessAffinity: 0 };
 export const VALID = [4, 4, 4, 4]; // a valid setup (sum 16, every stat <= 8)
 export const INVALID = [8, 8, 8, 8]; // sum 32: the challenger loses; as a defender, any valid challenger wins
 export const DAY = 24 * 60 * 60;
 
+/** The deployable units: BattleLib, ExitLib, CareerLib (linked to both), then the game (linked to the last two). */
+export async function deployLibs(conn: Conn, battleLib?: string) {
+  const battle = battleLib ?? (await (await conn.ethers.deployContract("BattleLib")).getAddress());
+  const exit = await (await conn.ethers.deployContract("ExitLib")).getAddress();
+  const career = await (
+    await conn.ethers.deployContract("CareerLib", { libraries: { [LIB_KEY]: battle, [EXIT_KEY]: exit } })
+  ).getAddress();
+  return { battle, exit, career } as { battle: string; exit: string; career: string };
+}
+
 export async function deployGame(conn: Conn, opts: { testable?: boolean; lib?: string } = {}) {
-  const libAddress = opts.lib ?? (await (await conn.ethers.deployContract("BattleLib")).getAddress());
+  const libs = await deployLibs(conn, opts.lib);
   const game = await conn.ethers.deployContract(opts.testable ? "ImagoGameTestable" : "ImagoGame", {
-    libraries: { [LIB_KEY]: libAddress },
+    libraries: { [CAREER_KEY]: libs.career, [EXIT_KEY]: libs.exit },
   });
-  return new GameDriver(conn, game, (await game.getAddress()) as string, libAddress);
+  return new GameDriver(conn, game, (await game.getAddress()) as string, libs.battle);
 }
 
 export function parseEvents(contract: any, receipt: any, name: string): any[] {
@@ -63,21 +77,31 @@ export class GameDriver {
     return encrypt8(this.conn, this.address, owner.address, values);
   }
 
-  async hatchSeed(owner: any, setup: number[], focus: number): Promise<number> {
+  async hatchSeed(owner: any, setup: number[], focus: number, kind = 0): Promise<number> {
     const e = await this.enc(owner, [...setup, focus]);
-    const receipt = await this.tx(this.game.connect(owner).hatchSeed(e.handles, e.proof));
+    const receipt = await this.tx(
+      kind === 0
+        ? this.game.connect(owner).hatchSeed(e.handles, e.proof)
+        : this.game.connect(owner).hatchSeedKind(kind, e.handles, e.proof),
+    );
     return Number(parseEvents(this.game, receipt, "Hatched")[0].args.id);
   }
 
-  async hatch(owner: any): Promise<{ id: number; receipt: any }> {
-    const receipt = await this.tx(this.game.connect(owner).hatch(MODE.free));
+  async hatch(owner: any, mode: number = MODE.free): Promise<{ id: number; receipt: any }> {
+    const receipt = await this.tx(this.game.connect(owner).hatch(mode));
     return { id: Number(parseEvents(this.game, receipt, "Hatched")[0].args.id), receipt };
   }
 
-  /** Test-only subclass: the next hatch (or seed) gets this nature. */
+  /** Test-only subclass: the next nature draw (hatch, seed, tutorial seed; first in, first out) gets this nature. */
   async queueNature(owner: any, element: number, affinity: number) {
     const e = await this.enc(owner, [element, affinity]);
     await this.tx(this.game.connect(owner).queueNature(e.handles[0], e.handles[1], e.proof));
+  }
+
+  /** Test-only subclass: the next tutorial-seed focus draw gets this focus. */
+  async queueFocus(owner: any, focus: number) {
+    const e = await this.enc(owner, [focus]);
+    await this.tx(this.game.connect(owner).queueFocus(e.handles[0], e.proof));
   }
 
   /** Test-only subclass: the next battle uses these dice (hit x6, crit x3, coin x2). */
@@ -153,6 +177,21 @@ export class GameDriver {
       popped: v.popped as boolean,
       setupBattle: Number(v.setupBattle),
       battles: [...v.battles].map(Number),
+      candidates: [...v.candidates].map(Number),
+      seedKind: Number(v.seedKind),
+      reservedFor: Number(v.reservedFor),
+    };
+  }
+
+  /** Public decryption of `publishHandles(creatureIds, battleIds)` with the KMS proof. */
+  async publication(creatureIds: number[], battleIds: number[]) {
+    const handles: string[] = [...(await this.game.publishHandles(creatureIds, battleIds))];
+    const res = await this.conn.fhevm.client.decryptPublicValuesWithSignatures({ encryptedValues: handles });
+    return {
+      handles,
+      cleartexts: res.checkSignaturesArgs.abiEncodedCleartexts as string,
+      proof: res.checkSignaturesArgs.decryptionProof as string,
+      values: [...res.clearValues].map((v: any) => Number(v.value)),
     };
   }
 

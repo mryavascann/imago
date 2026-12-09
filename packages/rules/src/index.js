@@ -11,8 +11,9 @@ export {
 export { expectedRange, compareToExpected, TYPICAL_OPPONENT_ARMOR } from './expected.js';
 export { evolve, remainingBattles, cardValueX2, PATH_OF_AFFINITY, FORMS, HATCHLING } from './evolution.js';
 export {
-  LIFESPAN, MODES, newCareer, isProtected, gateStatus, lastEvolutionBattle, applyBattle, autoEvolve,
-  careerCardX2, careerScoreX2, RANKED_TABLE, RANKED_CROSS, rankedDelta, MATCH_SHORTLIST, MATCH_MIN_SAME_STATE,
-  pickOpponent, pickPoolOpponent,
+  LIFESPAN, SEED_DEFENSES, INACTIVITY_TIMEOUT_SECONDS, AUTO_EVOLVED_AT, MODES, newCareer, isProtected, gateStatus,
+  lastEvolutionBattle, applyBattle, autoEvolve, careerCardX2, careerScoreX2, RANKED_TABLE, RANKED_CROSS,
+  rankedDelta, MATCH_SHORTLIST, MATCH_MIN_SAME_STATE, MATCH_CANDIDATES, pickOpponent, pickPoolOpponent,
+  currentOpponent, pickStockSeed, firstGameRival,
 } from './career.js';
-export { TUTORIAL_SEEDS, tutorialSeedSide } from './seeds.js';
+export { TUTORIAL_SEEDS, SEED_KINDS, tutorialWeakening, tutorialSeedSide, publishedBattleInput } from './seeds.js';

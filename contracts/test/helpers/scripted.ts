@@ -6,7 +6,7 @@ import { deployGame, NO_EVOLVE } from "./game.js";
 import { battle as engineBattle, VALID_SETUPS } from "../../../packages/rules/src/index.js";
 
 export type Nature = { element: number; affinity: number };
-export type Seed = Nature & { setup: number[]; focus: number };
+export type Seed = Nature & { setup: number[]; focus: number; seedWeakening?: { hit: number; hp: number } };
 
 export const DICE = { hit: [1, 2, 1, 2, 1, 2], crit: [9, 9, 9], coin: [1, 0] };
 /** Dice tried in order when looking for a setup with the wanted result. */
@@ -14,6 +14,7 @@ export const DICE_OPTIONS = [
   DICE,
   { hit: [3, 0, 3, 0, 3, 0], crit: [0, 0, 0], coin: [1, 1] },
   { hit: [0, 3, 0, 3, 0, 3], crit: [15, 15, 15], coin: [0, 1] },
+  { hit: [0, 3, 0, 3, 0, 3], crit: [0, 0, 0], coin: [0, 0] },
 ];
 export const SEED_SETUP = [4, 4, 4, 4];
 export const SEED_NATURES: Nature[] = [
@@ -28,7 +29,10 @@ export function chooseSetup(want: boolean, me: Nature & { evo: string }, opp: Se
     for (let focus = 0; focus < 4; focus++) {
       const r = engineBattle({
         challenger: { setup, focus, element: me.element, affinity: me.affinity, evolution: me.evo },
-        defender: { setup: opp.setup, focus: opp.focus, element: opp.element, affinity: opp.affinity, evolution: opp.evo ?? "none" },
+        defender: {
+          setup: opp.setup, focus: opp.focus, element: opp.element, affinity: opp.affinity, evolution: opp.evo ?? "none",
+          ...(opp.seedWeakening ? { seedWeakening: opp.seedWeakening } : {}),
+        },
         arena,
         dice: { hits: dice.hit, crits: dice.crit, coins: dice.coin },
       });
@@ -72,5 +76,6 @@ export async function scriptedBattle(
   const s = chooseSetup(want, me, opp, c.arena);
   await g.queueDice(player, s.dice);
   const r = await g.battle(player, id, s.setup, s.focus, req);
+  if (Number((await g.game.getBattle(r.battleId)).defender) !== c.opponent) throw new Error("fought another opponent than shown");
   return { ...r, setup: s.setup, focus: s.focus, opponent: c.opponent };
 }
