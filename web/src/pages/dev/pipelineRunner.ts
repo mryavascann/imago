@@ -4,6 +4,7 @@
 // The record is persisted to localStorage after every step and `resume()` continues from chain state after a reload.
 import { toBeHex } from "ethers";
 import { PROBE_ADDRESS, ISOLATION_FLAG } from "../../config";
+import { suggestedFeeFields } from "../../chain/fees";
 import { readRpc, waitForReceipt, withRead } from "../../chain/rpc";
 import { decodeProbeError, findPlayed, findSettled, playedFromReceipt, probeInterface, readRoundWhen, roundExists, type Hex } from "../../chain/probe";
 import { decryptPrivate, decryptPublic, encryptValues, pickClear } from "../../fhe/api";
@@ -82,9 +83,10 @@ async function sendTx(w: ConnectedWallet, data: string, label: string): Promise<
       await sleep(2_000);
     }
   }
+  const fees = await suggestedFeeFields();
   const hash = (await w.ethereum.request({
     method: "eth_sendTransaction",
-    params: [{ from: w.account, to: PROBE_ADDRESS, data, gas: toBeHex((gas * 13n) / 10n) }],
+    params: [{ from: w.account, to: PROBE_ADDRESS, data, gas: toBeHex((gas * 13n) / 10n), ...fees }],
   })) as string;
   return hash;
 }

@@ -31,7 +31,7 @@ Your first game teaches you one rule per battle and always reaches evolution. <!
 
 **Why it can't exist on a transparent chain:** if the nature were public there would be nothing to read and no surprise at evolution; if setups were public every defender would be countered; with a game server, you would have to trust the server. No game server here: the game runs onchain and verification runs in your browser.
 
-License: <license>.
+License: [BSD-3-Clause-Clear](LICENSE).
 
 This project is not audited, endorsed or operated by Zama. Use at your own risk.
 

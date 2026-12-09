@@ -2,6 +2,7 @@
 // through the wallet. Receipts are read from the public RPC.
 import { toBeHex, type TransactionReceipt } from "ethers";
 import { SEPOLIA_CHAIN_ID } from "../config";
+import { suggestedFeeFields } from "../chain/fees";
 import { waitForReceipt, withRead } from "../chain/rpc";
 import { sleep } from "../lib/time";
 import { refreshBalance, type ConnectedWallet } from "../wallet/wallet";
@@ -34,9 +35,10 @@ export async function prepareGameTx(w: ConnectedWallet, fn: string, args: unknow
 /** Sends a prepared call through the wallet; returns the hash as soon as the wallet does. */
 export async function sendPrepared(w: ConnectedWallet, p: { data: string; gas: bigint }): Promise<string> {
   await ensureSepolia(w);
+  const fees = await suggestedFeeFields();
   return (await w.ethereum.request({
     method: "eth_sendTransaction",
-    params: [{ from: w.account, to: GAME, data: p.data, gas: toBeHex((p.gas * 13n) / 10n) }],
+    params: [{ from: w.account, to: GAME, data: p.data, gas: toBeHex((p.gas * 13n) / 10n), ...fees }],
   })) as string;
 }
 
