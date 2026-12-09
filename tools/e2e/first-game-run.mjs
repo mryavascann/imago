@@ -9,6 +9,7 @@
 //   --evolve-at n  evolve in battle n (the gate must be open then), with the sign reader's guesses
 //   --no-evolve    never evolve; battle 6 carries the sign reader's guesses as end-of-life guesses
 //                  (automatic evolution when battle 6 settles)
+//   --unlikely-element  evolve with the element the sign reader rates LEAST likely (aims at Scarred); affinity = best
 //   --negative     negative checks on the way (each is a staticCall/estimateGas or a refused decryption; no tx)
 //   --pause-after  stop after that battle (record saved); continue later with --resume <record>
 // rc (packed handles): the settlement is [winner, valid] or [winner, valid, evolution code]; the owner's view is
@@ -46,6 +47,8 @@ const noEvolve = !!args["no-evolve"];
 const evolveAt = Number(args["evolve-at"] ?? 0);
 if (evolveAt && (noEvolve || evolveAt < 1 || evolveAt > 6)) throw new Error("--evolve-at takes 1..6 and excludes --no-evolve");
 const negative = !!args.negative;
+const unlikelyElement = !!args["unlikely-element"];
+if (unlikelyElement && noEvolve) throw new Error("--unlikely-element needs an in-life evolution");
 const pauseAfter = Number(args["pause-after"] ?? 0);
 
 const { provider, rpcUrl } = await connectProvider();
@@ -73,7 +76,7 @@ const record = resumed ?? {
   node: process.version,
   rpcUrl,
   player: { key: keyName.replace("_PRIVATE_KEY", ""), address: wallet.address },
-  mode: noEvolve ? "no-evolve (end-of-life guesses in battle 6)" : evolveAt ? `evolve in battle ${evolveAt} (sign reader)` : "evolve when the gate opens (sign reader)",
+  mode: noEvolve ? "no-evolve (end-of-life guesses in battle 6)" : evolveAt ? `evolve in battle ${evolveAt} (sign reader)` : unlikelyElement ? "evolve when the gate opens, least likely element (aims at Scarred)" : "evolve when the gate opens (sign reader)",
   setups: String(args.setups ?? (noEvolve ? "b" : "a")),
   battles: [],
   txs: [],
@@ -296,8 +299,10 @@ try {
         });
       }
       signs = readSigns(obs);
-      evo = { evolve: true, guessElement: signs.best.element, guessAffinity: signs.best.affinity };
-      console.log(`  gate open before battle ${battleNo}: evolving with guesses element ${evo.guessElement}, affinity ${evo.guessAffinity} (reader p=${signs.best.p}, from ${obs.length} battles)`);
+      // --unlikely-element: the element the reader rates least likely (aims at Scarred), affinity = its best guess
+      const worst = signs.elementP.indexOf(Math.min(...signs.elementP));
+      evo = { evolve: true, guessElement: unlikelyElement ? worst : signs.best.element, guessAffinity: signs.best.affinity };
+      console.log(`  gate open before battle ${battleNo}: evolving with guesses element ${evo.guessElement}, affinity ${evo.guessAffinity} (reader p=${signs.best.p}, element marginals ${signs.elementP.join("/")}${unlikelyElement ? ", least likely element chosen" : ""}, from ${obs.length} battles)`);
     } else if (battleNo === 6 && c.evolvedAt === 0) {
       signs = readSigns(obs);
       evo = { evolve: false, guessElement: signs.best.element, guessAffinity: signs.best.affinity };

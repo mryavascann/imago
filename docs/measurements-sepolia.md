@@ -868,10 +868,10 @@ Deploy total 86,312,542 gas. Sanity at the game's block: `LIFESPAN` 6, `creature
 
 ### Wallets and seeds
 
-Same wallets as the release candidate, all fresh on this contract (`firstGameOpen` true, `creaturesOf` empty, checked by the script); no new wallet. Game (a) `PLAYER2` `0xBEE462bf16f85c1A283Fd53993B998EEcD58C505`; game (b) attempt 1 `PLAYER3` `0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53`, attempt 2 `PLAYER4` `0x51f867B129AcFa90cB7AfC9627b72cC27b027393`; free play: the deployer. Seed owners unchanged (`SEED1`–`SEED3`).
+Same wallets as the release candidate, all fresh on this contract (`firstGameOpen` true, `creaturesOf` empty, checked by the script). Game (a) `PLAYER2` `0xBEE462bf16f85c1A283Fd53993B998EEcD58C505`; game (b) attempt 1 `PLAYER3` `0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53`, attempt 2 `PLAYER4` `0x51f867B129AcFa90cB7AfC9627b72cC27b027393`; game (d) `PLAYER5` `0x1003b3D8D365d2955B458992C09d601F6B76247D` (new: `contracts/scripts/new-wallet.mjs`, 0.02 ETH from the deployer, [`0xbdf2d2be…`](https://sepolia.etherscan.io/tx/0xbdf2d2be50d60fb05c9809ee8db28a5b3dd0096c1349c95ed083b4c8fec8e85e)); free play: the deployer. Seed owners unchanged (`SEED1`–`SEED3`).
 
 - Pool seeds (`seeds/test-seeds.json`): creatures 1–6; gasUsed 4,550,974 – 5,334,286.
-- First-game stock (`hatchSeedKind(1, …)`, all 12 entries of `seeds/test-stock.json`, validated before any encryption): creatures 7–18; gasUsed 4,540,730 – 4,834,480. The three first games used all 12 (stock now empty: the next first games meet rivals minted by the contract).
+- First-game stock (`hatchSeedKind(1, …)`, all 12 entries of `seeds/test-stock.json`, validated before any encryption): creatures 7–18; gasUsed 4,540,730 – 4,834,480. Games (a), (b1) and (b2) used all 12; game (d) met rivals minted by the contract in battles 3–6 (`stockCount` 0).
 
 ### Game (a): showcase career (evolve when the gate opens)
 
@@ -921,6 +921,47 @@ The final `settle(18)` ([`0x460b64d1…`](https://sepolia.etherscan.io/tx/0x460b
 
 Transactions of attempt 2: `hatch(0)` [`0x095898ab…`](https://sepolia.etherscan.io/tx/0x095898ab029b95934c974bb887fb4d8e829d86cb4afc3fafa50fbde4377d60f2), battles [`0xbee57892…`](https://sepolia.etherscan.io/tx/0xbee57892ad9d5cd1b708c35c2d90b5bb33e9a66fb5881cc6e25e2b1226f4aa16), [`0xd3ada103…`](https://sepolia.etherscan.io/tx/0xd3ada103444534f3915d12abcfc9f55d199be6908eb229327c295620d8ec4252), [`0x8cdc56e6…`](https://sepolia.etherscan.io/tx/0x8cdc56e6b630b0b706623ded57211b589300aa8ef398d7396891990bbabf4199), [`0xc8fbefee…`](https://sepolia.etherscan.io/tx/0xc8fbefeee00dd3aa3c12be81b979212163a68c5f8a44df101e7a542dd01a414c), [`0x9256b85d…`](https://sepolia.etherscan.io/tx/0x9256b85d434f8a571cb1861d9967e5a460b29327bf2be89992d0973eebff5f8f), [`0xd45937c6…`](https://sepolia.etherscan.io/tx/0xd45937c6b220e143510242f619256028a6ea5fe3737af20d8d2339f10f9262f4) (battle 6, settles 5: hearts 1 → the last heart goes when 6 settles), final `settle` and `publish` above.
 
+### Game (d): a Scarred career against minted rivals
+
+`PLAYER5`, creature 29 (`--unlikely-element`: evolve as soon as the gate opens, with the element the sign reader rates least likely and its best affinity, so that the outcome is most probably Scarred). The stock was empty, so battles 3–6 were fought against rivals minted by the contract, each drawn in the transaction of the battle that fought it.
+
+| Battle id | No. | Rival (kind) | Rival nature el./aff., setup-focus (published) | Arena | Own setup / focus | Evolution | Result | Hearts after |
+|---|---|---|---|---|---|---|---|---|
+| 21 | 1 | #30 tutorial 1 | 1/0, 4-4-4-4-1 | 1 | 5-3-4-4 f2 | – | win | 4 |
+| 22 | 2 | #31 tutorial 2 (this tx minted #32) | 3/1, 4-4-4-4-1 | 0 | 4-4-4-4 f0 | – | win | 4 |
+| 23 | 3 | #32 **minted** (drawn in this tx; minted #33) | 3/2, 4-6-2-4-1 (table index 7) | 0 | 6-2-5-3 f1 | evolve (gate open after 2 wins), guess Fire/Armor (element marginals 0 / 0 / 0.50 / 0.50: Fire least likely) → **Scarred** | loss | 3 |
+| 24 | 4 | #33 **minted** (drawn; minted #34) | 3/0, 4-6-2-4-0 (index 7) | 1 | 4-3-4-5 f3 | (evolved) | loss | 2 |
+| 25 | 5 | #34 **minted** (drawn; minted #35) | 0/2, 1-6-1-8-0 (index 0) | 1 | 5-4-4-3 f0 | (evolved) | loss | 1 |
+| 26 | 6 | #35 **minted** (drawn) | 3/1, 3-5-2-6-3 (index 5) | 3 | 6-3-4-3 f2 | (evolved) | loss | 0 |
+
+Final: nature Water/Vitality (published); **Scarred** at battle 3 (element Water, form 7), 2 wins, 0 hearts (evolved: no flee), card x2 = −10, **score x2 = −6 (−3 points)**, Finished. **6/6 verified** from events after one `publish`; career fields equal the rules (`evolve()` on the published nature and the public guesses gives Scarred).
+
+| # | Function | Tx | estimate | gasUsed | submit → receipt s |
+|---|---|---|---|---|---|
+| 1 | `hatch(0)` | [`0x95c0a5c0…`](https://sepolia.etherscan.io/tx/0x95c0a5c0a4a88fcbb3cd90ad6203231abe79e7c3ea17b2865dcdc20154d8acd2) | 3,421,851 | 3,366,089 | 4.43 |
+| 2 | `battle` 1 vs tutorial #30 | [`0x01260899…`](https://sepolia.etherscan.io/tx/0x01260899b4cfa37d037d4a689ea562ea6a5be223b6ed5b9394ecb77d14a30a85) | 10,681,653 | 10,512,457 | 12.74 |
+| 3 | `battle` 2 vs tutorial #31 (settles 21; mints #32) | [`0x4e42717f…`](https://sepolia.etherscan.io/tx/0x4e42717ffdf15638fb6f5366d19ad9f7ac382b1ddb2407f4bd10fa5b2fc8ff07) | 10,404,679 | 10,239,806 | 8.58 |
+| 4 | `battle` 3 + evolve vs minted #32 drawn here (settles 22; mints #33) | [`0x5f354a26…`](https://sepolia.etherscan.io/tx/0x5f354a2686c55763c4fc8546bd465e54bc0dd8134c90eb785e33ad918cef5eb0) | 12,481,852 | 12,272,908 | 8.58 |
+| 5 | `battle` 4 vs minted #33 drawn here (settles 23; mints #34) | [`0x641bfcee…`](https://sepolia.etherscan.io/tx/0x641bfceea8b328ed7c0ae68904a05f55459e12ec888039e287993fbf61d7acac) | 11,405,205 | 11,224,699 | 4.45 |
+| 6 | `battle` 5 vs minted #34 drawn here (settles 24; mints #35) | [`0x548558be…`](https://sepolia.etherscan.io/tx/0x548558bea2aac44180e6f21aef4841d697e1891d9558eff0cdae5104c42b9f77) | 11,399,781 | 11,219,360 | 16.71 |
+| 7 | `battle` 6 vs minted #35 drawn here (settles 25) | [`0x487721d7…`](https://sepolia.etherscan.io/tx/0x487721d71b2513360480899cd4474d1350331b53b7c9782c8447c2295f98584d) | 11,003,380 | 10,829,157 | 4.44 |
+| 8 | `settle(26)` final: retires 29, 30–35; dice of 21–26 | [`0x8bb1f25f…`](https://sepolia.etherscan.io/tx/0x8bb1f25f4dd78bc3895b12ae672b5e457dff2a19d769a2821261b7a7df40fe56) | 4,746,291 | 4,546,450 | 8.47 |
+| 9 | `publish` (7 creatures, 6 battles, 32 handles) | [`0x4d982333…`](https://sepolia.etherscan.io/tx/0x4d982333cb9fc0d2f7a3c3300874369a938adfa1fa8780d2b336764fb2544858) | 656,910 | 644,346 | 4.49 |
+
+Gas 74,855,272 for the game; click → result 22.25 / 25.48 / 34.78 s (min / median / max); hatch click → final receipt + publish + verification 197.1 s. Raw data: `docs/measurements/first-game-sepolia-final-2026-12-09T21-11-58-505Z.json` (+ `.gas-split.json`).
+
+### "Attuned!" in the published battles
+
+All 24 battles of the four published first games (creatures 19, 22, 25, 29) recomputed from `CreaturePublished` / `BattlePublished` events with `battle(publishedBattleInput(…))` and `viewFor` (engine winner = settled winner in 24 of 24). "Attuned!" is shown when the focus equals the hidden affinity and that side's coin is 1.
+
+| Battle id | Challenger (creature, battle no.) | Shown to | Focus = affinity | Result |
+|---|---|---|---|---|
+| 9 | 22, battle 3 | challenger | Power | loss |
+| 12 | 22, battle 6 | challenger and defender (stock #16) | Power | win |
+| 13 | 25, battle 1 | challenger | Armor | win |
+| 24 | 29, battle 4 | challenger | Vitality | loss |
+| 4 | 19, battle 4 | defender only (stock #17) | – | win |
+
 ### Free play (deployer, creature 28)
 
 `free-play-run.mjs --deployment final`: `hatch(1)`, battle 19 vs pool seed #6 (SEED3), battle 20 vs pool seed #1 (SEED1) carrying the settlement of 19, then `settle(20)`. Both losses (valid). In both battles the player's packed private view (shared `euint64` + own `euint16`) decoded with `unpackView` / `viewFor` and was consistent with the public winner; the seed owner's decryption of the shared handle was equal to the player's.
@@ -947,7 +988,7 @@ Transactions of attempt 2: `hatch(0)` [`0x095898ab…`](https://sepolia.ethersca
 
 | | Release candidate | Final |
 |---|---|---|
-| Highest total gasUsed of a player transaction | 11,882,968 (battle 6 + evolve vs a minted rival drawn in the same tx) | **10,610,401** (battle 1 vs tutorial seed; no minted rival met: the stock lasted) |
+| Highest total gasUsed of a player transaction | 11,882,968 (battle 6 + evolve vs a minted rival drawn in the same tx) | **12,272,908** (game d: battle 3 + evolve vs a minted rival drawn in the same tx + minting the next rival + settlement of battle 2; 39 new slots, execution 8,454,028 = 50.4% of 2^24). Games a–b (stock rivals only): 10,610,401 |
 | Same kind of transaction, final vs rc | battle 1 vs tutorial 10,512,457 – 10,610,401; battle vs stock + settle 9,085,747 – 9,363,221; final `settle` 4,546,190 – 4,697,940; `publish` 644,274 – 644,322 | 10,512,453 – 10,610,401; 9,051,080 – 9,375,173; 4,545,897 – 4,697,762; 644,286 – 644,346 |
 | `battle` 6 + end-of-life guesses vs stock + settle 5 | – (vs minted only) | 9,507,728 – 9,508,029 |
 | Final `settle` with the automatic evolution at 0 hearts | – | 4,600,395 |
@@ -955,11 +996,11 @@ Transactions of attempt 2: `hatch(0)` [`0x095898ab…`](https://sepolia.ethersca
 | Complete first game, hatch click → final receipt + publish + verification | 218.2 – 221.5 s | (a) 225.5 s; (b) attempt 2 198.5 s; attempt 1 206.4 s without its 94 s of negative checks |
 | Player transactions per first game | 9 + 1 EIP-712 permit | 9 + 1 EIP-712 permit |
 
-Every player transaction is below 2^24 = 16,777,216 and below the 12 M target. Public decryption needed 1 attempt in most battles (max 3; the known post-receipt `not allowed` answers), user decryption likewise.
+Every player transaction is below 2^24 = 16,777,216 (highest 73.2%). One transaction is above the 12 M target: game (d)'s battle 3 + evolve against a minted rival with the next rival minted in the same transaction (12.27 M), a combination the release candidate did not exercise (its evolve vs minted was in battle 6, which mints nothing). Public decryption needed 1 attempt in most battles (max 3; the known post-receipt `not allowed` answers), user decryption likewise.
 
 ### Cost
 
-Deploy, seeds and four games at 0.0000001–0.0000002 gwei: deployer balance 0.759828832 ETH before the deploy, 0.759828798 ETH after the free play (spent 0.0000000345 ETH: deploy 0.0000000317 + free play). Games: (a) 67,615,284 gas, (b1) 65,956,005, (b2) 65,761,440.
+Deploy, seeds and four games at 0.0000001–0.0000002 gwei: deployer balance 0.759828832 ETH before the deploy, 0.759828798 ETH after the free play (spent 0.0000000345 ETH: deploy 0.0000000317 + free play). Games: (a) 67,615,284 gas, (b1) 65,956,005, (b2) 65,761,440, (d) 74,855,272. After funding `PLAYER5` (0.02 ETH) for game (d): deployer balance 0.739828798 ETH.
 
 ### Commands
 
@@ -973,6 +1014,9 @@ node seed-pool.mjs --deployment final --file seeds/test-stock.json --count 12
 node first-game-run.mjs --deployment final --player PLAYER2_PRIVATE_KEY                                        # game a
 node first-game-run.mjs --deployment final --player PLAYER3_PRIVATE_KEY --no-evolve --setups weak --negative   # game b, attempt 1
 node first-game-run.mjs --deployment final --player PLAYER4_PRIVATE_KEY --no-evolve --setups weak2            # game b, attempt 2 (0 hearts)
+cd ../../contracts && node scripts/new-wallet.mjs PLAYER5_PRIVATE_KEY && cd ../tools/e2e
+node send-test-eth.mjs 0x1003b3D8D365d2955B458992C09d601F6B76247D 0.02
+node first-game-run.mjs --deployment final --player PLAYER5_PRIVATE_KEY --unlikely-element                    # game d (Scarred, minted rivals)
 node free-play-run.mjs --deployment final --player DEPLOYER_PRIVATE_KEY
 node gas-split.mjs --record ../../docs/measurements/<record>.json
 node first-game-report.mjs --run <a> --run <b1> --run <b2> --free <free play>
