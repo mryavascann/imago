@@ -2,12 +2,14 @@
 // (script -> playback -> result line), with controls for the cases worth checking. Nothing touches the chain.
 import { PATH_OF_AFFINITY, type EvolutionClass } from "@imago/rules";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import type { CreatureRef, Element } from "../../art/manifest";
 import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
 import { EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
 import { useArtName } from "../../components/game/bits";
 import { NatureGuide } from "../../components/game/NatureGuide";
 import { PoppedSequence } from "../../components/game/Popped";
+import { parseDevArenaLink } from "../../game/model/deepLink";
 import { outcomeOf } from "../../game/model/outcome";
 import { ANY_SCENARIO, simulate, type End, type Scenario, type Tri } from "../../game/model/sim";
 import { ELEMENT_NAMES, STAT_NAMES } from "../../game/types";
@@ -47,9 +49,12 @@ const TRI: [Tri, string][] = [
 ];
 
 export function DevArena() {
-  const [s, setS] = useState<Scenario>({ ...ANY_SCENARIO, end: "winPoints" });
-  const [motion, setMotion] = useState<"system" | "full" | "reduced">("system");
-  const [hold, setHold] = useState<number | undefined>(undefined);
+  // the URL sets the starting controls: /dev/arena?seed=3&attuned=yes&hold=12 (see game/model/deepLink.ts)
+  const [params] = useSearchParams();
+  const [link] = useState(() => parseDevArenaLink(params));
+  const [s, setS] = useState<Scenario>({ ...ANY_SCENARIO, end: "winPoints", ...link.scenario });
+  const [motion, setMotion] = useState<"system" | "full" | "reduced">(link.motion ?? "system");
+  const [hold, setHold] = useState<number | undefined>(link.hold);
   const set = <K extends keyof Scenario>(k: K, v: Scenario[K]) => setS((x) => ({ ...x, [k]: v }));
   const battle = useMemo(() => simulate(s), [s]);
   const reduced = motion === "system" ? undefined : motion === "reduced";

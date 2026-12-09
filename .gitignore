@@ -1,12 +1,12 @@
-# İç tasarım ve araştırma notları: depoya girmez
+# Local notes, never committed
 _tasarim/
 
-# Gizli değerler
+# Secrets
 .env
 .env.*
 !.env.example
 
-# Bağımlılıklar ve derleme çıktıları
+# Dependencies and build output
 node_modules/
 dist/
 build/
@@ -18,7 +18,7 @@ typechain-types/
 coverage/
 fhevmTemp/
 
-# İşletim sistemi ve düzenleyici
+# OS and editor files
 .DS_Store
 Thumbs.db
 .vscode/
@@ -30,3 +30,4 @@ contracts/types/
 # Local tooling
 .claude/
 .stable/
+.vercel/

@@ -1,6 +1,6 @@
 // "Expected" hit range shown before (and beside) a battle: "expected 6–11 · you hit 14–15".
 //
-// Definition (rule section 4 + design doc "beklenen / vurduğun" line; only information the owner has):
+// Definition (rule section 4 and the "expected … · you hit …" line; only information the owner has):
 //   expected base = ((7 + setup Power) * T[typical opponent Armor]) >> 4
 //                 + element bonus of the VISIBLE element effect (neutral when not known)
 //                 + public evolution hit bonus (Radiant +1)

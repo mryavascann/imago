@@ -5,7 +5,7 @@
   "description": "Imago: a creature-battling game with hidden natures, built on FHEVM (Sepolia).",
   "type": "module",
   "packageManager": "pnpm@11.22.0",
-  "engines": { "node": ">=22" },
+  "engines": { "node": "24.x" },
   "scripts": {
     "test": "pnpm -r test",
     "test:rules": "pnpm --filter @imago/rules test",

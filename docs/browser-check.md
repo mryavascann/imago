@@ -11,7 +11,7 @@ and the SDK encrypts four `euint8` values for the Probe address in both modes. S
 
 ## You need
 
-- Node 22+ and pnpm 11 (the repo's `packageManager`).
+- Node 24 and pnpm 11 (the repo's `packageManager`).
 - A browser profile with MetaMask or Rabby, an account on **Sepolia** with a little Sepolia ETH (two transactions:
   `play` about 1.5 M gas, `settle` about 0.5 M gas, measured on Sepolia). Faucet: https://cloud.google.com/application/web3/faucet/ethereum/sepolia
 - A Sepolia account you do not mind using for tests.
@@ -19,7 +19,7 @@ and the SDK encrypts four `euint8` values for the Probe address in both modes. S
 ## Run 1: isolation on (default)
 
 ```bash
-cd "C:\Users\Buğra\Desktop\projeler\imago"
+cd imago
 pnpm install
 pnpm --filter @imago/web dev
 ```
@@ -49,7 +49,7 @@ pnpm --filter @imago/web dev
 Stop the dev server (Ctrl+C), then:
 
 ```bash
-cd "C:\Users\Buğra\Desktop\projeler\imago\web"
+cd imago/web
 # Git Bash:
 VITE_ISOLATION=off pnpm dev
 # PowerShell instead:

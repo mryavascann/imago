@@ -1,24 +1,45 @@
-// How to play (/how-to-play): the loop, the three outcomes, hearts and fleeing, what is hidden from whom, and how
-// the game runs without a game server. Short and visual, with the game's own drawings. Rule numbers come from
-// @imago/rules.
+// How to play (/how-to-play): the first game as every new wallet plays it (training rivals, hearts, the evolution
+// gate, end-of-life evolution, Finish and "6/6 verified", optional publication, /watch), the three outcomes, what is
+// hidden from whom, and how the game runs without a game server. Short and visual, with the game's own drawings and
+// drawn UI parts. Rule numbers come from @imago/rules.
 import { cardValueX2, lastEvolutionBattle, LIFESPAN, MODES, SETUP_BUDGET, STAT_MAX } from "@imago/rules";
 import { Link } from "react-router";
 import { arenaUrl, type CreatureRef, type Element } from "../art/manifest";
 import { uiUrl, useUi } from "../art/ui";
 import { EvolutionOutcomes } from "../components/game/arena/EvolutionReveal";
-import { ElementWheel, NatureGuide } from "../components/game/NatureGuide";
-import { ELEMENT_SIGNS } from "../game/model/terms";
+import { NatureGuide } from "../components/game/NatureGuide";
 import { Term } from "../components/game/Term";
 import { Sprite, Still, useManifest } from "../components/Sprite";
 import { formatX2 } from "../game/model/career";
 
 const HUNCHLING: CreatureRef = { kind: "hatchling" };
-const EMBERMOTH: CreatureRef = { kind: "creature", element: 0, path: "attack" };
+const RIPTIDE: CreatureRef = { kind: "creature", element: 3, path: "attack" };
+const FIRST = MODES.firstGame;
 const FREE = MODES.free;
+const GATE_FROM = (FIRST.gateOpensAfterBattle ?? LIFESPAN) + 1;
+
+/** A drawn UI part (hearts, stickers), or nothing while the UI manifest loads. */
+function Part({ name, className, alt = "" }: { name: string; className?: string; alt?: string }) {
+  const ui = useUi();
+  const src = uiUrl(ui, name);
+  return src ? <img className={className} src={src} alt={alt} draggable={false} /> : null;
+}
+
+function Hearts({ full, cracked = 0 }: { full: number; cracked?: number }) {
+  return (
+    <span className="how-heart-row" role="img" aria-label={`${full} hearts${cracked ? `, ${cracked} lost` : ""}`}>
+      {Array.from({ length: full }, (_, i) => (
+        <Part key={`f${i}`} name="heart-full" className="heart-icon" />
+      ))}
+      {Array.from({ length: cracked }, (_, i) => (
+        <Part key={`c${i}`} name="heart-cracked" className="heart-icon" />
+      ))}
+    </span>
+  );
+}
 
 export function HowToPlay() {
   const { manifest } = useManifest();
-  const ui = useUi();
   const radiantBase = cardValueX2("radiant", 0);
   const radiantPerBattle = cardValueX2("radiant", 1) - radiantBase;
   return (
@@ -26,27 +47,33 @@ export function HowToPlay() {
       <header className="how-hero">
         <div>
           <p className="eyebrow">How to play</p>
-          <h1>Your creature's nature is hidden, even from you.</h1>
+          <h1>Your hunchling's nature is hidden, even from you.</h1>
           <p className="lead">
-            Raise a hunchling, read its nature from the way it fights, and evolve it with the right guess. {LIFESPAN} battles, one career, every
-            result checkable.
+            Read it from the way it fights, then evolve it with the right guess. {LIFESPAN} battles, one career, every result checkable.
           </p>
           <Link className="button primary big" to="/">
-            Go to your nest →
+            Start your first game →
           </Link>
         </div>
-        <Sprite creature={HUNCHLING} action="idle" size={220} className="how-hero-art" />
+        <figure className="how-sealed" data-testid="how-sealed">
+          <Sprite creature={HUNCHLING} action="idle" size={220} className="how-hero-art" />
+          <div className="intro-tags">
+            <span className="tag">Element: encrypted</span>
+            <span className="tag">Affinity: encrypted</span>
+          </div>
+          <figcaption>Even its owner can't see them.</figcaption>
+        </figure>
       </header>
 
-      <h2>The loop</h2>
+      <h2>Your first game</h2>
+      <p className="muted">Every new wallet starts here: six battles, one new rule before each.</p>
       <ol className="how-loop">
         <li>
           <Still creature={HUNCHLING} size={110} />
           <div>
             <h3>Hatch</h3>
             <p>
-              Your hunchling gets an element (Fire, Grass, Earth or Water) and an affinity (Power, Armor, Speed or HP), drawn encrypted. Nobody can read
-              them.
+              One transaction hatches a hunchling. Its element and affinity are drawn encrypted on-chain.
             </p>
           </div>
         </li>
@@ -58,41 +85,49 @@ export function HowToPlay() {
             <span>HP 3</span>
           </div>
           <div>
-            <h3>Set up</h3>
+            <h3>Battles 1–2: training rivals</h3>
             <p>
-              Before each battle spread {SETUP_BUDGET} points over the four stats (at most {STAT_MAX} each) and pick a <Term k="focus">focus</Term>. If
-              the focus is the hidden affinity, that stat gets a bonus.
+              Spread {SETUP_BUDGET} points (at most {STAT_MAX} per stat) and pick a <Term k="focus">focus</Term>. Your first two rivals are weakened
+              training creatures.
             </p>
           </div>
         </li>
         <li>
-          {manifest && <img className="how-arena" src={arenaUrl(manifest, 1 as Element)} alt="The Forest arena" />}
+          <Hearts full={FIRST.hearts} />
           <div>
-            <h3>Watch</h3>
+            <h3>{FIRST.hearts} hearts</h3>
             <p>
-              Three rounds, the faster creature strikes first. You see your hits and the hits you take as ranges (“12–13”), and your own HP bar. The
-              rival's bar is never shown.
+              Battles 1–{FIRST.protectedBattles} are <Term k="protected">protected</Term>. From battle {FIRST.protectedBattles + 1}, a loss cracks a
+              heart; a hunchling with none left before it evolves flees.
             </p>
           </div>
         </li>
         <li>
-          <div className="how-sign" aria-hidden="true">
-            Attuned!
-          </div>
+          <Part name="sticker-attuned" className="how-sticker" alt="Attuned!" />
           <div>
             <h3>Read the signs</h3>
             <p>
-              <Term k="attuned">Attuned!</Term>, hits above <Term k="expected">expected</Term>, “Very effective”, striking first: each is a clue to your
-              element or affinity. Your notes keep them side by side.
+              <Term k="attuned">Attuned!</Term> means your focus is the hidden affinity. Your hits show as ranges next to{" "}
+              <Term k="expected">expected</Term>; “Very effective” compares your element with the rival's.
             </p>
           </div>
         </li>
         <li>
-          <Still creature={EMBERMOTH} look="radiant" size={110} />
+          {manifest && <img className="how-arena" src={arenaUrl(manifest, 3 as Element)} alt={`The ${manifest.arenas["3"]?.displayName ?? "Water"} arena`} />}
           <div>
-            <h3>Evolve</h3>
+            <h3>Evolve when you're sure</h3>
             <p>
-              After {FREE.gateWins} wins, add evolution to a battle with two guesses: element and affinity. The form appears and its class is stamped.
+              The gate opens after {FIRST.gateWins} wins, or from battle {GATE_FROM} anyway. Add evolution to a battle with two guesses: element and
+              affinity.
+            </p>
+          </div>
+        </li>
+        <li>
+          <Still creature={RIPTIDE} look="radiant" size={110} />
+          <div>
+            <h3>Evolution at the end of its life</h3>
+            <p>
+              Not evolved by battle {LIFESPAN}? That battle carries your two guesses, and your hunchling evolves at the end of its life.
             </p>
           </div>
         </li>
@@ -101,10 +136,22 @@ export function HowToPlay() {
             {LIFESPAN}/{LIFESPAN} verified
           </div>
           <div>
-            <h3>Retire and verify</h3>
+            <h3>Finish</h3>
             <p>
-              After {LIFESPAN} battles your creature retires. Its nature and every sealed setup open, and your browser recomputes every battle from the
-              public values.
+              One transaction writes the last result and retires your creature: its nature and every sealed setup open, and your card shows “
+              {LIFESPAN}/{LIFESPAN} verified” right away.
+            </p>
+          </div>
+        </li>
+        <li>
+          <div className="how-sign" aria-hidden="true">
+            /watch
+          </div>
+          <div>
+            <h3>Publish, if you like</h3>
+            <p>
+              One optional transaction puts the proof on-chain. Then anyone can replay and check your career on <Link to="/watch">Watch</Link>, with no
+              wallet.
             </p>
           </div>
         </li>
@@ -114,7 +161,7 @@ export function HowToPlay() {
       <div className="how-outcomes">
         {(["radiant", "plain", "scarred"] as const).map((look) => (
           <figure key={look}>
-            <Still creature={EMBERMOTH} look={look} size={150} />
+            <Still creature={RIPTIDE} look={look} size={150} />
             <figcaption>
               <span className={`stamp ${look}`}>{look === "radiant" ? "Radiant" : look === "plain" ? "Plain" : "Scarred"}</span>
             </figcaption>
@@ -128,28 +175,11 @@ export function HowToPlay() {
         form, Armor or HP the endurance form.
       </p>
 
-      <h2>Reading your element: two separate signs</h2>
-      <ol className="element-rules">
-        {ELEMENT_SIGNS.map((s) => (
-          <li key={s}>{s}</li>
-        ))}
-      </ol>
-      <ElementWheel />
-
-      <h2>Hearts, and fleeing</h2>
-      <div className="how-hearts">
-        <p className="hearts big-hearts" role="img" aria-label={`${FREE.hearts} hearts`}>
-          {Array.from({ length: FREE.hearts }, (_, i) => {
-            const src = uiUrl(ui, "heart-full");
-            return src ? <img key={i} className="heart-icon" src={src} alt="" draggable={false} /> : null;
-          })}
-        </p>
-        <p>
-          You start with {FREE.hearts} <Term k="hearts">hearts</Term>. A lost battle costs one, except battles 1–{FREE.protectedBattles}, which are{" "}
-          <Term k="protected">protected</Term>. A hunchling that runs out of hearts before it evolves <strong>flees</strong>: its career ends with an
-          empty card. An evolved creature never flees. Battle {lastEvolutionBattle("free")} is the last battle that can carry evolution.
-        </p>
-      </div>
+      <h2>After your first game</h2>
+      <p>
+        Free play: {FREE.hearts} hearts, battles 1–{FREE.protectedBattles} protected, the gate opens after {FREE.gateWins} wins, and battle{" "}
+        {lastEvolutionBattle("free")} is the last that can carry evolution. Your rivals are other players' creatures, their setups sealed.
+      </p>
 
       <h2>What is hidden from whom</h2>
       <div className="how-layers">
@@ -178,17 +208,20 @@ export function HowToPlay() {
 
       <h2>No game server</h2>
       <p>
-        There is no game server. The rules run inside an encrypted smart contract on Sepolia: it draws the nature, fights the battle on encrypted
-        values and makes public only what the game shows everyone, such as the winner. Your browser encrypts your setup and decrypts what you are allowed to see. When both creatures of a
-        battle retire, its dice open too, and anyone can recompute it.
+        The rules run inside an encrypted smart contract on Sepolia: it draws the nature, fights the battle on encrypted values and makes public only
+        what the game shows everyone, such as the winner. Your browser encrypts your setup and decrypts what you are allowed to see. When a creature
+        retires its nature and setups open; once both creatures of a battle are retired its dice open too, and anyone can recompute it.
       </p>
 
       <h2>Reading your nature</h2>
-      <NatureGuide open />
+      <NatureGuide />
 
       <p className="how-end">
         <Link className="button primary big" to="/">
-          Go to your nest →
+          Start your first game →
+        </Link>{" "}
+        <Link className="button" to="/watch">
+          Watch a verified career
         </Link>
       </p>
     </section>

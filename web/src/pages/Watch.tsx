@@ -2,8 +2,9 @@
 // reads the game contract's events over the public RPC (CreaturePublished / BattlePublished carry the revealed
 // values, checked against the KMS proof by the contract) and recomputes every battle with @imago/rules, then plays
 // it through the same BattlePlayback as the Arena, from the engine's result.
+// Deep link: /watch?creature=<id>&battle=<n>&hold=<beat> opens that career, plays battle n and can stop on one beat.
 import { battle as runBattle, expectedRange, PATH_OF_AFFINITY, viewFor } from "@imago/rules";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { CreatureRef, Element } from "../art/manifest";
 import { BattlePlayback } from "../components/game/arena/BattlePlayback";
@@ -14,6 +15,7 @@ import { addressUrl, txUrl } from "../config";
 import { GAME } from "../game/deployment";
 import { useAsync } from "../game/hooks";
 import { formatX2 } from "../game/model/career";
+import { parseWatchLink, type WatchLink } from "../game/model/deepLink";
 import { outcomeOf } from "../game/model/outcome";
 import { buildScript } from "../game/model/script";
 import { showcase, careersFromEvents, type WatchCareer } from "../game/model/watch";
@@ -30,7 +32,8 @@ export function Watch() {
     return { careers, best: showcase(careers), head: scan.head };
   }, []);
   const [params, setParams] = useSearchParams();
-  const selectedId = Number(params.get("career")) || null;
+  const link = parseWatchLink(params);
+  const selectedId = link.creature;
 
   if (data.error && !data.data)
     return (
@@ -56,7 +59,7 @@ export function Watch() {
   const { careers, best } = data.data;
   const published = careers.filter((c) => c.published);
   const selected = careers.find((c) => c.creature.id === selectedId) ?? best;
-  const select = (id: number) => setParams({ career: String(id) });
+  const select = (id: number) => setParams({ creature: String(id) });
 
   return (
     <section className="page watch">
@@ -84,7 +87,14 @@ export function Watch() {
         </div>
       ) : (
         <>
-          {selected && <CareerStory key={selected.creature.id} career={selected} isShowcase={selected === best} />}
+          {selected && (
+            <CareerStory
+              key={`${selected.creature.id}-${link.battle}-${link.hold}`}
+              career={selected}
+              isShowcase={selected === best}
+              link={selected.creature.id === link.creature ? link : null}
+            />
+          )}
           <h2>Finished careers</h2>
           <CareerList careers={careers} selected={selected?.creature.id ?? null} onSelect={select} />
         </>
@@ -144,14 +154,15 @@ function evolvedRef(c: WatchCareer["creature"]): CreatureRef {
   return { kind: "creature", element: (c.element & 3) as Element, path: PATH_OF_AFFINITY[c.guessAffinity] ?? "attack" };
 }
 
-function CareerStory({ career, isShowcase }: { career: WatchCareer; isShowcase: boolean }) {
+function CareerStory({ career, isShowcase, link }: { career: WatchCareer; isShowcase: boolean; link: WatchLink | null }) {
   const c = career.creature;
   const evoCls = c.evoClass === "none" ? null : c.evoClass;
   const evolved = !!evoCls;
   const finalRef: CreatureRef = evolved ? evolvedRef(c) : { kind: "hatchling" };
   const finalName = useArtName(finalRef);
   const nature = career.check.nature;
-  const [open, setOpen] = useState<number | null>(null);
+  const linked = link?.battle && link.battle <= career.check.rows.length ? link.battle - 1 : null;
+  const [open, setOpen] = useState<number | null>(linked);
   return (
     <article className="card watch-story" data-testid="watch-story">
       <p className="eyebrow">{isShowcase ? "Showcase career" : "Career"}</p>
@@ -210,7 +221,15 @@ function CareerStory({ career, isShowcase }: { career: WatchCareer; isShowcase: 
       <h3>2. Battles</h3>
       <ol className="watch-battles">
         {career.check.rows.map((row, i) => (
-          <WatchBattleRow key={row.battle.id} career={career} index={i} open={open === i} onToggle={() => setOpen(open === i ? null : i)} />
+          <WatchBattleRow
+            key={row.battle.id}
+            career={career}
+            index={i}
+            open={open === i}
+            onToggle={() => setOpen(open === i ? null : i)}
+            linked={i === linked}
+            hold={i === linked ? (link?.hold ?? undefined) : undefined}
+          />
         ))}
       </ol>
 
@@ -236,7 +255,22 @@ function CareerStory({ career, isShowcase }: { career: WatchCareer; isShowcase: 
   );
 }
 
-function WatchBattleRow({ career, index, open, onToggle }: { career: WatchCareer; index: number; open: boolean; onToggle: () => void }) {
+function WatchBattleRow({
+  career,
+  index,
+  open,
+  onToggle,
+  linked,
+  hold,
+}: {
+  career: WatchCareer;
+  index: number;
+  open: boolean;
+  onToggle: () => void;
+  /** Opened from a deep link: scrolled into view once. */
+  linked: boolean;
+  hold: number | undefined;
+}) {
   const row = career.check.rows[index]!;
   const b = career.battles[index]!;
   const { manifest } = useManifest();
@@ -244,8 +278,12 @@ function WatchBattleRow({ career, index, open, onToggle }: { career: WatchCareer
   const res = row.verdict.result;
   const defenderKind = row.sides.defender?.seedWeakening ? "training rival" : "rival";
   const arenaName = manifest?.arenas[String(b.arena)]?.displayName ?? ELEMENT_NAMES[b.arena];
+  const ref = useRef<HTMLLIElement | null>(null);
+  useEffect(() => {
+    if (linked) ref.current?.scrollIntoView({ block: "start" });
+  }, [linked]);
   return (
-    <li className={`watch-battle verdict-${row.verdict.status}`}>
+    <li ref={ref} className={`watch-battle verdict-${row.verdict.status}`} id={`battle-${b.battleNo}`}>
       <p>
         <strong>
           Battle {b.battleNo} · {arenaName} arena · vs {defenderKind} #{b.defender}
@@ -284,12 +322,12 @@ function WatchBattleRow({ career, index, open, onToggle }: { career: WatchCareer
       {res && s.challenger && s.defender && (
         <button onClick={onToggle}>{open ? "Hide the battle" : "Play this battle"}</button>
       )}
-      {open && res && <WatchPlayback career={career} index={index} />}
+      {open && res && <WatchPlayback career={career} index={index} hold={hold} />}
     </li>
   );
 }
 
-function WatchPlayback({ career, index }: { career: WatchCareer; index: number }) {
+function WatchPlayback({ career, index, hold }: { career: WatchCareer; index: number; hold?: number }) {
   const row = career.check.rows[index]!;
   const b = career.battles[index]!;
   const c = career.creature;
@@ -322,6 +360,7 @@ function WatchPlayback({ career, index }: { career: WatchCareer; index: number }
         rival={{ ref: { kind: "hatchling" }, look: "plain", name: `${rivalName} #${b.defender}`, tag: training ? "Training rival" : undefined }}
         steps={played.steps}
         outcome={played.outcome}
+        holdBeat={hold}
       />
     </div>
   );
