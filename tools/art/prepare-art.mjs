@@ -1,0 +1,593 @@
+#!/usr/bin/env node
+// Prepares the raw Imago drawings for the web app.
+//
+//   node prepare-art.mjs --src "<raw folder>/cikti" --out "<repo>/assets" [--contact "<scratch dir>"]
+//
+// Reads the valid source files (see SOURCES below and docs/art-pipeline.md), slices every sheet by its grid,
+// finds each frame's content by alpha, cleans the alpha, puts all frames of one creature on one common frame box
+// (common scale, common foot line, stable horizontal anchor) and writes web-sized PNGs plus assets/manifest.json.
+// Deterministic: same inputs and same sharp version give the same bytes. Re-running replaces what it wrote before.
+// With --contact it also writes one contact sheet per creature (checkerboard, foot line and anchor marked) for review.
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import sharp from "sharp";
+
+// ---- rules -----------------------------------------------------------------------------------------------------
+
+/** Pixels with alpha below this become fully transparent with RGB zeroed (before and after resizing). */
+const ALPHA_MIN = 16;
+/** Pieces are found on pixels at or above this alpha; fainter pixels (glow, soft edges) join the nearest piece. */
+const ALPHA_CORE = 64;
+/** Pixels at or above this alpha count as "opaque body" for the foot line, the anchor and the size measure. */
+const ALPHA_SOLID = 128;
+/** Connected pieces smaller than this (source pixels) are dust and are dropped. */
+const MIN_PIECE = 6;
+/** Common frame box for every creature, in output pixels. */
+const FRAME = { width: 640, height: 512 };
+/** Free margin kept inside the frame box around the most extreme frame of the whole set. */
+const PAD = 8;
+/** Arena output size (16:9). */
+const ARENA = { width: 1600, height: 900 };
+
+const LOOKS = ["plain", "radiant", "scarred"];
+const ACTIONS = {
+  idle: { frames: 3, frameMs: 250, loop: true },
+  attack: { frames: 8, frameMs: 100, loop: false },
+  hit: { frames: 2, frameMs: 160, loop: false },
+};
+const ELEMENTS = ["Fire", "Grass", "Earth", "Water"];
+const PATHS = ["attack", "endurance"];
+
+// ---- sources (from imago-cizim/OKU.md) -------------------------------------------------------------------------
+// attack: 8 frames, 4 columns x 2 rows. idleHit: 5 frames in one row (idle 1-3, hit 1-2). looks: Plain | Radiant | Scarred.
+// sizeClass: relative body size in the global scale rule (1 = every creature's idle body has the same visual mass).
+// facing: which way the creature looks in its sheets after MIRROR is applied (recorded in the manifest).
+//
+// File choice: for every creature and sheet kind the highest-versioned file present wins
+// (`<base>.png` < `<base>-v2.png` < `<base>-v3.png` ...). OVERRIDES pins a file when OKU.md says the newest one is
+// not valid; OBSOLETE removes files OKU.md marks as invalid from the candidates.
+
+const SHEETS = {
+  attack: { base: "attack-sheet", cols: 4, rows: 2 },
+  idleHit: { base: "idle-hit-sheet", cols: 5, rows: 1 },
+  looks: { base: "looks", cols: 3, rows: 1 },
+};
+
+const CREATURES = [
+  { name: "hunchling", displayName: "Hunchling", element: null, path: null, facing: "front", sizeClass: 0.85, looks: false },
+  { name: "embermoth", displayName: "Embermoth", element: 0, path: "attack", facing: "front", sizeClass: 1, looks: true },
+  { name: "magmaback", displayName: "Magmaback", element: 0, path: "endurance", facing: "left", sizeClass: 1, looks: true },
+  { name: "thornspring", displayName: "Thornspring", element: 1, path: "attack", facing: "front", sizeClass: 1, looks: true },
+  { name: "fungolem", displayName: "Fungolem", element: 1, path: "endurance", facing: "front", sizeClass: 1, looks: true },
+  { name: "quartzram", displayName: "Quartzram", element: 2, path: "attack", facing: "left", sizeClass: 1, looks: true },
+  { name: "geodillo", displayName: "Geodillo", element: 2, path: "endurance", facing: "right", sizeClass: 1, looks: true },
+  { name: "riptide", displayName: "Riptide", element: 3, path: "attack", facing: "left", sizeClass: 1, looks: true },
+  { name: "shellwhale", displayName: "Shellwhale", element: 3, path: "endurance", facing: "right", sizeClass: 1, looks: true },
+];
+
+/** Pinned choices `<creature>/<kind>` -> file name, for when OKU.md says the newest file is not the valid one. */
+const OVERRIDES = {};
+
+/** Files OKU.md marks as invalid; never chosen even if they look like a sheet (relative to creatures/). */
+const OBSOLETE = new Set(["quartzram/idle-sheet.png", "quartzram/hit-sheet.png", "quartzram/radiant.png", "quartzram/scarred.png"]);
+
+/**
+ * Sheets that face the other way from the creature's other sheets, keyed by the exact file (relative to creatures/),
+ * so a replaced sheet is never mirrored by accident. Re-check the facing of every new sheet before adding or keeping one.
+ * quartzram/attack-sheet.png faces right; its idle-hit and looks sheets face left.
+ */
+const MIRROR = new Set(["quartzram/attack-sheet.png"]);
+
+const ARENAS = [
+  { element: 0, name: "volcano", displayName: "Volcano" },
+  { element: 1, name: "forest", displayName: "Forest" },
+  { element: 2, name: "canyon", displayName: "Canyon" },
+  { element: 3, name: "lagoon", displayName: "Lagoon" },
+];
+
+// ---- args ------------------------------------------------------------------------------------------------------
+
+const { values: args } = parseArgs({
+  options: { src: { type: "string" }, out: { type: "string" }, contact: { type: "string" }, "measure-only": { type: "boolean" } },
+});
+if (!args.src || !args.out) {
+  console.error('usage: node prepare-art.mjs --src "<raw folder>" --out "<repo>/assets" [--contact "<dir>"]');
+  process.exit(2);
+}
+const SRC = resolve(args.src);
+const OUT = resolve(args.out);
+
+function need(rel) {
+  const file = join(SRC, rel);
+  if (!existsSync(file)) throw new Error(`missing source: ${file}`);
+  return file;
+}
+
+/**
+ * Chooses the source file of one sheet kind for one creature: the override if any, otherwise the highest version of
+ * `<base>.png` / `<base>-v<N>.png` present and not obsolete. Returns { file (relative to creatures/<name>/), skipped }.
+ */
+function chooseSheet(name, kind) {
+  const { base } = SHEETS[kind];
+  const dir = join(SRC, "creatures", name);
+  if (!existsSync(dir)) throw new Error(`missing source folder: ${dir}`);
+  const re = new RegExp(`^${base}(?:-v(\\d+))?\\.png$`);
+  const candidates = readdirSync(dir)
+    .map((f) => ({ f, m: re.exec(f) }))
+    .filter(({ f, m }) => m && !OBSOLETE.has(`${name}/${f}`))
+    .map(({ f, m }) => ({ f, v: m[1] ? Number(m[1]) : 1 }))
+    .sort((a, b) => b.v - a.v);
+  const pinned = OVERRIDES[`${name}/${kind}`];
+  if (pinned && !candidates.some((c) => c.f === pinned)) throw new Error(`missing source: override ${name}/${pinned}`);
+  const chosen = pinned ?? candidates[0]?.f;
+  if (!chosen) throw new Error(`missing source: no ${base}.png or ${base}-v<N>.png in ${dir}`);
+  return { file: chosen, skipped: candidates.map((c) => c.f).filter((f) => f !== chosen) };
+}
+
+/** All source choices, resolved before anything is written. */
+function resolveSources() {
+  const out = {};
+  for (const c of CREATURES) {
+    const kinds = c.looks ? ["attack", "idleHit", "looks"] : ["attack", "idleHit"];
+    out[c.name] = Object.fromEntries(
+      kinds.map((k) => {
+        const s = chooseSheet(c.name, k);
+        return [k, { ...s, ...SHEETS[k], mirror: MIRROR.has(`${c.name}/${s.file}`) }];
+      }),
+    );
+  }
+  for (const key of MIRROR) {
+    const [name, file] = key.split("/");
+    if (!Object.values(out[name] ?? {}).some((s) => s.file === file))
+      console.warn(`! mirror entry ${key} is not a chosen sheet any more: re-check the facing of the new sheet`);
+  }
+  return out;
+}
+
+// ---- image helpers ---------------------------------------------------------------------------------------------
+
+async function loadRGBA(file, mirror = false) {
+  let img = sharp(file).ensureAlpha();
+  if (mirror) img = img.flop();
+  const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
+  if (info.channels !== 4) throw new Error(`${file}: expected 4 channels, got ${info.channels}`);
+  return { data, width: info.width, height: info.height };
+}
+
+/** alpha < ALPHA_MIN -> fully transparent and RGB zeroed (no grey fringe data under transparent pixels). */
+function cleanAlpha(data) {
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < ALPHA_MIN) data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 0;
+  }
+}
+
+/**
+ * Labels the 8-connected components of the pixels where `on(i)` holds and `lab[i]` is still 0, writing compact ids
+ * from `startId` into `lab`. Returns the next free id.
+ */
+function labelComponents(w, h, on, lab, startId) {
+  const tmp = new Int32Array(w * h);
+  let parent = new Int32Array(1 << 16);
+  let next = 1;
+  const find = (x) => {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  const union = (a, b) => {
+    a = find(a);
+    b = find(b);
+    if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (lab[i] || !on(i)) continue;
+      const ns = [];
+      if (x > 0 && tmp[i - 1]) ns.push(tmp[i - 1]);
+      if (y > 0) {
+        if (tmp[i - w]) ns.push(tmp[i - w]);
+        if (x > 0 && tmp[i - w - 1]) ns.push(tmp[i - w - 1]);
+        if (x < w - 1 && tmp[i - w + 1]) ns.push(tmp[i - w + 1]);
+      }
+      let l;
+      if (ns.length === 0) {
+        if (next >= parent.length) {
+          const p = new Int32Array(parent.length * 2);
+          p.set(parent);
+          parent = p;
+        }
+        parent[next] = next;
+        l = next++;
+      } else {
+        l = ns[0];
+        for (let k = 1; k < ns.length; k++) union(l, ns[k]);
+      }
+      tmp[i] = l;
+    }
+  }
+  const id = new Int32Array(next);
+  let nextId = startId;
+  for (let i = 0; i < w * h; i++) {
+    if (!tmp[i]) continue;
+    const r = find(tmp[i]);
+    if (!id[r]) id[r] = nextId++;
+    lab[i] = id[r];
+  }
+  return nextId;
+}
+
+/**
+ * Pieces of a sheet, with per-piece stats. Pieces are first found on the clearly visible pixels (alpha >= ALPHA_CORE);
+ * faint pixels (glow, soft edges) then join the nearest piece they are connected to (breadth-first, so a halo that
+ * bridges two neighbouring drawings is split between them at the middle). Faint pixels connected to no piece form
+ * pieces of their own.
+ */
+function components({ data, width: w, height: h }) {
+  const lab = new Int32Array(w * h);
+  const alpha = (i) => data[i * 4 + 3];
+  let next = labelComponents(w, h, (i) => alpha(i) >= ALPHA_CORE, lab, 1);
+  // grow cores into faint pixels
+  let frontier = [];
+  for (let i = 0; i < w * h; i++) if (lab[i]) frontier.push(i);
+  while (frontier.length) {
+    const nf = [];
+    for (const i of frontier) {
+      const x = i % w;
+      const y = (i - x) / w;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const j = ny * w + nx;
+          if (lab[j] || alpha(j) < ALPHA_MIN) continue;
+          lab[j] = lab[i];
+          nf.push(j);
+        }
+    }
+    frontier = nf;
+  }
+  next = labelComponents(w, h, (i) => alpha(i) >= ALPHA_MIN, lab, next);
+  // stats
+  const comps = Array.from({ length: next - 1 }, (_, k) => ({ id: k + 1, n: 0, sx: 0, sy: 0, minX: w, minY: h, maxX: -1, maxY: -1, on: 0, osx: 0, oMaxY: -1 }));
+  for (let i = 0; i < w * h; i++) {
+    if (!lab[i]) continue;
+    const c = comps[lab[i] - 1];
+    const x = i % w;
+    const y = (i - x) / w;
+    c.n++;
+    c.sx += x;
+    c.sy += y;
+    if (x < c.minX) c.minX = x;
+    if (x > c.maxX) c.maxX = x;
+    if (y < c.minY) c.minY = y;
+    if (y > c.maxY) c.maxY = y;
+    if (data[i * 4 + 3] >= ALPHA_SOLID) {
+      c.on++;
+      c.osx += x;
+      if (y > c.oMaxY) c.oMaxY = y;
+    }
+  }
+  return { lab, comps };
+}
+
+/**
+ * Slices a sheet into frames: every connected piece goes to the grid cell that holds its centroid, so a limb or an
+ * effect that crosses a cell border stays with its own frame and a neighbour's piece never leaks in.
+ */
+async function sliceSheet(file, cols, rows, { mirror = false, label }) {
+  const img = await loadRGBA(file, mirror);
+  cleanAlpha(img.data);
+  const { lab, comps } = components(img);
+  const cw = img.width / cols;
+  const ch = img.height / rows;
+  const frames = Array.from({ length: cols * rows }, () => []);
+  const warnings = [];
+  for (const c of comps) {
+    if (c.n < MIN_PIECE) continue;
+    const col = Math.min(cols - 1, Math.floor(c.sx / c.n / cw));
+    const row = Math.min(rows - 1, Math.floor(c.sy / c.n / ch));
+    frames[row * cols + col].push(c);
+  }
+  const out = frames.map((pieces, k) => {
+    if (pieces.length === 0) throw new Error(`${label}: frame ${k + 1} is empty`);
+    const body = pieces.reduce((a, b) => (b.n > a.n ? b : a));
+    if (body.on === 0) throw new Error(`${label}: frame ${k + 1} has no opaque body`);
+    const box = {
+      minX: Math.min(...pieces.map((p) => p.minX)),
+      minY: Math.min(...pieces.map((p) => p.minY)),
+      maxX: Math.max(...pieces.map((p) => p.maxX)),
+      maxY: Math.max(...pieces.map((p) => p.maxY)),
+    };
+    // A frame that spills far into the neighbouring cell is reported (it is kept whole, never cut).
+    const col = k % cols;
+    const row = Math.floor(k / cols);
+    const spill = Math.max(col * cw - box.minX, box.maxX + 1 - (col + 1) * cw, row * ch - box.minY, box.maxY + 1 - (row + 1) * ch);
+    if (spill > 0.04 * Math.min(cw, ch)) warnings.push(`frame ${k + 1} crosses its cell border by ${Math.round(spill)} px (kept whole)`);
+    const touches = box.minX === 0 || box.minY === 0 || box.maxX === img.width - 1 || box.maxY === img.height - 1;
+    if (touches) warnings.push(`frame ${k + 1} touches the sheet edge (the drawing may be cut in the source)`);
+    return {
+      pieces: new Set(pieces.map((p) => p.id)),
+      box,
+      anchorX: body.osx / body.on,
+      foot: body.oMaxY + 1, // bottom edge of the lowest opaque body row
+      size: Math.sqrt(body.on), // visual mass of the body
+    };
+  });
+  return { img, lab, frames: out, warnings };
+}
+
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+// ---- measure ---------------------------------------------------------------------------------------------------
+
+async function measureCreature(c, src) {
+  const dir = `creatures/${c.name}`;
+  const slice = (k) =>
+    sliceSheet(need(`${dir}/${src[k].file}`), src[k].cols, src[k].rows, { mirror: src[k].mirror, label: `${c.name} ${src[k].file}` });
+  const idleHit = await slice("idleHit");
+  const attack = await slice("attack");
+  const looks = c.looks ? await slice("looks") : null;
+  const label = (k) => src[k].file + (src[k].mirror ? " (mirrored)" : "");
+
+  // Per-sheet reference size: idle-hit and attack use the median body mass of all their frames; the looks sheet uses
+  // its Plain column (so Radiant and Scarred keep their own size relative to Plain).
+  const sheets = [
+    { key: "idleHit", file: label("idleHit"), sheet: idleHit, ref: median(idleHit.frames.map((f) => f.size)) },
+    { key: "attack", file: label("attack"), sheet: attack, ref: median(attack.frames.map((f) => f.size)) },
+  ];
+  if (looks) sheets.push({ key: "looks", file: label("looks"), sheet: looks, ref: looks.frames[0].size });
+
+  // Output slots: [look, action, frame, sheetKey, frameIndex]
+  const slots = [];
+  for (let f = 1; f <= 3; f++) slots.push(["plain", "idle", f, "idleHit", f - 1]);
+  for (let f = 1; f <= 2; f++) slots.push(["plain", "hit", f, "idleHit", 2 + f]);
+  for (let f = 1; f <= 8; f++) slots.push(["plain", "attack", f, "attack", f - 1]);
+  if (looks) {
+    slots.push(["radiant", "idle", 1, "looks", 1]);
+    slots.push(["scarred", "idle", 1, "looks", 2]);
+  }
+  // Extents in normalized units (1 unit = the creature's reference body mass / sizeClass).
+  const byKey = Object.fromEntries(sheets.map((s) => [s.key, s]));
+  const ext = { half: 0, up: 0, down: 0, halfAt: "", upAt: "", downAt: "" };
+  for (const [look, action, f, key, idx] of slots) {
+    const s = byKey[key];
+    const fr = s.sheet.frames[idx];
+    const k = c.sizeClass / s.ref;
+    const half = Math.max(fr.anchorX - fr.box.minX, fr.box.maxX + 1 - fr.anchorX) * k;
+    const up = (fr.foot - fr.box.minY) * k;
+    const down = Math.max(0, fr.box.maxY + 1 - fr.foot) * k;
+    const at = `${c.name} ${look}/${action}-${f}`;
+    if (half > ext.half) Object.assign(ext, { half, halfAt: at });
+    if (up > ext.up) Object.assign(ext, { up, upAt: at });
+    if (down > ext.down) Object.assign(ext, { down, downAt: at });
+  }
+  return { c, sheets: byKey, slots, ext };
+}
+
+// ---- render ----------------------------------------------------------------------------------------------------
+
+/** Places one frame on the common frame box and returns the PNG (palette-quantized) plus the raw RGBA for review. */
+async function renderFrame(sheet, frame, outPxPerSrcPx, layout) {
+  const { img, lab } = sheet;
+  const cw = Math.round(FRAME.width / outPxPerSrcPx);
+  const ch = Math.round(FRAME.height / outPxPerSrcPx);
+  const ox = Math.round(layout.anchorX / outPxPerSrcPx - frame.anchorX);
+  const oy = Math.round(layout.footY / outPxPerSrcPx - frame.foot);
+  const buf = Buffer.alloc(cw * ch * 4);
+  let clipped = 0;
+  const { minX, minY, maxX, maxY } = frame.box;
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const i = y * img.width + x;
+      if (!frame.pieces.has(lab[i])) continue;
+      const tx = x + ox;
+      const ty = y + oy;
+      if (tx < 0 || ty < 0 || tx >= cw || ty >= ch) {
+        clipped++;
+        continue;
+      }
+      img.data.copy(buf, (ty * cw + tx) * 4, i * 4, i * 4 + 4);
+    }
+  }
+  if (clipped) throw new Error(`frame would be clipped by the frame box (${clipped} px)`);
+  const raw = await sharp(buf, { raw: { width: cw, height: ch, channels: 4 } })
+    .resize(FRAME.width, FRAME.height, { fit: "fill", kernel: "lanczos3" })
+    .raw()
+    .toBuffer();
+  cleanAlpha(raw);
+  const png = await sharp(raw, { raw: { width: FRAME.width, height: FRAME.height, channels: 4 } })
+    .png({ palette: true, quality: 100, effort: 10, dither: 1, compressionLevel: 9 })
+    .toBuffer();
+  return { png, raw };
+}
+
+function write(rel, buf) {
+  const file = join(OUT, rel);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, buf);
+  return buf.length;
+}
+
+// ---- contact sheets (review only, never written into the repo) -------------------------------------------------
+
+function checkerTile(w, h, sq = 16) {
+  const b = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const v = ((x / sq) ^ (y / sq)) & 1 ? 200 : 235;
+      b.set([v, v, v, 255], (y * w + x) * 4);
+    }
+  return b;
+}
+
+async function contactSheet(name, tiles, layout, file) {
+  // rows: idle 1-3 + hit 1-2 | attack 1-8 | stills
+  const T = 256;
+  const s = T / FRAME.height;
+  const tw = Math.round(FRAME.width * s);
+  const rows = [tiles.filter((t) => t.action !== "attack" && t.look === "plain"), tiles.filter((t) => t.action === "attack"), tiles.filter((t) => t.look !== "plain" || (t.action === "idle" && t.frame === 1))];
+  const W = tw * 8;
+  const H = T * rows.length;
+  const bg = checkerTile(W, H);
+  const comps = [];
+  for (const [r, row] of rows.entries()) {
+    for (const [k, t] of row.entries()) {
+      const small = await sharp(t.raw, { raw: { width: FRAME.width, height: FRAME.height, channels: 4 } }).resize(tw, T).png().toBuffer();
+      comps.push({ input: small, left: k * tw, top: r * T });
+    }
+  }
+  // guides: foot line (red) and anchor (blue) per tile, tile borders (grey)
+  const guides = Buffer.alloc(W * H * 4);
+  const put = (x, y, rgba) => x >= 0 && y >= 0 && x < W && y < H && guides.set(rgba, (y * W + x) * 4);
+  for (let r = 0; r < rows.length; r++) {
+    const fy = r * T + Math.round(layout.footY * s);
+    for (let x = 0; x < W; x++) put(x, fy, [230, 40, 40, 200]);
+    for (let k = 0; k < 8; k++) {
+      const ax = k * tw + Math.round(layout.anchorX * s);
+      for (let y = r * T; y < (r + 1) * T; y++) {
+        if (y % 6 < 3) put(ax, y, [40, 80, 230, 200]);
+        put(k * tw, y, [120, 120, 120, 255]);
+      }
+    }
+  }
+  comps.push({ input: guides, raw: { width: W, height: H, channels: 4 }, left: 0, top: 0 });
+  await sharp(bg, { raw: { width: W, height: H, channels: 4 } }).composite(comps).png().toFile(join(file, `${name}.png`));
+}
+
+// ---- main ------------------------------------------------------------------------------------------------------
+
+async function main() {
+  if (!existsSync(SRC)) throw new Error(`source folder not found: ${SRC}`);
+  // Fail loudly before touching the output if anything is missing.
+  const sources = resolveSources();
+  for (const a of ARENAS) need(`arenas/${a.name}.png`);
+
+  console.log(`source: ${SRC}\noutput: ${OUT}\n\nchosen files (highest version present; overrides: ${Object.keys(OVERRIDES).length}):`);
+  for (const c of CREATURES) {
+    const parts = Object.entries(sources[c.name]).map(
+      ([k, s]) => `${k} ${s.file}${s.mirror ? " (mirrored)" : ""}${s.skipped.length ? ` [not used: ${s.skipped.join(", ")}]` : ""}`,
+    );
+    console.log(`  ${c.name.padEnd(12)} ${parts.join(" | ")}`);
+  }
+  console.log("");
+  const measured = [];
+  for (const c of CREATURES) {
+    process.stdout.write(`measuring ${c.name} ...`);
+    const m = await measureCreature(c, sources[c.name]);
+    measured.push(m);
+    const e = m.ext;
+    process.stdout.write(` half-width ${e.half.toFixed(2)} (${e.halfAt}), above foot ${e.up.toFixed(2)} (${e.upAt}), below foot ${e.down.toFixed(2)}\n`);
+  }
+
+  // One global scale rule: every creature's reference body mass (sqrt of opaque area, median of its sheet) maps to
+  // T * sizeClass output pixels; T is the largest value that keeps every frame of the whole set inside the frame box.
+  const half = Math.max(...measured.map((m) => m.ext.half));
+  const up = Math.max(...measured.map((m) => m.ext.up));
+  const down = Math.max(...measured.map((m) => m.ext.down));
+  const T = Math.floor(Math.min((FRAME.width / 2 - PAD) / half, (FRAME.height - 2 * PAD) / (up + down)) * 100) / 100;
+  const layout = { anchorX: FRAME.width / 2, footY: Math.round(PAD + up * T) };
+  const widest = measured.reduce((a, b) => (b.ext.half > a.ext.half ? b : a)).ext.halfAt;
+  const tallest = measured.reduce((a, b) => (b.ext.up > a.ext.up ? b : a)).ext.upAt;
+  console.log(`\nframe box ${FRAME.width}x${FRAME.height}, anchor x=${layout.anchorX}, foot line y=${layout.footY}, body mass ${T} px`);
+  console.log(`  limited by: widest ${widest}, tallest ${tallest}\n`);
+  if (args["measure-only"]) return;
+
+  // Replace previous output for the slots this script owns.
+  rmSync(join(OUT, "creatures"), { recursive: true, force: true });
+  rmSync(join(OUT, "arenas"), { recursive: true, force: true });
+  if (args.contact) mkdirSync(resolve(args.contact), { recursive: true });
+
+  let total = 0;
+  const manifestCreatures = {};
+  for (const m of measured) {
+    const { c } = m;
+    let bytes = 0;
+    const tiles = [];
+    for (const [look, action, f, key, idx] of m.slots) {
+      const s = m.sheets[key];
+      const scale = (T * c.sizeClass) / s.ref;
+      try {
+        const { png, raw } = await renderFrame(s.sheet, s.sheet.frames[idx], scale, layout);
+        bytes += write(`creatures/${c.name}/${look}/${action}-${f}.png`, png);
+        tiles.push({ look, action, frame: f, raw });
+      } catch (e) {
+        throw new Error(`${c.name} ${look}/${action}-${f}: ${e.message}`);
+      }
+    }
+    total += bytes;
+    const looks = { plain: { frames: "plain", still: `creatures/${c.name}/plain/idle-1.png` } };
+    if (c.looks) {
+      looks.radiant = { frames: "plain", still: `creatures/${c.name}/radiant/idle-1.png` };
+      looks.scarred = { frames: "plain", still: `creatures/${c.name}/scarred/idle-1.png` };
+    }
+    manifestCreatures[c.name] = {
+      displayName: c.displayName,
+      element: c.element,
+      path: c.path,
+      facing: c.facing,
+      actions: ACTIONS,
+      looks,
+    };
+    const sc = Object.values(m.sheets)
+      .map((s) => `${s.file} x${((T * c.sizeClass) / s.ref).toFixed(3)}`)
+      .join(", ");
+    console.log(`${c.name.padEnd(12)} ${String(m.slots.length).padStart(2)} images  ${(bytes / 1024).toFixed(0).padStart(5)} KB  facing ${c.facing.padEnd(5)}  ${sc}`);
+    for (const s of Object.values(m.sheets)) for (const w of s.sheet.warnings) console.log(`  ! ${s.file}: ${w}`);
+    if (args.contact) await contactSheet(c.name, tiles, layout, resolve(args.contact));
+  }
+
+  const arenas = {};
+  let arenaBytes = 0;
+  for (const a of ARENAS) {
+    const png = await sharp(need(`arenas/${a.name}.png`))
+      .removeAlpha()
+      .resize(ARENA.width, ARENA.height, { fit: "cover", kernel: "lanczos3" })
+      .png({ palette: true, quality: 100, effort: 10, dither: 1, compressionLevel: 9 })
+      .toBuffer();
+    const n = write(`arenas/${a.name}.png`, png);
+    arenaBytes += n;
+    arenas[String(a.element)] = { name: a.name, displayName: a.displayName, file: `arenas/${a.name}.png`, width: ARENA.width, height: ARENA.height };
+    console.log(`arena ${a.name.padEnd(8)} ${ARENA.width}x${ARENA.height}  ${(n / 1024).toFixed(0)} KB`);
+  }
+
+  const manifest = {
+    version: 2,
+    generatedBy: "tools/art/prepare-art.mjs",
+    layout: {
+      creatureFrame: "creatures/{name}/{look}/{action}-{frame}.png",
+      arena: "arenas/{name}.png",
+      framesStartAt: 1,
+    },
+    frameSize: FRAME,
+    anchorX: layout.anchorX,
+    footY: layout.footY,
+    elements: ELEMENTS,
+    paths: PATHS,
+    looks: LOOKS,
+    actions: Object.keys(ACTIONS),
+    hatchling: "hunchling",
+    creatures: manifestCreatures,
+    byElementPath: Object.fromEntries(
+      ELEMENTS.map((_, e) => [String(e), Object.fromEntries(PATHS.map((p) => [p, CREATURES.find((c) => c.element === e && c.path === p).name]))]),
+    ),
+    arenas,
+  };
+  write("manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+
+  console.log(`\ncreature art ${(total / 1024 / 1024).toFixed(2)} MB, arenas ${(arenaBytes / 1024).toFixed(0)} KB, manifest written`);
+  console.log("also not used: creatures/*/plain.png (no output slot: the plain still is plain/idle-1.png); files listed in OBSOLETE");
+}
+
+main().catch((e) => {
+  console.error(`\nprepare-art failed: ${e.message}`);
+  process.exit(1);
+});

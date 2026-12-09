@@ -1,29 +1,47 @@
-// Art manifest (repo-root assets/manifest.json, served at /art/manifest.json).
+// Art manifest (repo-root assets/manifest.json, served at /art/manifest.json), written by tools/art/prepare-art.mjs.
 // In code a creature is identified by ELEMENT (0 Fire, 1 Grass, 2 Earth, 3 Water) and PATH (attack | endurance),
-// or as the hatchling. Folder names, display names and frame counts come from the manifest only.
+// or as the hatchling. Folder names, display names, frame counts, facing and stills come from the manifest only.
+//
+// Battle frames are drawn for the Plain look only: every look says which look's frames it plays (`frames`), and
+// Radiant / Scarred currently fall back to "plain". The evolved look is shown as a still image (`still`).
 import { ART_BASE } from "../config";
 
 export type Element = 0 | 1 | 2 | 3;
 export type CreaturePath = "attack" | "endurance";
 export type Look = "plain" | "radiant" | "scarred";
 export type Action = "idle" | "attack" | "hit";
+/** Which way the drawing looks. "front" is never mirrored. */
+export type Facing = "left" | "right" | "front";
+/** Side of the battle screen: the own creature stands on the left and must face right, the rival the other way. */
+export type Side = "left" | "right";
 
-export type ActionSpec = { frames: number; fps: number; loop: boolean };
+export type ActionSpec = { frames: number; frameMs: number; loop: boolean };
+export type LookSpec = {
+  /** Look folder whose battle frames this look plays. */
+  frames: Look;
+  /** Still image, relative to the art base. */
+  still: string;
+};
 export type CreatureEntry = {
   displayName: string;
   element: Element | null;
   path: CreaturePath | null;
-  looks: Look[];
+  facing: Facing;
+  /** Frame counts of the frames that exist (in the folder named by `looks[look].frames`). */
   actions: Record<Action, ActionSpec>;
+  /** Looks this creature has; the hatchling has `plain` only. */
+  looks: Partial<Record<Look, LookSpec>>;
 };
 export type ArtManifest = {
   version: number;
-  placeholder?: boolean;
+  /** Every creature image uses this box; the foot line is at `footY`, the horizontal anchor at `anchorX`. */
   frameSize: { width: number; height: number };
+  anchorX: number;
+  footY: number;
   hatchling: string;
   creatures: Record<string, CreatureEntry>;
   byElementPath: Record<string, Record<CreaturePath, string>>;
-  arenas: Record<string, { name: string; displayName: string; file: string }>;
+  arenas: Record<string, { name: string; displayName: string; file: string; width: number; height: number }>;
 };
 
 export type CreatureRef = { kind: "hatchling" } | { kind: "creature"; element: Element; path: CreaturePath };
@@ -43,18 +61,55 @@ export function creatureEntry(m: ArtManifest, ref: CreatureRef): CreatureEntry &
   return { ...entry, name };
 }
 
-/** URLs of the frames of one action, in play order (frames are numbered from 1). Falls back to the first look. */
-export function frameUrls(m: ArtManifest, ref: CreatureRef, look: Look, action: Action, base = ART_BASE): string[] {
+/** The look spec to use: the requested look, or plain when the creature does not have it (hatchling). */
+function lookSpec(c: CreatureEntry & { name: string }, look: Look): LookSpec {
+  const spec = c.looks[look] ?? c.looks.plain;
+  if (!spec) throw new Error(`Creature ${c.name} has no plain look in the manifest`);
+  return spec;
+}
+
+/** URLs of the battle frames of one action, in play order (numbered from 1). Looks without own frames play plain. */
+export function framesFor(m: ArtManifest, ref: CreatureRef, look: Look, action: Action, base = ART_BASE): string[] {
   const c = creatureEntry(m, ref);
-  const useLook = c.looks.includes(look) ? look : c.looks[0]!;
+  const folder = lookSpec(c, look).frames;
   const spec = c.actions[action];
-  return Array.from({ length: spec.frames }, (_, i) => `${base}/creatures/${c.name}/${useLook}/${action}-${i + 1}.png`);
+  return Array.from({ length: spec.frames }, (_, i) => `${base}/creatures/${c.name}/${folder}/${action}-${i + 1}.png`);
+}
+
+/** URL of the still image of a look (evolution result, card). Falls back to plain for the hatchling. */
+export function stillFor(m: ArtManifest, ref: CreatureRef, look: Look, base = ART_BASE): string {
+  return `${base}/${lookSpec(creatureEntry(m, ref), look).still}`;
+}
+
+export function facing(m: ArtManifest, ref: CreatureRef): Facing {
+  return creatureEntry(m, ref).facing;
+}
+
+/** Whether to mirror the drawing so it faces the middle of the battle screen from the given side. */
+export function mirrorFor(m: ArtManifest, ref: CreatureRef, side: Side): boolean {
+  const f = facing(m, ref);
+  return side === "left" ? f === "left" : f === "right";
 }
 
 export function arenaUrl(m: ArtManifest, element: Element, base = ART_BASE): string {
   const a = m.arenas[String(element)];
   if (!a) throw new Error(`No arena for element ${element}`);
   return `${base}/${a.file}`;
+}
+
+/** Every file the manifest references, relative to the art base (used by the asset test). */
+export function referencedFiles(m: ArtManifest): string[] {
+  const files = new Set<string>();
+  for (const [name, c] of Object.entries(m.creatures)) {
+    for (const spec of Object.values(c.looks)) {
+      if (!spec) continue;
+      files.add(spec.still);
+      for (const [action, a] of Object.entries(c.actions))
+        for (let f = 1; f <= a.frames; f++) files.add(`creatures/${name}/${spec.frames}/${action}-${f}.png`);
+    }
+  }
+  for (const a of Object.values(m.arenas)) files.add(a.file);
+  return [...files].sort();
 }
 
 let cached: Promise<ArtManifest> | null = null;

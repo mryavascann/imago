@@ -101,7 +101,7 @@ function ArtPreview() {
   if (!manifest) return null;
   return (
     <>
-      <h2>Art (from assets/manifest.json{manifest.placeholder ? ", placeholders" : ""})</h2>
+      <h2>Art (from assets/manifest.json)</h2>
       <div className="row">
         {(["plain", "radiant", "scarred"] as Look[]).map((l) => (
           <button key={l} className={l === look ? "on" : ""} onClick={() => setLook(l)}>{l}</button>

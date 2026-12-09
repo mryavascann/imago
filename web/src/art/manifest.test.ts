@@ -1,10 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { arenaUrl, creatureName, frameUrls, type ArtManifest, type Element } from "./manifest";
+import { arenaUrl, creatureName, framesFor, mirrorFor, referencedFiles, stillFor, type ArtManifest, type Element, type Look } from "./manifest";
 
 const ASSETS = fileURLToPath(new URL("../../../assets/", import.meta.url));
 const manifest = JSON.parse(readFileSync(`${ASSETS}manifest.json`, "utf8")) as ArtManifest;
+
+const EVOLVED = ["embermoth", "magmaback", "thornspring", "fungolem", "quartzram", "geodillo", "riptide", "shellwhale"];
+const LOOKS: Look[] = ["plain", "radiant", "scarred"];
 
 describe("art manifest", () => {
   it("maps element + path to the agreed creatures", () => {
@@ -21,6 +24,18 @@ describe("art manifest", () => {
     expect(creatureName(manifest, { kind: "hatchling" })).toBe("hunchling");
   });
 
+  it("has every required creature with all actions, and the three looks for the evolved ones", () => {
+    expect(Object.keys(manifest.creatures).sort()).toEqual([...EVOLVED, "hunchling"].sort());
+    for (const [name, c] of Object.entries(manifest.creatures)) {
+      for (const action of ["idle", "attack", "hit"] as const) {
+        expect(c.actions[action].frames, `${name} ${action}`).toBeGreaterThan(0);
+        expect(c.actions[action].frameMs, `${name} ${action}`).toBeGreaterThan(0);
+      }
+      expect(["left", "right", "front"]).toContain(c.facing);
+      expect(Object.keys(c.looks).sort()).toEqual(name === "hunchling" ? ["plain"] : [...LOOKS].sort());
+    }
+  });
+
   it("maps elements to arenas", () => {
     expect([0, 1, 2, 3].map((e) => arenaUrl(manifest, e as Element, ""))).toEqual([
       "/arenas/volcano.png",
@@ -30,26 +45,39 @@ describe("art manifest", () => {
     ]);
   });
 
-  it("builds frame paths from the manifest's frame counts, numbered from 1", () => {
-    const urls = frameUrls(manifest, { kind: "creature", element: 3, path: "endurance" }, "radiant", "attack", "");
+  it("plays plain frames for looks without their own frames, numbered from 1", () => {
+    const ref = { kind: "creature", element: 3, path: "endurance" } as const;
+    const urls = framesFor(manifest, ref, "radiant", "attack", "");
     expect(urls).toHaveLength(manifest.creatures.shellwhale!.actions.attack.frames);
-    expect(urls[0]).toBe("/creatures/shellwhale/radiant/attack-1.png");
+    expect(urls[0]).toBe("/creatures/shellwhale/plain/attack-1.png");
+    expect(stillFor(manifest, ref, "radiant", "")).toBe("/creatures/shellwhale/radiant/idle-1.png");
   });
 
-  it("falls back to the only look for the hatchling", () => {
-    expect(frameUrls(manifest, { kind: "hatchling" }, "scarred", "idle", "")[0]).toBe("/creatures/hunchling/plain/idle-1.png");
+  it("falls back to plain for the hatchling", () => {
+    expect(framesFor(manifest, { kind: "hatchling" }, "scarred", "idle", "")[0]).toBe("/creatures/hunchling/plain/idle-1.png");
+    expect(stillFor(manifest, { kind: "hatchling" }, "radiant", "")).toBe("/creatures/hunchling/plain/idle-1.png");
   });
 
-  it("every frame and arena listed in the manifest exists on disk", () => {
-    const missing: string[] = [];
-    for (const [name, c] of Object.entries(manifest.creatures))
-      for (const look of c.looks)
-        for (const [action, spec] of Object.entries(c.actions))
-          for (let f = 1; f <= spec.frames; f++) {
-            const rel = `creatures/${name}/${look}/${action}-${f}.png`;
-            if (!existsSync(ASSETS + rel)) missing.push(rel);
-          }
-    for (const a of Object.values(manifest.arenas)) if (!existsSync(ASSETS + a.file)) missing.push(a.file);
-    expect(missing).toEqual([]);
+  it("mirrors so the left creature faces right and the right creature faces left", () => {
+    const whale = { kind: "creature", element: 3, path: "endurance" } as const; // faces right
+    const riptide = { kind: "creature", element: 3, path: "attack" } as const; // faces left
+    expect(manifest.creatures.shellwhale!.facing).toBe("right");
+    expect(manifest.creatures.geodillo!.facing).toBe("right");
+    expect([mirrorFor(manifest, whale, "left"), mirrorFor(manifest, whale, "right")]).toEqual([false, true]);
+    expect([mirrorFor(manifest, riptide, "left"), mirrorFor(manifest, riptide, "right")]).toEqual([true, false]);
+  });
+
+  it("every file the manifest references exists on disk", () => {
+    const files = referencedFiles(manifest);
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter((f) => !existsSync(ASSETS + f))).toEqual([]);
+  });
+
+  it("does not duplicate plain frames into the radiant and scarred folders", () => {
+    for (const name of EVOLVED)
+      for (const look of ["radiant", "scarred"]) {
+        expect(existsSync(`${ASSETS}creatures/${name}/${look}/idle-1.png`), `${name} ${look} still`).toBe(true);
+        expect(existsSync(`${ASSETS}creatures/${name}/${look}/attack-1.png`), `${name} ${look} attack`).toBe(false);
+      }
   });
 });

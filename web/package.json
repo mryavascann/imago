@@ -9,8 +9,7 @@
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run",
-    "assets": "node ../assets/scripts/generate-placeholders.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@imago/rules": "workspace:*",

@@ -1,0 +1,4 @@
+# Standalone package: installed with `pnpm install --ignore-workspace` from this folder.
+# Install scripts are not allowed (no allowBuilds entries). sharp loads its prebuilt binary from the
+# @img/sharp-<platform> optional dependency, which needs no install script.
+minimumReleaseAgeExclude: []

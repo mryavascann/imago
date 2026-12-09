@@ -1,15 +1,17 @@
 {
-  "version": 1,
-  "placeholder": true,
+  "version": 2,
+  "generatedBy": "tools/art/prepare-art.mjs",
   "layout": {
     "creatureFrame": "creatures/{name}/{look}/{action}-{frame}.png",
     "arena": "arenas/{name}.png",
     "framesStartAt": 1
   },
   "frameSize": {
-    "width": 256,
-    "height": 256
+    "width": 640,
+    "height": 512
   },
+  "anchorX": 320,
+  "footY": 480,
   "elements": [
     "Fire",
     "Grass",
@@ -36,24 +38,28 @@
       "displayName": "Hunchling",
       "element": null,
       "path": null,
-      "looks": [
-        "plain"
-      ],
+      "facing": "front",
       "actions": {
         "idle": {
           "frames": 3,
-          "fps": 4,
+          "frameMs": 250,
           "loop": true
         },
         "attack": {
           "frames": 8,
-          "fps": 12,
+          "frameMs": 100,
           "loop": false
         },
         "hit": {
           "frames": 2,
-          "fps": 8,
+          "frameMs": 160,
           "loop": false
+        }
+      },
+      "looks": {
+        "plain": {
+          "frames": "plain",
+          "still": "creatures/hunchling/plain/idle-1.png"
         }
       }
     },
@@ -61,26 +67,36 @@
       "displayName": "Embermoth",
       "element": 0,
       "path": "attack",
-      "looks": [
-        "plain",
-        "radiant",
-        "scarred"
-      ],
+      "facing": "front",
       "actions": {
         "idle": {
           "frames": 3,
-          "fps": 4,
+          "frameMs": 250,
           "loop": true
         },
         "attack": {
           "frames": 8,
-          "fps": 12,
+          "frameMs": 100,
           "loop": false
         },
         "hit": {
           "frames": 2,
-          "fps": 8,
+          "frameMs": 160,
           "loop": false
+        }
+      },
+      "looks": {
+        "plain": {
+          "frames": "plain",
+          "still": "creatures/embermoth/plain/idle-1.png"
+        },
+        "radiant": {
+          "frames": "plain",
+          "still": "creatures/embermoth/radiant/idle-1.png"
+        },
+        "scarred": {
+          "frames": "plain",
+          "still": "creatures/embermoth/scarred/idle-1.png"
         }
       }
     },
@@ -88,26 +104,36 @@
       "displayName": "Magmaback",
       "element": 0,
       "path": "endurance",
-      "looks": [
-        "plain",
-        "radiant",
-        "scarred"
-      ],
+      "facing": "left",
       "actions": {
         "idle": {
           "frames": 3,
-          "fps": 4,
+          "frameMs": 250,
           "loop": true
         },
         "attack": {
           "frames": 8,
-          "fps": 12,
+          "frameMs": 100,
           "loop": false
         },
         "hit": {
           "frames": 2,
-          "fps": 8,
+          "frameMs": 160,
           "loop": false
+        }
+      },
+      "looks": {
+        "plain": {
+          "frames": "plain",
+          "still": "creatures/magmaback/plain/idle-1.png"
+        },
+        "radiant": {
+          "frames": "plain",
+          "still": "creatures/magmaback/radiant/idle-1.png"
+        },
+        "scarred": {
+          "frames": "plain",
+          "still": "creatures/magmaback/scarred/idle-1.png"
         }
       }
     },
@@ -115,26 +141,36 @@
       "displayName": "Thornspring",
       "element": 1,
       "path": "attack",
-      "looks": [
-        "plain",
-        "radiant",
-        "scarred"
-      ],
+      "facing": "front",
       "actions": {
         "idle": {
           "frames": 3,
-          "fps": 4,
+          "frameMs": 250,
           "loop": true
         },
         "attack": {
           "frames": 8,
-          "fps": 12,
+          "frameMs": 100,
           "loop": false
         },
         "hit": {
           "frames": 2,
-          "fps": 8,
+          "frameMs": 160,
           "loop": false
+        }
+      },
+      "looks": {
+        "plain": {
+          "frames": "plain",
+          "still": "creatures/thornspring/plain/idle-1.png"
+        },
+        "radiant": {
+          "frames": "plain",
+          "still": "creatures/thornspring/radiant/idle-1.png"
+        },
+        "scarred": {
+          "frames": "plain",
+          "still": "creatures/thornspring/scarred/idle-1.png"
         }
       }
     },
@@ -142,26 +178,36 @@
       "displayName": "Fungolem",
       "element": 1,
       "path": "endurance",
-      "looks": [
-        "plain",
-        "radiant",
-        "scarred"
-      ],
+      "facing": "front",
       "actions": {
         "idle": {
           "frames": 3,
-          "fps": 4,
+          "frameMs": 250,
           "loop": true
         },
         "attack": {
           "frames": 8,
-          "fps": 12,
+          "frameMs": 100,
           "loop": false
         },
         "hit": {
           "frames": 2,
-          "fps": 8,
+          "frameMs": 160,
           "loop": false
+        }
+      },
+      "looks": {
+        "plain": {
+          "frames": "plain",
+          "still": "creatures/fungolem/plain/idle-1.png"
+        },
+        "radiant": {
+          "frames": "plain",
+          "still": "creatures/fungolem/radiant/idle-1.png"
+        },
+        "scarred": {
+          "frames": "plain",
+          "still": "creatures/fungolem/scarred/idle-1.png"
         }
       }
     },
@@ -169,26 +215,36 @@
       "displayName": "Quartzram",
       "element": 2,
       "path": "attack",
-      "looks": [
-        "plain",
-        "radiant",
-        "scarred"
-      ],
+      "facing": "left",
       "actions": {
         "idle": {
           "frames": 3,
-          "fps": 4,
+          "frameMs": 250,
           "loop": true
         },
         "attack": {
           "frames": 8,
-          "fps": 12,
+          "frameMs": 100,
           "loop": false
         },
         "hit": {
           "frames": 2,
-          "fps": 8,
+          "frameMs": 160,
           "loop": false
+        }
+      },
+      "looks": {
+        "plain": {
+          "frames": "plain",
+          "still": "creatures/quartzram/plain/idle-1.png"
+        },
+        "radiant": {
+          "frames": "plain",
+          "still": "creatures/quartzram/radiant/idle-1.png"
+        },
+        "scarred": {
+          "frames": "plain",
+          "still": "creatures/quartzram/scarred/idle-1.png"
         }
       }
     },
@@ -196,26 +252,36 @@
       "displayName": "Geodillo",
       "element": 2,
       "path": "endurance",
-      "looks": [
-        "plain",
-        "radiant",
-        "scarred"
-      ],
+      "facing": "right",
       "actions": {
         "idle": {
           "frames": 3,
-          "fps": 4,
+          "frameMs": 250,
           "loop": true
         },
         "attack": {
           "frames": 8,
-          "fps": 12,
+          "frameMs": 100,
           "loop": false
         },
         "hit": {
           "frames": 2,
-          "fps": 8,
+          "frameMs": 160,
           "loop": false
+        }
+      },
+      "looks": {
+        "plain": {
+          "frames": "plain",
+          "still": "creatures/geodillo/plain/idle-1.png"
+        },
+        "radiant": {
+          "frames": "plain",
+          "still": "creatures/geodillo/radiant/idle-1.png"
+        },
+        "scarred": {
+          "frames": "plain",
+          "still": "creatures/geodillo/scarred/idle-1.png"
         }
       }
     },
@@ -223,26 +289,36 @@
       "displayName": "Riptide",
       "element": 3,
       "path": "attack",
-      "looks": [
-        "plain",
-        "radiant",
-        "scarred"
-      ],
+      "facing": "left",
       "actions": {
         "idle": {
           "frames": 3,
-          "fps": 4,
+          "frameMs": 250,
           "loop": true
         },
         "attack": {
           "frames": 8,
-          "fps": 12,
+          "frameMs": 100,
           "loop": false
         },
         "hit": {
           "frames": 2,
-          "fps": 8,
+          "frameMs": 160,
           "loop": false
+        }
+      },
+      "looks": {
+        "plain": {
+          "frames": "plain",
+          "still": "creatures/riptide/plain/idle-1.png"
+        },
+        "radiant": {
+          "frames": "plain",
+          "still": "creatures/riptide/radiant/idle-1.png"
+        },
+        "scarred": {
+          "frames": "plain",
+          "still": "creatures/riptide/scarred/idle-1.png"
         }
       }
     },
@@ -250,26 +326,36 @@
       "displayName": "Shellwhale",
       "element": 3,
       "path": "endurance",
-      "looks": [
-        "plain",
-        "radiant",
-        "scarred"
-      ],
+      "facing": "right",
       "actions": {
         "idle": {
           "frames": 3,
-          "fps": 4,
+          "frameMs": 250,
           "loop": true
         },
         "attack": {
           "frames": 8,
-          "fps": 12,
+          "frameMs": 100,
           "loop": false
         },
         "hit": {
           "frames": 2,
-          "fps": 8,
+          "frameMs": 160,
           "loop": false
+        }
+      },
+      "looks": {
+        "plain": {
+          "frames": "plain",
+          "still": "creatures/shellwhale/plain/idle-1.png"
+        },
+        "radiant": {
+          "frames": "plain",
+          "still": "creatures/shellwhale/radiant/idle-1.png"
+        },
+        "scarred": {
+          "frames": "plain",
+          "still": "creatures/shellwhale/scarred/idle-1.png"
         }
       }
     }
@@ -296,22 +382,30 @@
     "0": {
       "name": "volcano",
       "displayName": "Volcano",
-      "file": "arenas/volcano.png"
+      "file": "arenas/volcano.png",
+      "width": 1600,
+      "height": 900
     },
     "1": {
       "name": "forest",
       "displayName": "Forest",
-      "file": "arenas/forest.png"
+      "file": "arenas/forest.png",
+      "width": 1600,
+      "height": 900
     },
     "2": {
       "name": "canyon",
       "displayName": "Canyon",
-      "file": "arenas/canyon.png"
+      "file": "arenas/canyon.png",
+      "width": 1600,
+      "height": 900
     },
     "3": {
       "name": "lagoon",
       "displayName": "Lagoon",
-      "file": "arenas/lagoon.png"
+      "file": "arenas/lagoon.png",
+      "width": 1600,
+      "height": 900
     }
   }
 }

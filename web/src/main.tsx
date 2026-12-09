@@ -7,6 +7,7 @@ import { startDiscovery } from "./wallet/wallet";
 import { Arena, Card, HowToPlay, Nest, NotFound, Setup, Watch } from "./pages/placeholders";
 import { Pipeline } from "./pages/dev/Pipeline";
 import { Diagnostics } from "./pages/dev/Diagnostics";
+import { ArtGallery } from "./pages/dev/ArtGallery";
 import "./styles.css";
 
 const router = createBrowserRouter([
@@ -21,6 +22,7 @@ const router = createBrowserRouter([
       { path: "/how-to-play", element: <HowToPlay /> },
       { path: "/dev/pipeline", element: <Pipeline /> },
       { path: "/dev/diagnostics", element: <Diagnostics /> },
+      ...(import.meta.env.DEV ? [{ path: "/dev/art", element: <ArtGallery /> }] : []),
       { path: "*", element: <NotFound /> },
     ],
   },

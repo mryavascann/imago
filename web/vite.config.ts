@@ -6,7 +6,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 
 const WEB_DIR = fileURLToPath(new URL(".", import.meta.url));
-/** Repo-root `assets/` (placeholder art + manifest). Served at /art/ in dev, copied to dist/art/ on build. */
+/** Repo-root `assets/` (art + manifest written by tools/art/prepare-art.mjs). Served at /art/ in dev, copied to dist/art/ on build. */
 const ASSETS_DIR = resolve(WEB_DIR, "..", "assets");
 const ART_PREFIX = "/art/";
 
