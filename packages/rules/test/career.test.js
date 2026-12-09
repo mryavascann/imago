@@ -48,7 +48,7 @@ test('flee: unevolved creature whose hearts run out; card 0', () => {
 
   const first = play(newCareer('firstGame'), [L, L, L, L, L]);
   assert.equal(first.status, 'active', 'first game: 4 hearts, battles 3-5 cost 3');
-  assert.equal(play(first, [L]).status, 'fled', 'hearts run out in battle 6 before the end-of-life evolution');
+  assert.equal(play(first, [L]).status, 'awaitingAutoEvolution', 'first game: hearts run out in battle 6, it still evolves at the end of its life');
 });
 
 test('an evolved creature never flees', () => {

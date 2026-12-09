@@ -1,0 +1,132 @@
+{
+  "method": "ACL slots from the receipt's ACL events (exact); other contracts from eth_createAccessList at the parent block; 0 -> non-zero via eth_getStorageAt",
+  "stateGasPerSlot": 97920,
+  "txs": {
+    "0x16164ba8c253b148b95dafbbae539d27af059fc4ffbc8e3277008bd11f36540a": {
+      "label": "hatch(0) first game",
+      "block": 12304538,
+      "gasUsed": 3366089,
+      "aclEventSlots": 8,
+      "newSlots": 27,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 8,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 19
+      },
+      "stateGas": 2643840,
+      "executionGas": 722249,
+      "executionPctOfCap": 4.3
+    },
+    "0x2c5a7b854bb402401e23b7f67e749a36da2d81ebb90880d135cf70f2ed360862": {
+      "label": "battle 1 vs tutorial1 #23",
+      "block": 12304543,
+      "gasUsed": 10512453,
+      "aclEventSlots": 17,
+      "newSlots": 32,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 17,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 15
+      },
+      "stateGas": 3133440,
+      "executionGas": 7379013,
+      "executionPctOfCap": 44
+    },
+    "0x19146f657791a4ed0ded384f6f32f5a3ac0172ec1d659e10b2dfda9206dd18ae": {
+      "label": "battle 2 (settles 7) vs tutorial2 #24",
+      "block": 12304546,
+      "gasUsed": 9930529,
+      "aclEventSlots": 17,
+      "newSlots": 22,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 17,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 5
+      },
+      "stateGas": 2154240,
+      "executionGas": 7776289,
+      "executionPctOfCap": 46.4
+    },
+    "0x01000704e6ef37b730ca8dc85390757e211c0da8a8e7b2a8864bd4eec9c053d3": {
+      "label": "battle 3 (settles 8) vs stock #15",
+      "block": 12304547,
+      "gasUsed": 9098935,
+      "aclEventSlots": 20,
+      "newSlots": 24,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 20,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 4
+      },
+      "stateGas": 2350080,
+      "executionGas": 6748855,
+      "executionPctOfCap": 40.2
+    },
+    "0xf543abec1eecaa1cf6ddfb67cbed9b457a6768f982bcdbb98c3c8544421dd152": {
+      "label": "battle 4 (settles 9) vs stock #14",
+      "block": 12304549,
+      "gasUsed": 9099236,
+      "aclEventSlots": 20,
+      "newSlots": 24,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 20,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 4
+      },
+      "stateGas": 2350080,
+      "executionGas": 6749156,
+      "executionPctOfCap": 40.2
+    },
+    "0x829da664b159bd35f4627f4d0eabdb838ed928ee6c9799dc5b9eb5682bc3efd0": {
+      "label": "battle 5 (settles 10) vs stock #11",
+      "block": 12304551,
+      "gasUsed": 9098987,
+      "aclEventSlots": 20,
+      "newSlots": 24,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 20,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 4
+      },
+      "stateGas": 2350080,
+      "executionGas": 6748907,
+      "executionPctOfCap": 40.2
+    },
+    "0xb4032fbb37645fc6dcc064f60b0d29f6c4fb63c2a098766e3867912b16e7c60f": {
+      "label": "battle 6 + end-of-life guesses (settles 11) vs stock #16",
+      "block": 12304554,
+      "gasUsed": 9507728,
+      "aclEventSlots": 22,
+      "newSlots": 28,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 22,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 6
+      },
+      "stateGas": 2741760,
+      "executionGas": 6765968,
+      "executionPctOfCap": 40.3
+    },
+    "0x58e0b1b115c31770c1298e3c14229ce66d48cebaf49ad2eb7475180ed3095b12": {
+      "label": "settle battle 12 (final)",
+      "block": 12304556,
+      "gasUsed": 4697762,
+      "aclEventSlots": 32,
+      "newSlots": 33,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 32,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 1
+      },
+      "stateGas": 3231360,
+      "executionGas": 1466402,
+      "executionPctOfCap": 8.7
+    },
+    "0x92cfa01dfa6169265a5a33df3834dafce66beefb29e9d95a546771aa97917feb": {
+      "label": "publish 1/1 (7 creatures, 6 battles)",
+      "block": 12304557,
+      "gasUsed": 644286,
+      "aclEventSlots": 0,
+      "newSlots": 0,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 0
+      },
+      "stateGas": 0,
+      "executionGas": 644286,
+      "executionPctOfCap": 3.8,
+      "simulationNote": "eth_createAccessList error \"execution reverted\", eth_call at the parent block succeeds; access list used"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 // First game (MODE_FIRST_GAME) on-chain == @imago/rules (career.js, MODES.firstGame): 3 + 1 hearts, battles 1-2
 // protected, gate = 2 wins OR from battle 4 on, no evolution deadline, automatic end-of-life evolution with the
-// battle-6 guesses ("remaining" 0) unless the creature fled, one first game per wallet. Scripted with
+// battle-6 guesses ("remaining" 0), even when battle 6 took the last heart (a first game never flees), one first
+// game per wallet. Scripted with
 // ImagoGameTestable: tutorial seeds (battles 1, 2) and stock seeds (battles 3-6) of known natures and setups.
 import assert from "node:assert/strict";
 import { network } from "hardhat";
@@ -9,7 +10,7 @@ import { AUTO_EVOLVED_AT, END, EVO, guessesFor, MODE, NO_EVOLVE, parseEvents, re
 import { chooseSetup, type Nature } from "./helpers/scripted.js";
 import { firstGameWorld, hatchFirst, playFirst, TUTORIAL_NATURES, type Step } from "./helpers/first.js";
 // @ts-expect-error plain ESM module with JSDoc types, no declaration file
-import { careerCardX2, careerScoreX2, MODES, unpackSetup } from "../../packages/rules/src/index.js";
+import { battle as engineBattle, careerCardX2, careerScoreX2, MODES, publishedBattleInput, unpackSetup } from "../../packages/rules/src/index.js";
 
 const conn = await connectBattleChain(network);
 const { ethers } = conn;
@@ -133,17 +134,58 @@ describe("ImagoGame: first game (rules equal @imago/rules)", function () {
     assert.deepEqual([on.evolvedAt, on.cardX2, on.scoreX2], [6, 7, 12 + 7]);
   });
 
-  it("flee: impossible before battle 6 (4 hearts, battles 1-2 protected); losing 3-6 unevolved flees, no auto-evolution", async function () {
-    const { g, known } = await firstGameWorld(conn, lib, seedOwner);
-    const { id } = await hatchFirst(g, player, NATURE, known);
-    const script: Step[] = [{ won: true }, { won: true }, { won: false }, { won: false }, { won: false }, { won: false, auto: "radiant" }];
-    const { model, battles } = await playFirst(g, known, player, id, NATURE, script);
-    assert.equal((await g.creature(id)).status, STATUS.active, "after 5 battles (3 lost): 1 heart left, still active");
-    assert.equal(model.status, "fled");
-    await g.settle(battles[5], stranger);
-    const on = await assertCareer(g, id, model);
-    assert.deepEqual([on.endReason, on.evolvedAt, on.evoClass, on.cardX2, on.hearts], [END.fled, 0, EVO.none, 0, 0]);
-  });
+  for (const cls of ["radiant", "plain", "scarred"] as const) {
+    it(`first game: battles 3-6 lost unevolved -> hearts 0 -> still evolves by its end-of-life guesses (${cls}), Finished, rivals released, 6/6 from publish events`, async function () {
+      const { g, known } = await firstGameWorld(conn, lib, seedOwner);
+      const { id } = await hatchFirst(g, player, NATURE, known);
+      // battles 3-6 lost, never evolved (the gate is open from battle 3 on); the weakened tutorial seeds cannot be
+      // lost to, and losses there are protected anyway
+      const script: Step[] = [{ won: true }, { won: true }, { won: false }, { won: false }, { won: false }, { won: false, auto: cls }];
+      const { model, battles } = await playFirst(g, known, player, id, NATURE, script);
+      // hearts cannot run out before battle 6 (4 hearts, battles 1-2 protected): battle 5 settled inside battle 6
+      const five = await g.creature(id);
+      assert.deepEqual([five.status, five.battlesPlayed, five.wins, five.hearts, five.evolvedAt], [STATUS.active, 6, 2, 1, 0], "after battles 3-5 lost: 1 heart");
+      assert.deepEqual([model.status, model.hearts], ["retired", 0], "rule: hearts 0 at battle 6, evolved at the end of life");
+      const receipt = await g.settle(battles[5], stranger);
+      const on = await assertCareer(g, id, model);
+      assert.deepEqual(
+        [on.hearts, on.endReason, on.evolvedAt, on.evoClass, on.element, on.cardX2, on.scoreX2],
+        [0, END.finished, AUTO_EVOLVED_AT, CLS[cls], NATURE.element, { radiant: 6, plain: 2, scarred: -10 }[cls], careerScoreX2(model)],
+      );
+      const retired = parseEvents(g.game, receipt, "Retired").map((e: any) => [Number(e.args.id), Number(e.args.reason)]);
+      const rivalIds: number[] = [];
+      for (const bid of battles) rivalIds.push(Number((await g.game.getBattle(bid)).defender));
+      assert.deepEqual(rivalIds.slice(0, 2), [id + 1, id + 2], "tutorial seeds in battles 1-2");
+      assert.deepEqual(retired, [[id, END.finished], ...rivalIds.map((r) => [r, END.withPlayer])], "Finished, then the six rivals retire with it");
+
+      // 6/6 from chain events only: one publish by a stranger, then the @imago/rules engine
+      const pc = await g.publication([id, ...rivalIds], battles);
+      assert.equal(pc.handles.length, 32);
+      const pubReceipt = await g.tx(g.game.connect(stranger).publish([id, ...rivalIds], battles, pc.cleartexts, pc.proof));
+      const pubCreature = new Map(parseEvents(g.game, pubReceipt, "CreaturePublished").map((e: any) => [Number(e.args.id), e.args]));
+      const pubBattle = new Map(parseEvents(g.game, pubReceipt, "BattlePublished").map((e: any) => [Number(e.args.battleId), e.args]));
+      const natureOf = (x: number) => ({ element: Number(pubCreature.get(x).element), affinity: Number(pubCreature.get(x).affinity) });
+      let verified = 0;
+      for (const [k, bid] of battles.entries()) {
+        const b = await g.game.getBattle(bid);
+        const pub = pubBattle.get(bid);
+        assert.equal(pub.withDice, true, `battle ${bid}: dice published`);
+        const input = publishedBattleInput({
+          arena: Number(b.arena),
+          challenger: { nature: natureOf(id), setup: [...pub.setup].map(Number), evolution: "none" },
+          defender: {
+            nature: natureOf(rivalIds[k]),
+            setup: [...pubCreature.get(rivalIds[k]).seedSetup].map(Number),
+            evolution: "none",
+            seedKind: (await g.creature(rivalIds[k])).seedKind,
+          },
+          dice: [...pub.dice].map(Number),
+        });
+        if (engineBattle(input).challengerWins === b.challengerWins && b.challengerWins === script[k].won) verified++;
+      }
+      assert.equal(verified, 6, "6/6 verified");
+    });
+  }
 
   it("an evolved first-game creature with 0 hearts does not flee", async function () {
     const { g, known } = await firstGameWorld(conn, lib, seedOwner);

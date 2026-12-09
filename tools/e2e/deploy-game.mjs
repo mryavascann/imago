@@ -2,7 +2,7 @@
 //   m2 (current contracts): BattleLib -> ExitLib -> CareerLib (linked to BattleLib, ExitLib) -> ImagoGame (linked to
 //   CareerLib, ExitLib). Link order comes from the artifacts' linkReferences; a unit is deployed only after every
 //   library it links to.
-// Usage: node deploy-game.mjs --deployment m2|rc [--dry-run] [--force] [--skip-verify]
+// Usage: node deploy-game.mjs --deployment m2|rc|final [--dry-run] [--force] [--skip-verify]
 //   --dry-run      estimate every creation (unlinked libraries are linked to a placeholder address) and stop.
 //   Resume         each deployed unit is recorded at once in tools/e2e/deployments/sepolia-game-<name>.partial.json;
 //                  a rerun reuses a recorded unit only if its on-chain runtime code equals the linked artifact.
@@ -10,11 +10,12 @@
 //   tools/e2e/deployments/sepolia-game-<name>.json      full record (txs, gas, compiler, Sourcify status)
 //   deployments/sepolia-<name>.json                     { chainId, game, battleLib, exitLib, careerLib, deployBlock, deployedAt, commit }
 //   deployments/abi-<name>/{ImagoGame,BattleLib,ExitLib,CareerLib}.json
-//   rc (the release candidate the web app reads): deployments/sepolia.json and deployments/abi/ instead, written as
-//   soon as the game is deployed and its sanity read (before the Sourcify verification).
+//   final (the deployment the web app reads): deployments/sepolia.json and deployments/abi/ instead, written as
+//   soon as the game is deployed and its sanity read (before the Sourcify verification); the release candidate's
+//   pair that was there is kept as deployments/sepolia-rc.json and deployments/abi-rc/.
 // The m1 deployment (0xa77D…4637, BattleLib + ImagoGame) was made by the previous version of this script (git history).
 import { execSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { ethers } from "ethers";
 import { connectProvider, deployerWallet, EXPLORER, HERE, parseArgs, REPO_ROOT, secondsSince, shortError, sleep, writeJson } from "./lib.mjs";
@@ -27,7 +28,7 @@ if (!NAME || NAME === "m1") {
 }
 const OUT = join(HERE, "deployments", `sepolia-game-${NAME}.json`);
 const PARTIAL = join(HERE, "deployments", `sepolia-game-${NAME}.partial.json`);
-const WEB = NAME === "rc"; // the deployment the web app reads
+const WEB = NAME === "final"; // the deployment the web app reads (the release candidate `rc` read it before)
 const ROOT_OUT = join(REPO_ROOT, "deployments", WEB ? "sepolia.json" : `sepolia-${NAME}.json`);
 const ABI_DIR = join(REPO_ROOT, "deployments", WEB ? "abi" : `abi-${NAME}`);
 if (existsSync(OUT) && !args.force && !args["dry-run"]) {
@@ -175,7 +176,20 @@ const sanity = {
 };
 console.log(`sanity ${JSON.stringify(sanity)}`);
 
-// Frontend-facing deployment info, written at once (the Sourcify verification below takes minutes).
+// Frontend-facing deployment info, written at once (the Sourcify verification below takes minutes). The final
+// deployment first keeps the release candidate's pair as deployments/sepolia-rc.json + deployments/abi-rc/ (copied,
+// then overwritten in place: the web dev server may be watching deployments/abi/).
+if (WEB) {
+  const rcRoot = join(REPO_ROOT, "deployments", "sepolia-rc.json");
+  const rcAbi = join(REPO_ROOT, "deployments", "abi-rc");
+  if (!existsSync(rcRoot)) {
+    const cur = load(ROOT_OUT);
+    if (cur.game === addrs.ImagoGame) throw new Error("deployments/sepolia.json already describes this deployment");
+    writeFileSync(rcRoot, readFileSync(ROOT_OUT));
+    cpSync(ABI_DIR, rcAbi, { recursive: true });
+    console.log(`kept the release candidate as ${rcRoot} and ${rcAbi} (game ${cur.game})`);
+  }
+}
 writeJson(ROOT_OUT, {
   chainId: 11155111,
   game: addrs.ImagoGame,

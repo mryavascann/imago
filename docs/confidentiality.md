@@ -115,7 +115,7 @@ The engine itself is tested against the frozen reference simulation ([`packages/
 
 - There is no owner, no admin role, no pause and no upgrade path: `ImagoGame` has no privileged function and is not a proxy. A fix ships as a new contract at a new address.
 - No function grants a nature to any address. The nature handles become publicly decryptable only in `ExitLib._retire` (element and affinity). Before that, `_evolve` makes only the evolution code public (the true element and the class bits); it runs only in the owner's own `battle`.
-- `ExitLib._retire` runs when the career ends (6th battle settled, out of hearts before evolving, or popped), for a pool seed after 4 defences, through `retire` by anyone once the owner has been inactive for 7 days (`INACTIVITY_TIMEOUT`; seeds are excluded), and for a first game's rivals together with their player (`_releaseRivals`).
+- `ExitLib._retire` runs when the career ends (6th battle settled, out of hearts before evolving in free play, or popped; a first game never runs out of hearts before battle 6 and still evolves at its end of life when battle 6 takes the last heart), for a pool seed after 4 defences, through `retire` by anyone once the owner has been inactive for 7 days (`INACTIVITY_TIMEOUT`; seeds are excluded), and for a first game's rivals together with their player (`_releaseRivals`).
 - Only the owner can battle with or evolve a creature (`GameBase.owned`); seeds never challenge.
 
 ## Invalid encrypted input

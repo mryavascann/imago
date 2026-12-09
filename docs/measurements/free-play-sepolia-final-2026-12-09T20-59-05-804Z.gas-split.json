@@ -1,0 +1,61 @@
+{
+  "method": "ACL slots from the receipt's ACL events (exact); other contracts from eth_createAccessList at the parent block; 0 -> non-zero via eth_getStorageAt",
+  "stateGasPerSlot": 97920,
+  "txs": {
+    "0x22bb61763e43ea8bd5c72c5d92ce2483ffc9debe4b043499fca351eb9dec8ea4": {
+      "label": "hatch(1) free play",
+      "block": 12304583,
+      "gasUsed": 1261456,
+      "aclEventSlots": 2,
+      "newSlots": 10,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 2,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 8
+      },
+      "stateGas": 979200,
+      "executionGas": 282256,
+      "executionPctOfCap": 1.7
+    },
+    "0x36f3e3ff772943eabcd925c47e1f31e2c07cc30025bd360c0194d72826caaeb9": {
+      "label": "battle 1 free play vs pool seed #6",
+      "block": 12304586,
+      "gasUsed": 9704496,
+      "aclEventSlots": 20,
+      "newSlots": 35,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 20,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 15
+      },
+      "stateGas": 3427200,
+      "executionGas": 6277296,
+      "executionPctOfCap": 37.4
+    },
+    "0x53cd81d90d8bc22c2fb16a9e0543e1260ff88e6ee78691222596683308f527c4": {
+      "label": "battle 2 free play (settles 19) vs pool seed #1",
+      "block": 12304589,
+      "gasUsed": 8941716,
+      "aclEventSlots": 20,
+      "newSlots": 24,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 20,
+        "0xdf034c5b893bc36ee934648c7a9e4e879edaf7db": 4
+      },
+      "stateGas": 2350080,
+      "executionGas": 6591636,
+      "executionPctOfCap": 39.3
+    },
+    "0xbda162a1f58ff7de8d00fb71445e9d9abc3ea7ca5c03c40d1d022bcefbc1cb05": {
+      "label": "settle(20) free play (not final)",
+      "block": 12304591,
+      "gasUsed": 395305,
+      "aclEventSlots": 0,
+      "newSlots": 0,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 0
+      },
+      "stateGas": 0,
+      "executionGas": 395305,
+      "executionPctOfCap": 2.4
+    }
+  }
+}

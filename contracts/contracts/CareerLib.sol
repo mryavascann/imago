@@ -284,8 +284,8 @@ library CareerLib {
         if (weakHit != 0) dl = BattleLib.weaken(dl, weakHit == K.WEAK_HIT_1 ? K.WEAK_HP_1 : K.WEAK_HP_2);
     }
 
-    /// @dev battleNo 0: the first game's end-of-life guesses (evolvedAt is set only when battle 6 settles and the
-    ///      creature did not flee).
+    /// @dev battleNo 0: the first game's end-of-life guesses (evolvedAt is set only when battle 6 settles, with 0
+    ///      hearts too: a first game never flees).
     function _evolve(uint256 id, uint256 bid, Creature storage c, EvolveRequest calldata req, uint8 battleNo) private {
         BattleLib.Evolution memory e = BattleLib.evolve(c.nature, req.guessElement, req.guessAffinity);
         c.evo = e;
@@ -369,9 +369,9 @@ library CareerLib {
         } else if (b.battleNo > protectedBattles && c.hearts > 0) {
             c.hearts--;
         }
-        // end of a first-game life, unevolved: automatic evolution with the battle-6 guesses ("remaining" 0),
-        // unless the hearts ran out in this battle (flee comes first) or the career already ended (timeout)
-        if (b.autoEvolve && c.hearts > 0 && c.evolvedAt == 0 && c.status == Status.Active) {
+        // end of a first-game life, unevolved: automatic evolution with the battle-6 guesses ("remaining" 0), even
+        // when this battle took the last heart (a first game never flees), unless the career already ended (timeout)
+        if (b.autoEvolve && c.evolvedAt == 0 && c.status == Status.Active) {
             c.evolvedAt = K.AUTO_EVOLVED_AT;
             _settleEvolution(s, cid, c, cleartexts);
         }

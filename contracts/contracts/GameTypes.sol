@@ -67,7 +67,7 @@ enum EvoClass {
 
 /// @notice Public evolution request attached to a battle: two public guesses (0..3 each).
 ///         First game, battle 6, `evolve == false` and not evolved yet: the two guesses are the player's guesses
-///         for the automatic end-of-life evolution (applied when battle 6 settles, unless the creature fled).
+///         for the automatic end-of-life evolution (applied when battle 6 settles, even with 0 hearts).
 struct EvolveRequest {
     bool evolve;
     uint8 guessElement;

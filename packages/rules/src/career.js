@@ -25,7 +25,8 @@ export const AUTO_EVOLVED_AT = LIFESPAN + 1;
  * - gateWins: wins that open the evolution gate.
  * - gateOpensAfterBattle: the gate also opens once this many battles were played (first game: after battle 3).
  * - evolutionDeadline: evolution may be attached only to battles BEFORE this battle number (null: no deadline).
- * - autoEvolve: an unevolved creature evolves automatically at the end of its life (remaining battles 0).
+ * - autoEvolve: an unevolved creature evolves automatically at the end of its life (remaining battles 0), even when
+ *   battle 6 took its last heart (so it never flees: hearts cannot run out before battle 6 in the first game).
  */
 export const MODES = Object.freeze({
   firstGame: Object.freeze({ hearts: 4, protectedBattles: 2, gateWins: 2, gateOpensAfterBattle: 3, evolutionDeadline: null, autoEvolve: true }),
@@ -104,8 +105,10 @@ export function applyBattle(c, { won, evolution, valid = true }) {
   const hearts = !won && !isProtected(c.mode, n) ? Math.max(0, c.hearts - 1) : c.hearts;
   /** @type {Career['status']} */
   let status = 'active';
-  if (hearts === 0 && !evo) status = 'fled'; // an unevolved creature with no hearts left flees; evolved ones never do
-  else if (n >= LIFESPAN) status = !evo && MODES[c.mode].autoEvolve ? 'awaitingAutoEvolution' : 'retired';
+  // first game, battle 6, unevolved: the end-of-life evolution comes even with 0 hearts (a first game never flees)
+  const autoEvolveDue = n >= LIFESPAN && !evo && MODES[c.mode].autoEvolve;
+  if (hearts === 0 && !evo && !autoEvolveDue) status = 'fled'; // an unevolved creature with no hearts left flees; evolved ones never do
+  else if (n >= LIFESPAN) status = autoEvolveDue ? 'awaitingAutoEvolution' : 'retired';
   return { ...c, battlesPlayed: n, wins, hearts, evolution: evo, status };
 }
 

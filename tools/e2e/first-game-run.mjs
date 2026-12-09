@@ -3,8 +3,8 @@
 // stock empty, rivals minted by the contract), each battle carrying the previous battle's settlement, the final
 // `settle` (retires the player, its six rivals and opens the dice), then `publish` with KMS proofs and the
 // chain-only "6/6 verified" from events (first-lib.mjs).
-// Usage: node first-game-run.mjs --deployment m2|rc --player PLAYER2_PRIVATE_KEY [--no-evolve] [--evolve-at <n>]
-//                                [--negative] [--pause-after <battleNo>] [--resume <record.json>] [--setups a|b|c]
+// Usage: node first-game-run.mjs --deployment m2|rc|final --player PLAYER2_PRIVATE_KEY [--no-evolve] [--evolve-at <n>]
+//                                [--negative] [--pause-after <battleNo>] [--resume <record.json>] [--setups a|b|c|weak|weak2]
 //   default        evolve as soon as the gate opens, with the sign reader's guesses (sign-reader.mjs)
 //   --evolve-at n  evolve in battle n (the gate must be open then), with the sign reader's guesses
 //   --no-evolve    never evolve; battle 6 carries the sign reader's guesses as end-of-life guesses
@@ -29,6 +29,12 @@ const SETUPS = {
   a: [[[5, 3, 4, 4], 2], [[4, 4, 4, 4], 0], [[6, 2, 5, 3], 1], [[4, 3, 4, 5], 3], [[5, 4, 4, 3], 0], [[6, 3, 4, 3], 2]],
   b: [[[4, 4, 4, 4], 1], [[3, 5, 3, 5], 3], [[5, 3, 6, 2], 2], [[6, 2, 4, 4], 0], [[4, 5, 3, 4], 1], [[5, 2, 5, 4], 2]],
   c: [[[3, 4, 4, 5], 3], [[5, 4, 3, 4], 0], [[4, 2, 6, 4], 2], [[6, 3, 3, 4], 0], [[4, 4, 5, 3], 1], [[5, 3, 3, 5], 3]],
+  // battles 3-6 deliberately weak (to reach 0 hearts in battle 6). `weak` (final, attempt 1) came from a sampling run
+  // whose random generator was degenerate (float overflow), so its "0% wins" was wrong: on-chain it won 3 of 4.
+  // `weak2`: the four lowest engine win rates against the 12 stock seeds over 3,000 battles with Math.random natures,
+  // arenas and dice (about 15-16% each; losing all four about 50%).
+  weak: [[[4, 4, 4, 4], 1], [[3, 5, 3, 5], 3], [[6, 0, 2, 8], 0], [[5, 1, 2, 8], 2], [[6, 1, 1, 8], 1], [[7, 0, 1, 8], 0]],
+  weak2: [[[4, 4, 4, 4], 1], [[3, 5, 3, 5], 3], [[6, 0, 4, 6], 3], [[8, 0, 4, 4], 3], [[8, 0, 6, 2], 3], [[8, 0, 2, 6], 3]],
 };
 for (const list of Object.values(SETUPS)) for (const [s, f] of list) assertValidSetup(s, f);
 

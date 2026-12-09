@@ -67,7 +67,7 @@ library ExitLib {
         if (!c.seed && c.mode == K.MODE_FIRST_GAME) _releaseRivals(s, id, c, next);
     }
 
-    /// @dev First game over (finished, fled, popped or timed out): its rivals were reserved for it alone, so they
+    /// @dev First game over (finished, popped or timed out; a first game never flees): its rivals were reserved for it alone, so they
     ///      retire now (nature and setup public) and the dice of every battle against them open (both sides are
     ///      retired at this point). Rivals: the two tutorial seeds (ids id+1, id+2, minted with the creature), the
     ///      stock seeds and minted rivals it fought, and a rival it had reserved but not fought yet.

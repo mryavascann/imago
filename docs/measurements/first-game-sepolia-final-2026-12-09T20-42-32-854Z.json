@@ -1,0 +1,1515 @@
+{
+  "kind": "first-game-run",
+  "deployment": "final",
+  "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+  "sdk": "@zama-fhe/sdk@4.0.0-alpha.15",
+  "at": "2026-12-09T20:42:32.854Z",
+  "node": "v24.19.0",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "player": {
+    "key": "PLAYER2",
+    "address": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505"
+  },
+  "mode": "evolve when the gate opens (sign reader)",
+  "setups": "a",
+  "battles": [
+    {
+      "creature": 19,
+      "battleId": 1,
+      "battleNo": 1,
+      "defender": 20,
+      "defenderKind": "tutorial1",
+      "defenderReservedFor": 19,
+      "stockBefore": 12,
+      "stockAfter": 12,
+      "mintedRivalDrawnHere": null,
+      "seedSealedHere": [],
+      "mintsNextRival": [],
+      "arena": 1,
+      "before": {
+        "opponent": 20,
+        "candidates": [
+          20,
+          0,
+          0
+        ],
+        "arena": 1,
+        "wins": 0,
+        "hearts": 4
+      },
+      "setup": [
+        5,
+        3,
+        4,
+        4
+      ],
+      "focus": 2,
+      "evolve": null,
+      "endOfLifeGuesses": null,
+      "evolvedBefore": false,
+      "settledInThisTx": null,
+      "settledEvent": [],
+      "evolutionSettledEvent": [],
+      "nextOpponent": {
+        "opponent": 21,
+        "arena": 3
+      },
+      "tx": "0x014ae7b48907d0f47571ab258c03dd27c74f7cba6cc1e71920ef6ef428667261",
+      "gasEstimate": 10781152,
+      "gasUsed": 10610401,
+      "encryptSeconds": 10.738,
+      "confirmSeconds": 24.963,
+      "handles": {
+        "winner": "0x8d042cc7501a4d7d99ba2b78716465eddb4593eed4ff0000000000aa36a70000",
+        "shared": "0xafeb5ecc742b068038a9666ab24532feae8c4bdf69ff0000000000aa36a70500",
+        "ownChallenger": "0x2ea172ea9915a17ae06ddb8ab6ea9e453fd5cfb363ff0000000000aa36a70300",
+        "ownDefender": "0x0c750df8c658e03b2e4ad96914d89f486ca30b2cdeff0000000000aa36a70200",
+        "setup": "0x3f17dd1e03ffc8ae880b07603b602b7a9309c9a554ff0000000000aa36a70500",
+        "dice": "0x7d7c4c1bbd6b5144e547e2541ea1902f3ccf4c581bff0000000000aa36a70400",
+        "defenderValid": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 12.792,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 13.111,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 13.111,
+      "clickToResultSeconds": 48.812,
+      "estimateSeconds": 0.284,
+      "clickToResultWallSeconds": 49.204,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "handles": 2,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          0,
+          4,
+          1,
+          4,
+          0,
+          4
+        ],
+        "flags": 192,
+        "barsA": 63,
+        "extraA": 0
+      },
+      "decodedView": {
+        "challengerFirst": false,
+        "strikes": 6,
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "neutral",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 19,
+      "battleId": 2,
+      "battleNo": 2,
+      "defender": 21,
+      "defenderKind": "tutorial2",
+      "defenderReservedFor": 19,
+      "stockBefore": 12,
+      "stockAfter": 11,
+      "mintedRivalDrawnHere": null,
+      "seedSealedHere": [],
+      "mintsNextRival": [],
+      "arena": 3,
+      "before": {
+        "opponent": 21,
+        "candidates": [
+          21,
+          0,
+          0
+        ],
+        "arena": 3,
+        "wins": 0,
+        "hearts": 4
+      },
+      "setup": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "focus": 0,
+      "evolve": null,
+      "endOfLifeGuesses": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 1,
+      "settledEvent": [
+        {
+          "battleId": 1,
+          "challengerWins": true,
+          "wins": 1,
+          "hearts": 4
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "nextOpponent": {
+        "opponent": 13,
+        "arena": 3
+      },
+      "tx": "0x599174cdb70f459f01988478815719653b17a6d2cfd6911522aa2b916307b423",
+      "gasEstimate": 10114556,
+      "gasUsed": 9942601,
+      "encryptSeconds": 3.781,
+      "confirmSeconds": 8.588,
+      "handles": {
+        "winner": "0xd80b8c6b258fc46fc6105ba9375015ecc262988cc4ff0000000000aa36a70000",
+        "shared": "0xf4c432ac2e8f9c7f86597af1412bc64a5cf4c4dcdaff0000000000aa36a70500",
+        "ownChallenger": "0x7455f62c27ed2dcefa54ce32896cb48f9946b9ed16ff0000000000aa36a70300",
+        "ownDefender": "0xfaf99cb9042da4319146242f331f0cfac28cad50bfff0000000000aa36a70200",
+        "setup": "0x226776148414350905d8466a6d5923bf81978be9ceff0000000000aa36a70500",
+        "dice": "0x6c75a70501a108c98ecaa231a513fe00a87b67a0f3ff0000000000aa36a70400",
+        "defenderValid": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 11.527,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 11.659,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 11.659,
+      "clickToResultSeconds": 24.028,
+      "estimateSeconds": 0.122,
+      "clickToResultWallSeconds": 24.28,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "handles": 2,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          4,
+          4,
+          3,
+          2,
+          3,
+          3
+        ],
+        "flags": 192,
+        "barsA": 63,
+        "extraA": 2
+      },
+      "decodedView": {
+        "challengerFirst": false,
+        "strikes": 6,
+        "bars": [
+          3,
+          3,
+          3
+        ],
+        "effectiveness": "weak",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 19,
+      "battleId": 3,
+      "battleNo": 3,
+      "defender": 13,
+      "defenderKind": "stock",
+      "defenderReservedFor": 19,
+      "stockBefore": 11,
+      "stockAfter": 10,
+      "mintedRivalDrawnHere": null,
+      "seedSealedHere": [],
+      "mintsNextRival": [],
+      "arena": 3,
+      "before": {
+        "opponent": 13,
+        "candidates": [
+          13,
+          0,
+          0
+        ],
+        "arena": 3,
+        "wins": 1,
+        "hearts": 4
+      },
+      "setup": [
+        6,
+        2,
+        5,
+        3
+      ],
+      "focus": 1,
+      "evolve": {
+        "guessElement": 0,
+        "guessAffinity": 1,
+        "reader": {
+          "best": {
+            "element": 0,
+            "affinity": 1,
+            "p": 0.1821
+          },
+          "elementP": [
+            0.4997,
+            0.0006,
+            0.4997,
+            0
+          ],
+          "affinityP": [
+            0.0891,
+            0.3644,
+            0.1821,
+            0.3644
+          ],
+          "top3": [
+            {
+              "element": 0,
+              "affinity": 1,
+              "p": 0.1821
+            },
+            {
+              "element": 0,
+              "affinity": 3,
+              "p": 0.1821
+            },
+            {
+              "element": 2,
+              "affinity": 1,
+              "p": 0.1821
+            }
+          ]
+        }
+      },
+      "endOfLifeGuesses": null,
+      "evolvedBefore": false,
+      "settledInThisTx": 2,
+      "settledEvent": [
+        {
+          "battleId": 2,
+          "challengerWins": true,
+          "wins": 2,
+          "hearts": 4
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "nextOpponent": {
+        "opponent": 17,
+        "arena": 1
+      },
+      "tx": "0xd4e8f35bb5b5ca4da192428b688a0521c1924495ede9d8c6dad81fb951a2b3c2",
+      "gasEstimate": 10589219,
+      "gasUsed": 10398231,
+      "encryptSeconds": 3.698,
+      "confirmSeconds": 8.647,
+      "handles": {
+        "winner": "0x7e4e2f001e388999e51f0dfbddd4e83682fd7188d6ff0000000000aa36a70000",
+        "shared": "0xf01f5740b9e753c7f7e5f3e82ec195d22898067469ff0000000000aa36a70500",
+        "ownChallenger": "0x6cfa78ecb3b8c4808be3ac8260a3cabcb5bd0a416fff0000000000aa36a70300",
+        "ownDefender": "0x9b43809ffca9636cc1e39bec1d63054cbfd233f8a3ff0000000000aa36a70200",
+        "setup": "0xcf89bbc3d753877efe6bd7275bbb0763c0b529424dff0000000000aa36a70500",
+        "dice": "0x4e04c71ec0b2188c426d7974e7a435cb01043df785ff0000000000aa36a70400",
+        "defenderValid": "0x51341343b2d781a5113455e792f21904e11cf3b6ebff0000000000aa36a70000"
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 11.31,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 11.496,
+        "errors": []
+      },
+      "secondsReceiptToBoth": 11.496,
+      "clickToResultSeconds": 23.841,
+      "estimateSeconds": 0.137,
+      "clickToResultWallSeconds": 24.065,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true,
+          "code": 4,
+          "radiant": false,
+          "elementRight": true,
+          "element": 0
+        },
+        "handles": 3,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          8,
+          3,
+          6,
+          4,
+          7,
+          5
+        ],
+        "flags": 194,
+        "barsA": 27,
+        "extraA": 2
+      },
+      "decodedView": {
+        "challengerFirst": false,
+        "strikes": 6,
+        "bars": [
+          3,
+          2,
+          1
+        ],
+        "effectiveness": "weak",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 19,
+      "battleId": 4,
+      "battleNo": 4,
+      "defender": 17,
+      "defenderKind": "stock",
+      "defenderReservedFor": 19,
+      "stockBefore": 10,
+      "stockAfter": 9,
+      "mintedRivalDrawnHere": null,
+      "seedSealedHere": [],
+      "mintsNextRival": [],
+      "arena": 1,
+      "before": {
+        "opponent": 17,
+        "candidates": [
+          17,
+          0,
+          0
+        ],
+        "arena": 1,
+        "wins": 2,
+        "hearts": 4
+      },
+      "setup": [
+        4,
+        3,
+        4,
+        5
+      ],
+      "focus": 3,
+      "evolve": null,
+      "endOfLifeGuesses": null,
+      "evolvedBefore": true,
+      "settledInThisTx": 3,
+      "settledEvent": [
+        {
+          "battleId": 3,
+          "challengerWins": false,
+          "wins": 2,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [
+        {
+          "evoClass": 2,
+          "element": 0,
+          "form": 1,
+          "cardX2": 2
+        }
+      ],
+      "nextOpponent": {
+        "opponent": 9,
+        "arena": 0
+      },
+      "tx": "0x11f9bdd93ce7c7d66666ac5a1b674c9607b36b20a02a4cee504ede490788f5db",
+      "gasEstimate": 9538024,
+      "gasUsed": 9375173,
+      "encryptSeconds": 3.835,
+      "confirmSeconds": 8.663,
+      "handles": {
+        "winner": "0xf1e11e8eec453bf6c6866928aba590984e42b6c1a9ff0000000000aa36a70000",
+        "shared": "0xc722aab54f100854819a805610c08891d682e57ab2ff0000000000aa36a70500",
+        "ownChallenger": "0x80a15e47cd40ba08807a034f2ec2eb68bd901272ffff0000000000aa36a70300",
+        "ownDefender": "0x9e474244de5416d18883346edfdec44f9858245df2ff0000000000aa36a70200",
+        "setup": "0x5c443c664d4f10cca9cae756ee0750dcb8d32bbff4ff0000000000aa36a70500",
+        "dice": "0xf35456c4f62b5b0aaea451636a99df58747aaa71d0ff0000000000aa36a70400",
+        "defenderValid": "0xa78fc44579f03c0f40f9bcd72c33a0d7331ce6992aff0000000000aa36a70000"
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 9.322,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 10.731,
+        "errors": [
+          {
+            "t": 0.436,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db is not authorized to user decrypt handle 0xc722aab54f100854819a805610c08891d682e57ab2ff0000000000aa36a70500!\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 10.731,
+      "clickToResultSeconds": 23.229,
+      "estimateSeconds": 0.122,
+      "clickToResultWallSeconds": 23.441,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "handles": 2,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          7,
+          4,
+          6,
+          5,
+          5,
+          4
+        ],
+        "flags": 202,
+        "barsA": 47,
+        "extraA": 0
+      },
+      "decodedView": {
+        "challengerFirst": false,
+        "strikes": 6,
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "neutral",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 19,
+      "battleId": 5,
+      "battleNo": 5,
+      "defender": 9,
+      "defenderKind": "stock",
+      "defenderReservedFor": 19,
+      "stockBefore": 9,
+      "stockAfter": 8,
+      "mintedRivalDrawnHere": null,
+      "seedSealedHere": [],
+      "mintsNextRival": [],
+      "arena": 0,
+      "before": {
+        "opponent": 9,
+        "candidates": [
+          9,
+          0,
+          0
+        ],
+        "arena": 0,
+        "wins": 2,
+        "hearts": 3
+      },
+      "setup": [
+        5,
+        4,
+        4,
+        3
+      ],
+      "focus": 0,
+      "evolve": null,
+      "endOfLifeGuesses": null,
+      "evolvedBefore": true,
+      "settledInThisTx": 4,
+      "settledEvent": [
+        {
+          "battleId": 4,
+          "challengerWins": true,
+          "wins": 3,
+          "hearts": 3
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "nextOpponent": {
+        "opponent": 8,
+        "arena": 1
+      },
+      "tx": "0x45c7be7013c63e37ab952905cae765a59d6742cf2b06ceca40424d18c4bbe703",
+      "gasEstimate": 9532238,
+      "gasUsed": 9357765,
+      "encryptSeconds": 3.72,
+      "confirmSeconds": 16.927,
+      "handles": {
+        "winner": "0x8b0a83ddf860e5b23f5680e11a5364e21b871e285fff0000000000aa36a70000",
+        "shared": "0xa8d23f284407ce759ae188cdd8de46a230cf61bc2bff0000000000aa36a70500",
+        "ownChallenger": "0x632e3b14e199e2cd00c1ddc90041183ff9d08bb50bff0000000000aa36a70300",
+        "ownDefender": "0x3d021868ff3d018a72072b753962bd7e62b9b0b3d1ff0000000000aa36a70200",
+        "setup": "0x1db0e18e42e31c00a3d77de9970d52b0cb5a166d0fff0000000000aa36a70500",
+        "dice": "0x3ed137604758570b8433bbca32f4b5ac59bbecbb7eff0000000000aa36a70400",
+        "defenderValid": "0xb44cf99878a2fed1b4a7bcaeb7681cfbb7e8b1f427ff0000000000aa36a70000"
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 12.742,
+        "errors": [
+          {
+            "t": 0.255,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0x83c9b24f7c5383960689543a6c4f957dc62298e1d2ff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 12.997,
+        "errors": [
+          {
+            "t": 0.458,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Failed to decrypt encrypted values <- AclUserDecryptionError Dapp contract 0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db is not authorized to user decrypt handle 0xa8d23f284407ce759ae188cdd8de46a230cf61bc2bff0000000000aa36a70500!\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 12.997,
+      "clickToResultSeconds": 33.644,
+      "estimateSeconds": 0.109,
+      "clickToResultWallSeconds": 33.869,
+      "settlement": {
+        "values": {
+          "winner": false,
+          "valid": true
+        },
+        "handles": 2,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          5,
+          6,
+          6,
+          5,
+          5,
+          6
+        ],
+        "flags": 193,
+        "barsA": 27,
+        "extraA": 0
+      },
+      "decodedView": {
+        "challengerFirst": true,
+        "strikes": 6,
+        "bars": [
+          3,
+          2,
+          1
+        ],
+        "effectiveness": "neutral",
+        "attunedShown": false
+      }
+    },
+    {
+      "creature": 19,
+      "battleId": 6,
+      "battleNo": 6,
+      "defender": 8,
+      "defenderKind": "stock",
+      "defenderReservedFor": 19,
+      "stockBefore": 8,
+      "stockAfter": 8,
+      "mintedRivalDrawnHere": null,
+      "seedSealedHere": [],
+      "mintsNextRival": [],
+      "arena": 1,
+      "before": {
+        "opponent": 8,
+        "candidates": [
+          8,
+          0,
+          0
+        ],
+        "arena": 1,
+        "wins": 3,
+        "hearts": 3
+      },
+      "setup": [
+        6,
+        3,
+        4,
+        3
+      ],
+      "focus": 2,
+      "evolve": null,
+      "endOfLifeGuesses": null,
+      "evolvedBefore": true,
+      "settledInThisTx": 5,
+      "settledEvent": [
+        {
+          "battleId": 5,
+          "challengerWins": false,
+          "wins": 3,
+          "hearts": 2
+        }
+      ],
+      "evolutionSettledEvent": [],
+      "nextOpponent": null,
+      "tx": "0x88c6c873d1a72c7c4f05a40e24983aa5e70f3aa2799a8b16fee11d78d06b60d5",
+      "gasEstimate": 9327029,
+      "gasUsed": 9178995,
+      "encryptSeconds": 3.814,
+      "confirmSeconds": 8.605,
+      "handles": {
+        "winner": "0x1f99ebea131f28f0d03503c593a7aca3e46fbad364ff0000000000aa36a70000",
+        "shared": "0x4dc93e601239af27a0f8eec535dd8c2d47be3b5053ff0000000000aa36a70500",
+        "ownChallenger": "0x8f1565e7cf11d5b58e50bc5cae2b40d1a45d1c29f8ff0000000000aa36a70300",
+        "ownDefender": "0x6a90de5d85bc92452314ff3ccfb62389dfb0c6be9dff0000000000aa36a70200",
+        "setup": "0x90e5298ca41991da8d2e6ad7c3c1c34a52a3771562ff0000000000aa36a70500",
+        "dice": "0xf175ee652032bc11e899acf3134bf09a65fb702893ff0000000000aa36a70400",
+        "defenderValid": "0xa20349547f80907b3e08e9c0a5c37e837f6419a46aff0000000000aa36a70000"
+      },
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 10.457,
+        "errors": [
+          {
+            "t": 0.261,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- AclPublicDecryptionError Handle 0x1f99ebea131f28f0d03503c593a7aca3e46fbad364ff0000000000aa36a70000 is not allowed for public decryption\nVersion: @fhevm/sdk@0.14.8"
+          }
+        ]
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 2,
+        "secondsFromReceipt": 12.856,
+        "errors": [
+          {
+            "t": 0.388,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0xBEE462bf16f85c1A283Fd53993B998EEcD58C505 is not entitled to decrypt encrypted value 0x4dc93e601239af27a0f8eec535dd8c2d47be3b5053ff0000000000aa36a70500 on contract 0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db. This is not a transient failure — the account needs"
+          }
+        ]
+      },
+      "secondsReceiptToBoth": 12.856,
+      "clickToResultSeconds": 25.275,
+      "estimateSeconds": 0.114,
+      "clickToResultWallSeconds": 25.479,
+      "settlement": {
+        "values": {
+          "winner": true,
+          "valid": true
+        },
+        "handles": 2,
+        "proofBytes": 521
+      },
+      "view": {
+        "hitView": [
+          4,
+          4,
+          3,
+          5,
+          5,
+          4
+        ],
+        "flags": 192,
+        "barsA": 47,
+        "extraA": 0
+      },
+      "decodedView": {
+        "challengerFirst": false,
+        "strikes": 6,
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "neutral",
+        "attunedShown": false
+      }
+    }
+  ],
+  "txs": [
+    {
+      "n": 1,
+      "label": "hatch(0) first game",
+      "function": "hatch",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xd268d1c2dde7200dbbd77c1a9dc5dd55fa6daf5c4b94dc9df0d348454d26aae2",
+      "block": 12304508,
+      "status": 1,
+      "gasEstimate": 3620749,
+      "gasUsed": 3561875,
+      "pctOfCapUsed": 21.2,
+      "effectiveGasPrice": "225",
+      "costWei": "801421875",
+      "confirmSeconds": 4.467,
+      "estimateSeconds": 0.107,
+      "creature": 19
+    },
+    {
+      "n": 2,
+      "label": "battle 1 vs tutorial1 #20",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x014ae7b48907d0f47571ab258c03dd27c74f7cba6cc1e71920ef6ef428667261",
+      "block": 12304510,
+      "status": 1,
+      "gasEstimate": 10781152,
+      "gasUsed": 10610401,
+      "pctOfCapUsed": 63.2,
+      "effectiveGasPrice": "215",
+      "costWei": "2281236215",
+      "confirmSeconds": 24.963,
+      "estimateSeconds": 0.284,
+      "encryptSeconds": 10.738,
+      "settlesBattle": null,
+      "battleNo": 1,
+      "defenderKind": "tutorial1",
+      "mintedRivalDrawnHere": null,
+      "mintsNextRival": false
+    },
+    {
+      "n": 3,
+      "label": "battle 2 (settles 1) vs tutorial2 #21",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x599174cdb70f459f01988478815719653b17a6d2cfd6911522aa2b916307b423",
+      "block": 12304512,
+      "status": 1,
+      "gasEstimate": 10114556,
+      "gasUsed": 9942601,
+      "pctOfCapUsed": 59.3,
+      "effectiveGasPrice": "207",
+      "costWei": "2058118407",
+      "confirmSeconds": 8.588,
+      "estimateSeconds": 0.122,
+      "encryptSeconds": 3.781,
+      "settlesBattle": 1,
+      "battleNo": 2,
+      "defenderKind": "tutorial2",
+      "mintedRivalDrawnHere": null,
+      "mintsNextRival": false
+    },
+    {
+      "n": 4,
+      "label": "battle 3 + evolve (settles 2) vs stock #13",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xd4e8f35bb5b5ca4da192428b688a0521c1924495ede9d8c6dad81fb951a2b3c2",
+      "block": 12304514,
+      "status": 1,
+      "gasEstimate": 10589219,
+      "gasUsed": 10398231,
+      "pctOfCapUsed": 62,
+      "effectiveGasPrice": "199",
+      "costWei": "2069247969",
+      "confirmSeconds": 8.647,
+      "estimateSeconds": 0.137,
+      "encryptSeconds": 3.698,
+      "settlesBattle": 2,
+      "battleNo": 3,
+      "defenderKind": "stock",
+      "mintedRivalDrawnHere": null,
+      "mintsNextRival": false
+    },
+    {
+      "n": 5,
+      "label": "battle 4 (settles 3) vs stock #17",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x11f9bdd93ce7c7d66666ac5a1b674c9607b36b20a02a4cee504ede490788f5db",
+      "block": 12304516,
+      "status": 1,
+      "gasEstimate": 9538024,
+      "gasUsed": 9375173,
+      "pctOfCapUsed": 55.9,
+      "effectiveGasPrice": "192",
+      "costWei": "1800033216",
+      "confirmSeconds": 8.663,
+      "estimateSeconds": 0.122,
+      "encryptSeconds": 3.835,
+      "settlesBattle": 3,
+      "battleNo": 4,
+      "defenderKind": "stock",
+      "mintedRivalDrawnHere": null,
+      "mintsNextRival": false
+    },
+    {
+      "n": 6,
+      "label": "battle 5 (settles 4) vs stock #9",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x45c7be7013c63e37ab952905cae765a59d6742cf2b06ceca40424d18c4bbe703",
+      "block": 12304518,
+      "status": 1,
+      "gasEstimate": 9532238,
+      "gasUsed": 9357765,
+      "pctOfCapUsed": 55.8,
+      "effectiveGasPrice": "185",
+      "costWei": "1731186525",
+      "confirmSeconds": 16.927,
+      "estimateSeconds": 0.109,
+      "encryptSeconds": 3.72,
+      "settlesBattle": 4,
+      "battleNo": 5,
+      "defenderKind": "stock",
+      "mintedRivalDrawnHere": null,
+      "mintsNextRival": false
+    },
+    {
+      "n": 7,
+      "label": "battle 6 (settles 5) vs stock #8",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x88c6c873d1a72c7c4f05a40e24983aa5e70f3aa2799a8b16fee11d78d06b60d5",
+      "block": 12304520,
+      "status": 1,
+      "gasEstimate": 9327029,
+      "gasUsed": 9178995,
+      "pctOfCapUsed": 54.7,
+      "effectiveGasPrice": "178",
+      "costWei": "1633861110",
+      "confirmSeconds": 8.605,
+      "estimateSeconds": 0.114,
+      "encryptSeconds": 3.814,
+      "settlesBattle": 5,
+      "battleNo": 6,
+      "defenderKind": "stock",
+      "mintedRivalDrawnHere": null,
+      "mintsNextRival": false
+    },
+    {
+      "n": 8,
+      "label": "settle battle 6 (final)",
+      "function": "settle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x1d5cf7afc3a25945057c3ca35fb191af0596e814f7524564c639b625b29df7b0",
+      "block": 12304523,
+      "status": 1,
+      "gasEstimate": 4744641,
+      "gasUsed": 4545897,
+      "pctOfCapUsed": 27.1,
+      "effectiveGasPrice": "204",
+      "costWei": "927362988",
+      "confirmSeconds": 20.843,
+      "estimateSeconds": 0.107,
+      "battleId": 6
+    },
+    {
+      "n": 9,
+      "label": "publish 1/1 (7 creatures, 6 battles)",
+      "function": "publish",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xd3d03cfffdaacccadd1f0078ad59abcea6258583672893efb17da93bc2726c28",
+      "block": 12304524,
+      "status": 1,
+      "gasEstimate": 656910,
+      "gasUsed": 644346,
+      "pctOfCapUsed": 3.8,
+      "effectiveGasPrice": "225",
+      "costWei": "144977850",
+      "confirmSeconds": 8.492,
+      "estimateSeconds": 0.181,
+      "publishChunk": 1,
+      "creatureIds": [
+        19,
+        20,
+        21,
+        13,
+        17,
+        9,
+        8
+      ],
+      "battleIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "handles": 32,
+      "uniqueHandles": 32,
+      "bits": 1072
+    }
+  ],
+  "negative": {},
+  "pauses": [],
+  "signatures": {
+    "typedData": 1,
+    "message": 0
+  },
+  "balanceBefore": "49907605576175297",
+  "precondition": {
+    "firstGameOpen": true,
+    "creaturesOf": []
+  },
+  "t0": "2026-12-09T20:42:33.117Z",
+  "tStartPerf": 2056.2308,
+  "creature": 19,
+  "tutorials": [
+    {
+      "id": 20,
+      "kind": "tutorial1",
+      "player": 19
+    },
+    {
+      "id": 21,
+      "kind": "tutorial2",
+      "player": 19
+    }
+  ],
+  "afterHatch": {
+    "hearts": 4,
+    "mode": 0,
+    "opponent": 20,
+    "candidates": [
+      20,
+      0,
+      0
+    ],
+    "arena": 1,
+    "hatchedEvents": [
+      {
+        "id": 19,
+        "owner": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+        "seed": false
+      },
+      {
+        "id": 20,
+        "owner": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+        "seed": true
+      },
+      {
+        "id": 21,
+        "owner": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+        "seed": true
+      }
+    ]
+  },
+  "finalSettle": {
+    "tx": "0x1d5cf7afc3a25945057c3ca35fb191af0596e814f7524564c639b625b29df7b0",
+    "gasUsed": 4545897,
+    "retired": [
+      {
+        "id": 19,
+        "reason": "Finished",
+        "scoreX2": 10
+      },
+      {
+        "id": 20,
+        "reason": "WithPlayer",
+        "scoreX2": 0
+      },
+      {
+        "id": 21,
+        "reason": "WithPlayer",
+        "scoreX2": 0
+      },
+      {
+        "id": 13,
+        "reason": "WithPlayer",
+        "scoreX2": 0
+      },
+      {
+        "id": 17,
+        "reason": "WithPlayer",
+        "scoreX2": 0
+      },
+      {
+        "id": 9,
+        "reason": "WithPlayer",
+        "scoreX2": 0
+      },
+      {
+        "id": 8,
+        "reason": "WithPlayer",
+        "scoreX2": 0
+      }
+    ],
+    "diceRevealed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "evolutionSettled": [],
+    "battleSettled": [
+      {
+        "battleId": 6,
+        "challengerWins": true,
+        "wins": 4,
+        "hearts": 2
+      }
+    ]
+  },
+  "tFinalSettlePerf": 210508.4599,
+  "negSecondsBeforeSettle": 0,
+  "publish": {
+    "creatureIds": [
+      19,
+      20,
+      21,
+      13,
+      17,
+      9,
+      8
+    ],
+    "battleIds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "chunks": [
+      {
+        "chunk": 1,
+        "creatureIds": [
+          19,
+          20,
+          21,
+          13,
+          17,
+          9,
+          8
+        ],
+        "battleIds": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "handles": 32,
+        "uniqueHandles": 32,
+        "duplicateHandles": 0,
+        "bits": 1072,
+        "decryptSeconds": 6.074,
+        "decryptAttempts": 1,
+        "decryptErrors": [],
+        "proofBytes": 521,
+        "tx": "0xd3d03cfffdaacccadd1f0078ad59abcea6258583672893efb17da93bc2726c28",
+        "gasEstimate": 656910,
+        "gasUsed": 644346,
+        "confirmSeconds": 8.492,
+        "events": {
+          "CreaturePublished": 7,
+          "BattlePublished": 6,
+          "PublicDecryptionVerified": 1
+        }
+      }
+    ],
+    "seconds": 16.366
+  },
+  "verification": {
+    "creature": 19,
+    "nature": {
+      "element": 0,
+      "affinity": 3
+    },
+    "evolution": {
+      "class": "plain",
+      "evolvedAt": 3,
+      "guesses": [
+        0,
+        1
+      ],
+      "via": "Evolved"
+    },
+    "battles": [
+      {
+        "battleId": 1,
+        "battleNo": 1,
+        "defender": 20,
+        "defenderKind": "tutorial1",
+        "arena": 1,
+        "withDice": true,
+        "challengerSetup": [
+          5,
+          3,
+          4,
+          4,
+          2
+        ],
+        "challengerEvolution": "none",
+        "defenderNature": "0/2",
+        "defenderSetup": [
+          4,
+          4,
+          4,
+          4,
+          3
+        ],
+        "seedWeakening": {
+          "hit": -7,
+          "hp": -26
+        },
+        "dice": [
+          1,
+          0,
+          2,
+          2,
+          2,
+          0,
+          11,
+          1,
+          3,
+          0,
+          0
+        ],
+        "engineWins": true,
+        "settledWins": true,
+        "settledHearts": 4,
+        "engineWinsWithoutWeakening": true,
+        "result": "verified",
+        "viewMatchesOwnersDecryption": true
+      },
+      {
+        "battleId": 2,
+        "battleNo": 2,
+        "defender": 21,
+        "defenderKind": "tutorial2",
+        "arena": 3,
+        "withDice": true,
+        "challengerSetup": [
+          4,
+          4,
+          4,
+          4,
+          0
+        ],
+        "challengerEvolution": "none",
+        "defenderNature": "3/3",
+        "defenderSetup": [
+          4,
+          4,
+          4,
+          4,
+          1
+        ],
+        "seedWeakening": {
+          "hit": -5,
+          "hp": -18
+        },
+        "dice": [
+          3,
+          2,
+          0,
+          1,
+          1,
+          1,
+          11,
+          10,
+          9,
+          1,
+          0
+        ],
+        "engineWins": true,
+        "settledWins": true,
+        "settledHearts": 4,
+        "engineWinsWithoutWeakening": false,
+        "result": "verified",
+        "viewMatchesOwnersDecryption": true
+      },
+      {
+        "battleId": 3,
+        "battleNo": 3,
+        "defender": 13,
+        "defenderKind": "stock",
+        "arena": 3,
+        "withDice": true,
+        "challengerSetup": [
+          6,
+          2,
+          5,
+          3,
+          1
+        ],
+        "challengerEvolution": "plain",
+        "defenderNature": "3/2",
+        "defenderSetup": [
+          3,
+          3,
+          7,
+          3,
+          2
+        ],
+        "seedWeakening": null,
+        "dice": [
+          0,
+          1,
+          2,
+          0,
+          3,
+          2,
+          14,
+          10,
+          6,
+          0,
+          0
+        ],
+        "engineWins": false,
+        "settledWins": false,
+        "settledHearts": 3,
+        "result": "verified",
+        "viewMatchesOwnersDecryption": true
+      },
+      {
+        "battleId": 4,
+        "battleNo": 4,
+        "defender": 17,
+        "defenderKind": "stock",
+        "arena": 1,
+        "withDice": true,
+        "challengerSetup": [
+          4,
+          3,
+          4,
+          5,
+          3
+        ],
+        "challengerEvolution": "plain",
+        "defenderNature": "0/2",
+        "defenderSetup": [
+          4,
+          2,
+          8,
+          2,
+          2
+        ],
+        "seedWeakening": null,
+        "dice": [
+          0,
+          2,
+          3,
+          0,
+          1,
+          3,
+          9,
+          6,
+          8,
+          0,
+          1
+        ],
+        "engineWins": true,
+        "settledWins": true,
+        "settledHearts": 3,
+        "result": "verified",
+        "viewMatchesOwnersDecryption": true
+      },
+      {
+        "battleId": 5,
+        "battleNo": 5,
+        "defender": 9,
+        "defenderKind": "stock",
+        "arena": 0,
+        "withDice": true,
+        "challengerSetup": [
+          5,
+          4,
+          4,
+          3,
+          0
+        ],
+        "challengerEvolution": "plain",
+        "defenderNature": "0/3",
+        "defenderSetup": [
+          4,
+          6,
+          2,
+          4,
+          1
+        ],
+        "seedWeakening": null,
+        "dice": [
+          0,
+          2,
+          2,
+          0,
+          1,
+          2,
+          4,
+          12,
+          5,
+          1,
+          1
+        ],
+        "engineWins": false,
+        "settledWins": false,
+        "settledHearts": 2,
+        "result": "verified",
+        "viewMatchesOwnersDecryption": true
+      },
+      {
+        "battleId": 6,
+        "battleNo": 6,
+        "defender": 8,
+        "defenderKind": "stock",
+        "arena": 1,
+        "withDice": true,
+        "challengerSetup": [
+          6,
+          3,
+          4,
+          3,
+          2
+        ],
+        "challengerEvolution": "plain",
+        "defenderNature": "2/3",
+        "defenderSetup": [
+          5,
+          3,
+          5,
+          3,
+          2
+        ],
+        "seedWeakening": null,
+        "dice": [
+          1,
+          2,
+          3,
+          0,
+          1,
+          3,
+          11,
+          13,
+          10,
+          1,
+          0
+        ],
+        "engineWins": true,
+        "settledWins": true,
+        "settledHearts": 2,
+        "result": "verified",
+        "viewMatchesOwnersDecryption": true
+      }
+    ],
+    "verified": 6,
+    "total": 6,
+    "summary": "6/6 verified",
+    "chain": {
+      "wins": 4,
+      "hearts": 2,
+      "evoClass": "plain",
+      "evolvedAt": 3,
+      "element": 0,
+      "form": 1,
+      "cardX2": 2,
+      "scoreX2": 10,
+      "status": "Retired",
+      "endReason": "Finished"
+    },
+    "rules": {
+      "wins": 4,
+      "hearts": 2,
+      "status": "retired",
+      "evolution": {
+        "class": "plain",
+        "battle": 3,
+        "remaining": 4
+      },
+      "cardX2": 2,
+      "scoreX2": 10
+    },
+    "careerChecks": {
+      "wins": true,
+      "hearts": true,
+      "evoClass": true,
+      "cardX2": true,
+      "scoreX2": true,
+      "retiredEventScoreX2": true,
+      "status": true,
+      "evolveFromPublishedNature": true,
+      "element": true,
+      "form": true
+    },
+    "careerOk": true,
+    "rivalsRetired": [
+      {
+        "id": 20,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 21,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 13,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 17,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 9,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 8,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      }
+    ],
+    "seconds": 0.701
+  },
+  "tEndPerf": 227585.825,
+  "summary": {
+    "playerTxs": 9,
+    "byFunction": {
+      "hatch": 1,
+      "battle": 6,
+      "settle": 1,
+      "publish": 1
+    },
+    "gasUsed": 67615284,
+    "costWei": "13447446155",
+    "walletSignatures": {
+      "transactions": 9,
+      "typedData": 1,
+      "message": 0
+    }
+  },
+  "wallClock": {
+    "hatchToFinalSettleReceiptSeconds": 208.452,
+    "negativeCheckSecondsBeforeSettle": 0,
+    "publishSeconds": 16.366,
+    "verificationSeconds": 0.701,
+    "firstGameWithoutPausesSeconds": 225.519,
+    "note": "one process"
+  },
+  "balanceAfter": "49907592128729142",
+  "spentWei": "13447446155"
+}

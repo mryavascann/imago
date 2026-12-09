@@ -62,12 +62,34 @@ test('first-game rival plan and tutorial weakenings', () => {
   assert.equal(tutorialWeakening(SEED_KINDS.stock), null);
 });
 
-test('first game ends with the automatic evolution unless it fled in battle 6', () => {
+test('first game ends with the automatic evolution', () => {
   const play = (c, rs) => rs.reduce((s, won) => applyBattle(s, { won }), c);
   const c = play(newCareer('firstGame'), [false, false, false, false, false, true]);
   assert.equal(c.status, 'awaitingAutoEvolution');
   assert.equal(careerCardX2(autoEvolve(c, 'plain')), 2);
-  assert.equal(play(newCareer('firstGame'), [false, false, false, false, false, false]).status, 'fled');
+});
+
+test('first game: battles 3-6 lost unevolved -> hearts 0 -> still evolves by its end-of-life guesses (each class), never flees', () => {
+  const play = (c, rs) => rs.reduce((s, won) => applyBattle(s, { won }), c);
+  // hearts cannot run out before battle 6: 4 hearts, battles 1-2 protected; every result of battles 1-5 keeps >= 1
+  for (let mask = 0; mask < 32; mask++) {
+    const five = play(newCareer('firstGame'), [0, 1, 2, 3, 4].map((k) => ((mask >> k) & 1) === 1));
+    assert.equal(five.status, 'active', `results ${mask.toString(2)}: still active after 5 battles`);
+    assert.ok(five.hearts >= 1, `results ${mask.toString(2)}: at least one heart before battle 6`);
+  }
+  for (const start of [[true, true], [false, false]]) {
+    const end = play(newCareer('firstGame'), [...start, false, false, false, false]);
+    assert.deepEqual([end.hearts, end.status, end.evolution], [0, 'awaitingAutoEvolution', null], 'hearts 0 at battle 6: no flee');
+    assert.equal(careerCardX2(end), 0, 'no card before the automatic evolution');
+    for (const [cls, card] of [['radiant', 6], ['plain', 2], ['scarred', -10]]) {
+      const done = autoEvolve(end, cls);
+      assert.deepEqual([done.status, done.hearts, done.evolution], ['retired', 0, { class: cls, battle: null, remaining: 0 }]);
+      assert.equal(careerCardX2(done), card, `${cls}: card with remaining 0`);
+    }
+  }
+  // free play and ranked are unchanged: an unevolved creature that runs out of hearts flees
+  assert.equal(play(newCareer('free'), [false, false, false, false, false]).status, 'fled');
+  assert.equal(play(newCareer('ranked'), [false, false, false, false]).status, 'fled');
 });
 
 test('publishedBattleInput: the engine input from published cleartexts equals the direct input', () => {

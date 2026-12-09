@@ -6,6 +6,8 @@
 //   m2  ImagoGame M2 (first game, backups, publish): tools/e2e/deployments/sepolia-game-m2.json,
 //       ABI deployments/abi-m2/ImagoGame.json
 //   rc  release candidate (packed handles, minted first-game rivals): tools/e2e/deployments/sepolia-game-rc.json,
+//       ABI deployments/abi-rc/ImagoGame.json (moved there when the final deployment took deployments/abi/)
+//   final  the final deployment (a first game never flees): tools/e2e/deployments/sepolia-game-final.json,
 //       ABI deployments/abi/ImagoGame.json (the web app's files; the build artifact's ABI until deploy-game.mjs wrote it)
 // The address and the ABI always come from the same pair, so an old deployment stays readable with its own ABI.
 import { existsSync, readFileSync } from "node:fs";
@@ -20,7 +22,8 @@ const ARTIFACT_ABI = join(REPO_ROOT, "contracts", "artifacts", "contracts", "Ima
 export const DEPLOYMENTS = {
   m1: { file: join(HERE, "deployments", "sepolia-game.json"), abi: join(REPO_ROOT, "deployments", "abi-m1", "ImagoGame.json") },
   m2: { file: join(HERE, "deployments", "sepolia-game-m2.json"), abi: join(REPO_ROOT, "deployments", "abi-m2", "ImagoGame.json") },
-  rc: { file: join(HERE, "deployments", "sepolia-game-rc.json"), abi: join(REPO_ROOT, "deployments", "abi", "ImagoGame.json"), packed: true },
+  rc: { file: join(HERE, "deployments", "sepolia-game-rc.json"), abi: join(REPO_ROOT, "deployments", "abi-rc", "ImagoGame.json"), packed: true },
+  final: { file: join(HERE, "deployments", "sepolia-game-final.json"), abi: join(REPO_ROOT, "deployments", "abi", "ImagoGame.json"), packed: true },
 };
 export const DEPLOYMENT_NAME = String(parseArgs(process.argv.slice(2)).deployment ?? "m1");
 if (!DEPLOYMENTS[DEPLOYMENT_NAME]) throw new Error(`unknown --deployment ${DEPLOYMENT_NAME} (known: ${Object.keys(DEPLOYMENTS).join(", ")})`);

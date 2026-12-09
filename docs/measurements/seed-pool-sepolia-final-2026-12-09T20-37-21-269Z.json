@@ -1,0 +1,247 @@
+{
+  "kind": "seed-pool",
+  "deployment": "final",
+  "seedKind": 0,
+  "file": "test-seeds.json",
+  "count": 6,
+  "at": "2026-12-09T20:37:21.269Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+  "seeds": [
+    {
+      "name": "seed-1",
+      "owner": "SEED1",
+      "setup": [
+        1,
+        6,
+        1,
+        8
+      ],
+      "focus": 1,
+      "ownerAddress": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "id": 1,
+      "tx": "0x40143696e904ddeda712d1e6636509b775f7d0e47aa525506e704a1712354214",
+      "block": 12304485,
+      "gasEstimate": 5421293,
+      "gasUsed": 5334286,
+      "encryptSeconds": 9.369,
+      "confirmSeconds": 8.59
+    },
+    {
+      "name": "seed-2",
+      "owner": "SEED1",
+      "setup": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "focus": 0,
+      "ownerAddress": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "id": 2,
+      "tx": "0xe497e13a405294b24f9551633966c15e9cd3d17d62ab92af601478ddd6707351",
+      "block": 12304486,
+      "gasEstimate": 4625560,
+      "gasUsed": 4550990,
+      "encryptSeconds": 4.492,
+      "confirmSeconds": 8.507
+    },
+    {
+      "name": "seed-3",
+      "owner": "SEED2",
+      "setup": [
+        2,
+        6,
+        0,
+        8
+      ],
+      "focus": 3,
+      "ownerAddress": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "id": 3,
+      "tx": "0x289d590a4876ba6e4d8bb61fbdf749b9c67f8a213399ac6cf961927e08464a4e",
+      "block": 12304487,
+      "gasEstimate": 4923920,
+      "gasUsed": 4844688,
+      "encryptSeconds": 4.8,
+      "confirmSeconds": 4.475
+    },
+    {
+      "name": "seed-4",
+      "owner": "SEED2",
+      "setup": [
+        5,
+        3,
+        4,
+        4
+      ],
+      "focus": 2,
+      "ownerAddress": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "id": 4,
+      "tx": "0xd2ddea6d7f38053c379c030f66358c99e591402aba1a74edda64d7700de8045c",
+      "block": 12304488,
+      "gasEstimate": 4625548,
+      "gasUsed": 4550974,
+      "encryptSeconds": 3.954,
+      "confirmSeconds": 12.665
+    },
+    {
+      "name": "seed-5",
+      "owner": "SEED3",
+      "setup": [
+        6,
+        0,
+        6,
+        4
+      ],
+      "focus": 0,
+      "ownerAddress": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "id": 5,
+      "tx": "0x91dc1f44a1dcef271ed4421c9403c2d7f86880a0d097f480016600b5efa494ea",
+      "block": 12304490,
+      "gasEstimate": 4923969,
+      "gasUsed": 4844736,
+      "encryptSeconds": 4.884,
+      "confirmSeconds": 16.671
+    },
+    {
+      "name": "seed-6",
+      "owner": "SEED3",
+      "setup": [
+        3,
+        5,
+        2,
+        6
+      ],
+      "focus": 1,
+      "ownerAddress": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "id": 6,
+      "tx": "0x019bfb8e0293542dbdc5aa2032243d79b75b42d72b52ba9046bd75821cdb49fa",
+      "block": 12304491,
+      "gasEstimate": 4625572,
+      "gasUsed": 4551002,
+      "encryptSeconds": 3.973,
+      "confirmSeconds": 4.446
+    }
+  ],
+  "balancesBefore": {
+    "SEED1_PRIVATE_KEY": "49971291321255837",
+    "SEED2_PRIVATE_KEY": "49971675230117289",
+    "SEED3_PRIVATE_KEY": "49981126295498592"
+  },
+  "poolCounts": {
+    "unevolved": 6,
+    "evolved": 0,
+    "seeds": 6,
+    "players": 0
+  },
+  "stock": [],
+  "txs": [
+    {
+      "n": 1,
+      "label": "hatchSeed seed-1",
+      "function": "hatchSeed",
+      "from": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "tx": "0x40143696e904ddeda712d1e6636509b775f7d0e47aa525506e704a1712354214",
+      "block": 12304485,
+      "status": 1,
+      "gasEstimate": 5421293,
+      "gasUsed": 5334286,
+      "pctOfCapUsed": 31.8,
+      "effectiveGasPrice": "374",
+      "costWei": "1995022964",
+      "confirmSeconds": 8.59,
+      "estimateSeconds": 0.18,
+      "encryptSeconds": 9.369
+    },
+    {
+      "n": 2,
+      "label": "hatchSeed seed-2",
+      "function": "hatchSeed",
+      "from": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "tx": "0xe497e13a405294b24f9551633966c15e9cd3d17d62ab92af601478ddd6707351",
+      "block": 12304486,
+      "status": 1,
+      "gasEstimate": 4625560,
+      "gasUsed": 4550990,
+      "pctOfCapUsed": 27.1,
+      "effectiveGasPrice": "365",
+      "costWei": "1661111350",
+      "confirmSeconds": 8.507,
+      "estimateSeconds": 0.095,
+      "encryptSeconds": 4.492
+    },
+    {
+      "n": 3,
+      "label": "hatchSeed seed-3",
+      "function": "hatchSeed",
+      "from": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "tx": "0x289d590a4876ba6e4d8bb61fbdf749b9c67f8a213399ac6cf961927e08464a4e",
+      "block": 12304487,
+      "status": 1,
+      "gasEstimate": 4923920,
+      "gasUsed": 4844688,
+      "pctOfCapUsed": 28.9,
+      "effectiveGasPrice": "352",
+      "costWei": "1705330176",
+      "confirmSeconds": 4.475,
+      "estimateSeconds": 0.078,
+      "encryptSeconds": 4.8
+    },
+    {
+      "n": 4,
+      "label": "hatchSeed seed-4",
+      "function": "hatchSeed",
+      "from": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "tx": "0xd2ddea6d7f38053c379c030f66358c99e591402aba1a74edda64d7700de8045c",
+      "block": 12304488,
+      "status": 1,
+      "gasEstimate": 4625548,
+      "gasUsed": 4550974,
+      "pctOfCapUsed": 27.1,
+      "effectiveGasPrice": "342",
+      "costWei": "1556433108",
+      "confirmSeconds": 12.665,
+      "estimateSeconds": 0.101,
+      "encryptSeconds": 3.954
+    },
+    {
+      "n": 5,
+      "label": "hatchSeed seed-5",
+      "function": "hatchSeed",
+      "from": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "tx": "0x91dc1f44a1dcef271ed4421c9403c2d7f86880a0d097f480016600b5efa494ea",
+      "block": 12304490,
+      "status": 1,
+      "gasEstimate": 4923969,
+      "gasUsed": 4844736,
+      "pctOfCapUsed": 28.9,
+      "effectiveGasPrice": "325",
+      "costWei": "1574539200",
+      "confirmSeconds": 16.671,
+      "estimateSeconds": 0.098,
+      "encryptSeconds": 4.884
+    },
+    {
+      "n": 6,
+      "label": "hatchSeed seed-6",
+      "function": "hatchSeed",
+      "from": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "tx": "0x019bfb8e0293542dbdc5aa2032243d79b75b42d72b52ba9046bd75821cdb49fa",
+      "block": 12304491,
+      "status": 1,
+      "gasEstimate": 4625572,
+      "gasUsed": 4551002,
+      "pctOfCapUsed": 27.1,
+      "effectiveGasPrice": "320",
+      "costWei": "1456320640",
+      "confirmSeconds": 4.446,
+      "estimateSeconds": 0.108,
+      "encryptSeconds": 3.973
+    }
+  ],
+  "balancesAfter": {
+    "SEED1_PRIVATE_KEY": "49971287665121523",
+    "SEED2_PRIVATE_KEY": "49971671968354005",
+    "SEED3_PRIVATE_KEY": "49981123264638752"
+  }
+}
