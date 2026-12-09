@@ -1,3 +1,4 @@
+import { evolutionCode } from "@imago/rules";
 import { describe, expect, it } from "vitest";
 import type { Creature } from "../types";
 import {
@@ -14,6 +15,7 @@ import {
   pendingState,
   projectCareer,
 } from "./career";
+import { evolutionFromCode } from "./settlement";
 
 const creature = (over: Partial<Creature> = {}): Creature => ({
   id: 1,
@@ -43,6 +45,9 @@ const creature = (over: Partial<Creature> = {}): Creature => ({
   lastActive: 0,
   popped: false,
   battles: [0, 0, 0, 0, 0, 0],
+  candidates: [2, 0, 0],
+  seedKind: 0,
+  reservedFor: 0,
   ...over,
 });
 
@@ -74,7 +79,7 @@ describe("career summary", () => {
     expect(projectCareer(creature({ battlesPlayed: 6, wins: 3, hearts: 2, lastBattleSettled: false, opponent: 0 }), { won: true, valid: true })).toMatchObject({ wins: 4, status: "retired" });
     // the pending battle carried the evolution
     const evo = creature({ battlesPlayed: 4, wins: 2, evolvedAt: 4, lastBattleSettled: false });
-    expect(projectCareer(evo, { won: true, valid: true, evolution: { radiant: false, elementRight: true, element: 1 } }).evolution).toEqual({ class: "plain", battle: 4, remaining: 3 });
+    expect(projectCareer(evo, { won: true, valid: true, evolution: evolutionFromCode(evolutionCode({ element: 1, affinity: 0 }, 1, 2)) }).evolution).toEqual({ class: "plain", battle: 4, remaining: 3 });
     // invalid setup: popped
     expect(projectCareer(c3, { won: false, valid: false }).status).toBe("popped");
     // settled: nothing to project
@@ -143,5 +148,32 @@ describe("Nest: a fought battle whose result was already read", () => {
     expect((read as { text: string }).text).not.toMatch(/waiting to be read/);
     expect(pendingState(creature({ battlesPlayed: 6 }), 9, true)).toMatchObject({ kind: "read", text: "Battle 6 is done. Retire to write its result on-chain." });
     expect(pendingState(c, 0, false)).toEqual({ kind: "none" });
+  });
+});
+
+describe("first game", () => {
+  const first = (over: Partial<Creature> = {}) => creature({ mode: 0, hearts: 4, ...over });
+  it("uses the first-game rules: 4 hearts, gate open after 2 wins OR after battle 3", () => {
+    expect(careerFromChain(first()).mode).toBe("firstGame");
+    expect(heartsView(first(), null).max).toBe(4);
+    const g2 = gateFor(careerFromChain(first({ battlesPlayed: 2, wins: 1 })));
+    expect(g2).toMatchObject({ open: false, tone: "waiting" });
+    expect(g2.headline).toMatch(/after battle 3/);
+    expect(gateFor(careerFromChain(first({ battlesPlayed: 3, wins: 0 }))).open).toBe(true);
+    expect(gateFor(careerFromChain(first({ battlesPlayed: 2, wins: 2 }))).open).toBe(true);
+    const last = gateFor(careerFromChain(first({ battlesPlayed: 5, wins: 1 })));
+    expect(last).toMatchObject({ open: true, tone: "last" });
+    expect(last.detail).toMatch(/end of its life/);
+  });
+  it("battle 6 unevolved: the end-of-life guesses' class applies when the battle settles (not after a flee)", () => {
+    const nature = { element: 2, affinity: 1 };
+    const radiant = evolutionFromCode(evolutionCode(nature, 2, 1));
+    const c = first({ battlesPlayed: 6, wins: 3, hearts: 2, lastBattleSettled: false, opponent: 0 });
+    expect(projectCareer(c, { won: true, valid: true, evolution: radiant })).toMatchObject({ status: "retired", evolution: { class: "radiant", battle: null, remaining: 0 } });
+    const fleeing = first({ battlesPlayed: 6, wins: 0, hearts: 1, lastBattleSettled: false, opponent: 0 });
+    expect(projectCareer(fleeing, { won: false, valid: true, evolution: radiant }).status).toBe("fled");
+    // settled on-chain: evolvedAt 7, remaining 0
+    expect(careerFromChain(first({ battlesPlayed: 6, evolvedAt: 7, evoClass: "plain", status: "retired", endReason: "finished" })).evolution).toEqual({ class: "plain", battle: null, remaining: 0 });
+    expect(classAtBattle({ evolvedAt: 7, evoClass: "plain" }, 6)).toBe("none");
   });
 });

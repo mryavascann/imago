@@ -60,6 +60,20 @@ export const AFFINITY_SIGNS: { stat: string; sign: string }[] = [
   { stat: "HP", sign: "Your HP bar drops later than you expected when you focused HP." },
 ];
 
+/**
+ * Shown under the focus picker for the focus just picked (index = stat): how that affinity's trace is read. Same
+ * facts as AFFINITY_SIGNS (a matched focus gives that stat its attunement bonus for the battle).
+ */
+export const FOCUS_FEEDBACK: string[] = [
+  "If Power is your affinity, your hits land above the expected range.",
+  "If Armor is your affinity, the hits you take are lower.",
+  "If Speed is your affinity, you strike first when you did not expect to, and Surge or crits appear.",
+  "If HP is your affinity, your HP bar drops later than you would expect.",
+];
+
+/** The constant reminder next to the focus feedback. */
+export const ATTUNED_REMINDER = "“Attuned!” is the only certain sign: it shows in about half of the battles where the focus matched.";
+
 /** Element signs. */
 export const ELEMENT_SIGNS: string[] = [
   "“Very effective” or “Not very effective” on your own hits tells you how your element fares against the rival's.",

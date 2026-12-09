@@ -151,6 +151,22 @@ function matches(s: Scenario, x: { input: SimBattle["input"]; result: BattleResu
 }
 
 /**
+ * The same battle with another setup / focus for me: arena, rival, natures, evolution and dice stay exactly as in
+ * `base` (in the real game they are fixed before the setup is sealed); only the outcome changes. An invalid setup
+ * returns null.
+ */
+export function replayWithSetup(base: SimBattle, mySetup: number[], myFocus: number): SimBattle | null {
+  if (!isValidSetup(mySetup, myFocus)) return null;
+  const challenger: Side = { ...base.input.challenger, setup: [...mySetup], focus: myFocus };
+  const input = { ...base.input, challenger };
+  const result = battle(input);
+  const view = viewFor(result.privateView, "challenger");
+  const expected = expectedRange({ setup: challenger.setup, evolution: challenger.evolution, effectiveness: view.effectiveness });
+  const steps = buildScript(view, { suppressAttuned: challenger.evolution === "radiant", expected });
+  return { ...base, input, result, view, steps, expected, hpLeft: { me: result.hpLeft.challenger, rival: result.hpLeft.defender } };
+}
+
+/**
  * The first battle (from `seed`) that matches the scenario, or null after `maxTries` draws. Same scenario and
  * seed, same battle.
  */

@@ -68,16 +68,37 @@ describe("art manifest", () => {
   });
 
   it("turns the three-quarter 'front' drawings to face the rival, the same way in every action", () => {
-    // the hunchling's frames (idle, attack, hit) are a three-quarter view turned left: on the left side it is mirrored
+    // the hunchling's idle and hit frames are a three-quarter view turned right: on the right side it is mirrored
     const hunchling = { kind: "hatchling" } as const;
     expect(manifest.creatures.hunchling!.facing).toBe("front");
-    expect(facing(manifest, hunchling)).toBe("left");
-    expect([mirrorFor(manifest, hunchling, "left"), mirrorFor(manifest, hunchling, "right")]).toEqual([true, false]);
+    expect(facing(manifest, hunchling)).toBe("right");
+    expect([mirrorFor(manifest, hunchling, "left"), mirrorFor(manifest, hunchling, "right")]).toEqual([false, true]);
     const embermoth = { kind: "creature", element: 0, path: "attack" } as const;
-    expect(mirrorFor(manifest, embermoth, "left")).toBe(true);
+    expect([mirrorFor(manifest, embermoth, "left"), mirrorFor(manifest, embermoth, "right")]).toEqual([true, false]);
+    const thornspring = { kind: "creature", element: 1, path: "attack" } as const;
+    expect(creatureName(manifest, thornspring)).toBe("thornspring");
+    expect([mirrorFor(manifest, thornspring, "left"), mirrorFor(manifest, thornspring, "right")]).toEqual([false, true]);
     // a truly frontal drawing is never mirrored
     const fungolem = { kind: "creature", element: 1, path: "endurance" } as const;
     expect([mirrorFor(manifest, fungolem, "left"), mirrorFor(manifest, fungolem, "right")]).toEqual([false, false]);
+  });
+
+  it("all nine creatures face each other on the stage (left looks right, right looks left)", () => {
+    const want: Record<string, "left" | "right" | "front"> = {
+      hunchling: "right", shellwhale: "right", geodillo: "right", thornspring: "right",
+      magmaback: "left", riptide: "left", quartzram: "left", embermoth: "left", fungolem: "front",
+    };
+    const refs = [{ kind: "hatchling" } as const, ...([0, 1, 2, 3] as const).flatMap((element) => (["attack", "endurance"] as const).map((path) => ({ kind: "creature", element, path }) as const))];
+    expect(refs).toHaveLength(9);
+    for (const ref of refs) {
+      const name = creatureName(manifest, ref);
+      const f = facing(manifest, ref);
+      expect(f, name).toBe(want[name]);
+      // after mirroring: the left creature looks right, the right creature looks left (front stays front)
+      const looksOnLeft = mirrorFor(manifest, ref, "left") ? (f === "left" ? "right" : f) : f;
+      const looksOnRight = mirrorFor(manifest, ref, "right") ? (f === "right" ? "left" : f) : f;
+      if (f !== "front") expect([looksOnLeft, looksOnRight], name).toEqual(["right", "left"]);
+    }
   });
 
   it("every file the manifest references exists on disk", () => {

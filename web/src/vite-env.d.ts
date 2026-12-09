@@ -17,6 +17,8 @@ declare module "virtual:imago-deployment" {
     chainId: number;
     game: string;
     battleLib: string;
+    careerLib?: string;
+    exitLib?: string;
     deployBlock: number;
     deployedAt?: string;
     commit?: string;

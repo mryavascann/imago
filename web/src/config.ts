@@ -39,6 +39,15 @@ export const ART_BASE = "/art";
 export const txUrl = (hash: string) => `${EXPLORER_URL}/tx/${hash}`;
 export const addressUrl = (address: string) => `${EXPLORER_URL}/address/${address}`;
 
+/**
+ * Public decryption requests: the Sepolia relayer never answers a request of more than 50 handles, so lists are
+ * split; each request gets its own timeout (then the retry policy tries again).
+ */
+export const PUBLIC_DECRYPT = {
+  maxHandles: 50,
+  requestTimeoutMs: 45_000,
+} as const;
+
 /** Decryption retry policy (see fhe/retry.ts). */
 export const DECRYPT_RETRY = {
   /** Give up after this long, measured from the first attempt. */

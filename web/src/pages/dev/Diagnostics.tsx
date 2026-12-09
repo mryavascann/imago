@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Wallet } from "ethers";
-import { ISOLATION_FLAG, PROBE_ADDRESS } from "../../config";
+import { addressUrl, DECRYPT_RETRY, ISOLATION_FLAG, PROBE_ADDRESS, PUBLIC_DECRYPT, RELAYER_URL, RPC_URLS } from "../../config";
+import { readPoolCounts, readStock, readTotals } from "../../game/chain";
+import { DEPLOYMENT, DEPLOYMENT_ERROR } from "../../game/deployment";
+import { useAsync } from "../../game/hooks";
+import { LOG_WINDOW } from "../../game/watchData";
 import { encryptValues } from "../../fhe/api";
 import { fheDiagnostics } from "../../fhe/sdk";
 import { useStore } from "../../lib/store";
@@ -54,6 +58,8 @@ export function Diagnostics() {
         </tbody>
       </table>
 
+      <GameDiagnostics />
+
       <h2>Encryption self-test</h2>
       <p className="muted">Encrypts four euint8 values for the Probe contract, bound to a throwaway random address. No transaction, no wallet.</p>
       <button
@@ -84,6 +90,56 @@ export function Diagnostics() {
       <h2>SDK log</h2>
       <pre className="log">{d.logs.join("\n") || "(empty)"}</pre>
     </section>
+  );
+}
+
+function Addr({ a }: { a?: string }) {
+  if (!a) return <>—</>;
+  return (
+    <a href={addressUrl(a)} target="_blank" rel="noreferrer" className="mono">
+      {a}
+    </a>
+  );
+}
+
+/** The deployment this build plays, its pool and stock, and the app's request settings. */
+function GameDiagnostics() {
+  const counts = useAsync(() => Promise.all([readPoolCounts(), readStock(), readTotals()]), []);
+  const [pool, stock, totals] = counts.data ?? [];
+  return (
+    <>
+      <h2>Game deployment</h2>
+      {DEPLOYMENT_ERROR && <p className="error-text">{DEPLOYMENT_ERROR}</p>}
+      <table className="kv" data-testid="deployment">
+        <tbody>
+          <tr><th>Game</th><td><Addr a={DEPLOYMENT.game} /></td></tr>
+          <tr><th>BattleLib</th><td><Addr a={DEPLOYMENT.battleLib} /></td></tr>
+          <tr><th>CareerLib</th><td><Addr a={DEPLOYMENT.careerLib} /></td></tr>
+          <tr><th>ExitLib</th><td><Addr a={DEPLOYMENT.exitLib} /></td></tr>
+          <tr><th>Deploy block</th><td>{DEPLOYMENT.deployBlock}</td></tr>
+          <tr><th>Deployed at / commit</th><td className="mono">{DEPLOYMENT.deployedAt ?? "—"} · {DEPLOYMENT.commit?.slice(0, 10) ?? "—"}</td></tr>
+          {pool && stock && totals ? (
+            <>
+              <tr><th>Pool (unevolved / evolved)</th><td data-testid="pool">{pool.unevolved} / {pool.evolved} ({pool.players} players, {pool.seeds} seeds)</td></tr>
+              <tr><th>First-game stock (stockCount)</th><td data-testid="stock">{stock.count}{stock.ids.length > 0 ? " · ids " + stock.ids.join(", ") : ""}</td></tr>
+              <tr><th>Totals</th><td>{totals.creatures} creatures · {totals.battles} battles · {totals.seeds} seeds · {totals.radiant} Radiant</td></tr>
+            </>
+          ) : (
+            <tr><th>Pool and stock</th><td>{counts.error ? <span className="error-text">{describeError(counts.error)}</span> : "Reading from Sepolia…"}</td></tr>
+          )}
+        </tbody>
+      </table>
+      <h2>Request settings</h2>
+      <table className="kv" data-testid="settings">
+        <tbody>
+          <tr><th>Public decryption</th><td>at most {PUBLIC_DECRYPT.maxHandles} handles per request · {PUBLIC_DECRYPT.requestTimeoutMs / 1000} s timeout per request</td></tr>
+          <tr><th>Decryption retries</th><td>every {DECRYPT_RETRY.fastIntervalMs / 1000} s for {DECRYPT_RETRY.fastPhaseMs / 1000} s, then every {DECRYPT_RETRY.slowIntervalMs / 1000} s · give up after {DECRYPT_RETRY.timeoutMs / 1000} s</td></tr>
+          <tr><th>Log scan window</th><td>{LOG_WINDOW.initial.toLocaleString()} blocks, shrinking to {LOG_WINDOW.min} when an RPC refuses the range</td></tr>
+          <tr><th>Relayer</th><td className="mono">{RELAYER_URL}</td></tr>
+          <tr><th>RPCs</th><td className="mono">{RPC_URLS.join(", ")}</td></tr>
+        </tbody>
+      </table>
+    </>
   );
 }
 

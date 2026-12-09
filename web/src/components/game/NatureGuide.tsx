@@ -1,6 +1,17 @@
 // "How to read your nature": a compact helper, closed by default, available from Setup and Arena.
-import { AFFINITY_SIGNS, ELEMENT_SIGNS, READING_CAVEATS } from "../../game/model/terms";
+import { AFFINITY_SIGNS, ATTUNED_REMINDER, ELEMENT_SIGNS, FOCUS_FEEDBACK, READING_CAVEATS } from "../../game/model/terms";
 import { Term } from "./Term";
+
+/** One sentence for the focus just picked (how its trace is read) and the constant "Attuned!" reminder. */
+export function FocusFeedback({ focus }: { focus: number }) {
+  const line = FOCUS_FEEDBACK[focus];
+  if (!line) return null;
+  return (
+    <p className="focus-feedback" aria-live="polite" data-testid="focus-feedback">
+      {line} <span className="muted">{ATTUNED_REMINDER}</span>
+    </p>
+  );
+}
 
 export function NatureGuide({ open = false }: { open?: boolean }) {
   return (

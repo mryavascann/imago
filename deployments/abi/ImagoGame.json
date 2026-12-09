@@ -29,6 +29,17 @@
   {
     "inputs": [
       {
+        "internalType": "uint8",
+        "name": "kind",
+        "type": "uint8"
+      }
+    ],
+    "name": "BadSeedKind",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
         "internalType": "uint256",
         "name": "id",
         "type": "uint256"
@@ -46,6 +57,11 @@
       }
     ],
     "name": "DiceAlreadyRevealed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "FirstGameUsed",
     "type": "error"
   },
   {
@@ -143,7 +159,40 @@
         "type": "uint256"
       }
     ],
+    "name": "NotRetired",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      }
+    ],
+    "name": "NothingToPublish",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      }
+    ],
     "name": "OpponentStillAvailable",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      }
+    ],
+    "name": "SeedReserved",
     "type": "error"
   },
   {
@@ -283,30 +332,73 @@
       },
       {
         "indexed": false,
-        "internalType": "bytes32[7]",
+        "internalType": "bytes32",
         "name": "shared",
-        "type": "bytes32[7]"
+        "type": "bytes32"
       },
       {
         "indexed": false,
-        "internalType": "bytes32[4]",
-        "name": "own",
-        "type": "bytes32[4]"
+        "internalType": "bytes32",
+        "name": "ownChallenger",
+        "type": "bytes32"
       },
       {
         "indexed": false,
-        "internalType": "bytes32[5]",
+        "internalType": "bytes32",
+        "name": "ownDefender",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
         "name": "setup",
-        "type": "bytes32[5]"
+        "type": "bytes32"
       },
       {
         "indexed": false,
-        "internalType": "bytes32[11]",
+        "internalType": "bytes32",
         "name": "dice",
-        "type": "bytes32[11]"
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "defenderValid",
+        "type": "bytes32"
       }
     ],
     "name": "BattleHandles",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "battleId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8[5]",
+        "name": "setup",
+        "type": "uint8[5]"
+      },
+      {
+        "indexed": false,
+        "internalType": "bool",
+        "name": "withDice",
+        "type": "bool"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8[11]",
+        "name": "dice",
+        "type": "uint8[11]"
+      }
+    ],
+    "name": "BattlePublished",
     "type": "event"
   },
   {
@@ -352,6 +444,37 @@
       {
         "indexed": true,
         "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "element",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "affinity",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8[5]",
+        "name": "seedSetup",
+        "type": "uint8[5]"
+      }
+    ],
+    "name": "CreaturePublished",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
         "name": "battleId",
         "type": "uint256"
       }
@@ -369,8 +492,45 @@
         "type": "uint256"
       },
       {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "battleId",
+        "type": "uint256"
+      },
+      {
         "indexed": false,
-        "internalType": "enum ImagoGame.EvoClass",
+        "internalType": "uint8",
+        "name": "guessElement",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint8",
+        "name": "guessAffinity",
+        "type": "uint8"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "evolution",
+        "type": "bytes32"
+      }
+    ],
+    "name": "EndOfLifeGuesses",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "enum EvoClass",
         "name": "evoClass",
         "type": "uint8"
       },
@@ -426,19 +586,7 @@
       {
         "indexed": false,
         "internalType": "bytes32",
-        "name": "radiant",
-        "type": "bytes32"
-      },
-      {
-        "indexed": false,
-        "internalType": "bytes32",
-        "name": "elementRight",
-        "type": "bytes32"
-      },
-      {
-        "indexed": false,
-        "internalType": "bytes32",
-        "name": "element",
+        "name": "evolution",
         "type": "bytes32"
       }
     ],
@@ -556,7 +704,7 @@
       },
       {
         "indexed": false,
-        "internalType": "enum ImagoGame.EndReason",
+        "internalType": "enum EndReason",
         "name": "reason",
         "type": "uint8"
       },
@@ -581,13 +729,51 @@
       },
       {
         "indexed": false,
-        "internalType": "bytes32[5]",
+        "internalType": "uint8",
+        "name": "kind",
+        "type": "uint8"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "player",
+        "type": "uint256"
+      }
+    ],
+    "name": "SeedKind",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "id",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
         "name": "setup",
-        "type": "bytes32[5]"
+        "type": "bytes32"
       }
     ],
     "name": "SeedSealed",
     "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "AUTO_EVOLVED_AT",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
   },
   {
     "inputs": [],
@@ -681,6 +867,71 @@
     "type": "function"
   },
   {
+    "inputs": [],
+    "name": "SEED_MINTED",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "SEED_POOL",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "SEED_STOCK",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "SEED_TUTORIAL_1",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "SEED_TUTORIAL_2",
+    "outputs": [
+      {
+        "internalType": "uint8",
+        "name": "",
+        "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [
       {
         "internalType": "uint256",
@@ -715,7 +966,7 @@
             "type": "uint8"
           }
         ],
-        "internalType": "struct ImagoGame.EvolveRequest",
+        "internalType": "struct EvolveRequest",
         "name": "evo",
         "type": "tuple"
       },
@@ -734,7 +985,7 @@
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "battleId",
+        "name": "",
         "type": "uint256"
       }
     ],
@@ -775,6 +1026,44 @@
         "internalType": "uint256",
         "name": "",
         "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "wallet",
+        "type": "address"
+      }
+    ],
+    "name": "creaturesOf",
+    "outputs": [
+      {
+        "internalType": "uint32[]",
+        "name": "",
+        "type": "uint32[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "wallet",
+        "type": "address"
+      }
+    ],
+    "name": "firstGameOpen",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
       }
     ],
     "stateMutability": "view",
@@ -843,32 +1132,32 @@
             "type": "bool"
           },
           {
+            "internalType": "bool",
+            "name": "autoEvolve",
+            "type": "bool"
+          },
+          {
+            "internalType": "uint8",
+            "name": "weakHit",
+            "type": "uint8"
+          },
+          {
             "internalType": "ebool",
             "name": "winner",
             "type": "bytes32"
           },
           {
-            "internalType": "euint8[7]",
-            "name": "shared",
-            "type": "bytes32[7]"
-          },
-          {
-            "internalType": "euint8[4]",
-            "name": "own",
-            "type": "bytes32[4]"
-          },
-          {
-            "internalType": "euint8[5]",
+            "internalType": "euint64",
             "name": "setup",
-            "type": "bytes32[5]"
+            "type": "bytes32"
           },
           {
-            "internalType": "euint8[11]",
+            "internalType": "euint32",
             "name": "dice",
-            "type": "bytes32[11]"
+            "type": "bytes32"
           }
         ],
-        "internalType": "struct ImagoGame.Battle",
+        "internalType": "struct Battle",
         "name": "",
         "type": "tuple"
       }
@@ -899,12 +1188,12 @@
             "type": "uint8"
           },
           {
-            "internalType": "enum ImagoGame.Status",
+            "internalType": "enum Status",
             "name": "status",
             "type": "uint8"
           },
           {
-            "internalType": "enum ImagoGame.EndReason",
+            "internalType": "enum EndReason",
             "name": "endReason",
             "type": "uint8"
           },
@@ -954,7 +1243,7 @@
             "type": "uint8"
           },
           {
-            "internalType": "enum ImagoGame.EvoClass",
+            "internalType": "enum EvoClass",
             "name": "evoClass",
             "type": "uint8"
           },
@@ -1017,6 +1306,21 @@
             "internalType": "uint32[6]",
             "name": "battles",
             "type": "uint32[6]"
+          },
+          {
+            "internalType": "uint32[3]",
+            "name": "candidates",
+            "type": "uint32[3]"
+          },
+          {
+            "internalType": "uint8",
+            "name": "seedKind",
+            "type": "uint8"
+          },
+          {
+            "internalType": "uint32",
+            "name": "reservedFor",
+            "type": "uint32"
           }
         ],
         "internalType": "struct ImagoGame.CreatureView",
@@ -1048,21 +1352,6 @@
             "internalType": "euint8",
             "name": "affinity",
             "type": "bytes32"
-          },
-          {
-            "internalType": "euint8",
-            "name": "beats",
-            "type": "bytes32"
-          },
-          {
-            "internalType": "ebool[4]",
-            "name": "elementIs",
-            "type": "bytes32[4]"
-          },
-          {
-            "internalType": "ebool[4]",
-            "name": "affinityIs",
-            "type": "bytes32[4]"
           }
         ],
         "internalType": "struct BattleLib.Nature",
@@ -1077,18 +1366,8 @@
             "type": "bool"
           },
           {
-            "internalType": "ebool",
-            "name": "radiant",
-            "type": "bytes32"
-          },
-          {
-            "internalType": "ebool",
-            "name": "plain",
-            "type": "bytes32"
-          },
-          {
-            "internalType": "ebool",
-            "name": "elementRight",
+            "internalType": "euint8",
+            "name": "code",
             "type": "bytes32"
           }
         ],
@@ -1149,9 +1428,9 @@
         "type": "tuple"
       },
       {
-        "internalType": "euint8[5]",
+        "internalType": "euint64",
         "name": "seedSetup",
-        "type": "bytes32[5]"
+        "type": "bytes32"
       }
     ],
     "stateMutability": "view",
@@ -1166,6 +1445,19 @@
       }
     ],
     "name": "getPool",
+    "outputs": [
+      {
+        "internalType": "uint32[]",
+        "name": "",
+        "type": "uint32[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getStock",
     "outputs": [
       {
         "internalType": "uint32[]",
@@ -1212,7 +1504,36 @@
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "id",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint8",
+        "name": "kind",
+        "type": "uint8"
+      },
+      {
+        "internalType": "externalEuint8[5]",
+        "name": "setup",
+        "type": "bytes32[5]"
+      },
+      {
+        "internalType": "bytes",
+        "name": "inputProof",
+        "type": "bytes"
+      }
+    ],
+    "name": "hatchSeedKind",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
         "type": "uint256"
       }
     ],
@@ -1329,6 +1650,58 @@
     "type": "function"
   },
   {
+    "inputs": [
+      {
+        "internalType": "uint256[]",
+        "name": "creatureIds",
+        "type": "uint256[]"
+      },
+      {
+        "internalType": "uint256[]",
+        "name": "battleIds",
+        "type": "uint256[]"
+      },
+      {
+        "internalType": "bytes",
+        "name": "cleartexts",
+        "type": "bytes"
+      },
+      {
+        "internalType": "bytes",
+        "name": "proof",
+        "type": "bytes"
+      }
+    ],
+    "name": "publish",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256[]",
+        "name": "creatureIds",
+        "type": "uint256[]"
+      },
+      {
+        "internalType": "uint256[]",
+        "name": "battleIds",
+        "type": "uint256[]"
+      }
+    ],
+    "name": "publishHandles",
+    "outputs": [
+      {
+        "internalType": "bytes32[]",
+        "name": "",
+        "type": "bytes32[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [],
     "name": "radiantCount",
     "outputs": [
@@ -1430,6 +1803,19 @@
         "internalType": "bytes32[]",
         "name": "",
         "type": "bytes32[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "stockCount",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",

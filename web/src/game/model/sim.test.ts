@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANY_SCENARIO, relationOf, simulate, type End, type Scenario } from "./sim";
+import { ANY_SCENARIO, relationOf, replayWithSetup, simulate, type End, type Scenario } from "./sim";
 
 const sc = (over: Partial<Scenario>): Scenario => ({ ...ANY_SCENARIO, ...over });
 
@@ -67,5 +67,19 @@ describe("engine-generated dev battles", () => {
     let wins = 0;
     for (let seed = 1; seed <= 50; seed++) if (simulate(sc({ seed, rival: "tutorial1" }))!.result.challengerWins) wins++;
     expect(wins).toBeGreaterThanOrEqual(49);
+  });
+});
+
+describe("replaying a drawn battle with another setup (dev playgrounds)", () => {
+  it("keeps arena, rival, natures and dice; only the outcome may change", () => {
+    const base = simulate(sc({ seed: 7, rival: "tutorial1", mySetup: [6, 3, 4, 3], myFocus: 0 }))!;
+    for (const [setup, focus] of [[[8, 0, 8, 0], 2], [[0, 8, 0, 8], 1], [[4, 4, 4, 4], 3]] as [number[], number][]) {
+      const r = replayWithSetup(base, setup, focus)!;
+      expect(r.input.arena).toBe(base.input.arena);
+      expect(r.input.defender).toEqual(base.input.defender);
+      expect(r.input.dice).toEqual(base.input.dice);
+      expect(r.input.challenger).toMatchObject({ element: base.input.challenger.element, affinity: base.input.challenger.affinity, setup, focus });
+    }
+    expect(replayWithSetup(base, [9, 0, 0, 7], 0)).toBeNull();
   });
 });

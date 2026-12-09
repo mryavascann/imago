@@ -4,7 +4,7 @@ import artifact from "../abi/ImagoGame.json";
 import { withRead } from "../chain/rpc";
 import { sleep } from "../lib/time";
 import { DEPLOYMENT, GAME } from "./deployment";
-import { END_REASON, EVO_CLASS, STATUS, type Battle, type Creature, type CreatureHandles, type Hex, type PoolCounts } from "./types";
+import { END_REASON, EVO_CLASS, STATUS, type Battle, type BattleHandles, type Creature, type CreatureHandles, type Hex, type PoolCounts } from "./types";
 
 export const gameInterface = new Interface(artifact.abi);
 
@@ -48,6 +48,9 @@ export function parseCreature(id: number, v: Result): Creature {
     lastActive: n(v.lastActive),
     popped: Boolean(v.popped),
     battles: [...(v.battles as Iterable<unknown>)].map(n),
+    candidates: [...(v.candidates as Iterable<unknown>)].map(n),
+    seedKind: n(v.seedKind),
+    reservedFor: n(v.reservedFor),
   };
 }
 
@@ -70,24 +73,97 @@ export async function readBattle(battleId: number, blockTag?: BlockTag): Promise
     settled: Boolean(b.settled),
     challengerWins: Boolean(b.challengerWins),
     diceRevealed: Boolean(b.diceRevealed),
+    autoEvolve: Boolean(b.autoEvolve),
+    weakHit: n(b.weakHit),
     winner: String(b.winner) as Hex,
-    shared: hexes(b.shared),
-    own: hexes(b.own),
-    setup: hexes(b.setup),
-    dice: hexes(b.dice),
+    setup: String(b.setup) as Hex,
+    dice: String(b.dice) as Hex,
   };
 }
 
 export async function readCreatureHandles(id: number): Promise<CreatureHandles> {
   const r = await call("getCreatureHandles", [id]);
   const nature = r[0] as Result;
+  const evo = r[1] as Result;
   const record = r[2] as Result;
   return {
     element: String(nature.element) as Hex,
     affinity: String(nature.affinity) as Hex,
+    evolved: Boolean(evo.evolved),
+    evoCode: String(evo.code) as Hex,
     recordValid: String(record.valid) as Hex,
-    seedSetup: hexes(r[3]),
+    seedSetup: String(r[3]) as Hex,
   };
+}
+
+/** Creature ids owned by `owner`, in hatch order (seeds included). */
+export async function readCreaturesOf(owner: Hex): Promise<number[]> {
+  return [...((await call("creaturesOf", [owner]))[0] as Iterable<unknown>)].map(n);
+}
+
+/** Whether this wallet may still start its first game (it has not hatched any creature yet). */
+export async function readFirstGameOpen(owner: Hex): Promise<boolean> {
+  return Boolean((await call("firstGameOpen", [owner]))[0]);
+}
+
+export async function readStock(): Promise<{ count: number; ids: number[] }> {
+  const [c, s] = await Promise.all([call("stockCount", []), call("getStock", [])]);
+  return { count: n(c[0]), ids: [...(s[0] as Iterable<unknown>)].map(n) };
+}
+
+/** Handles `publish` checks for these creatures and battles, in order (ExitLib.publishHandles). */
+export async function readPublishHandles(creatureIds: number[], battleIds: number[]): Promise<Hex[]> {
+  return hexes((await call("publishHandles", [creatureIds, battleIds]))[0]);
+}
+
+const ZERO_HANDLE = `0x${"0".repeat(64)}`;
+export const isZeroHandle = (h: string) => h === ZERO_HANDLE || BigInt(h) === 0n;
+
+// ---- battle view handles (emitted in BattleHandles, never stored) -------------------------------------------
+
+const handlesKey = (battleId: number) => `imago:${GAME.toLowerCase()}:v2:handles:${battleId}`;
+
+export function parseBattleHandles(args: Result): BattleHandles {
+  return {
+    battleId: n(args.battleId),
+    winner: String(args.winner) as Hex,
+    shared: String(args.shared) as Hex,
+    ownChallenger: String(args.ownChallenger) as Hex,
+    ownDefender: String(args.ownDefender) as Hex,
+    setup: String(args.setup) as Hex,
+    dice: String(args.dice) as Hex,
+    defenderValid: String(args.defenderValid) as Hex,
+  };
+}
+
+/** Remembers handles read from a receipt (they never change), so no log query is needed later. */
+export function rememberBattleHandles(h: BattleHandles) {
+  try {
+    globalThis.localStorage?.setItem(handlesKey(h.battleId), JSON.stringify(h));
+  } catch {
+    /* storage full or blocked */
+  }
+}
+
+/** The view handles of a battle: from this browser's memory, else from its `BattleHandles` event. */
+export async function readBattleHandles(battleId: number, fromBlock?: number): Promise<BattleHandles> {
+  try {
+    const raw = globalThis.localStorage?.getItem(handlesKey(battleId));
+    if (raw) return JSON.parse(raw) as BattleHandles;
+  } catch {
+    /* fall through to the chain */
+  }
+  // a battle just confirmed may not be visible on a lagging node yet: re-read a few times
+  for (let k = 0; ; k++) {
+    const l = (await getGameLogs("BattleHandles", [battleId], fromBlock))[0];
+    if (l) {
+      const h = parseBattleHandles(l.args);
+      rememberBattleHandles(h);
+      return h;
+    }
+    if (k >= 5) throw new Error(`No BattleHandles event for battle #${battleId} on the RPC yet.`);
+    await sleep(1_500);
+  }
 }
 
 export async function readSettlementHandles(battleId: number, blockTag?: BlockTag): Promise<Hex[]> {
@@ -180,10 +256,9 @@ export async function getGameLogs(event: string, args: unknown[], fromBlock = DE
   return out;
 }
 
-/** Ids of the creatures hatched by `owner` (seeds included), oldest first. */
+/** Ids of the creatures hatched by `owner` (seeds included), oldest first (the contract's `creaturesOf`). */
 export async function findOwnedCreatures(owner: Hex): Promise<number[]> {
-  const logs = await getGameLogs("Hatched", [null, owner]);
-  return logs.map((l) => n(l.args.id));
+  return readCreaturesOf(owner);
 }
 
 /** BattleFought events of a challenger since `fromBlock` (recovers a battle sent while the page reloaded). */
@@ -198,19 +273,29 @@ export async function findBattleTx(battleId: number, fromBlock?: number): Promis
   return l ? { txHash: l.txHash, blockNumber: l.blockNumber } : null;
 }
 
-/** Evolution handles published with a battle (all three are publicly decryptable from that battle on). */
+/**
+ * The evolution code handle a battle carried (publicly decryptable from that battle on): `Evolved` for an in-life
+ * evolution, `EndOfLifeGuesses` for a first game's battle 6.
+ */
 export async function findEvolved(battleId: number, fromBlock?: number) {
-  const logs = await getGameLogs("Evolved", [null, battleId], fromBlock);
-  const l = logs[0];
+  const l = (await getGameLogs("Evolved", [null, battleId], fromBlock))[0] ?? (await getGameLogs("EndOfLifeGuesses", [null, battleId], fromBlock))[0];
   if (!l) return null;
   return {
     id: n(l.args.id),
+    endOfLife: l.name === "EndOfLifeGuesses",
     guessElement: n(l.args.guessElement),
     guessAffinity: n(l.args.guessAffinity),
-    radiant: String(l.args.radiant) as Hex,
-    elementRight: String(l.args.elementRight) as Hex,
-    element: String(l.args.element) as Hex,
+    evolution: String(l.args.evolution) as Hex,
   };
+}
+
+/** Publication events of these creatures and battles (`publish`), latest first. */
+export async function findPublished(creatureIds: number[], battleIds: number[], fromBlock?: number) {
+  const [cs, bs] = await Promise.all([
+    creatureIds.length ? getGameLogs("CreaturePublished", [creatureIds], fromBlock) : Promise.resolve([]),
+    battleIds.length ? getGameLogs("BattlePublished", [battleIds], fromBlock) : Promise.resolve([]),
+  ]);
+  return { creatures: cs, battles: bs };
 }
 
 export async function findRetired(id: number) {

@@ -1,6 +1,6 @@
-import { battle, bucketLabel, expectedRange, VALID_SETUPS, type Side } from "@imago/rules";
+import { battle, bucketLabel, expectedRange, packOwnChallenger, packOwnDefender, packShared, VALID_SETUPS, type Side } from "@imago/rules";
 import { describe, expect, it } from "vitest";
-import { buildScript, ownerView, signsOf, summarizeSigns, type DecryptedView, type Step } from "./script";
+import { buildScript, ownerView, signsOf, summarizeSigns, toPrivateView, viewFromEngine, type DecryptedView, type Step } from "./script";
 
 let seed = 12345;
 const rnd = (n: number) => {
@@ -14,9 +14,10 @@ function sample() {
   const input = { challenger: side(), defender: side(), arena: rnd(4), dice: dice() };
   const r = battle(input);
   const pv = r.privateView;
-  const shared = [...pv.hitView, pv.flags];
-  const asChallenger: DecryptedView = { role: "challenger", shared, own: [pv.barsA, pv.extraA] };
-  const asDefender: DecryptedView = { role: "defender", shared, own: [pv.barsB, pv.attunedShownB] };
+  // the packed cleartexts the contract's view handles decrypt to, built with the rules' pack helpers
+  const shared = packShared(pv).toString();
+  const asChallenger: DecryptedView = { role: "challenger", shared, own: packOwnChallenger(pv) };
+  const asDefender: DecryptedView = { role: "defender", shared, own: packOwnDefender(pv) };
   return { input, r, asChallenger, asDefender };
 }
 
@@ -127,6 +128,18 @@ describe("battle script from the decrypted view", () => {
   });
 
   it("rejects a malformed view", () => {
-    expect(() => ownerView({ role: "challenger", shared: [1, 2], own: [0, 0] })).toThrow();
+    expect(() => ownerView({ role: "challenger", shared: "0x12", own: 0 })).toThrow();
+    expect(() => ownerView({ role: "challenger", shared: "12", own: -1 })).toThrow();
+  });
+
+  it("unpacks the packed view handles back to the engine's private view (each owner its own part)", () => {
+    for (let k = 0; k < 200; k++) {
+      const { r, asChallenger, asDefender } = sample();
+      const pv = r.privateView;
+      expect(toPrivateView(asChallenger)).toEqual({ ...pv, barsB: 0, attunedShownB: 0 });
+      expect(toPrivateView(asDefender)).toEqual({ ...pv, barsA: 0, extraA: 0 });
+      expect(viewFromEngine(pv, "challenger")).toEqual(asChallenger);
+      expect(viewFromEngine(pv, "defender")).toEqual(asDefender);
+    }
   });
 });

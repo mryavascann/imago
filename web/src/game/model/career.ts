@@ -2,6 +2,7 @@
 // flee, card and score), including the effect of a battle that is decided (public winner) but not settled yet.
 import {
   applyBattle,
+  autoEvolve,
   gateStatus,
   isProtected,
   lastEvolutionBattle,
@@ -11,15 +12,18 @@ import {
   type Career,
   type EvolutionClass,
   type GateStatus,
+  type Mode,
 } from "@imago/rules";
 import type { CreatureRef, Look } from "../../art/manifest";
-import { LIFESPAN, type Creature, type EvoClass } from "../types";
+import { AUTO_EVOLVED_AT, LIFESPAN, MODE_FIRST_GAME, type Creature, type EvoClass } from "../types";
 import type { SettlementValues } from "./settlement";
-import { classFromBits } from "./settlement";
 
-/** Free play is the only mode the contract opens now. */
-const MODE = "free" as const;
-export const MAX_HEARTS = MODES[MODE].hearts;
+/** The rules' mode of a creature: contract mode 0 is the first game, 1 free play. */
+export const modeOf = (c: Pick<Creature, "mode">): Mode => (c.mode === MODE_FIRST_GAME ? "firstGame" : "free");
+export const isFirstGame = (c: Pick<Creature, "mode" | "seed">) => !c.seed && c.mode === MODE_FIRST_GAME;
+
+/** Free-play hearts (the first game starts with one more). */
+export const MAX_HEARTS = MODES.free.hearts;
 
 /** Score units: every career score is kept doubled (x2) on-chain; this shows the real number. */
 export function formatX2(x2: number): string {
@@ -29,6 +33,8 @@ export function formatX2(x2: number): string {
 
 function evolutionOf(c: Creature, cls: EvoClass | EvolutionClass): Career["evolution"] {
   if (!c.evolvedAt || cls === "none") return null;
+  // the first game's automatic end-of-life evolution: no battle, remaining 0
+  if (c.evolvedAt === AUTO_EVOLVED_AT) return { class: cls, battle: null, remaining: 0 };
   return { class: cls, battle: c.evolvedAt, remaining: remainingBattles(c.evolvedAt, LIFESPAN) };
 }
 
@@ -40,7 +46,7 @@ function statusOf(c: Creature): Career["status"] {
 
 /** The career exactly as the chain stores it now (settled battles only). */
 export function careerFromChain(c: Creature): Career {
-  return { mode: MODE, battlesPlayed: c.battlesPlayed, wins: c.wins, hearts: c.hearts, evolution: evolutionOf(c, c.evoClass), status: statusOf(c) };
+  return { mode: modeOf(c), battlesPlayed: c.battlesPlayed, wins: c.wins, hearts: c.hearts, evolution: evolutionOf(c, c.evoClass), status: statusOf(c) };
 }
 
 /**
@@ -58,10 +64,11 @@ export function projectCareer(c: Creature, pending: SettlementValues | null): Ca
     evolution: evolvedHere ? null : now.evolution,
     status: "active",
   };
-  const evolution = evolvedHere && pending.evolution ? classFromBits(pending.evolution.radiant, pending.evolution.elementRight) : undefined;
+  const evolution = evolvedHere && pending.evolution ? pending.evolution.class : undefined;
   try {
     const after = applyBattle(before, { won: pending.won, valid: pending.valid, evolution });
-    // the contract keeps free-play creatures "retired" at the end of life (no automatic evolution in this mode)
+    // first game, battle 6 unevolved: the end-of-life guesses' class applies (unless it fled)
+    if (after.status === "awaitingAutoEvolution" && pending.evolution) return autoEvolve(after, pending.evolution.class);
     return after;
   } catch {
     return now;
@@ -86,7 +93,9 @@ export function gateFor(career: Career): GateStatus & { tone: GateTone; headline
     if (g.nextBattle >= last) {
       tone = "last";
       headline = "Last chance: this is the last battle that can carry evolution";
-      detail = `Evolve now or this career ends unevolved.`;
+      detail = m.autoEvolve
+        ? "Evolve now, or your hunchling evolves at the end of its life with the two guesses you make for this battle."
+        : `Evolve now or this career ends unevolved.`;
     } else {
       tone = "open";
       headline = "Evolution is open: add it to this battle";
@@ -95,7 +104,12 @@ export function gateFor(career: Career): GateStatus & { tone: GateTone; headline
   } else if (g.reason === "needsWins") {
     // wins can still come in the battles before the last evolution battle
     const battlesToWin = last - g.nextBattle;
-    if (g.winsNeeded > battlesToWin) {
+    if (m.gateOpensAfterBattle != null) {
+      // first game: the gate also opens after battle 3, whatever the wins
+      tone = "waiting";
+      headline = `Evolution opens after ${plural(m.gateWins, "win")} or after battle ${m.gateOpensAfterBattle} — you have ${plural(career.wins, "win")}`;
+      detail = `Battle ${last} is the last battle that can carry evolution; unevolved, it evolves at the end of its life with your last guesses.`;
+    } else if (g.winsNeeded > battlesToWin) {
       tone = "closed";
       headline = `This career can no longer evolve (the deadline is battle ${last})`;
       detail = `Evolution needs ${plural(m.gateWins, "win")} before the battle that carries it, and there are not enough battles left to get them.`;
@@ -152,25 +166,26 @@ export type HeartsView = {
   protectedBattles: number;
 };
 
-export function heartsView(c: Pick<Creature, "hearts" | "battlesPlayed" | "lastBattleSettled">, projected: Career | null): HeartsView {
+export function heartsView(c: Pick<Creature, "hearts" | "battlesPlayed" | "lastBattleSettled"> & Partial<Pick<Creature, "mode">>, projected: Career | null): HeartsView {
+  const mode = c.mode === undefined ? "free" : modeOf({ mode: c.mode });
   const after = projected && !c.lastBattleSettled && c.battlesPlayed > 0 ? projected : null;
   const career = after ?? { battlesPlayed: c.battlesPlayed, hearts: c.hearts, status: "active" as const };
   const next = career.status === "active" && career.battlesPlayed < LIFESPAN ? career.battlesPlayed + 1 : null;
   return {
     hearts: career.hearts,
-    max: MAX_HEARTS,
+    max: MODES[mode].hearts,
     source: after ? "after" : "chain",
     afterBattle: after ? c.battlesPlayed : null,
     chainHearts: c.hearts,
     nextBattle: next,
-    nextProtected: next !== null && isProtected(MODE, next),
-    protectedBattles: MODES[MODE].protectedBattles,
+    nextProtected: next !== null && isProtected(mode, next),
+    protectedBattles: MODES[mode].protectedBattles,
   };
 }
 
 /** Evolution class the creature fought with in its own battle number `battleNo` (the evolution battle counts). */
 export function classAtBattle(c: Pick<Creature, "evolvedAt" | "evoClass">, battleNo: number, pendingClass?: EvolutionClass): EvolutionClass {
-  if (!c.evolvedAt || battleNo < c.evolvedAt) return "none";
+  if (!c.evolvedAt || c.evolvedAt > LIFESPAN || battleNo < c.evolvedAt) return "none";
   return c.evoClass !== "none" ? c.evoClass : (pendingClass ?? "none");
 }
 

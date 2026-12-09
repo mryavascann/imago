@@ -1,15 +1,20 @@
 // Nest (/): the game's home. The current creature comes first with ONE primary action (watch the last battle,
-// prepare the next one, or retire); then the other creatures, the album and the pool. A battle on its way gets a
-// banner. Hatching is the primary action only when no creature is in play.
+// prepare the next one, or finish); then the other creatures, the album and the pool. A battle on its way gets a
+// banner. Hatching is the primary action only when no creature is in play: a wallet that never hatched starts its
+// FIRST GAME (mode 0: six tutorial-guided battles; the intro plays while the encryption library loads), everyone
+// else hatches for free play (mode 1).
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { NatureButton } from "../../components/game/NatureButton";
 import { PoppedStamp } from "../../components/game/Popped";
+import { TutorialIntro } from "../../components/game/tutorial/Tutorial";
 import { StatusBar } from "../../components/StatusBar";
+import { fheDiagnostics, preloadFhe } from "../../fhe/sdk";
 import { battleFlow } from "../../game/battleFlow";
 import { settlementCache, viewCache } from "../../game/cache";
-import { findOwnedCreatures, readCreature, readPendingBattle, readPoolCounts, readTotals } from "../../game/chain";
+import { findOwnedCreatures, readCreature, readFirstGameOpen, readPendingBattle, readPoolCounts, readStock, readTotals } from "../../game/chain";
 import { useAsync, useInterval, useTx } from "../../game/hooks";
 import {
   artOf,
@@ -18,13 +23,14 @@ import {
   formatX2,
   gateFor,
   heartsView,
+  isFirstGame,
   lossesOf,
   pendingState,
   projectCareer,
   type PendingState,
 } from "../../game/model/career";
 import { receiptEvents } from "../../game/tx";
-import { CLASS_LABEL, LIFESPAN, MODE_FREE, type Creature } from "../../game/types";
+import { CLASS_LABEL, LIFESPAN, MODE_FIRST_GAME, MODE_FREE, type Creature } from "../../game/types";
 import { useStore } from "../../lib/store";
 import { isTerminal } from "../../tx/status";
 
@@ -37,7 +43,7 @@ async function loadMine(account: string): Promise<Row[]> {
       const c = await readCreature(id);
       const pending = c.status === "active" && !c.seed ? await readPendingBattle(id) : 0;
       let rivalActive: boolean | undefined;
-      if (c.status === "active" && c.opponent) rivalActive = (await readCreature(c.opponent)).status === "active";
+      if (c.status === "active" && !c.seed && c.battlesPlayed < LIFESPAN) rivalActive = c.opponent !== 0;
       return { c, pending, rivalActive };
     }),
   );
@@ -59,8 +65,8 @@ function primaryAction(r: Row, s: ReturnType<typeof rowState>): { label: string;
   if (c.status !== "active" || c.seed) return null;
   if (s.pending.kind === "unread") return { label: `Watch battle ${s.pending.battleNo}`, to: `/arena/${s.pending.battleId}` };
   if (s.projected.status === "fled") return { label: "Retire (it fled)", to: `/setup/${c.id}` };
-  if (s.projected.battlesPlayed >= LIFESPAN) return { label: "Retire", to: `/setup/${c.id}` };
-  if (r.rivalActive === false || (c.opponent === 0 && c.lastBattleSettled)) return { label: "Pick a new rival", to: `/setup/${c.id}` };
+  if (s.projected.battlesPlayed >= LIFESPAN) return { label: isFirstGame(c) ? "Finish the first game" : "Retire", to: `/setup/${c.id}` };
+  if (r.rivalActive === false && c.lastBattleSettled) return { label: "Pick a new rival", to: `/setup/${c.id}` };
   return { label: `Prepare battle ${s.projected.battlesPlayed + 1}`, to: `/setup/${c.id}` };
 }
 
@@ -68,23 +74,33 @@ export function Nest() {
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
   const flow = useStore(battleFlow);
-  const pool = useAsync(() => Promise.all([readPoolCounts(), readTotals()]), []);
+  const fhe = useStore(fheDiagnostics);
+  const pool = useAsync(() => Promise.all([readPoolCounts(), readTotals(), readStock()]), []);
   useInterval(pool.reload, 30_000);
   const mine = useAsync(() => (wallet ? loadMine(wallet.account) : Promise.resolve([] as Row[])), [wallet?.account]);
+  const firstOpen = useAsync(async () => (wallet ? readFirstGameOpen(wallet.account) : false), [wallet?.account]);
   const hatch = useTx();
+  const [intro, setIntro] = useState(false);
+  useEffect(preloadFhe, []);
+  const [lastMode, setLastMode] = useState<number>(MODE_FREE);
 
   const inFlight = flow.record && !flow.record.battleId && !isTerminal(flow.record.action.phase) ? flow.record : null;
   const active = (mine.data ?? []).filter((r) => r.c.status === "active" && !r.c.seed);
   const album = (mine.data ?? []).filter((r) => r.c.status !== "active" || r.c.seed);
   const [current, ...others] = active;
+  // no wallet yet: a newcomer is shown the first game (the wallet's own answer decides once it is connected)
+  const firstGame = !wallet || firstOpen.data === true;
 
-  const onHatch = async () => {
+  const onHatch = async (mode: number) => {
     if (!wallet) return;
-    const receipt = await hatch.run(wallet, "hatch", [MODE_FREE]);
+    setIntro(false);
+    setLastMode(mode);
+    const receipt = await hatch.run(wallet, "hatch", [mode]);
     if (!receipt) return;
     const ev = receiptEvents(receipt, "Hatched")[0];
     mine.reload();
     pool.reload();
+    firstOpen.reload();
     if (ev) navigate(`/setup/${Number(ev.id)}`);
   };
   const noRivals = hatch.error?.code === "NoRivals";
@@ -95,7 +111,7 @@ export function Nest() {
       <h1>Your nest</h1>
       <p className="lead">
         Hatch a hunchling. Its element and affinity are sealed by encryption: nobody knows them, not even you. Battle, read the signs, and evolve it with
-        the right guess. <Link to="/how-to-play">How to play</Link>
+        the right guess. <Link to="/how-to-play">How to play</Link> · <Link to="/watch">Watch a verified career</Link>
       </p>
 
       {inFlight && (
@@ -112,36 +128,55 @@ export function Nest() {
 
       {current && <CurrentCreature row={current} />}
 
-      <div className={`hatch-block ${hatchIsPrimary ? "card hero" : ""}`}>
-        {hatchIsPrimary && (
-          <>
-            <h2>Start a career</h2>
-            <p>Hatching takes one transaction. Your first rival and arena are picked at once, so the first battle is ready right after.</p>
-          </>
-        )}
-        <div className="row hatch-row">
-          <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy} onClick={() => void onHatch()}>
-            {hatch.busy ? "Hatching…" : hatchIsPrimary ? "Hatch an egg" : "Hatch another egg"}
-          </button>
-          <button disabled title="Roadmap: live duels by invitation">
-            Live matchmaking: coming soon
-          </button>
-        </div>
-        <WalletHint action="hatch an egg" />
-        {hatch.status && !noRivals && <StatusBar title="Hatch" status={hatch.status} first="awaiting-signature" withDecrypt={false} />}
-        {noRivals && (
-          <div className="notice">
-            <p>
-              <strong>Waiting for rivals.</strong> No other player's creature is in the pool right now, so no career was started (nothing was sent). Try
-              again in a little while.
-            </p>
-            <button onClick={() => void onHatch()} disabled={hatch.busy}>
-              Check again
+      {intro && firstGame ? (
+        <TutorialIntro ready={fhe.status === "ready" || fhe.status === "failed"} onDone={() => void onHatch(MODE_FIRST_GAME)} />
+      ) : (
+        <div className={`hatch-block ${hatchIsPrimary ? "card hero" : ""}`}>
+          {hatchIsPrimary && firstGame && (
+            <>
+              <h2>Your first game</h2>
+              <p>
+                Six battles with a short lesson before each one. Your first two rivals are training rivals, your hunchling has 4 hearts, and at the end
+                your browser checks every battle. One transaction hatches the egg; then each battle is one transaction.
+              </p>
+            </>
+          )}
+          {hatchIsPrimary && !firstGame && (
+            <>
+              <h2>Start a career</h2>
+              <p>Hatching takes one transaction. Your first rival and arena are picked at once, so the first battle is ready right after.</p>
+            </>
+          )}
+          <div className="row hatch-row">
+            {firstGame ? (
+              <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy} onClick={() => setIntro(true)}>
+                {hatch.busy ? "Hatching…" : "Start your first game"}
+              </button>
+            ) : (
+              <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy || firstOpen.loading} onClick={() => void onHatch(MODE_FREE)}>
+                {hatch.busy ? "Hatching…" : hatchIsPrimary ? "Hatch an egg (free play)" : "Hatch another egg (free play)"}
+              </button>
+            )}
+            <button disabled title="Roadmap: live duels by invitation">
+              Live matchmaking: coming soon
             </button>
           </div>
-        )}
-        {hatch.error && !noRivals && <ErrorBox error={hatch.error} onRetry={() => void onHatch()} />}
-      </div>
+          <WalletHint action="hatch an egg" />
+          {hatch.status && !noRivals && <StatusBar title="Hatch" status={hatch.status} first="awaiting-signature" withDecrypt={false} />}
+          {noRivals && (
+            <div className="notice">
+              <p>
+                <strong>Waiting for rivals.</strong> No other player's creature is in the pool right now, so no career was started (nothing was sent). Try
+                again in a little while.
+              </p>
+              <button onClick={() => void onHatch(MODE_FREE)} disabled={hatch.busy}>
+                Check again
+              </button>
+            </div>
+          )}
+          {hatch.error && !noRivals && <ErrorBox error={hatch.error} onRetry={() => void onHatch(lastMode)} />}
+        </div>
+      )}
 
       {wallet && others.length > 0 && (
         <>
@@ -153,7 +188,7 @@ export function Nest() {
           </div>
         </>
       )}
-      {wallet && mine.data && mine.data.length === 0 && <p className="muted">No creatures yet. Hatch an egg to start a career.</p>}
+      {wallet && mine.data && mine.data.length === 0 && !firstGame && <p className="muted">No creatures yet. Hatch an egg to start a career.</p>}
       {album.length > 0 && (
         <>
           <h2>Album</h2>
@@ -168,10 +203,10 @@ export function Nest() {
       <div className="pool card quiet">
         <h2>The pool</h2>
         {pool.data ? (
-          <p>
+          <p data-testid="pool-counter">
             <strong>{pool.data[0].players}</strong> player creatures and <strong>{pool.data[0].seeds}</strong> seed creatures are waiting to be challenged (
-            {pool.data[0].unevolved} unevolved, {pool.data[0].evolved} evolved). {pool.data[1].creatures} hatched so far, {pool.data[1].battles} battles
-            fought, {pool.data[1].radiant} Radiant evolutions.
+            {pool.data[0].unevolved} unevolved, {pool.data[0].evolved} evolved). <strong>{pool.data[2].count}</strong> sealed hatchlings are waiting to be
+            reserved by a first game. {pool.data[1].creatures} hatched so far, {pool.data[1].battles} battles fought, {pool.data[1].radiant} Radiant evolutions.
           </p>
         ) : pool.error ? (
           <ErrorBox error={pool.error} onRetry={pool.reload} />
@@ -193,7 +228,7 @@ function CurrentCreature({ row }: { row: Row }) {
     <article className="card hero current-creature">
       <CreatureStill refx={art.ref} look={art.look} size={180} />
       <div className="creature-info">
-        <p className="eyebrow">Your current creature</p>
+        <p className="eyebrow">{isFirstGame(c) ? "Your first game" : "Your current creature"}</p>
         <h2>
           {name} #{c.id}
         </h2>
@@ -226,7 +261,9 @@ function CreatureRow({ row }: { row: Row }) {
   const action = primaryAction(row, s);
   const evo =
     c.evoClass !== "none"
-      ? `${CLASS_LABEL[c.evoClass]} (evolved in battle ${c.evolvedAt})`
+      ? c.evolvedAt > LIFESPAN
+        ? `${CLASS_LABEL[c.evoClass]} (evolved at the end of its life)`
+        : `${CLASS_LABEL[c.evoClass]} (evolved in battle ${c.evolvedAt})`
       : c.evolvedAt
         ? `Evolving in battle ${c.evolvedAt}`
         : "Not evolved";
@@ -235,7 +272,7 @@ function CreatureRow({ row }: { row: Row }) {
       <CreatureStill refx={art.ref} look={art.look} size={96} />
       <div className="creature-info">
         <h3>
-          {name} #{c.id} <span className="tag">{label}</span> {c.popped && <PoppedStamp />}
+          {name} #{c.id} <span className="tag">{label}</span> {isFirstGame(c) && <span className="tag">first game</span>} {c.popped && <PoppedStamp />}
         </h3>
         {!c.seed && (
           <p>

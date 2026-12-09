@@ -82,17 +82,18 @@ export function stillFor(m: ArtManifest, ref: CreatureRef, look: Look, base = AR
 }
 
 /**
- * Drawings the manifest calls "front" that are really three-quarter views turned to the LEFT in all three actions
- * (checked frame by frame: the head and the attack effects lean left, and the hit frames recoil facing left). A
- * "front" drawing is never mirrored, so on the left side of the arena these looked away from the rival, most
- * visibly in their hit frames. The whole creature (idle, attack and hit) is treated as facing left, so the three
- * actions always mirror the same way. Fungolem is truly frontal and stays "front".
+ * Facing of the drawings the manifest calls "front", read from the frames themselves (idle-1 and hit-1 of each
+ * plain sheet): the hunchling's idle and hit frames are a three-quarter view turned RIGHT (its face sits on the right
+ * half of the body; its attack frames face front), thornspring's head turns slightly right, embermoth's slightly
+ * left. Fungolem is truly frontal and stays "front" (never mirrored). The same facing holds for all three actions, so
+ * a creature never flips between its frames. The manifest's own "left" / "right" entries (magmaback, quartzram,
+ * riptide left; geodillo, shellwhale right) match the drawings and are used as they are.
  */
-const LEANS_LEFT = new Set(["hunchling", "embermoth", "thornspring"]);
+export const FRONT_FACING: Readonly<Record<string, Facing>> = { hunchling: "right", thornspring: "right", embermoth: "left" };
 
 export function facing(m: ArtManifest, ref: CreatureRef): Facing {
   const c = creatureEntry(m, ref);
-  return c.facing === "front" && LEANS_LEFT.has(c.name) ? "left" : c.facing;
+  return c.facing === "front" ? (FRONT_FACING[c.name] ?? "front") : c.facing;
 }
 
 /**

@@ -45,6 +45,7 @@ export function EvolutionReveal({
   creatureId,
   guesses,
   reducedMotion,
+  note,
 }: {
   after: CreatureRef;
   cls: Cls;
@@ -52,6 +53,8 @@ export function EvolutionReveal({
   creatureId?: number;
   guesses?: { element: number; affinity: number };
   reducedMotion?: boolean;
+  /** Replaces the closing line (the Card and Watch show a retired creature: everything is public). */
+  note?: string;
 }) {
   const systemReduced = usePrefersReducedMotion();
   const reduced = reducedMotion ?? systemReduced;
@@ -87,10 +90,14 @@ export function EvolutionReveal({
             {creatureId ? `Creature #${creatureId}` : "Your hunchling"} became <strong>{name}</strong>, a {ELEMENT_NAMES[element]} imago.{" "}
             <strong>{CLASS_LABEL[cls]}</strong>: {classMeaning(cls)}
           </p>
+          {note !== undefined ? (
+            <p className="muted">{note}</p>
+          ) : (
           <p className="muted">
             Its element and class are public now
             {cls === "radiant" ? ", and so is its affinity." : "; its affinity stays sealed until it retires."} It fought this battle evolved.
           </p>
+          )}
         </div>
       )}
     </div>

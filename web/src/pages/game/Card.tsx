@@ -12,10 +12,13 @@ import { addressUrl, txUrl } from "../../config";
 import { findRetired, readCreature } from "../../game/chain";
 import { GAME } from "../../game/deployment";
 import { useAsync, useTx } from "../../game/hooks";
-import { artOf, FLED_TEXT, formatX2, heartsView, lossesOf } from "../../game/model/career";
+import { PATH_OF_AFFINITY } from "@imago/rules";
+import type { Element } from "../../art/manifest";
+import { EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
+import { artOf, FLED_TEXT, formatX2, heartsView, isFirstGame, lossesOf } from "../../game/model/career";
 import { summarize } from "../../game/model/verify";
-import { verifyCareer, type BattleRow } from "../../game/verifyFlow";
-import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, STAT_NAMES, type Creature, type EndReason } from "../../game/types";
+import { verifyCareer, type BattleRow, type Verification } from "../../game/verifyFlow";
+import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature, type EndReason } from "../../game/types";
 
 const END_TEXT: Record<EndReason, string> = {
   none: "",
@@ -24,6 +27,7 @@ const END_TEXT: Record<EndReason, string> = {
   timeout: "Retired for inactivity.",
   seedDone: "Seed retired after its defences.",
   popped: "Popped: it sealed a setup that breaks the rules.",
+  withPlayer: "A first-game rival: it retired with its player.",
 };
 
 export function Card() {
@@ -50,11 +54,23 @@ export function Card() {
     );
   const { c, retired } = data.data;
   const next: NextStep | null =
-    c.status === "active" && !c.seed ? { label: c.battlesPlayed >= LIFESPAN ? "Retire" : "Continue the career", to: `/setup/${c.id}` } : null;
+    c.status === "active" && !c.seed
+      ? { label: c.battlesPlayed >= LIFESPAN ? (isFirstGame(c) ? "Finish" : "Retire") : "Continue the career", to: `/setup/${c.id}` }
+      : null;
   return (
     <section className="page card-page">
       <GameNav where={`Card of creature #${c.id}`} next={next} />
       {c.status === "retired" && c.endReason === "fled" && <p className="notice fled">{FLED_TEXT}</p>}
+      {c.status === "retired" && isFirstGame(c) && c.evoClass !== "none" && (
+        <EvolutionReveal
+          after={{ kind: "creature", element: (c.element & 3) as Element, path: PATH_OF_AFFINITY[c.guessAffinity] ?? "attack" }}
+          cls={c.evoClass}
+          element={c.element}
+          creatureId={c.id}
+          guesses={{ element: c.guessElement, affinity: c.guessAffinity }}
+          note={c.evolvedAt > LIFESPAN ? "It evolved at the end of its life, with the guesses of its last battle. Retired: its whole nature is public now." : "Retired: its whole nature is public now."}
+        />
+      )}
       <CreatureCard c={c} />
       {retired && (
         <p className="muted">
@@ -67,7 +83,13 @@ export function Card() {
       {c.status === "retired" && !c.seed ? (
         <VerificationPanel c={c} />
       ) : c.seed ? (
-        <p className="muted">Seed creatures only defend; their setup opens when they retire.</p>
+        <p className="muted">
+          {c.status === "retired"
+            ? c.reservedFor
+              ? <>It only defended. Its nature and setup opened when it retired; the battle is verified on the card of <Link to={`/card/${c.reservedFor}`}>creature #{c.reservedFor}</Link>.</>
+              : "It only defended. Its nature and setup opened when it retired."
+            : "Seed creatures only defend; their setup opens when they retire."}
+        </p>
       ) : (
         <p className="muted">
           Verification opens when this creature retires: its nature and every setup become public, and this page recomputes all {LIFESPAN} battles.{" "}
@@ -101,7 +123,11 @@ function CreatureCard({ c }: { c: Creature }) {
         </h1>
         <p className="muted">
           {c.seed
-            ? "Seed creature"
+            ? c.seedKind === SEED_KIND.tutorial1 || c.seedKind === SEED_KIND.tutorial2
+              ? "Training rival of a first game"
+              : c.seedKind === SEED_KIND.stock || c.seedKind === SEED_KIND.minted
+                ? "Hunchling reserved for a first game"
+                : "Seed creature"
             : c.evoClass !== "none"
               ? `${ELEMENT_NAMES[c.element]} imago`
               : c.evolvedAt
@@ -136,7 +162,7 @@ function CreatureCard({ c }: { c: Creature }) {
                 <th>Evolution</th>
                 <td>
                   {c.evoClass !== "none"
-                    ? `${CLASS_LABEL[c.evoClass]} in battle ${c.evolvedAt} (guessed ${ELEMENT_NAMES[c.guessElement]} / ${STAT_NAMES[c.guessAffinity]})`
+                    ? `${CLASS_LABEL[c.evoClass]} ${c.evolvedAt > LIFESPAN ? "at the end of its life" : `in battle ${c.evolvedAt}`} (guessed ${ELEMENT_NAMES[c.guessElement]} / ${STAT_NAMES[c.guessAffinity]})`
                     : c.evolvedAt
                       ? `Attached to battle ${c.evolvedAt}, not settled yet`
                       : "Not evolved"}
@@ -168,26 +194,33 @@ function VerificationPanel({ c }: { c: Creature }) {
   if (v.error && !v.data) return <ErrorBox error={v.error} onRetry={v.reload} />;
   if (!v.data) return <Waiting text={progress || "Verifying…"} />;
   const s = summarize(v.data.rows.map((r) => r.verdict));
+  const nature = v.data.nature;
   return (
     <div className="card verification">
-      <h2 className={s.mismatch ? "error-text" : s.verified === s.total ? "ok-text" : ""}>
+      <h2 className={s.mismatch ? "error-text" : s.verified === s.total ? "ok-text" : ""} data-testid="verified-headline">
         {s.verified}/{s.total} verified
         {s.pending > 0 && <small className="muted"> · {s.pending} pending</small>}
         {s.mismatch > 0 && <small> · {s.mismatch} mismatch</small>}
       </h2>
-      <p>
-        Revealed nature: <strong>{ELEMENT_NAMES[v.data.nature.element]}</strong>, affinity <strong>{STAT_NAMES[v.data.nature.affinity]}</strong>.
-        {v.data.evolution && (
-          <>
-            {" "}
-            Evolution class {v.data.evolution.ok ? "matches" : "does NOT match"} the guesses ({CLASS_LABEL[v.data.evolution.expected as "radiant"]}).
-          </>
-        )}
-      </p>
+      {nature && (
+        <p>
+          Revealed nature: <strong>{ELEMENT_NAMES[nature.element]}</strong>, affinity <strong>{STAT_NAMES[nature.affinity]}</strong>.
+          {v.data.evolution && (
+            <>
+              {" "}
+              Evolution class {v.data.evolution.ok ? "matches" : "does NOT match"} the guesses ({CLASS_LABEL[v.data.evolution.expected as "radiant"]}).
+            </>
+          )}
+        </p>
+      )}
       <p className="muted">
         Every battle is recomputed in your browser with the game's rule module from the values the chain made public, and compared with the winner the
-        chain recorded{v.data.rows.some((r) => r.evidence.ownView) ? " (and with the private view this browser decrypted)" : ""}.
+        chain recorded.{" "}
+        {v.data.source === "events"
+          ? "All values come from the contract's publication events: chain data alone."
+          : "The revealed values were read by public decryption (with the KMS proof the contract checks)."}
       </p>
+      <PublishBox v={v.data} reload={v.reload} />
       <table className="kv verify-table">
         <thead>
           <tr>
@@ -209,13 +242,58 @@ function VerificationPanel({ c }: { c: Creature }) {
   );
 }
 
+/** "Publish the proof on-chain": optional, one transaction per ≤ 50 handles (a first game: one). */
+function PublishBox({ v, reload }: { v: Verification; reload: () => void }) {
+  const { wallet, ready } = useWalletReady();
+  const tx = useTx();
+  const [done, setDone] = useState(0);
+  if (v.rows.length === 0) return null;
+  if (v.published)
+    return (
+      <p className="ok-text" data-testid="published">
+        Published on-chain: anyone can verify this career from chain data alone (<Link to="/watch">Watch</Link>).
+      </p>
+    );
+  const calls = v.publishCalls;
+  const publishAll = async () => {
+    if (!wallet) return;
+    for (let k = done; k < calls.length; k++) {
+      const x = calls[k]!;
+      if (!(await tx.run(wallet, "publish", [x.creatureIds, x.battleIds, x.cleartexts, x.proof]))) return;
+      setDone(k + 1);
+    }
+    reload();
+  };
+  return (
+    <div className="notice publish-box">
+      <p>
+        <strong>Publish the proof on-chain (optional).</strong> One transaction{calls.length > 1 ? ` per part (${calls.length} parts)` : ""} writes these
+        revealed values to the chain together with the decryption proof, which the contract checks. Then anyone can verify this career from chain data
+        alone, without a decryption service — it appears on the Watch page.
+      </p>
+      <button disabled={!ready || tx.busy || calls.length === 0} onClick={() => void publishAll()}>
+        {tx.busy ? "Publishing…" : "Publish the proof on-chain"}
+      </button>
+      {!wallet && <span className="muted"> Connect a wallet to send it.</span>}
+      {tx.status && <StatusBar title="Publish" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
+      {tx.error && <ErrorBox error={tx.error} onRetry={() => void publishAll()} />}
+    </div>
+  );
+}
+
 const sideText = (s: { setup: number[]; focus: number } | null) => (s ? `${s.setup.join("-")} · ${STAT_NAMES[s.focus] ?? s.focus}` : "sealed");
+
+function rivalLabel(d: Creature): string {
+  if (d.seed && (d.seedKind === SEED_KIND.tutorial1 || d.seedKind === SEED_KIND.tutorial2)) return `training rival #${d.id}`;
+  return `rival #${d.id}`;
+}
 
 function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: string; onChanged: () => void }) {
   const { wallet, ready } = useWalletReady();
   const tx = useTx();
-  const e = r.evidence;
+  const sides = r.check.sides;
   const res = r.verdict.result;
+  const dice = r.verdict.status === "pending" ? null : sides.dice;
   return (
     <>
       <tr className={`verdict-${r.verdict.status}`}>
@@ -234,17 +312,17 @@ function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: stri
         </td>
         <td>{arenaName ?? r.battle.arena}</td>
         <td>
-          #{r.battle.challenger} {sideText(e.challenger)}
+          #{r.battle.challenger} {sideText(sides.challenger)}
           <br />
-          rival #{r.defender.id} {sideText(e.defender)}
+          {rivalLabel(r.defender)} {sideText(r.verdict.status === "pending" && r.defender.status !== "retired" ? null : sides.defender)}
         </td>
-        <td>{e.dice ? `${e.dice.hits.join(" ")} · ${e.dice.crits.join(" ")} · ${e.dice.coins.join(" ")}` : "sealed"}</td>
+        <td>{dice ? `${dice.hits.join(" ")} · ${dice.crits.join(" ")} · ${dice.coins.join(" ")}` : "sealed"}</td>
         <td>{res ? res.strikeHits.slice(0, res.strikeCount).join(", ") : "–"}</td>
         <td>
           <strong>{r.verdict.status}</strong>
           <br />
           <small>{r.verdict.reason}</small>
-          {e.chain.settled && <small> Chain: {e.chain.challengerWins ? "won" : "lost"}.</small>}
+          {r.battle.settled && <small> Chain: {r.battle.challengerWins ? "won" : "lost"}.</small>}
         </td>
       </tr>
       {r.unlock && (
@@ -268,3 +346,4 @@ function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: stri
     </>
   );
 }
+

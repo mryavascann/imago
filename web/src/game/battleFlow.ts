@@ -9,7 +9,7 @@ import { createStore } from "../lib/store";
 import { advance, fail, isTerminal, pendingSlot, startAction, type ActionStatus } from "../tx/status";
 import type { ConnectedWallet } from "../wallet/wallet";
 import { setupCache } from "./cache";
-import { findBattlesOf } from "./chain";
+import { findBattlesOf, parseBattleHandles, rememberBattleHandles } from "./chain";
 import { GAME } from "./deployment";
 import { explainError } from "./errors";
 import { sealSetup } from "./model/setup";
@@ -30,11 +30,13 @@ export type PendingBattle = {
   settles: number;
   action: ActionStatus;
   battleId?: number;
+  /** The encrypted setup (handles + input proof), kept so a rejected or failed wallet step can be retried as is. */
+  sealed?: { handles: string[]; inputProof: string };
 };
 
 export type BattleFlowState = { record: PendingBattle | null; busy: boolean; note?: string };
 
-const slot = pendingSlot<PendingBattle>(`battle:${GAME.toLowerCase()}`, 1);
+const slot = pendingSlot<PendingBattle>(`battle:${GAME.toLowerCase()}`, 2);
 export const battleFlow = createStore<BattleFlowState>({ record: slot.load(), busy: false });
 
 function save(record: PendingBattle | null) {
@@ -65,7 +67,14 @@ export async function startBattle(
 ): Promise<void> {
   const values = sealSetup(input.stats, input.focus); // refuses any invalid setup: nothing leaves the screen
   if (battleFlow.get().busy) return;
-  note(true, "Encrypting your setup in the browser…");
+  // a failed attempt with the same setup keeps its encrypted inputs: "Try again" reuses them (nothing is re-sealed)
+  const prev = current();
+  const reuse =
+    prev && prev.action.phase === "failed" && !prev.battleId && !prev.action.txHash && prev.sealed && prev.creatureId === input.creatureId &&
+    prev.player.toLowerCase() === w.account.toLowerCase() && prev.focus === values[4] && prev.stats.every((v, i) => v === values[i])
+      ? prev.sealed
+      : null;
+  note(true, reuse ? "Reusing your sealed setup…" : "Encrypting your setup in the browser…");
   try {
     const fromBlock = await withRead((p) => p.getBlockNumber());
     save({
@@ -78,14 +87,17 @@ export async function startBattle(
       evolve: input.evolve,
       settles: input.settlement?.battleId ?? 0,
       action: startAction("encrypting"),
+      sealed: reuse ?? undefined,
     });
-    const enc = await encryptValues({
-      values: values.map((v) => ({ type: "euint8" as const, value: v })),
-      contractAddress: GAME,
-      userAddress: w.account,
-      ethereum: w.ethereum,
-    });
-    patch((r) => ({ ...r, action: advance(r.action, "awaiting-signature") }));
+    const enc =
+      reuse ??
+      (await encryptValues({
+        values: values.map((v) => ({ type: "euint8" as const, value: v })),
+        contractAddress: GAME,
+        userAddress: w.account,
+        ethereum: w.ethereum,
+      }));
+    patch((r) => ({ ...r, sealed: { handles: [...enc.handles], inputProof: enc.inputProof }, action: advance(r.action, "awaiting-signature") }));
     note(true, "Checking the transaction, then opening your wallet…");
     await ensureSepolia(w);
     const evo = [input.evolve.evolve, input.evolve.guessElement, input.evolve.guessAffinity];
@@ -116,12 +128,15 @@ export async function confirmBattle(): Promise<number | null> {
   if (!r) return null;
   if (r.battleId) return r.battleId;
   if (r.action.phase !== "sent" || !r.action.txHash) return null;
-  note(true, "Waiting for the chain to include your battle…");
+  note(true, "Waiting for Sepolia to include your battle transaction (about 12 s)…");
   try {
     const receipt = await confirm(r.action.txHash);
     const ev = receiptEvents(receipt, "BattleFought")[0];
     if (!ev) throw new Error("No BattleFought event in the receipt.");
     const battleId = Number(ev.battleId);
+    // the view handles are only emitted: keep them from the receipt (no log query needed later)
+    const hv = receiptEvents(receipt, "BattleHandles")[0];
+    if (hv) rememberBattleHandles(parseBattleHandles(hv));
     setupCache.set(battleId, { stats: r.stats, focus: r.focus, evolve: r.evolve });
     patch((x) => ({ ...x, battleId, action: advance(x.action, "confirmed", { blockNumber: receipt.blockNumber }) }));
     return battleId;

@@ -1,102 +1,163 @@
-// Collects, for a retired creature, everything the chain made public about its battles and recomputes each one
-// (model/verify.ts). Only handles the contract has made public are sent to the relayer.
-import type { EvolutionClass } from "@imago/rules";
-import { viewCache } from "./cache";
-import { findBattlesOf, findEvolved, readBattle, readCreature, readCreatureHandles } from "./chain";
-import { publicNumbers } from "./decrypt";
-import { classFromBits } from "./model/settlement";
-import { toPrivateView } from "./model/script";
-import { diceFrom, sideFrom, verifyBattle, verifyEvolution, type BattleEvidence, type BattleVerdict } from "./model/verify";
-import type { Battle, Creature } from "./types";
+// Verification of a retired career: collects everything the chain made public about its battles and recomputes
+// each one with @imago/rules (model/published.ts, model/verify.ts).
+// Sources, in order: the contract's publication events (`CreaturePublished` / `BattlePublished`: chain data alone);
+// for whatever is not published yet, the relayer's public decryption of `publishHandles` (≤ 50 handles per request,
+// each request with a timeout and retries). The proofs of those requests are kept: one `publish` transaction per
+// group writes them on-chain, so anyone can verify the career later from chain data alone.
+import { pickClear, type PublicDecryption } from "../fhe/api";
+import { PUBLIC_DECRYPT } from "../config";
+import { findBattlesOf, findPublished, readBattle, readCreature, readPublishHandles } from "./chain";
+import { publicProof } from "./decrypt";
+import { checkCareer, decodePublished, emptyFacts, factsFromEvents, publishGroups, type BattleFacts, type CareerCheck, type CreatureFacts, type PublishGroup } from "./model/published";
+import { clearToBigInt } from "./model/settlement";
+import type { BattleVerdict } from "./model/verify";
+import type { Battle, Creature, Hex } from "./types";
 
 export const INACTIVITY_TIMEOUT_S = 7 * 24 * 3600;
 
 export type BattleRow = {
   battle: Battle;
   defender: Creature;
-  evidence: BattleEvidence;
+  check: CareerCheck["rows"][number];
   verdict: BattleVerdict;
   txHash?: string;
   /** What anyone can do to move a pending battle forward. */
   unlock?: { kind: "revealDice"; battleId: number } | { kind: "retireInactive"; creatureId: number };
 };
 
+/** One `publish` transaction: the exact handle list, its cleartexts and KMS proof. */
+export type PublishCall = { creatureIds: number[]; battleIds: number[]; handles: Hex[]; cleartexts: Hex; proof: Hex };
+
 export type Verification = {
-  nature: { element: number; affinity: number };
-  evolution: { ok: boolean; expected: EvolutionClass } | null;
+  nature: { element: number; affinity: number } | null;
+  evolution: CareerCheck["evolution"];
   rows: BattleRow[];
+  /** Where the revealed values came from. */
+  source: "events" | "relayer" | "both";
+  /** Everything this career opened is already in publication events (re-publishing is allowed but not needed). */
+  published: boolean;
+  /** Ready-to-send publication of what is not published yet (empty when `published`). */
+  publishCalls: PublishCall[];
 };
 
-/** Settled evolution class, or (for a creature retired with its evolution battle unsettled) from the public bits. */
-async function evolutionClass(x: Creature): Promise<EvolutionClass> {
-  if (!x.evolvedAt) return "none";
-  if (x.evoClass !== "none") return x.evoClass;
-  const ev = await findEvolved(x.battles[x.evolvedAt - 1]!);
-  if (!ev) return "none";
-  const [radiant, right] = await publicNumbers([ev.radiant, ev.elementRight]);
-  return classFromBits(radiant === 1, right === 1);
-}
+export const creatureFacts = (c: Creature): CreatureFacts => ({
+  id: c.id,
+  seed: c.seed,
+  seedKind: c.seedKind,
+  evolvedAt: c.evolvedAt,
+  evoClass: c.evoClass,
+  guessElement: c.guessElement,
+  guessAffinity: c.guessAffinity,
+});
+
+export const battleFacts = (b: Battle): BattleFacts => ({
+  id: b.id,
+  battleNo: b.battleNo,
+  arena: b.arena,
+  challenger: b.challenger,
+  defender: b.defender,
+  defenderSetup: b.defenderSetup,
+  evolved: b.evolved,
+  defenderEvolved: b.defenderEvolved,
+  settled: b.settled,
+  challengerWins: b.challengerWins,
+});
 
 export async function verifyCareer(c: Creature, onProgress?: (text: string) => void): Promise<Verification> {
   const say = (t: string) => onProgress?.(t);
-  say("Decrypting the revealed nature…");
-  const h = await readCreatureHandles(c.id);
-  const [element, affinity] = await publicNumbers([h.element, h.affinity]);
-  const nature = { element: element!, affinity: affinity! };
-  const ownClass = await evolutionClass(c);
-  const evolution = c.evolvedAt && ownClass !== "none" ? verifyEvolution({ ...nature, guessElement: c.guessElement, guessAffinity: c.guessAffinity, chainClass: ownClass }) : null;
-
+  say("Reading the battles of this career from Sepolia…");
   const ids = c.battles.slice(0, c.battlesPlayed).filter(Boolean);
-  const txs = new Map((await findBattlesOf(c.id)).map((x) => [x.battleId, x.txHash]));
-  let done = 0;
-  say(`Recomputing ${ids.length} battles…`);
-  const rows = await Promise.all(ids.map(async (id): Promise<BattleRow> => {
-    const row = await verifyOne(id);
-    say(`Recomputed ${++done} of ${ids.length} battles…`);
-    return row;
-  }));
-  say("");
-  return { nature, evolution, rows };
+  const battles = await Promise.all(ids.map((id) => readBattle(id)));
+  const defenders = await Promise.all(battles.map((b) => readCreature(b.defender)));
+  const byId = new Map(defenders.map((d) => [d.id, d]));
+  // a player defender fought with the setup of one of its own battles: that battle is needed too (when it is open)
+  const extraSetups = battles.filter((b) => b.defenderSetup !== 0 && byId.get(b.defender)!.status === "retired").map((b) => b.defenderSetup);
 
-  async function verifyOne(id: number): Promise<BattleRow> {
-    const b = await readBattle(id);
-    const d = await readCreature(b.defender);
-    const cls = c.evolvedAt && b.battleNo >= c.evolvedAt ? ownClass : "none";
-    const setup = await publicNumbers(b.setup);
-    const challenger = sideFrom(setup, nature, cls);
-    let defender = null;
-    let dice = null;
-    let missing: string | undefined;
+  // what can be opened: retired creatures with a nature (a minted rival is drawn in its battle, so it has one)
+  const creatures = [c, ...[...byId.values()].filter((d) => d.status === "retired")].map((x) => ({ id: x.id, seed: x.seed }));
+  const battleList = [
+    ...battles.map((b) => ({ id: b.id, diceRevealed: b.diceRevealed })),
+    ...(await Promise.all([...new Set(extraSetups)].filter((id) => !ids.includes(id)).map(async (id) => ({ id, diceRevealed: (await readBattle(id)).diceRevealed })))),
+  ];
+
+  say("Looking for published proofs on-chain…");
+  const ev = await findPublished(
+    creatures.map((x) => x.id),
+    battleList.map((x) => x.id),
+  );
+  const seedOf = new Map(creatures.map((x) => [x.id, x.seed]));
+  const facts = factsFromEvents(
+    ev.creatures.map((l) => ({ id: l.args.id, element: l.args.element, affinity: l.args.affinity, seedSetup: [...l.args.seedSetup], seed: !!seedOf.get(Number(l.args.id)) })),
+    ev.battles.map((l) => ({ battleId: l.args.battleId, setup: [...l.args.setup], withDice: l.args.withDice, dice: [...l.args.dice] })),
+  );
+  const missingCreatures = creatures.filter((x) => !facts.natures.has(x.id));
+  const missingBattles = battleList.filter((x) => {
+    const p = facts.battles.get(x.id);
+    return !p || (x.diceRevealed && !p.dice);
+  });
+
+  const publishCalls: PublishCall[] = [];
+  if (missingCreatures.length || missingBattles.length) {
+    const groups = publishGroups(missingCreatures, missingBattles, PUBLIC_DECRYPT.maxHandles);
+    let k = 0;
+    for (const g of groups) {
+      say(`Public decryption of the revealed values (request ${++k} of ${groups.length})…`);
+      const call = await decryptGroup(g, (t) => say(t));
+      decodePublished(g, call.values, facts);
+      publishCalls.push(call.publish);
+    }
+  }
+
+  const rivals = new Map([...byId.values()].map((d) => [d.id, creatureFacts(d)]));
+  const check = checkCareer(creatureFacts(c), battles.map(battleFacts), rivals, facts);
+  const txs = new Map((await findBattlesOf(c.id)).map((x) => [x.battleId, x.txHash]));
+
+  const rows: BattleRow[] = battles.map((b, i) => {
+    const d = byId.get(b.defender)!;
+    const row = check.rows[i]!;
     let unlock: BattleRow["unlock"];
+    let verdict = row.verdict;
     if (d.status !== "retired") {
-      missing = d.seed
+      const reason = d.seed
         ? `Seed #${d.id} is still defending (it retires after its 4th defence): its nature and setup open then.`
         : `Rival #${d.id} is still playing: its nature and setup open when it retires.`;
+      verdict = { ...verdict, status: "pending", reason };
       if (!d.seed && Date.now() / 1000 >= d.lastActive + INACTIVITY_TIMEOUT_S) unlock = { kind: "retireInactive", creatureId: d.id };
-    } else {
-      const dh = await readCreatureHandles(d.id);
-      const [de, da] = await publicNumbers([dh.element, dh.affinity]);
-      const dSetup = b.defenderSetup === 0 ? await publicNumbers(dh.seedSetup) : await publicNumbers((await readBattle(b.defenderSetup)).setup);
-      const dCls = b.defenderEvolved ? await evolutionClass(d) : "none";
-      defender = sideFrom(dSetup, { element: de!, affinity: da! }, dCls);
-      if (b.diceRevealed) dice = diceFrom(await publicNumbers(b.dice));
-      else {
-        missing = "Both creatures are retired: the dice can be revealed now (one transaction, anyone may send it).";
-        unlock = { kind: "revealDice", battleId: b.id };
-      }
+    } else if (!b.diceRevealed) {
+      verdict = { ...verdict, status: "pending", reason: "Both creatures are retired: the dice can be revealed now (one transaction, anyone may send it)." };
+      unlock = { kind: "revealDice", battleId: b.id };
     }
-    const cached = viewCache.get(b.id, "challenger");
-    const evidence: BattleEvidence = {
-      battleId: b.id,
-      battleNo: b.battleNo,
-      arena: b.arena,
-      challenger,
-      defender,
-      dice,
-      chain: { settled: b.settled, challengerWins: b.challengerWins },
-      missing,
-      ownView: cached ? { role: "challenger", view: toPrivateView(cached) } : null,
-    };
-    return { battle: b, defender: d, evidence, verdict: verifyBattle(evidence), txHash: txs.get(b.id), unlock };
-  }
+    return { battle: b, defender: d, check: row, verdict, txHash: txs.get(b.id), unlock };
+  });
+  say("");
+  const fromEvents = ev.creatures.length + ev.battles.length > 0;
+  const fromRelayer = publishCalls.length > 0;
+  return {
+    nature: check.nature ? { element: check.nature.element, affinity: check.nature.affinity } : null,
+    evolution: check.evolution,
+    rows,
+    source: fromEvents && fromRelayer ? "both" : fromRelayer ? "relayer" : "events",
+    published: !fromRelayer,
+    publishCalls,
+  };
 }
+
+/** One `publishHandles` request: handles from the contract, public decryption with proof, values in order. */
+async function decryptGroup(g: PublishGroup, say: (t: string) => void): Promise<{ values: bigint[]; publish: PublishCall }> {
+  const creatureIds = g.creatures.map((x) => x.id);
+  const battleIds = g.battles.map((x) => x.id);
+  const handles = await readPublishHandles(creatureIds, battleIds);
+  if (handles.length !== g.handles) throw new Error(`publishHandles returned ${handles.length} handles, expected ${g.handles}.`);
+  const res: PublicDecryption = await publicProof(handles, {
+    onAttempt: (a) => say(`The relayer is not ready yet (attempt ${a.attempt}, ${(a.atMs / 1000).toFixed(0)} s). Retrying…`),
+  });
+  const values = handles.map((h) => {
+    const v = pickClear(res.clearValues, h);
+    if (v === undefined) throw new Error(`The relayer returned no value for ${h.slice(0, 10)}…`);
+    return clearToBigInt(v);
+  });
+  return { values, publish: { creatureIds, battleIds, handles, cleartexts: res.abiEncodedClearValues, proof: res.decryptionProof } };
+}
+
+/** Empty facts helper re-exported for screens that start from nothing. */
+export { emptyFacts };

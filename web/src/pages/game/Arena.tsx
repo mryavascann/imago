@@ -17,14 +17,16 @@ import { PoppedSequence, PoppedStamp } from "../../components/game/Popped";
 import { StatusBar } from "../../components/StatusBar";
 import { battleFlow, failBattle, markBattle, resumeBattle } from "../../game/battleFlow";
 import { setupCache } from "../../game/cache";
-import { findBattleTx, readBattle, readCreature, readCreatureHandles, readWhen } from "../../game/chain";
+import { findBattleTx, isZeroHandle, readBattle, readBattleHandles, readCreature, readWhen } from "../../game/chain";
 import { getOwnView, getSettlement, publicNumbers } from "../../game/decrypt";
 import { useAsync, useTx } from "../../game/hooks";
-import { artOf, classAtBattle, FLED_TEXT, heartsView, projectCareer } from "../../game/model/career";
+import { artOf, classAtBattle, FLED_TEXT, heartsView, isFirstGame, projectCareer } from "../../game/model/career";
+import { lessonFor } from "../../game/model/tutorial";
+import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
 import { outcomeOf } from "../../game/model/outcome";
 import { buildScript, ownerView, type DecryptedView, type Role, type Step } from "../../game/model/script";
-import { classFromBits, type Settlement } from "../../game/model/settlement";
-import { LIFESPAN, type Battle, type Creature } from "../../game/types";
+import type { Settlement } from "../../game/model/settlement";
+import { LIFESPAN, SEED_KIND, type Battle, type Creature } from "../../game/types";
 import { PATH_OF_AFFINITY } from "@imago/rules";
 import { useStore } from "../../lib/store";
 import { advance, isTerminal, startAction, type ActionStatus } from "../../tx/status";
@@ -63,7 +65,9 @@ function PendingArena() {
         <>
           <p>Creature #{r.creatureId} is entering the arena.</p>
           <StatusBar title="Battle" status={r.action} detail={flow.note} />
-          {r.action.phase === "sent" && <Waiting text="Waiting for the chain to include your battle (about 12 s on Sepolia)…" since={r.action.enteredAt} />}
+          {r.action.phase === "sent" && <Waiting text="Waiting for Sepolia to include your battle transaction (about 12 s)…" since={r.action.enteredAt} />}
+          {r.action.phase === "encrypting" && <Waiting text="Encrypting your setup in this browser…" since={r.action.enteredAt} />}
+          {r.action.phase === "awaiting-signature" && <Waiting text="Waiting for you to confirm the battle in your wallet…" since={r.action.enteredAt} />}
         </>
       )}
     </section>
@@ -125,16 +129,18 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
   }, [b.id, b.settled, pubTry]);
 
   // ---- private view of the connected owner
+  // the view handles are only emitted (BattleHandles), never stored: from this browser's memory or the event
+  const handles = useAsync(() => readBattleHandles(b.id), [b.id]);
   const [view, setView] = useState<DecryptedView | null>(null);
   const [privErr, setPrivErr] = useState<unknown>(null);
   const [privNote, setPrivNote] = useState("");
   const [privTry, setPrivTry] = useState(0);
   useEffect(() => {
-    if (role === "spectator" || !wallet) return;
+    if (role === "spectator" || !wallet || !handles.data) return;
     let live = true;
     setPrivErr(null);
     setPrivNote("Decrypting your battle signs (your wallet may ask for the decrypt permit once)…");
-    getOwnView(wallet, b, role, {
+    getOwnView(wallet, handles.data, role, {
       onAttempt: (a) => live && setPrivNote(`Your signs: the relayer is not ready yet (attempt ${a.attempt}, ${(a.atMs / 1000).toFixed(0)} s)…`),
     }).then(
       (v) => live && setView(v),
@@ -144,7 +150,7 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [b.id, role, wallet?.account, privTry]);
+  }, [b.id, role, wallet?.account, privTry, handles.data]);
 
   const won: boolean | null = b.settled ? b.challengerWins : settlement ? settlement.values.won : null;
   const valid = settlement ? settlement.values.valid : !(c.popped && c.lastBattle === b.id);
@@ -174,7 +180,7 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
     if (!b.evolved) return null;
     if (settlement?.values.evolution) {
       const e = settlement.values.evolution;
-      return { cls: classFromBits(e.radiant, e.elementRight), element: e.element };
+      return { cls: e.class, element: e.element };
     }
     if (c.evoClass !== "none" && c.evolvedAt === b.battleNo) return { cls: c.evoClass, element: c.element };
     return null;
@@ -184,6 +190,7 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
     challengerClass !== "none" && (evo || c.evoClass !== "none")
       ? { ref: { kind: "creature", element: ((evo?.element ?? c.element) & 3) as Element, path: PATH_OF_AFFINITY[c.guessAffinity] ?? "attack" }, look: challengerClass }
       : { ref: { kind: "hatchling" }, look: "plain" };
+  const training = d.seed && (d.seedKind === SEED_KIND.tutorial1 || d.seedKind === SEED_KIND.tutorial2);
   const defenderArt = b.defenderEvolved && d.evoClass !== "none" ? artOf(d) : { ref: { kind: "hatchling" } as CreatureRef, look: "plain" as Look };
 
   // ---- script
@@ -191,19 +198,20 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
     if (!view) return null;
     const ov = ownerView(view);
     const cls = role === "defender" ? (b.defenderEvolved ? d.evoClass : "none") : challengerClass;
-    const setup = role === "challenger" ? setupCache.get(b.id) : null;
+    // the first game introduces "expected" in battle 3
+    const setup = role === "challenger" && !(isFirstGame(c) && b.battleNo < 3) ? setupCache.get(b.id) : null;
     const expected = setup ? expectedRange({ setup: setup.stats, evolution: cls, effectiveness: ov.effectiveness }) : null;
     return buildScript(ov, { suppressAttuned: cls === "radiant", expected });
   }, [view, role, b, c, d, challengerClass]);
 
   // ---- rival popped? (the rival of the connected side, or of the challenger for spectators)
   const rivalCreature = role === "defender" ? c : d;
+  // the defender's public validity bit of this battle (0x0 for tutorial and minted rivals: valid by construction)
   const rivalSeedCheck = useAsync(async () => {
-    if (!rivalCreature.seed || rivalCreature.popped) return null;
-    const h = await readCreatureHandles(rivalCreature.id);
-    const [v] = await publicNumbers([h.recordValid]);
+    if (role !== "challenger" || !rivalCreature.seed || rivalCreature.popped || !handles.data || isZeroHandle(handles.data.defenderValid)) return null;
+    const [v] = await publicNumbers([handles.data.defenderValid]);
     return v === 1;
-  }, [rivalCreature.id]);
+  }, [rivalCreature.id, handles.data?.defenderValid]);
   const rivalPopped = rivalCreature.popped || rivalSeedCheck.data === false;
   const ownPopped = role === "challenger" && !valid;
 
@@ -237,7 +245,7 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
         : !isLast || c.status !== "active"
           ? { label: "Card", to: `/card/${c.id}` }
           : careerOver
-            ? { label: fled ? "Retire (it fled)" : "Retire", onClick: () => document.getElementById("after")?.scrollIntoView({ behavior: "smooth", block: "center" }) }
+            ? { label: fled ? "Retire (it fled)" : isFirstGame(c) ? "Finish" : "Retire", onClick: () => document.getElementById("after")?.scrollIntoView({ behavior: "smooth", block: "center" }) }
             : won !== null
               ? { label: `Prepare battle ${b.battleNo + 1}`, to: `/setup/${c.id}` }
               : null;
@@ -256,10 +264,15 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
       <StatusBar title="Battle" status={status} first={record ? "encrypting" : "sent"} />
       {won === null && !pubErr && <Waiting text={pubNote} />}
       {pubErr ? <ErrorBox error={pubErr} onRetry={() => setPubTry((t) => t + 1)} /> : null}
-      {role !== "spectator" && !view && !privErr && <Waiting text={privNote} />}
+      {role !== "spectator" && !handles.data && !handles.error && <Waiting text="Reading this battle's handles from its BattleHandles event…" />}
+      {handles.error && !handles.data ? <ErrorBox error={handles.error} onRetry={handles.reload} /> : null}
+      {role !== "spectator" && handles.data && !view && !privErr && <Waiting text={privNote} />}
       {privErr ? <ErrorBox error={privErr} onRetry={() => setPrivTry((t) => t + 1)} /> : null}
       {role === "spectator" && <WalletHint action="see your own battle signs" />}
 
+      {b.autoEvolve && role === "challenger" && (
+        <p className="notice">Your two end-of-life guesses are sealed into this battle. The evolution is applied when you finish the first game.</p>
+      )}
       {b.evolved && evo && (
         <EvolutionReveal after={challengerArt.ref} cls={evo.cls} element={evo.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }} />
       )}
@@ -268,7 +281,7 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
         <BattlePlayback
           arena={b.arena}
           me={{ ref: me.art.ref, look: me.art.look, name: `${myName} #${me.id} (you)` }}
-          rival={{ ref: rival.art.ref, look: rival.art.look, name: `${rivalName} #${rival.id}` }}
+          rival={{ ref: rival.art.ref, look: rival.art.look, name: role !== "defender" && training ? `Training rival #${rival.id}` : `${rivalName} #${rival.id}` }}
           steps={script}
           outcome={outcome}
         />
@@ -318,8 +331,18 @@ function AfterBattle({
   const tx = useTx();
   const isLast = c.lastBattle === b.id;
   const hearts = heartsView(c, projected);
+  const first = isFirstGame(c);
+  const lesson = first && isLast ? lessonFor(b.battleNo) : null;
+  const finish = async () => {
+    if (!wallet || !settlement) return;
+    if (await tx.run(wallet, "settle", [b.id, settlement.cleartexts, settlement.proof])) {
+      reload();
+      navigate(`/card/${c.id}`);
+    }
+  };
   return (
     <div className="card after" id="after">
+      {lesson && <LessonCard lesson={lesson} phase="after" />}
       {isLast && fled && <p className="notice fled">{FLED_TEXT}</p>}
       {isLast && (
         <p>
@@ -334,26 +357,20 @@ function AfterBattle({
           </Link>
         )}
         {isLast && careerOver && c.status === "active" && settlement && (
-          <button
-            className="primary"
-            disabled={!ready || tx.busy}
-            onClick={async () => {
-              if (!wallet) return;
-              if (await tx.run(wallet, "settle", [b.id, settlement.cleartexts, settlement.proof])) {
-                reload();
-                navigate(`/card/${c.id}`);
-              }
-            }}
-          >
-            Retire (write the result and reveal)
+          <button className="primary big" disabled={!ready || tx.busy} onClick={() => void finish()}>
+            {first && !fled ? "Finish: write the result, retire and open everything" : "Retire (write the result and reveal)"}
           </button>
         )}
         <Link to={`/card/${c.id}`}>Card</Link>
         <Link to="/">Nest</Link>
-        {c.status === "active" && <NatureButton creatureId={c.id} owner={c.owner} />}
+        {c.status === "active" && (
+          <Highlight on={lesson?.afterHighlight === "nature"} label="Try it">
+            <NatureButton creatureId={c.id} owner={c.owner} />
+          </Highlight>
+        )}
       </div>
-      {tx.status && <StatusBar title="Retire" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
-      {tx.error && <ErrorBox error={tx.error} />}
+      {tx.status && <StatusBar title={first ? "Finish" : "Retire"} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
+      {tx.error && <ErrorBox error={tx.error} onRetry={() => void finish()} />}
     </div>
   );
 }

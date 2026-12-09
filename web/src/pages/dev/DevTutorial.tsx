@@ -9,6 +9,7 @@ import { EvolutionOutcomes, EvolutionReveal } from "../../components/game/arena/
 import { useArtName } from "../../components/game/bits";
 import { GateBanner } from "../../components/game/GateBanner";
 import { NotEntitledNotice } from "../../components/game/NatureButton";
+import { FocusFeedback } from "../../components/game/NatureGuide";
 import { SignsStrip } from "../../components/game/SignsStrip";
 import { Term } from "../../components/game/Term";
 import { Highlight, LessonCard, TutorialIntro } from "../../components/game/tutorial/Tutorial";
@@ -17,7 +18,7 @@ import { gateFor } from "../../game/model/career";
 import { outcomeOf } from "../../game/model/outcome";
 import { signsOf, type BattleSigns } from "../../game/model/script";
 import { BUDGET, MAX_STAT, pointsLeft, setStat, type Stats } from "../../game/model/setup";
-import { ANY_SCENARIO, simulate } from "../../game/model/sim";
+import { ANY_SCENARIO, replayWithSetup, simulate } from "../../game/model/sim";
 import { LESSONS } from "../../game/model/tutorial";
 import { ELEMENT_NAMES, LIFESPAN, STAT_NAMES } from "../../game/types";
 
@@ -55,17 +56,24 @@ export function DevTutorial() {
     if (lesson.suggestedSetup) setStats([...lesson.suggestedSetup] as Stats);
   }, [n, lesson.suggestedSetup]);
 
-  const tutorialFocus = 0; // battle 1: the tutorial picks the focus
-  const battle = useMemo(
+  // battle 1: the tutorial picks the focus (the highest stat of the suggested setup)
+  const tutorialFocus = lesson.suggestedSetup ? lesson.suggestedSetup.indexOf(Math.max(...lesson.suggestedSetup)) : 0;
+  // The lesson's battle is drawn ONCE per lesson and seed (arena, rival, natures, dice), as the chain fixes them
+  // before the setup is sealed; editing the setup or focus then only replays that same battle.
+  const base = useMemo(
     () =>
       simulate({
         ...ANY_SCENARIO,
         seed: seed * 10 + lesson.battle,
         ...lesson.devScenario,
-        mySetup: pointsLeft(stats) === 0 ? stats : undefined,
-        myFocus: lesson.focusHidden ? tutorialFocus : focus,
+        mySetup: lesson.suggestedSetup ? [...lesson.suggestedSetup] : undefined,
+        myFocus: lesson.focusHidden ? tutorialFocus : undefined,
       }),
-    [seed, lesson, stats, focus],
+    [seed, lesson, tutorialFocus],
+  );
+  const battle = useMemo(
+    () => (base && pointsLeft(stats) === 0 ? replayWithSetup(base, stats, lesson.focusHidden ? tutorialFocus : focus) : null),
+    [base, stats, focus, lesson.focusHidden, tutorialFocus],
   );
   // "expected" is introduced in battle 3: the first two battles play without it
   const steps = useMemo(
@@ -162,7 +170,10 @@ export function DevTutorial() {
                 </div>
               </Highlight>
               {lesson.focusHidden ? (
-                <p className="muted">The tutorial picked your focus for this battle.</p>
+                <>
+                  <p className="muted">The tutorial picked your focus for this battle: {STAT_NAMES[tutorialFocus]}.</p>
+                  <FocusFeedback focus={tutorialFocus} />
+                </>
               ) : (
                 <Highlight on={on("focus")}>
                   <div className="row" role="radiogroup" aria-label="Focus">
@@ -173,6 +184,7 @@ export function DevTutorial() {
                       </button>
                     ))}
                   </div>
+                  <FocusFeedback focus={focus} />
                 </Highlight>
               )}
               {showExpected && expected && (
@@ -203,7 +215,7 @@ export function DevTutorial() {
             <button className="primary big" disabled={!battle} onClick={() => setPhase("battle")}>
               Seal and battle (simulated)
             </button>
-            {!battle && <span className="muted">No battle for this spread in this seed; try “Another battle”.</span>}
+            {!battle && <span className="muted">Spread all 16 points to seal.</span>}
           </div>
           <p className="muted small">First-game mode: {MODES.firstGame.hearts} hearts, battles 1–{MODES.firstGame.protectedBattles} protected.</p>
         </div>

@@ -3,7 +3,16 @@ import { deployment, deploymentError } from "virtual:imago-deployment";
 import { SEPOLIA_CHAIN_ID } from "../config";
 import type { Hex } from "./types";
 
-export type Deployment = { chainId: number; game: Hex; battleLib: Hex; deployBlock: number; deployedAt?: string; commit?: string };
+export type Deployment = {
+  chainId: number;
+  game: Hex;
+  battleLib: Hex;
+  careerLib?: Hex;
+  exitLib?: Hex;
+  deployBlock: number;
+  deployedAt?: string;
+  commit?: string;
+};
 
 function check(): { ok: true; value: Deployment } | { ok: false; error: string } {
   if (!deployment) return { ok: false, error: deploymentError ?? "deployments/sepolia.json is missing." };

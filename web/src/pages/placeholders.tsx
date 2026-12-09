@@ -1,4 +1,4 @@
-// Screens that arrive later: Watch (wallet-less replays). How to play lives in pages/HowToPlay.tsx.
+// Simple screens. Watch lives in pages/Watch.tsx, How to play in pages/HowToPlay.tsx.
 function Placeholder({ title, line }: { title: string; line: string }) {
   return (
     <section className="page">
@@ -8,5 +8,4 @@ function Placeholder({ title, line }: { title: string; line: string }) {
   );
 }
 
-export const Watch = () => <Placeholder title="Watch" line="Replays of finished battles, from the view each side is allowed to see." />;
 export const NotFound = () => <Placeholder title="Not found" line="There is nothing at this address." />;

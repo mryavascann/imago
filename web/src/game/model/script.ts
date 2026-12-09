@@ -3,6 +3,8 @@
 // the rival's faint (from the strike count), own element effect (challenger only) and "Attuned!".
 import {
   compareToExpected,
+  packView,
+  unpackView,
   viewFor,
   type BarLevel,
   type ExpectedRange,
@@ -13,8 +15,12 @@ import {
 export type Role = "challenger" | "defender";
 export type Who = "me" | "rival";
 
-/** Decrypted values: shared = hit buckets x6 + flags; own = this owner's two own values. */
-export type DecryptedView = { role: Role; shared: number[]; own: number[] };
+/**
+ * Decrypted view handles of one owner: `shared` = the packed shared view (euint64: 6 hit buckets + flags, as a
+ * decimal string so it survives JSON), `own` = this owner's packed own view (euint16 ownChallenger / euint8
+ * ownDefender). Unpacked only with @imago/rules.
+ */
+export type DecryptedView = { role: Role; shared: string; own: number };
 
 export type Step =
   | { kind: "first"; who: Who; surge: boolean }
@@ -37,20 +43,28 @@ export type Step =
 
 /** The PrivateView shape of @imago/rules from one owner's decrypted values (the other owner's part is unknown: 0). */
 export function toPrivateView(d: DecryptedView): PrivateView {
-  if (d.shared.length !== 7 || d.own.length !== 2) throw new Error("A battle view has 7 shared and 2 own values.");
-  const [o0, o1] = d.own as [number, number];
+  if (typeof d.shared !== "string" || !/^\d+$/.test(d.shared) || !Number.isInteger(d.own) || d.own < 0)
+    throw new Error("A battle view is one packed shared value and one packed own value.");
+  const own = d.role === "challenger" ? { ownChallenger: d.own } : { ownDefender: d.own };
+  const v = unpackView({ shared: d.shared, ...own });
   return {
-    hitView: d.shared.slice(0, 6),
-    flags: d.shared[6]!,
-    barsA: d.role === "challenger" ? o0 : 0,
-    extraA: d.role === "challenger" ? o1 : 0,
-    barsB: d.role === "defender" ? o0 : 0,
-    attunedShownB: d.role === "defender" ? o1 : 0,
+    hitView: v.hitView,
+    flags: v.flags,
+    barsA: v.barsA ?? 0,
+    extraA: v.extraA ?? 0,
+    barsB: v.barsB ?? 0,
+    attunedShownB: v.attunedShownB ?? 0,
   };
 }
 
 export function ownerView(d: DecryptedView): OwnerView {
   return viewFor(toPrivateView(d), d.role);
+}
+
+/** The owner's DecryptedView of an engine result (what the contract's handles would decrypt to): Watch and tests. */
+export function viewFromEngine(pv: PrivateView, role: Role): DecryptedView {
+  const p = packView(pv);
+  return { role, shared: p.shared.toString(), own: role === "challenger" ? p.ownChallenger : p.ownDefender };
 }
 
 /**

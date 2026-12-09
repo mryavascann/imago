@@ -93,7 +93,40 @@ declare module "@imago/rules" {
     effectiveness?: Effectiveness;
     effectivenessText?: string | null;
   };
-  export function viewFor(view: PrivateView, role: "challenger" | "defender"): OwnerView;
+  /** Packed cleartexts of the view handles one owner decrypted (shared + that side's own handle). */
+  export type PackedView = { shared: bigint | number | string; ownChallenger?: bigint | number | string; ownDefender?: bigint | number | string };
+  export function viewFor(view: PrivateView | PackedView, role: "challenger" | "defender"): OwnerView;
+  export function unpackShared(shared: bigint | number | string): { hitView: number[]; flags: number };
+  export function packShared(v: { hitView: number[]; flags: number }): bigint;
+  export function unpackOwnChallenger(own: bigint | number | string): { barsA: number; extraA: number };
+  export function packOwnChallenger(v: { barsA: number; extraA: number }): number;
+  export function unpackOwnDefender(own: bigint | number | string): { barsB: number; attunedShownB: number };
+  export function packOwnDefender(v: { barsB: number; attunedShownB: number }): number;
+  export function packView(v: PrivateView): { shared: bigint; ownChallenger: number; ownDefender: number };
+  export function unpackView(p: PackedView): Partial<PrivateView> & { hitView: number[]; flags: number };
+  export function unpackSetup(packed: bigint | number | string): number[];
+  export function packSetup(setup: number[]): bigint;
+  export function unpackDice(packed: bigint | number | string): Dice;
+  export function diceList(packed: bigint | number | string): number[];
+  export function packDice(d: Dice): number;
+  export function decodeEvolutionCode(code: bigint | number | string): {
+    element: number;
+    elementRight: boolean;
+    radiant: boolean;
+    class: Exclude<EvolutionClass, "none">;
+  };
+  export function evolutionCode(nature: { element: number; affinity: number }, guessElement: number, guessAffinity: number): number;
+  export const SEED_KINDS: Readonly<{ pool: 0; stock: 1; tutorial1: 2; tutorial2: 3; minted: 4 }>;
+  export const MINTED_RIVAL_SETUPS: readonly (readonly number[])[];
+  export function mintedRivalSide(x: { index: number; element: number; affinity: number; focus: number }): Side;
+  export function tutorialWeakening(seedKind: number): { hit: number; hp: number } | null;
+  export function publishedBattleInput(x: {
+    arena: number;
+    challenger: { nature: { element: number; affinity: number }; setup: number[]; evolution: EvolutionClass };
+    defender: { nature: { element: number; affinity: number }; setup: number[]; evolution: EvolutionClass; seedKind?: number };
+    dice: number[];
+  }): { challenger: Side; defender: Side; arena: number; dice: Dice };
+  export const AUTO_EVOLVED_AT: number;
   export function bucketOf(hit: number): number;
   export function bucketLabel(bucket: number): string;
   export function decodeFlags(flags: number): { challengerFirst: boolean; surge: boolean; crits: boolean[]; strikes: number };
@@ -158,6 +191,7 @@ declare module "@imago/rules" {
   export function gateStatus(c: Career): GateStatus;
   export function lastEvolutionBattle(mode: Mode): number;
   export function applyBattle(c: Career, battle: { won: boolean; evolution?: EvolutionClass; valid?: boolean }): Career;
+  export function autoEvolve(c: Career, evolutionClass: EvolutionClass): Career;
   export function careerCardX2(c: Career): number;
   export function careerScoreX2(c: Career): number;
 }

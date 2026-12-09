@@ -4,7 +4,8 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { Layout } from "./components/Layout";
 import { preloadFhe } from "./fhe/sdk";
 import { startDiscovery } from "./wallet/wallet";
-import { NotFound, Watch } from "./pages/placeholders";
+import { NotFound } from "./pages/placeholders";
+import { Watch } from "./pages/Watch";
 import { HowToPlay } from "./pages/HowToPlay";
 import { DevArena } from "./pages/dev/DevArena";
 import { DevTutorial } from "./pages/dev/DevTutorial";
@@ -28,7 +29,7 @@ const router = createBrowserRouter([
       { path: "/card/:id", element: <DeploymentGate><Card /></DeploymentGate> },
       { path: "/setup", element: <Navigate to="/" replace /> },
       { path: "/arena", element: <Navigate to="/arena/pending" replace /> },
-      { path: "/watch", element: <Watch /> },
+      { path: "/watch", element: <DeploymentGate><Watch /></DeploymentGate> },
       { path: "/how-to-play", element: <HowToPlay /> },
       { path: "/dev/pipeline", element: <Pipeline /> },
       { path: "/dev/diagnostics", element: <Diagnostics /> },
@@ -49,5 +50,6 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 
-// Start loading the FHE SDK right after first paint, so intro screens hide the download and key fetch.
-requestAnimationFrame(() => setTimeout(preloadFhe, 0));
+// Start loading the FHE SDK right after first paint, so intro screens hide the download and key fetch. The Watch
+// page reads chain data only and never needs it (the game screens start it themselves when opened later).
+if (!window.location.pathname.startsWith("/watch")) requestAnimationFrame(() => setTimeout(preloadFhe, 0));

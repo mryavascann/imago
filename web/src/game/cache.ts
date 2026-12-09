@@ -8,9 +8,10 @@ import type { EvolveRequest } from "./types";
 
 export type SealedSetup = { stats: number[]; focus: number; evolve: EvolveRequest };
 
-const prefix = () => `imago:${GAME.toLowerCase()}:`;
+/** v2: packed view handles. A record of another deployment (other address) or shape is simply never read. */
+const prefix = () => `imago:${GAME.toLowerCase()}:v2:`;
 
-function load<T>(key: string): T | null {
+export function load<T>(key: string): T | null {
   try {
     const raw = globalThis.localStorage?.getItem(prefix() + key);
     return raw ? (JSON.parse(raw) as T) : null;
@@ -19,7 +20,7 @@ function load<T>(key: string): T | null {
   }
 }
 
-function save(key: string, value: unknown) {
+export function save(key: string, value: unknown) {
   try {
     globalThis.localStorage?.setItem(prefix() + key, JSON.stringify(value));
   } catch {

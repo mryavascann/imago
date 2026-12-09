@@ -9,8 +9,9 @@ import { EvolutionOutcomes } from "../../components/game/arena/EvolutionReveal";
 import { BackToNest, CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { GameNav } from "../../components/game/GameNav";
 import { GateBanner } from "../../components/game/GateBanner";
+import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
-import { NatureGuide } from "../../components/game/NatureGuide";
+import { FocusFeedback, NatureGuide } from "../../components/game/NatureGuide";
 import { SignsStrip } from "../../components/game/SignsStrip";
 import { Term } from "../../components/game/Term";
 import { useManifest } from "../../components/Sprite";
@@ -30,6 +31,7 @@ import {
   fleesIfLost,
   formatX2,
   gateFor,
+  isFirstGame,
   heartsView,
   LAST_HEART_TEXT,
   lossesOf,
@@ -38,7 +40,8 @@ import {
 import { ownerView, signsOf, type BattleSigns } from "../../game/model/script";
 import { BUDGET, DEFAULT_STATS, MAX_STAT, pointsLeft, setStat, setupProblems, type Stats } from "../../game/model/setup";
 import type { Settlement } from "../../game/model/settlement";
-import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, NO_EVOLVE, STAT_NAMES, type Creature } from "../../game/types";
+import { lessonFor, type TutorialControl } from "../../game/model/tutorial";
+import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, NO_EVOLVE, SEED_KIND, STAT_NAMES, type Creature } from "../../game/types";
 import { useStore } from "../../lib/store";
 import { isTerminal } from "../../tx/status";
 
@@ -130,12 +133,34 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const ownElementKnown = c.evoClass !== "none" ? c.element : settlement?.values.evolution?.element;
 
   // --- setup draft
-  const [stats, setStats] = useState<Stats>(DEFAULT_STATS);
-  const [focus, setFocus] = useState(0);
-  const [evolve, setEvolve] = useState(false);
-  const [guessElement, setGuessElement] = useState(0);
-  const [guessAffinity, setGuessAffinity] = useState(0);
-  const focusToSend = radiant ? c.guessAffinity : focus;
+  // --- first game: the lesson of the next battle (content in game/model/tutorial.ts)
+  const firstGame = isFirstGame(c);
+  const nextNo = projected.battlesPlayed + 1;
+  const lesson = firstGame ? lessonFor(nextNo) : null;
+  const [lessonSeen, setLessonSeen] = useState(false);
+  useEffect(() => setLessonSeen(false), [nextNo]);
+  // the lesson's control, and the control the previous lesson pointed at after its battle (notes, gate)
+  const prevLesson = firstGame ? lessonFor(nextNo - 1) : null;
+  const ring = (k: TutorialControl) => isOwner && !lessonSeen && (lesson?.highlight === k || prevLesson?.afterHighlight === k);
+  // a failed attempt keeps what was sealed: the draft starts from it, so "Try again" sends the same inputs
+  const failedDraft = flow.record && flow.record.creatureId === c.id && flow.record.action.phase === "failed" && !flow.record.battleId ? flow.record : null;
+
+  // --- setup draft
+  const [stats, setStats] = useState<Stats>(() => (failedDraft ? (failedDraft.stats as Stats) : lesson?.suggestedSetup ? ([...lesson.suggestedSetup] as Stats) : DEFAULT_STATS));
+  const [focus, setFocus] = useState(() => failedDraft?.focus ?? 0);
+  const [evolve, setEvolve] = useState(() => failedDraft?.evolve.evolve ?? false);
+  const [guessElement, setGuessElement] = useState(() => failedDraft?.evolve.guessElement ?? 0);
+  const [guessAffinity, setGuessAffinity] = useState(() => failedDraft?.evolve.guessAffinity ?? 0);
+  useEffect(() => {
+    if (lesson?.suggestedSetup && !failedDraft) setStats([...lesson.suggestedSetup] as Stats);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nextNo]);
+  // battle 1 of the first game: the tutorial picks the focus (the highest stat of the suggested setup)
+  const tutorialFocus = lesson?.focusHidden && lesson.suggestedSetup ? lesson.suggestedSetup.indexOf(Math.max(...lesson.suggestedSetup)) : null;
+  const focusToSend = radiant ? c.guessAffinity : (tutorialFocus ?? focus);
+  // first game, battle 6, still unevolved: the battle carries the two end-of-life guesses
+  const endOfLife = firstGame && nextNo === LIFESPAN && !projected.evolution;
+  const showExpected = !firstGame || nextNo >= 3;
   const problems = setupProblems(stats, focusToSend);
   const rivalPublic = rival && rival.evoClass !== "none" ? rival.element : undefined;
   const expected = useMemo(
@@ -182,7 +207,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
       creatureId: c.id,
       stats,
       focus: focusToSend,
-      evolve: evolve && gate.open ? { evolve: true, guessElement, guessAffinity } : NO_EVOLVE,
+      evolve: evolve && gate.open ? { evolve: true, guessElement, guessAffinity } : endOfLife ? { evolve: false, guessElement, guessAffinity } : NO_EVOLVE,
       settlement: pending ? settlement : null,
     });
   };
@@ -196,7 +221,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const next = !isOwner
     ? null
     : fled || (careerOver && pending > 0 && settlement)
-      ? { label: "Retire", onClick: scrollToSeal }
+      ? { label: firstGame && !fled ? "Finish" : "Retire", onClick: scrollToSeal }
       : !careerOver && rivalGone
         ? { label: "Pick a new rival", onClick: scrollToSeal }
         : !careerOver
@@ -219,7 +244,14 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
         </div>
       </div>
       {fled && <p className="notice fled">{FLED_TEXT} Its career is over; retire it below to write the result on-chain.</p>}
-      {!careerOver && <GateBanner gate={gate} />}
+      {lesson && !careerOver && isOwner && (
+        <LessonCard lesson={lesson} phase="before" onNext={lessonSeen ? undefined : () => setLessonSeen(true)} nextLabel="Got it" />
+      )}
+      {!careerOver && (
+        <Highlight on={ring("gate")}>
+          <GateBanner gate={gate} />
+        </Highlight>
+      )}
       {!isOwner && <WalletHint action="play this creature" />}
       {wallet && !isOwner && <p className="notice">This creature belongs to {c.owner}. Connect that wallet to play it.</p>}
 
@@ -249,7 +281,9 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
         <>
           <div className="grid2">
             <RivalCard rival={rival} />
-            <ArenaCard arena={c.arena} />
+            <Highlight on={ring("arena")}>
+              <ArenaCard arena={c.arena} />
+            </Highlight>
           </div>
 
           <div className="card">
@@ -258,6 +292,8 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
               Spread exactly {BUDGET} points, at most {MAX_STAT} per stat. It is sealed encrypted: your rival never sees it, and while you are away your
               last sealed setup defends for you.
             </p>
+            <Highlight on={ring("stats")}>
+            {lesson?.suggestedSetup && nextNo === 1 && <p className="muted">A suggested start is filled in; move the sliders if you like.</p>}
             {STAT_NAMES.map((label, i) => (
               <label key={label} className="slider">
                 <span className="slider-name">{label}</span>
@@ -277,12 +313,18 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
             <p className={pointsLeft(stats) === 0 ? "ok-text" : "muted"}>
               {pointsLeft(stats) === 0 ? "All 16 points spread." : `${pointsLeft(stats)} point${pointsLeft(stats) === 1 ? "" : "s"} left.`}
             </p>
+            </Highlight>
 
             <h3>
               <Term k="focus">Focus</Term>
             </h3>
+            <Highlight on={ring("focus")}>
             {radiant ? (
               <p className="muted">Radiant: its attunement is permanent, so the focus no longer matters.</p>
+            ) : tutorialFocus !== null ? (
+              <p className="muted">
+                This time the tutorial picks your focus: <strong>{STAT_NAMES[tutorialFocus]}</strong>, your highest stat. From the next battle on you choose it.
+              </p>
             ) : (
               <div className="row" role="radiogroup" aria-label="Focus">
                 {STAT_NAMES.map((label, i) => (
@@ -294,21 +336,25 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
               </div>
             )}
             {!radiant && (
-              <p className="muted">
-                If the focus matches your creature's hidden affinity, that stat gets stronger, and in about half of those battles your screen says{" "}
-                <Term k="attuned">Attuned!</Term>
-              </p>
+              <>
+                <p className="muted">
+                  If the focus matches your creature's hidden affinity, that stat gets stronger for this battle.
+                </p>
+                <FocusFeedback focus={focusToSend} />
+              </>
             )}
+            </Highlight>
 
-            {expected && (
-              <p className="expected">
+            {expected && showExpected && (
+              <Highlight on={ring("expected")}><p className="expected">
                 <Term k="expected">Expected</Term> hit: <strong>{expected.label}</strong>{" "}
                 <small className="muted">(from your Power{expected.parts.effectKnown ? " and the element match-up" : ""}, against a typical Armor)</small>
-              </p>
+              </p></Highlight>
             )}
             <NatureGuide />
           </div>
 
+          <Highlight on={ring("evolve")}>
           <div className={`card evolve-card tone-${gate.tone}`}>
             <h2>Evolution</h2>
             <p>
@@ -319,7 +365,13 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                 <label className="toggle">
                   <input type="checkbox" checked={evolve} disabled={!isOwner} onChange={(e) => setEvolve(e.target.checked)} /> Evolve this battle
                 </label>
-                {evolve && (
+                {endOfLife && !evolve && (
+                  <p>
+                    <strong>Your hunchling evolves at the end of its life: make your two guesses.</strong> They are sealed into this battle and applied when
+                    you finish (unless it runs out of hearts). Or tick “Evolve this battle” to evolve now and fight evolved.
+                  </p>
+                )}
+                {(evolve || endOfLife) && (
                   <div className="guesses">
                     <label>
                       Element guess{" "}
@@ -344,15 +396,18 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                     <EvolutionOutcomes />
                     <p className="muted">
                       The guesses are public. Your creature turns into its true element's form; a Power or Speed guess gives the attack form, Armor or HP the
-                      endurance form. This battle is fought evolved.
+                      endurance form. {evolve ? "This battle is fought evolved." : "This battle is fought as a hunchling; the evolution comes at the end of its life."}
                     </p>
                   </div>
                 )}
               </>
             )}
           </div>
+          </Highlight>
 
-          <SignsStrip signs={signs.data ?? []} loading={signs.loading} />
+          <Highlight on={ring("signs")}>
+            <SignsStrip signs={signs.data ?? []} loading={signs.loading} />
+          </Highlight>
 
           {isOwner && (
             <div className="card seal-card" id="seal">
@@ -380,7 +435,13 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
               </button>
               <WalletHint action="battle" />
               {(inFlight || recordFailed) && record && <StatusBar title="Battle" status={record.action} detail={flow.note} />}
-              {recordFailed && <ErrorBox error={explainError(new Error(recordFailed.action.error ?? "Failed."))} onRetry={() => void onSubmit()} />}
+              {recordFailed && (
+                <ErrorBox
+                  error={explainError(new Error(recordFailed.action.error ?? "Failed."))}
+                  retryLabel={recordFailed.sealed ? "Try again (same sealed setup)" : "Try again"}
+                  onRetry={() => void onSubmit()}
+                />
+              )}
             </div>
           )}
         </>
@@ -402,6 +463,9 @@ function Plain({ c, text, link }: { c: Creature; text: string; link?: boolean })
 function RivalCard({ rival }: { rival: Creature }) {
   const art = artOf(rival);
   const name = useArtName(art.ref);
+  const training = rival.seed && (rival.seedKind === SEED_KIND.tutorial1 || rival.seedKind === SEED_KIND.tutorial2);
+  // stock seeds and minted rivals are ordinary sealed hatchlings reserved for this career
+  const reserved = rival.seed && (rival.seedKind === SEED_KIND.stock || rival.seedKind === SEED_KIND.minted);
   return (
     <div className="card rival">
       <h2>Your rival</h2>
@@ -410,8 +474,13 @@ function RivalCard({ rival }: { rival: Creature }) {
         <strong>
           {name} #{rival.id}
         </strong>
-        {rival.seed ? " · seed creature" : ""}
+        {training ? <span className="tag">training rival</span> : rival.seed && !reserved ? " · seed creature" : ""}
       </p>
+      {training ? (
+        <p className="muted">A weakened training hunchling for your first game. Its nature and setup are sealed too.</p>
+      ) : reserved ? (
+        <p className="muted">A hunchling: its nature is hidden and its setup is sealed.</p>
+      ) : (
       <p className="muted">
         {rival.evoClass !== "none"
           ? `Evolved: ${ELEMENT_NAMES[rival.element]}, ${CLASS_LABEL[rival.evoClass]}.`
@@ -421,6 +490,7 @@ function RivalCard({ rival }: { rival: Creature }) {
         It defends with the setup it sealed last; its owner risks nothing.
         {!rival.seed && rival.battlesPlayed > 0 && ` Record ${rival.wins}–${lossesOf(rival)}, score ${formatX2(rival.scoreX2)}.`}
       </p>
+      )}
     </div>
   );
 }
@@ -480,29 +550,28 @@ function CareerEnd({
 }) {
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
+  const first = isFirstGame(c);
+  const finish = async () => {
+    if (!wallet) return;
+    const r = await tx.run(wallet, "settle", [pending, settlement.cleartexts, settlement.proof]);
+    if (r) {
+      reload();
+      navigate(`/card/${c.id}`);
+    }
+  };
   return (
     <div className="card" id="seal">
-      <h2>{fled ? "It fled" : "Career over"}</h2>
+      <h2>{fled ? "It fled" : first ? "Finish your first game" : "Career over"}</h2>
       <p>
         {fled ? FLED_TEXT : settlement.values.won ? "Your last battle was won." : "Your last battle was lost."} Writing this result on-chain retires
         creature #{c.id}: its nature and every setup become public, and its card is final.
+        {first && " Your six rivals retire with it and the dice of your battles open in the same transaction; then your card shows the evolution and your browser checks all six battles."}
       </p>
-      <button
-        className="primary"
-        disabled={!ready || tx.busy}
-        onClick={async () => {
-          if (!wallet) return;
-          const r = await tx.run(wallet, "settle", [pending, settlement.cleartexts, settlement.proof]);
-          if (r) {
-            reload();
-            navigate(`/card/${c.id}`);
-          }
-        }}
-      >
-        Settle and retire
+      <button className="primary big" disabled={!ready || tx.busy} onClick={() => void finish()}>
+        {first ? "Finish: write the result, retire and open everything" : "Settle and retire"}
       </button>
-      {tx.status && <StatusBar title="Settle and retire" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
-      {tx.error && <ErrorBox error={tx.error} />}
+      {tx.status && <StatusBar title={first ? "Finish" : "Settle and retire"} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
+      {tx.error && <ErrorBox error={tx.error} onRetry={() => void finish()} />}
     </div>
   );
 }
