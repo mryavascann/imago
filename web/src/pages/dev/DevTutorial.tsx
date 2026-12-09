@@ -3,7 +3,7 @@
 // first-game flow will use. Nothing touches the chain.
 import { applyBattle, expectedRange, MODES, newCareer, PATH_OF_AFFINITY, type Career } from "@imago/rules";
 import { useEffect, useMemo, useState } from "react";
-import { arenaUrl, type CreatureRef, type Element } from "../../art/manifest";
+import { type CreatureRef, type Element } from "../../art/manifest";
 import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
 import { EvolutionOutcomes, EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
 import { useArtName } from "../../components/game/bits";
@@ -17,7 +17,11 @@ import { useManifest } from "../../components/Sprite";
 import { gateFor } from "../../game/model/career";
 import { outcomeOf } from "../../game/model/outcome";
 import { signsOf, type BattleSigns } from "../../game/model/script";
-import { BUDGET, MAX_STAT, pointsLeft, setStat, type Stats } from "../../game/model/setup";
+import { BUDGET, maxFor, pointsLeft, setStat, type Stats } from "../../game/model/setup";
+import { Encrypted, StatIcon } from "../../components/game/drawn";
+import { IconPicker } from "../../components/game/IconPicker";
+import { MiniStage } from "../../components/game/MiniStage";
+import { StatRail, TokenTray } from "../../components/game/StatRail";
 import { ANY_SCENARIO, replayWithSetup, simulate } from "../../game/model/sim";
 import { LESSONS } from "../../game/model/tutorial";
 import { ELEMENT_NAMES, LIFESPAN, STAT_NAMES } from "../../game/types";
@@ -142,30 +146,29 @@ export function DevTutorial() {
 
       {phase === "before" && (
         <div className="card mock-setup">
-          <div className="grid2">
+          <div>
             <Highlight on={on("arena")}>
-              <div>
-                <h3>
+              <MiniStage arena={arena} rival={{ ref: { kind: "hatchling" }, look: "plain" }} className="rival-stage" label={`The rival in the ${manifest?.arenas[String(arena)]?.displayName ?? ""} arena`}>
+                <span className="ms-arena-name">
                   <Term k="arena">Arena</Term>: {manifest?.arenas[String(arena)]?.displayName ?? "…"}
-                </h3>
-                {manifest && <img className="arena-img" src={arenaUrl(manifest, arena as Element)} alt="" />}
-              </div>
+                </span>
+                <span className="ms-sealed">
+                  <Encrypted what="Nature" />
+                  <Encrypted what="Setup" />
+                </span>
+              </MiniStage>
             </Highlight>
             <div>
               <Highlight on={on("stats")}>
                 <div>
                   <h3>Your setup</h3>
-                  {STAT_NAMES.map((label, i) => (
-                    <label key={label} className="slider">
-                      <span className="slider-name">{label}</span>
-                      <input type="range" min={0} max={MAX_STAT} value={stats[i]} onChange={(e) => setStats((s) => setStat(s, i, Number(e.target.value)))} aria-label={label} />
-                      <span className="slider-value">{stats[i]}</span>
-                    </label>
-                  ))}
-                  <p className="muted small">
-                    {pointsLeft(stats) === 0 ? `All ${BUDGET} points spread.` : `${pointsLeft(stats)} points left.`}
-                    {lesson.suggestedSetup && " The tutorial suggested this spread; change it if you like."}
-                  </p>
+                  <div className="stat-rails">
+                    {STAT_NAMES.map((label, i) => (
+                      <StatRail key={label} stat={i} label={label} value={stats[i] ?? 0} max={maxFor(stats, i)} onChange={(v) => setStats((s) => setStat(s, i, v))} />
+                    ))}
+                  </div>
+                  <TokenTray left={pointsLeft(stats)} total={BUDGET} />
+                  {lesson.suggestedSetup && <p className="muted small">The tutorial suggested this spread; change it if you like.</p>}
                 </div>
               </Highlight>
               {lesson.focusHidden ? (
@@ -175,14 +178,7 @@ export function DevTutorial() {
                 </>
               ) : (
                 <Highlight on={on("focus")}>
-                  <div className="row" role="radiogroup" aria-label="Focus">
-                    <Term k="focus">Focus</Term>:
-                    {STAT_NAMES.map((label, i) => (
-                      <button key={label} role="radio" aria-checked={focus === i} className={focus === i ? "on" : ""} onClick={() => setFocus(i)}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <IconPicker label="Focus" options={STAT_NAMES.map((name, i) => ({ name, icon: <StatIcon stat={i} /> }))} value={focus} onChange={setFocus} />
                   <FocusFeedback focus={focus} />
                 </Highlight>
               )}

@@ -3,6 +3,201 @@
   "generatedBy": "tools/art/prepare-ui.mjs",
   "note": "Sizes and geometry in this file's own pixels (the images as written here). slot = recessed bar area incl. its dark outline (inset a fill ~3 px). caps = rounded end width of a 3-slice fill: only the middle stretches.",
   "parts": {
+    "badge-pending": {
+      "file": "ui/badge-pending.png",
+      "width": 300,
+      "height": 168,
+      "source": {
+        "file": "badge-pending.png",
+        "width": 300,
+        "height": 168
+      }
+    },
+    "band-admin": {
+      "file": "ui/band-admin.png",
+      "width": 400,
+      "height": 182,
+      "source": {
+        "file": "band-admin.png",
+        "width": 400,
+        "height": 182
+      }
+    },
+    "button": {
+      "file": "ui/button.png",
+      "width": 480,
+      "height": 129,
+      "source": {
+        "file": "button.png",
+        "width": 480,
+        "height": 129
+      },
+      "caps": 60
+    },
+    "button-disabled": {
+      "file": "ui/button-disabled.png",
+      "width": 480,
+      "height": 129,
+      "source": {
+        "file": "button-disabled.png",
+        "width": 480,
+        "height": 129
+      },
+      "caps": 60
+    },
+    "button-pressed": {
+      "file": "ui/button-pressed.png",
+      "width": 480,
+      "height": 120,
+      "source": {
+        "file": "button-pressed.png",
+        "width": 480,
+        "height": 120
+      },
+      "caps": 60
+    },
+    "card-frame-plain": {
+      "file": "ui/card-frame-plain.png",
+      "width": 506,
+      "height": 720,
+      "source": {
+        "file": "card-frame-plain.png",
+        "width": 506,
+        "height": 720
+      },
+      "window": {
+        "x": 56,
+        "y": 57,
+        "width": 394,
+        "height": 337
+      },
+      "text": {
+        "x": 96,
+        "y": 401,
+        "width": 313,
+        "height": 62
+      },
+      "body": {
+        "x": 46,
+        "y": 478,
+        "width": 414,
+        "height": 202
+      }
+    },
+    "card-frame-radiant": {
+      "file": "ui/card-frame-radiant.png",
+      "width": 514,
+      "height": 720,
+      "source": {
+        "file": "card-frame-radiant.png",
+        "width": 514,
+        "height": 720
+      },
+      "window": {
+        "x": 74,
+        "y": 82,
+        "width": 371,
+        "height": 317
+      },
+      "text": {
+        "x": 114,
+        "y": 406,
+        "width": 290,
+        "height": 62
+      },
+      "body": {
+        "x": 64,
+        "y": 483,
+        "width": 391,
+        "height": 197
+      }
+    },
+    "card-frame-ranked": {
+      "file": "ui/card-frame-ranked.png",
+      "width": 547,
+      "height": 720,
+      "source": {
+        "file": "card-frame-ranked.png",
+        "width": 547,
+        "height": 720
+      },
+      "window": {
+        "x": 84,
+        "y": 81,
+        "width": 379,
+        "height": 325
+      },
+      "text": {
+        "x": 124,
+        "y": 413,
+        "width": 298,
+        "height": 62
+      },
+      "body": {
+        "x": 74,
+        "y": 490,
+        "width": 399,
+        "height": 190
+      }
+    },
+    "card-frame-scarred": {
+      "file": "ui/card-frame-scarred.png",
+      "width": 509,
+      "height": 720,
+      "source": {
+        "file": "card-frame-scarred.png",
+        "width": 509,
+        "height": 720
+      },
+      "window": {
+        "x": 64,
+        "y": 65,
+        "width": 389,
+        "height": 333
+      },
+      "text": {
+        "x": 104,
+        "y": 405,
+        "width": 308,
+        "height": 62
+      },
+      "body": {
+        "x": 54,
+        "y": 482,
+        "width": 409,
+        "height": 198
+      }
+    },
+    "egg-1": {
+      "file": "ui/egg-1.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "egg-1.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "egg-2": {
+      "file": "ui/egg-2.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "egg-2.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "egg-3": {
+      "file": "ui/egg-3.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "egg-3.png",
+        "width": 384,
+        "height": 384
+      }
+    },
     "fx-earth": {
       "file": "ui/fx-earth.png",
       "width": 288,
@@ -81,6 +276,32 @@
         "file": "fx-water.png",
         "width": 384,
         "height": 384
+      }
+    },
+    "ground-shadow": {
+      "file": "ui/ground-shadow.png",
+      "width": 512,
+      "height": 80,
+      "source": {
+        "file": "ground-shadow.png",
+        "width": 512,
+        "height": 80
+      }
+    },
+    "header-band": {
+      "file": "ui/header-band.png",
+      "width": 1200,
+      "height": 119,
+      "source": {
+        "file": "header-band.png",
+        "width": 1200,
+        "height": 119
+      },
+      "slice": {
+        "top": 0,
+        "right": 44,
+        "bottom": 0,
+        "left": 104
       }
     },
     "heart-cracked": {
@@ -171,6 +392,12 @@
         "y": 74,
         "width": 564,
         "height": 45
+      },
+      "text": {
+        "x": 117,
+        "y": 7,
+        "width": 307,
+        "height": 44
       }
     },
     "hp-plate-rival": {
@@ -187,6 +414,258 @@
         "y": 66,
         "width": 212,
         "height": 37
+      },
+      "text": {
+        "x": 83,
+        "y": 6,
+        "width": 170,
+        "height": 40
+      }
+    },
+    "icon-element-earth": {
+      "file": "ui/icon-element-earth.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-element-earth.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-element-fire": {
+      "file": "ui/icon-element-fire.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-element-fire.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-element-grass": {
+      "file": "ui/icon-element-grass.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-element-grass.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-element-water": {
+      "file": "ui/icon-element-water.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-element-water.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-lock-closed": {
+      "file": "ui/icon-lock-closed.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-lock-closed.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-lock-open": {
+      "file": "ui/icon-lock-open.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-lock-open.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-nav-help": {
+      "file": "ui/icon-nav-help.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-nav-help.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-nav-nest": {
+      "file": "ui/icon-nav-nest.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-nav-nest.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-nav-notes": {
+      "file": "ui/icon-nav-notes.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-nav-notes.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-nav-watch": {
+      "file": "ui/icon-nav-watch.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-nav-watch.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-stat-armor": {
+      "file": "ui/icon-stat-armor.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-stat-armor.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-stat-health": {
+      "file": "ui/icon-stat-health.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-stat-health.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-stat-power": {
+      "file": "ui/icon-stat-power.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-stat-power.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-stat-speed": {
+      "file": "ui/icon-stat-speed.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-stat-speed.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-trophy": {
+      "file": "ui/icon-trophy.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-trophy.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-wallet": {
+      "file": "ui/icon-wallet.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-wallet.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "lesson-card": {
+      "file": "ui/lesson-card.png",
+      "width": 900,
+      "height": 141,
+      "source": {
+        "file": "lesson-card.png",
+        "width": 900,
+        "height": 141
+      },
+      "slice": {
+        "top": 30,
+        "right": 52,
+        "bottom": 44,
+        "left": 52
+      }
+    },
+    "nameplate": {
+      "file": "ui/nameplate.png",
+      "width": 560,
+      "height": 114,
+      "source": {
+        "file": "nameplate.png",
+        "width": 560,
+        "height": 114
+      },
+      "slice": {
+        "top": 0,
+        "right": 40,
+        "bottom": 0,
+        "left": 96
+      },
+      "text": {
+        "x": 89,
+        "y": 25,
+        "width": 436,
+        "height": 63
+      }
+    },
+    "nameplate-narrow": {
+      "file": "ui/nameplate-narrow.png",
+      "width": 400,
+      "height": 116,
+      "source": {
+        "file": "nameplate-narrow.png",
+        "width": 400,
+        "height": 116
+      },
+      "slice": {
+        "top": 0,
+        "right": 40,
+        "bottom": 0,
+        "left": 96
+      },
+      "text": {
+        "x": 80,
+        "y": 25,
+        "width": 288,
+        "height": 64
+      }
+    },
+    "panel-frame": {
+      "file": "ui/panel-frame.png",
+      "width": 512,
+      "height": 518,
+      "source": {
+        "file": "panel-frame.png",
+        "width": 512,
+        "height": 518
+      },
+      "slice": {
+        "top": 64,
+        "right": 64,
+        "bottom": 64,
+        "left": 64
+      }
+    },
+    "point-token": {
+      "file": "ui/point-token.png",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "file": "point-token.png",
+        "width": 64,
+        "height": 64
       }
     },
     "round-plaque": {
@@ -197,6 +676,127 @@
         "file": "round-plaque.png",
         "width": 256,
         "height": 164
+      },
+      "text": {
+        "x": 35,
+        "y": 55,
+        "width": 184,
+        "height": 85
+      }
+    },
+    "seal-verified": {
+      "file": "ui/seal-verified.png",
+      "width": 300,
+      "height": 301,
+      "source": {
+        "file": "seal-verified.png",
+        "width": 300,
+        "height": 301
+      }
+    },
+    "slider-knob": {
+      "file": "ui/slider-knob.png",
+      "width": 79,
+      "height": 96,
+      "source": {
+        "file": "slider-knob.png",
+        "width": 79,
+        "height": 96
+      }
+    },
+    "slider-track": {
+      "file": "ui/slider-track.png",
+      "width": 900,
+      "height": 93,
+      "source": {
+        "file": "slider-track.png",
+        "width": 900,
+        "height": 93
+      },
+      "caps": 40
+    },
+    "socket-rail": {
+      "file": "ui/socket-rail.png",
+      "width": 900,
+      "height": 67,
+      "source": {
+        "file": "socket-rail.png",
+        "width": 900,
+        "height": 67
+      },
+      "sockets": [
+        [
+          66,
+          33
+        ],
+        [
+          175.5,
+          33
+        ],
+        [
+          285,
+          33
+        ],
+        [
+          394.5,
+          33
+        ],
+        [
+          504,
+          33
+        ],
+        [
+          613.5,
+          33
+        ],
+        [
+          723,
+          33
+        ],
+        [
+          833,
+          33
+        ]
+      ]
+    },
+    "stamp-plain": {
+      "file": "ui/stamp-plain.png",
+      "width": 400,
+      "height": 214,
+      "source": {
+        "file": "stamp-plain.png",
+        "width": 400,
+        "height": 214
+      }
+    },
+    "stamp-popped": {
+      "file": "ui/stamp-popped.png",
+      "width": 400,
+      "height": 230,
+      "source": {
+        "file": "stamp-popped.png",
+        "width": 400,
+        "height": 230
+      }
+    },
+    "stamp-radiant": {
+      "file": "ui/stamp-radiant.png",
+      "width": 400,
+      "height": 186,
+      "source": {
+        "file": "stamp-radiant.png",
+        "width": 400,
+        "height": 186
+      }
+    },
+    "stamp-scarred": {
+      "file": "ui/stamp-scarred.png",
+      "width": 400,
+      "height": 196,
+      "source": {
+        "file": "stamp-scarred.png",
+        "width": 400,
+        "height": 196
       }
     },
     "sticker-attuned": {
@@ -229,6 +829,26 @@
         "height": 201
       }
     },
+    "sticker-final": {
+      "file": "ui/sticker-final.png",
+      "width": 300,
+      "height": 128,
+      "source": {
+        "file": "sticker-final.png",
+        "width": 300,
+        "height": 128
+      }
+    },
+    "sticker-first": {
+      "file": "ui/sticker-first.png",
+      "width": 480,
+      "height": 74,
+      "source": {
+        "file": "sticker-first.png",
+        "width": 640,
+        "height": 99
+      }
+    },
     "sticker-ko": {
       "file": "ui/sticker-ko.png",
       "width": 400,
@@ -257,6 +877,63 @@
         "file": "sticker-victory.png",
         "width": 512,
         "height": 177
+      }
+    },
+    "tag-encrypted": {
+      "file": "ui/tag-encrypted.png",
+      "width": 300,
+      "height": 175,
+      "source": {
+        "file": "tag-encrypted.png",
+        "width": 300,
+        "height": 175
+      }
+    },
+    "tag-pill": {
+      "file": "ui/tag-pill.png",
+      "width": 320,
+      "height": 84,
+      "source": {
+        "file": "tag-pill.png",
+        "width": 320,
+        "height": 84
+      },
+      "caps": 40
+    },
+    "tag-training-rival": {
+      "file": "ui/tag-training-rival.png",
+      "width": 300,
+      "height": 175,
+      "source": {
+        "file": "tag-training-rival.png",
+        "width": 300,
+        "height": 175
+      }
+    },
+    "token-socket": {
+      "file": "ui/token-socket.png",
+      "width": 62,
+      "height": 64,
+      "source": {
+        "file": "token-socket.png",
+        "width": 62,
+        "height": 64
+      }
+    },
+    "tooltip": {
+      "file": "ui/tooltip.png",
+      "width": 480,
+      "height": 171,
+      "source": {
+        "file": "tooltip.png",
+        "width": 480,
+        "height": 171
+      },
+      "slice": {
+        "top": 40,
+        "right": 40,
+        "bottom": 58,
+        "left": 108
       }
     }
   }

@@ -102,7 +102,7 @@ export function ArtGallery() {
                       <ActionPreview creature={ref} action={action} mirror={false} loop={loop} replay={replay} view="back" />
                     </div>
                     <figcaption className="muted">
-                      back {action} · {c.back![action] ? `${c.back![action]!.frames} frames` : "not drawn: plays back idle"}
+                      back {action} · {c.back![action] ? `${c.back![action]!.frames} frames` : "not drawn: the front frames play"}
                     </figcaption>
                   </figure>
                 ))}

@@ -36,6 +36,8 @@ const FRAME = { width: 640, height: 512 };
 const PAD = 8;
 /** Arena output size (16:9). */
 const ARENA = { width: 1600, height: 900 };
+/** Arena WebP quality (opaque backdrops; checked by eye against the palette PNG at stage size). */
+const ARENA_QUALITY = 86;
 
 const LOOKS = ["plain", "radiant", "scarred"];
 const ACTIONS = {
@@ -109,7 +111,16 @@ const CELL_Y = {
   "hunchling/attack-sheet-v4.png": { ref: 1, frames: [3, 4, 5] }, // leap apex, hang (shadow below), falling stomp
   "fungolem/attack-sheet-v4.png": { ref: 1, frames: [4, 5] }, // cracks and roots below the feet
   "magmaback/attack-sheet.png": { ref: 1, frames: [4] }, // front fist slams below the feet (nearer the viewer)
-  "hunchling/back-attack-sheet.png": { ref: 1, frames: [3, 4, 5, 7] }, // take-off, hang, fall, hop (6 lands with dust)
+  // Back attack sheets: measured body bottom in its cell (--measure-only), cross-checked with the art owner's list.
+  "hunchling/back-attack-sheet-v2.png": { ref: 1, frames: [3, 4, 5, 7] }, // take-off 3 px, apex 81, fall 48, hop 20 px up (6 lands with dust)
+  "embermoth/back-attack-sheet.png": { ref: 8, frames: [3, 4, 7] }, // wing beats lift it 19, 48, 20 px
+  "thornspring/back-attack-sheet.png": { ref: 1, frames: [3, 4, 5] }, // spring 25, 44 px; 5 still 28 px up with its sweep trail
+  "fungolem/back-attack-sheet.png": { ref: 1, frames: [4, 5] }, // cracks and roots 20-26 px below the feet
+  "quartzram/back-attack-sheet.png": { ref: 1, frames: [3, 4, 5] }, // charge leap: 3 and 5 about 17 px up, 4 hind hoof at ground level
+  "shellwhale/back-attack-sheet.png": { ref: 1, frames: [4, 5, 7] }, // belly-flop jump 54, 84 px; 7 bounces 40 px over its dust
+  // Riptide always hovers (no foot line): every frame keeps its height in its cell, so it floats at one common height.
+  "riptide/back-attack-sheet.png": { ref: 1, frames: [2, 3, 4, 5, 6, 7, 8] },
+  "riptide/back-idle-hit-sheet.png": { ref: 1, frames: [2, 3, 4, 5] },
 };
 
 const ARENAS = [
@@ -481,6 +492,21 @@ async function renderFrame(sheet, frame, outPxPerSrcPx, layout) {
   return { png, raw };
 }
 
+/** Bounding box of the opaque pixels (alpha >= ALPHA_SOLID) of an output frame. */
+function solidExtent(raw) {
+  let top = FRAME.height;
+  let left = FRAME.width;
+  let right = 0;
+  for (let y = 0; y < FRAME.height; y++)
+    for (let x = 0; x < FRAME.width; x++)
+      if (raw[(y * FRAME.width + x) * 4 + 3] >= ALPHA_SOLID) {
+        if (y < top) top = y;
+        if (x < left) left = x;
+        if (x + 1 > right) right = x + 1;
+      }
+  return { top, left, right };
+}
+
 function write(rel, buf) {
   const file = join(OUT, rel);
   mkdirSync(dirname(file), { recursive: true });
@@ -563,6 +589,17 @@ async function main() {
     measured.push(m);
     const e = m.ext;
     process.stdout.write(` half-width ${e.half.toFixed(2)} (${e.halfAt}), above foot ${e.up.toFixed(2)} (${e.upAt}), below foot ${e.down.toFixed(2)}\n`);
+    // With --measure-only: per sheet, each frame's body bottom and top relative to its cell and its body mass
+    // relative to the sheet reference (the numbers CELL_Y entries are chosen from).
+    if (args["measure-only"])
+      for (const s of Object.values(m.sheets)) {
+        const fr = s.sheet.frames;
+        const ch = fr.length > 5 ? s.sheet.img.height / 2 : s.sheet.img.height;
+        const row = (k) => (fr.length > 5 ? Math.floor(k / 4) : 0);
+        const bottom = fr.map((f, k) => Math.round(f.foot - row(k) * ch));
+        const top = fr.map((f, k) => Math.round(f.box.minY - row(k) * ch));
+        console.log(`    ${s.file.padEnd(28)} bottom ${bottom.join(" ")} | top ${top.join(" ")} | mass ${fr.map((f) => (f.size / s.ref).toFixed(2)).join(" ")}`);
+      }
   }
 
   // One global scale rule: every creature's reference body mass (sqrt of opaque area, median of its sheet) maps to
@@ -590,6 +627,8 @@ async function main() {
     let bytes = 0;
     const tiles = [];
     const notes = [];
+    /** Largest idle body (alpha >= ALPHA_SOLID) per view: height above the foot line and width, in frame px. */
+    const idleSize = {};
     for (const [look, action, f, key, idx] of m.slots) {
       const s = m.sheets[key];
       const scale = (T * c.sizeClass) / s.ref;
@@ -600,6 +639,13 @@ async function main() {
         const { png, raw } = await renderFrame(s.sheet, s.sheet.frames[idx], scale, layout);
         bytes += write(`creatures/${c.name}/${look}/${action}-${f}.png`, png);
         tiles.push({ look, action, frame: f, raw });
+        if (look === "plain" && (action === "idle" || action === "back-idle")) {
+          const v = action === "idle" ? "front" : "back";
+          const e = solidExtent(raw);
+          const cur = (idleSize[v] ??= { height: 0, width: 0 });
+          cur.height = Math.max(cur.height, layout.footY - e.top);
+          cur.width = Math.max(cur.width, e.right - e.left);
+        }
       } catch (e) {
         throw new Error(`${c.name} ${look}/${action}-${f}: ${e.message}`);
       }
@@ -619,6 +665,8 @@ async function main() {
       looks,
       // Back view (plain frames only), when the back sheets exist: only the actions drawn are listed.
       ...(Object.keys(m.back).length ? { back: m.back } : {}),
+      // Largest idle body per view (front, back) in frame px: the battle screen caps the creatures' size with it.
+      idleSize,
     };
     const sc = Object.values(m.sheets)
       .map((s) => `${s.file} x${((T * c.sizeClass) / s.ref).toFixed(3)}`)
@@ -632,14 +680,15 @@ async function main() {
   const arenas = {};
   let arenaBytes = 0;
   for (const a of ARENAS) {
-    const png = await sharp(need(`arenas/${a.name}.png`))
+    // Arenas are opaque painted backdrops: lossy WebP keeps them visually identical at a quarter of the palette PNG.
+    const img = await sharp(need(`arenas/${a.name}.png`))
       .removeAlpha()
       .resize(ARENA.width, ARENA.height, { fit: "cover", kernel: "lanczos3" })
-      .png({ palette: true, quality: 100, effort: 10, dither: 1, compressionLevel: 9 })
+      .webp({ quality: ARENA_QUALITY, effort: 6, smartSubsample: true })
       .toBuffer();
-    const n = write(`arenas/${a.name}.png`, png);
+    const n = write(`arenas/${a.name}.webp`, img);
     arenaBytes += n;
-    arenas[String(a.element)] = { name: a.name, displayName: a.displayName, file: `arenas/${a.name}.png`, width: ARENA.width, height: ARENA.height };
+    arenas[String(a.element)] = { name: a.name, displayName: a.displayName, file: `arenas/${a.name}.webp`, width: ARENA.width, height: ARENA.height };
     console.log(`arena ${a.name.padEnd(8)} ${ARENA.width}x${ARENA.height}  ${(n / 1024).toFixed(0)} KB`);
   }
 
@@ -649,7 +698,7 @@ async function main() {
     layout: {
       creatureFrame: "creatures/{name}/{look}/{action}-{frame}.png",
       backFrame: "creatures/{name}/plain/back-{action}-{frame}.png",
-      arena: "arenas/{name}.png",
+      arena: "arenas/{name}.webp",
       framesStartAt: 1,
     },
     frameSize: FRAME,

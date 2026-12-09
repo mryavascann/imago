@@ -31,13 +31,21 @@ export type StageHearts = { max: number; before: number; after: number };
 
 const W = 100; // cqw
 const H = 56.25; // cqw (16:9)
-/** Foot position, horizontal anchor and frame-box height (share of the stage height) of each side. */
+/**
+ * Foot position and horizontal anchor of each side, the frame-box height (share of the stage height) every creature
+ * gets by the global scale rule (`base`), and the cap on the creature's own idle body (`cap`, share of the stage
+ * height): the own creature is at most ~55% of the stage, the rival at most ~30%. An evolved creature is drawn bigger
+ * than a hunchling, so it reaches the cap; the hunchling stays a little under it.
+ */
 const PLACE = {
-  me: { x: 0.26, foot: 0.985, boxH: 1.06 },
-  rival: { x: 0.7, foot: 0.62, boxH: 0.6 },
+  me: { x: 0.26, foot: 0.985, base: 0.92, cap: 0.55 },
+  rival: { x: 0.7, foot: 0.62, base: 0.52, cap: 0.3 },
 } as const;
+/** Damage number height (Lilita One cap height ~0.7 em) as a share of the rival's body height; stickers vs its width. */
+const NUM_OF_RIVAL_HEIGHT = 0.35;
+const STICKER_OF_RIVAL_WIDTH = 1.2;
 /** Hit effect size (share of the frame-box height) and height of its centre above the feet. */
-const FX = { size: { me: 0.34, rival: 0.42 }, lift: 0.27 };
+const FX = { size: { me: 0.68, rival: 0.85 }, lift: 0.5 };
 /** Text areas the drawings leave for words, in each part's own pixels (used when ui.json has no `text` rect). */
 const TEXT_BOX: Record<string, Rect> = {
   "hp-plate-frame": { x: 110, y: 6, width: 322, height: 42 },
@@ -52,9 +60,18 @@ const BAR_WORDS: Record<BarLevel, string> = { aboveHalf: "above half", halfToQua
 const cq = (v: number) => `${Math.round(v * 1000) / 1000}cqw`;
 const pct = (v: number) => `${Math.round(v * 100000) / 1000}%`;
 
-function frameBox(m: ArtManifest, who: Who) {
+type Box = ReturnType<typeof frameBox>;
+type Boxes = Record<Who, Box>;
+
+/** Which drawings a side shows: the own creature from behind (when its whole back view is drawn), the rival from the front. */
+const viewOf = (m: ArtManifest, who: Who, ref: CreatureRef): View => (who === "me" && hasBack(m, ref) ? "back" : "front");
+
+function frameBox(m: ArtManifest, who: Who, ref: CreatureRef) {
   const p = PLACE[who];
-  const h = p.boxH * H;
+  const size = creatureEntry(m, ref).idleSize?.[viewOf(m, who, ref)];
+  // frame-box height: the global rule, shrunk so the idle body stays within the cap
+  const boxH = size ? Math.min(p.base, (p.cap * m.frameSize.height) / size.height) : p.base;
+  const h = boxH * H;
   const w = (h * m.frameSize.width) / m.frameSize.height;
   return {
     left: p.x * W - (w * m.anchorX) / m.frameSize.width,
@@ -63,6 +80,9 @@ function frameBox(m: ArtManifest, who: Who) {
     height: h,
     footX: p.x * W,
     footY: p.foot * H,
+    /** The idle body's height and width on the stage (cqw). */
+    bodyH: ((size?.height ?? m.footY * 0.5) / m.frameSize.height) * h,
+    bodyW: ((size?.width ?? m.frameSize.width * 0.4) / m.frameSize.width) * w,
   };
 }
 
@@ -123,6 +143,8 @@ export function BattleStage({
   const arenaName = manifest?.arenas[String(arena)]?.displayName ?? "";
   const pop = beat.pop;
   const end = beat.done && won !== null ? (won ? "sticker-victory" : "sticker-defeat") : null;
+  const boxes: Boxes | null = manifest ? { me: frameBox(manifest, "me", me.ref), rival: frameBox(manifest, "rival", rival.ref) } : null;
+  const firstSticker = beat.banner?.tone === "first" && beat.banner.side === "me" && ui ? uiUrl(ui, "sticker-first") : null;
 
   return (
     <div key={run} className={`st-wrap ${reduced ? "rm" : ""}`} style={timing} role="img" aria-label={`Battle in the ${arenaName} arena`}>
@@ -130,16 +152,27 @@ export function BattleStage({
       {/* two identical keyframes, alternated, restart the shake without remounting the stage (and its sprites) */}
       <div className={`st-world ${beat.stageShake !== null && !reduced ? `shake-${beat.stageShake % 2 ? "a" : "b"}` : ""}`}>
         {manifest && <img className="st-arena" src={arenaUrl(manifest, arena as Element)} alt="" draggable={false} />}
-        {manifest && (
+        {manifest && boxes && (
           <>
-            <Fighter who="rival" info={rival} f={beat.rival} m={manifest} ui={ui} reduced={reduced} />
-            <Fighter who="me" info={me} f={beat.me} m={manifest} ui={ui} reduced={reduced} />
-            {pop && !reduced && ui && <HitFx key={`fx-${pop.id}`} pop={pop} m={manifest} ui={ui} attacker={pop.by === "me" ? me : rival} />}
-            {pop && <DamagePop key={`pop-${pop.id}`} pop={pop} m={manifest} />}
-            {beat.sticker && ui && <StickerArt key={`st-${beat.sticker.id}`} s={beat.sticker} m={manifest} ui={ui} />}
+            <Fighter who="rival" info={rival} f={beat.rival} m={manifest} box={boxes.rival} ui={ui} reduced={reduced} />
+            <Fighter who="me" info={me} f={beat.me} m={manifest} box={boxes.me} ui={ui} reduced={reduced} />
+            {pop && !reduced && ui && <HitFx key={`fx-${pop.id}`} pop={pop} m={manifest} box={boxes[pop.on]} ui={ui} attacker={pop.by === "me" ? me : rival} />}
+            {pop && <DamagePop key={`pop-${pop.id}`} pop={pop} boxes={boxes} />}
+            {beat.sticker && ui && <StickerArt key={`st-${beat.sticker.id}`} s={beat.sticker} boxes={boxes} ui={ui} />}
           </>
         )}
-        {beat.banner?.tone === "first" && (
+        {/* "You strike first!" is drawn; the rival's first strike keeps its words */}
+        {firstSticker && boxes && (
+          <img
+            key={beat.banner!.id}
+            className="st-first"
+            src={firstSticker}
+            alt={beat.banner!.text}
+            draggable={false}
+            style={{ width: cq(Math.max(42, STICKER_OF_RIVAL_WIDTH * 2.6 * boxes.rival.bodyW)) }}
+          />
+        )}
+        {beat.banner?.tone === "first" && !firstSticker && (
           <p key={beat.banner.id} className="st-callout">
             {beat.banner.text}
           </p>
@@ -160,23 +193,29 @@ export function BattleStage({
 
 // ---- creatures -------------------------------------------------------------------------------------------------------
 
-function Fighter({ who, info, f, m, ui, reduced }: { who: Who; info: FighterInfo; f: FighterBeat; m: ArtManifest; ui: UiManifest | null; reduced: boolean }) {
-  const box = frameBox(m, who);
-  // The own creature is seen from behind (no mirroring: the back drawings look up and to the right). Without back
-  // frames it plays its front frames turned to look right; the rival is turned to look left (facing table).
-  const view: View = who === "me" && hasBack(m, info.ref) ? "back" : "front";
+function Fighter({ who, info, f, m, box, ui, reduced }: { who: Who; info: FighterInfo; f: FighterBeat; m: ArtManifest; box: Box; ui: UiManifest | null; reduced: boolean }) {
+  // The own creature is seen from behind (no mirroring: the back drawings look up and to the right). Without a whole
+  // back view it plays its front frames turned to look right; the rival is turned to look left (facing table).
+  const view: View = viewOf(m, who, info.ref);
   const mirror = view === "back" ? false : mirrorFor(m, info.ref, who === "me" ? "left" : "right");
   const shake = f.shake && !reduced ? (f.heavy ? "heavy" : "on") : "";
+  // the drawn ground shadow, a little wider than the body (none until it is drawn)
+  const shadowPart = uiPart(ui, "ground-shadow");
   const shadow = uiUrl(ui, "ground-shadow");
-  const sw = box.width * (who === "me" ? 0.42 : 0.4);
-  const sh = sw * 0.2;
+  const sw = box.bodyW * 1.05;
+  const sh = shadowPart ? (sw * shadowPart.height) / shadowPart.width : 0;
   return (
     <>
-      <div
-        className={`st-shadow ${shadow ? "drawn" : ""} ${f.fainted ? "fainted" : ""}`}
-        style={{ left: cq(box.footX - sw / 2), top: cq(box.footY - sh * 0.62), width: cq(sw), height: cq(sh), ...(shadow ? { backgroundImage: `url(${shadow})` } : {}) }}
-        aria-hidden="true"
-      />
+      {shadow && (
+        <img
+          className={`st-shadow ${f.fainted ? "fainted" : ""}`}
+          src={shadow}
+          alt=""
+          draggable={false}
+          style={{ left: cq(box.footX - sw / 2), top: cq(box.footY - sh * 0.55), width: cq(sw), height: cq(sh) }}
+          aria-hidden="true"
+        />
+      )}
       <div className={`st-fighter st-${who} ${f.fainted ? "fainted" : ""}`} style={{ left: cq(box.left), top: cq(box.top), width: cq(box.width), height: cq(box.height) }}>
         <div key={`shake-${f.key}`} className={`st-shake ${shake}`}>
           <div className={`st-flash ${f.flash && !reduced ? "on" : ""}`}>
@@ -199,11 +238,10 @@ function Fighter({ who, info, f, m, ui, reduced }: { who: Who; info: FighterInfo
 }
 
 /** Drawn hit effect on the target: fx-hit-1..4 as a short flipbook, plus the attacker's element when it is public. */
-function HitFx({ pop, m, ui, attacker }: { pop: Pop; m: ArtManifest; ui: UiManifest; attacker: FighterInfo }) {
-  const box = frameBox(m, pop.on);
-  const size = box.height * FX.size[pop.on] * (pop.crit ? 1.15 : 1);
+function HitFx({ pop, m, box, ui, attacker }: { pop: Pop; m: ArtManifest; box: Box; ui: UiManifest; attacker: FighterInfo }) {
+  const size = box.bodyH * FX.size[pop.on] * (pop.crit ? 1.15 : 1);
   const cx = box.footX + (pop.on === "me" ? box.width * 0.02 : 0);
-  const cy = box.footY - box.height * FX.lift;
+  const cy = box.footY - box.bodyH * FX.lift;
   const frames = [1, 2, 3, 4].map((n) => uiUrl(ui, `fx-hit-${n}`)).filter((u): u is string => !!u);
   const element = publicElement(m, attacker.ref);
   const elementUrl = element === null ? null : uiUrl(ui, ELEMENT_FX[element]);
@@ -221,12 +259,14 @@ function HitFx({ pop, m, ui, attacker }: { pop: Pop; m: ArtManifest; ui: UiManif
 const COMPARE_WORD = { above: "above", inside: "inside", below: "below" } as const;
 
 /** Damage range out of the target: Lilita One numbers, cream fill, dark-brown outline. */
-function DamagePop({ pop, m }: { pop: Pop; m: ArtManifest }) {
-  const box = frameBox(m, pop.on);
+function DamagePop({ pop, boxes }: { pop: Pop; boxes: Boxes }) {
+  const box = boxes[pop.on];
   const x = box.footX + (pop.on === "me" ? 0.11 * W : 0.035 * W);
-  const y = box.footY - box.height * (pop.on === "me" ? 0.6 : 0.66);
+  const y = box.footY - box.bodyH * (pop.on === "me" ? 1.05 : 1.25);
+  // the number's cap height is ~35% of the rival's body height (Lilita One: cap height ~0.7 em)
+  const size = (NUM_OF_RIVAL_HEIGHT * boxes.rival.bodyH) / 0.7;
   return (
-    <div className={`st-pop ${pop.crit ? "crit" : ""} on-${pop.on}`} style={{ left: cq(x), top: cq(y) }} aria-hidden="true">
+    <div className={`st-pop ${pop.crit ? "crit" : ""} on-${pop.on}`} style={{ left: cq(x), top: cq(y), "--num-size": cq(size) } as CSSProperties} aria-hidden="true">
       <div className="st-pop-in">
         <span className="st-num">{pop.label}</span>
         {/* "vs the rival": the word compares the two elements, never the arena */}
@@ -242,21 +282,26 @@ function DamagePop({ pop, m }: { pop: Pop; m: ArtManifest }) {
 }
 
 /** Where each sticker sits: CRIT next to the number on the target, SURGE / ATTUNED over their creature, K.O. on the fainted one. */
-function StickerArt({ s, m, ui }: { s: Sticker; m: ArtManifest; ui: UiManifest }) {
+function StickerArt({ s, boxes, ui }: { s: Sticker; boxes: Boxes; ui: UiManifest }) {
   const src = uiUrl(ui, `sticker-${s.kind}`);
   if (!src) return null;
-  const box = frameBox(m, s.on);
+  const box = boxes[s.on];
   const near = s.on === "rival";
-  const width = { crit: near ? 15 : 19, surge: near ? 17 : 21, attuned: 21, ko: near ? 19 : 26 }[s.kind];
+  // every sticker is about 1.2x the rival's width (a little larger on the near, bigger creature)
+  const width = STICKER_OF_RIVAL_WIDTH * boxes.rival.bodyW * (near ? 1 : 1.25);
   let x = box.footX;
-  let y = box.footY - box.height * 0.6;
+  let y = box.footY - box.bodyH * 1.15;
   if (s.kind === "crit") {
-    x += near ? 0.205 * W : 0.29 * W;
-    y -= near ? 0.1 * H : 0.04 * H;
-  } else if (s.kind === "ko") y = box.footY - box.height * 0.32;
+    // right of the number (which is about 2.4x the rival's body height wide), clamped into the stage below
+    x += near ? 0.035 * W + 1.25 * boxes.rival.bodyH + width / 2 : 0.29 * W;
+    y -= near ? 0.02 * H : 0.04 * H;
+  } else if (s.kind === "ko") y = box.footY - box.bodyH * 0.6;
   else if (s.kind === "attuned") x += 0.12 * W;
   else y -= 0.04 * H;
-  return <img className={`st-sticker k-${s.kind}`} src={src} alt={s.text} draggable={false} style={{ left: cq(x - width / 2), top: cq(y - width * 0.25), width: cq(width) }} />;
+  // keep it inside the stage
+  x = Math.min(W - width / 2 - 1, Math.max(width / 2 + 1, x));
+  y = Math.max(width * 0.25 + 1, y);
+  return <img className={`st-sticker k-${s.kind} on-${s.on}`} src={src} alt={s.text} draggable={false} style={{ left: cq(x - width / 2), top: cq(y - width * 0.25), width: cq(width) }} />;
 }
 
 // ---- HUD (drawn parts; the plates sit fully inside the stage with a small margin) ----------------------------------------
@@ -265,58 +310,69 @@ function RoundPlaque({ ui, round, done }: { ui: UiManifest; round: number; done:
   const part = uiPart(ui, "round-plaque");
   if (!part) return null;
   const tr = textRect(ui, "round-plaque");
-  const label = round ? `Round ${round}/3` : done ? "Final" : "Ready";
+  const label = done ? "Final" : round ? `Round ${round}/3` : "Ready";
+  // once the battle is over the plaque shows the drawn FINAL sticker in its text area
+  const final = done ? uiUrl(ui, "sticker-final") : null;
   return (
-    <div key={`plaque-${round}`} className="st-plaque" style={{ aspectRatio: `${part.width} / ${part.height}` }}>
+    <div key={`plaque-${round}-${final ? "f" : ""}`} className="st-plaque" style={{ aspectRatio: `${part.width} / ${part.height}` }}>
       <img src={uiUrl(ui, "round-plaque")!} alt="" draggable={false} />
       {tr && (
-        <span className="st-plaque-text" style={rectStyle(part, tr)}>
-          {label}
+        <span className={`st-plaque-text ${final ? "final" : ""}`} style={rectStyle(part, tr)}>
+          {final ? <img src={final} alt={label} draggable={false} /> : label}
         </span>
       )}
     </div>
   );
 }
 
+/** "Hunchling #12" → the name and the number, so a narrow stage can drop the number. */
+function NameText({ name }: { name: string }) {
+  const at = name.lastIndexOf(" #");
+  if (at < 0) return <>{name}</>;
+  return (
+    <>
+      <span className="nm">{name.slice(0, at)}</span>
+      <span className="id">{name.slice(at)}</span>
+    </>
+  );
+}
+
 /** A 3-slice drawn fill (only the middle stretches), sized in the slot of a plate. */
-function Fill({ ui, name, width, capCqw, className, style }: { ui: UiManifest; name: string; width: number; capCqw: number; className: string; style?: CSSProperties }) {
+function Fill({ ui, name, width, className, style }: { ui: UiManifest; name: string; width: number; className: string; style?: CSSProperties }) {
   const part = uiPart(ui, name);
   const url = uiUrl(ui, name);
   if (!part || !url) return null;
   const caps = part.caps ?? Math.round(part.height / 2);
+  // cap width on screen: the plate's width (CSS variable --plate-w) times the cap share (--cap, set on the plate)
+  const cap = "calc(var(--plate-w) * var(--cap))";
   return (
     <span
       className={className}
       style={{
-        width: `max(${cq(2 * capCqw)}, ${pct(width)})`,
-        borderImage: `url(${url}) 0 ${caps} 0 ${caps} fill / 0 ${cq(capCqw)} 0 ${cq(capCqw)} stretch`,
+        width: `max(calc(2 * ${cap}), ${pct(width)})`,
+        borderImage: `url(${url}) 0 ${caps} 0 ${caps} fill / 0 ${cap} 0 ${cap} stretch`,
         ...style,
       }}
     />
   );
 }
 
+/** The rival's plate: a drawn name plate without a bar (the rival never shows HP), and the drawn "training rival" tag. */
 function RivalPlate({ ui, info, fainted }: { ui: UiManifest; info: FighterInfo; fainted: boolean }) {
-  const part = uiPart(ui, "hp-plate-rival");
+  const name = "nameplate-narrow";
+  const part = uiPart(ui, name);
   if (!part) return null;
-  const tr = textRect(ui, "hp-plate-rival");
-  const slot = part.slot;
-  const plateW = 27; // cqw
+  const tr = textRect(ui, name);
+  const tag = info.tag === "Training rival" ? uiUrl(ui, "tag-training-rival") : null;
   return (
-    <div className={`st-plate st-plate-rival ${fainted ? "fainted" : ""}`} style={{ width: cq(plateW), aspectRatio: `${part.width} / ${part.height}` }} aria-label={`Rival: ${info.name}`}>
-      <img src={uiUrl(ui, "hp-plate-rival")!} alt="" draggable={false} />
+    <div className={`st-plate st-plate-rival ${fainted ? "fainted" : ""}`} style={{ aspectRatio: `${part.width} / ${part.height}` }} aria-label={`Rival: ${info.name}${info.tag ? ` (${info.tag})` : ""}`}>
+      <img src={uiUrl(ui, name)!} alt="" draggable={false} />
       {tr && (
         <span className="st-plate-name" style={rectStyle(part, tr)}>
-          {info.name}
+          <NameText name={info.name} />
         </span>
       )}
-      {/* The rival never shows HP. Until a plate without a bar slot is drawn, the slot is painted over with the
-          plate's own body colour, so no empty bar shows; the tag (e.g. "Training rival"), if any, sits there. */}
-      {slot && (
-        <span className="st-slot st-slot-patch" style={rectStyle(part, slot, -7)}>
-          {info.tag && <span className="st-slot-tag">{info.tag}</span>}
-        </span>
-      )}
+      {tag ? <img className="st-rival-tag" src={tag} alt="" draggable={false} /> : info.tag ? <span className="st-rival-tag-text">{info.tag}</span> : null}
     </div>
   );
 }
@@ -326,17 +382,17 @@ function OwnPlate({ ui, info, bar, hearts, done }: { ui: UiManifest; info: Fight
   if (!part) return null;
   const tr = textRect(ui, "hp-plate-frame");
   const slot = part.slot;
-  const plateW = 44; // cqw
   const fillPart = uiPart(ui, "hp-fill-green");
-  const capCqw = slot && fillPart ? ((plateW * (slot.height - 2 * SLOT_INSET)) / part.width) * ((fillPart.caps ?? 24) / fillPart.height) : 0;
+  // the fill's rounded ends, as a share of the plate width (the plate's width is set in CSS: wider on a small stage)
+  const capShare = slot && fillPart ? ((slot.height - 2 * SLOT_INSET) / part.width) * ((fillPart.caps ?? 24) / fillPart.height) : 0;
   const colour = BAR_COLOUR[bar];
   const share = BAR_FILL[bar];
   return (
-    <div className="st-plate st-plate-me" style={{ width: cq(plateW), aspectRatio: `${part.width} / ${part.height}` }}>
+    <div className="st-plate st-plate-me" style={{ aspectRatio: `${part.width} / ${part.height}`, "--cap": capShare } as CSSProperties}>
       <img src={uiUrl(ui, "hp-plate-frame")!} alt="" draggable={false} />
       {tr && (
         <span className="st-plate-name" style={rectStyle(part, tr)}>
-          {info.name}
+          <NameText name={info.name} />
         </span>
       )}
       {slot && (
@@ -349,8 +405,8 @@ function OwnPlate({ ui, info, bar, hearts, done }: { ui: UiManifest; info: Fight
           aria-valuemin={0}
           aria-valuemax={100}
         >
-          <Fill ui={ui} name="hp-fill-ghost" width={share} capCqw={capCqw} className={`st-fill ghost ${share === 0 ? "gone" : ""}`} />
-          {colour && <Fill ui={ui} name={`hp-fill-${colour}`} width={share} capCqw={capCqw} className="st-fill hp" />}
+          <Fill ui={ui} name="hp-fill-ghost" width={share} className={`st-fill ghost ${share === 0 ? "gone" : ""}`} />
+          {colour && <Fill ui={ui} name={`hp-fill-${colour}`} width={share} className="st-fill hp" />}
         </span>
       )}
       {hearts && <StageHeartsRow ui={ui} hearts={hearts} done={done} />}

@@ -1,32 +1,44 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { formatEther } from "ethers";
+import { skinCss, useUi } from "../art/ui";
 import { FAUCET_URL, addressUrl } from "../config";
 import { useStore } from "../lib/store";
 import { connect, disconnect, isSepolia, switchToSepolia, walletStore } from "../wallet/wallet";
+import { DrawnIcon } from "./game/drawn";
 
+/** The game's places, as drawn icon buttons. "Notes" opens the battle notes of the creature in play (from the Nest). */
 const NAV = [
-  ["/", "Nest"],
-  ["/watch", "Watch"],
-  ["/how-to-play", "How to play"],
+  ["/", "Nest", "icon-nav-nest"],
+  ["/notes", "Notes", "icon-nav-notes"],
+  ["/watch", "Watch", "icon-nav-watch"],
+  ["/how-to-play", "How to play", "icon-nav-help"],
 ] as const;
+
+/** The drawn skin (panels, buttons, pills, tooltip, header band) from ui.json, as one style element. */
+function UiSkin() {
+  const ui = useUi();
+  const css = useMemo(() => (ui ? skinCss(ui) : ""), [ui]);
+  return css ? <style data-testid="ui-skin">{css}</style> : null;
+}
 
 export function Layout() {
   return (
-    <div className="shell">
+    <div className="shell skin">
+      <UiSkin />
       <header className="header">
-        <NavLink to="/" className="brand">
+        <NavLink to="/" className="brand" aria-label="Imago: back to the Nest">
           Imago
         </NavLink>
-        <nav className="nav">
-          {NAV.map(([to, label]) => (
-            <NavLink key={to} to={to} end={to === "/"}>
-              {label}
+        <nav className="nav" aria-label="Main">
+          {NAV.map(([to, label, icon]) => (
+            <NavLink key={to} to={to} end={to === "/"} className="icon-btn nav-btn" title={label}>
+              <DrawnIcon name={icon} />
+              <span className="nav-label">{label}</span>
             </NavLink>
           ))}
         </nav>
         <div className="header-right">
-          <NetworkBadge />
           <WalletButton />
         </div>
       </header>
@@ -37,12 +49,12 @@ export function Layout() {
       <footer className="footer">
         <p>This project is not audited, endorsed or operated by Zama. Use at your own risk.</p>
         <p className="muted">
-          Sepolia testnet · <NavLink to="/dev/pipeline">Pipeline check</NavLink> · <NavLink to="/dev/diagnostics">Diagnostics</NavLink>
+          Sepolia testnet
           {import.meta.env.DEV && (
             <>
               {" "}
-              · <NavLink to="/dev/arena">Arena playground</NavLink> · <NavLink to="/dev/tutorial">Tutorial playground</NavLink> ·{" "}
-              <NavLink to="/dev/art">Art</NavLink>
+              · <NavLink to="/dev/pipeline">Pipeline check</NavLink> · <NavLink to="/dev/diagnostics">Diagnostics</NavLink> ·{" "}
+              <NavLink to="/dev/arena">Arena playground</NavLink> · <NavLink to="/dev/tutorial">Tutorial playground</NavLink> · <NavLink to="/dev/art">Art</NavLink>
             </>
           )}
         </p>
@@ -75,23 +87,45 @@ export function WalletButton() {
   if (w.account) {
     return (
       <div className="wallet">
-        <a href={addressUrl(w.account)} target="_blank" rel="noreferrer" className="mono" title={w.account}>
-          {short(w.account)}
-        </a>
-        <span className="muted">{w.balance === undefined ? "…" : `${Number(formatEther(w.balance)).toFixed(4)} ETH`}</span>
-        <button className="link" onClick={() => void disconnect()}>
-          Disconnect
+        <button className="wallet-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={w.account}>
+          <DrawnIcon name="icon-wallet" />
+          <span className="wallet-text">
+            <span className="mono">{short(w.account)}</span>
+            <small>{isSepolia(w) ? "Sepolia" : "Wrong network"}</small>
+          </span>
         </button>
+        {open && (
+          <div className="menu panel slim" role="menu">
+            <p className="small">
+              <a href={addressUrl(w.account)} target="_blank" rel="noreferrer" className="mono">
+                {short(w.account)}
+              </a>{" "}
+              · {w.balance === undefined ? "…" : `${Number(formatEther(w.balance)).toFixed(4)} ETH`} · <NetworkBadge />
+            </p>
+            <button
+              onClick={() => {
+                setOpen(false);
+                void disconnect();
+              }}
+            >
+              Disconnect
+            </button>
+          </div>
+        )}
       </div>
     );
   }
   return (
     <div className="wallet">
-      <button onClick={() => setOpen((o) => !o)} disabled={w.connecting}>
-        {w.connecting ? "Connecting…" : "Connect wallet"}
+      <button className="wallet-btn" onClick={() => setOpen((o) => !o)} disabled={w.connecting} aria-expanded={open}>
+        <DrawnIcon name="icon-wallet" />
+        <span className="wallet-text">
+          <span>{w.connecting ? "Connecting…" : "Connect wallet"}</span>
+          <small>Sepolia</small>
+        </span>
       </button>
       {open && (
-        <div className="menu" role="menu">
+        <div className="menu panel slim" role="menu">
           {w.wallets.length === 0 && <p className="muted">No browser wallet found. Install MetaMask or Rabby.</p>}
           {w.wallets.map((wallet) => (
             <button
@@ -122,6 +156,11 @@ function WalletNotices() {
           <button className="link" onClick={() => walletStore.set((s) => ({ ...s, error: undefined }))}>
             Dismiss
           </button>
+        </div>
+      )}
+      {w.account && !isSepolia(w) && (
+        <div className="notice">
+          Your wallet is on chain {w.chainId}. <NetworkBadge />
         </div>
       )}
       {w.account && isSepolia(w) && w.balance === 0n && (

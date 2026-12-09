@@ -9,7 +9,9 @@ import { Link, useSearchParams } from "react-router";
 import type { CreatureRef, Element } from "../art/manifest";
 import { BattlePlayback } from "../components/game/arena/BattlePlayback";
 import { EvolutionReveal } from "../components/game/arena/EvolutionReveal";
-import { CreatureStill, ErrorBox, Waiting, useArtName } from "../components/game/bits";
+import { ErrorBox, Waiting, useArtName } from "../components/game/bits";
+import { CardFrame } from "../components/game/CardFrame";
+import { ClassStamp, DrawnIcon, DrawnPart, Lock } from "../components/game/drawn";
 import { useManifest } from "../components/Sprite";
 import { addressUrl, txUrl } from "../config";
 import { GAME } from "../game/deployment";
@@ -63,12 +65,15 @@ export function Watch() {
 
   return (
     <section className="page watch">
-      <h1>Watch</h1>
+      <h1 className="page-title">
+        <DrawnIcon name="icon-nav-watch" className="title-icon" /> Watch
+      </h1>
       <p className="lead">
         Finished careers, replayed and checked in your browser. Every value below comes from the contract's events on Sepolia; every battle is recomputed
         with the game's rule module. No wallet needed.
       </p>
       <p className="notice ok" data-testid="no-relayer-note">
+        <Lock open title="Opened" />{" "}
         <strong>{NO_RELAYER_NOTE}</strong> Contract{" "}
         <a href={addressUrl(GAME)} target="_blank" rel="noreferrer" className="mono">
           {GAME}
@@ -113,7 +118,7 @@ const classText = (c: WatchCareer) => (c.creature.evoClass !== "none" ? CLASS_LA
 
 function CareerList({ careers, selected, onSelect }: { careers: WatchCareer[]; selected: number | null; onSelect: (id: number) => void }) {
   return (
-    <table className="kv watch-list">
+    <table className="kv watch-list stack">
       <thead>
         <tr>
           <th>Creature</th>
@@ -128,18 +133,18 @@ function CareerList({ careers, selected, onSelect }: { careers: WatchCareer[]; s
       <tbody>
         {careers.map((c) => (
           <tr key={c.creature.id} className={c.creature.id === selected ? "on" : ""}>
-            <td>#{c.creature.id}</td>
-            <td>{c.creature.mode === 0 ? "first game" : "free play"}</td>
-            <td>{classText(c)}</td>
-            <td>
+            <td data-label="Creature">#{c.creature.id}</td>
+            <td data-label="Mode">{c.creature.mode === 0 ? "first game" : "free play"}</td>
+            <td data-label="Evolution">{classText(c)}</td>
+            <td data-label="Record">
               {c.wins}–{c.battles.length - c.wins}
             </td>
-            <td>{formatX2(c.creature.retired?.scoreX2 ?? 0)}</td>
-            <td className={c.fullyVerified ? "ok-text" : "muted"}>{c.published ? `${c.verified}/${c.total}` : "not published"}</td>
+            <td data-label="Score">{formatX2(c.creature.retired?.scoreX2 ?? 0)}</td>
+            <td data-label="Verified" className={c.fullyVerified ? "ok-text" : "muted"}>{c.published ? `${c.verified}/${c.total}` : "not published"}</td>
             <td>
               {c.published && (
-                <button className="link" onClick={() => onSelect(c.creature.id)}>
-                  Watch
+                <button onClick={() => onSelect(c.creature.id)}>
+                  <DrawnIcon name="icon-nav-watch" /> Watch
                 </button>
               )}
             </td>
@@ -164,10 +169,30 @@ function CareerStory({ career, isShowcase, link }: { career: WatchCareer; isShow
   const linked = link?.battle && link.battle <= career.check.rows.length ? link.battle - 1 : null;
   const [open, setOpen] = useState<number | null>(linked);
   return (
-    <article className="card watch-story" data-testid="watch-story">
+    <article className="panel watch-story" data-testid="watch-story">
       <p className="eyebrow">{isShowcase ? "Showcase career" : "Career"}</p>
       <div className="setup-head">
-        <CreatureStill refx={finalRef} look={evoCls ?? "plain"} size={140} />
+        <CardFrame
+          kind={isShowcase ? "ranked" : (evoCls ?? "plain")}
+          creature={finalRef}
+          look={evoCls ?? "plain"}
+          name={
+            <>
+              {finalName} <small>#{c.id}</small>
+            </>
+          }
+          className="watch-card"
+          overlays={
+            <>
+              {evoCls && <ClassStamp cls={evoCls} className="card-stamp" />}
+              {career.fullyVerified ? (
+                <DrawnPart name="seal-verified" alt={`${career.verified}/${career.total} verified`} className="card-seal" />
+              ) : (
+                <DrawnPart name="badge-pending" alt="Not fully verified" className="card-seal pending" />
+              )}
+            </>
+          }
+        />
         <div>
           <h2>
             {finalName} #{c.id} · {classText(career)} · score {formatX2(c.retired?.scoreX2 ?? 0)}
@@ -283,7 +308,7 @@ function WatchBattleRow({
     if (linked) ref.current?.scrollIntoView({ block: "start" });
   }, [linked]);
   return (
-    <li ref={ref} className={`watch-battle verdict-${row.verdict.status}`} id={`battle-${b.battleNo}`}>
+    <li ref={ref} className={`panel slim watch-battle verdict-${row.verdict.status}`} id={`battle-${b.battleNo}`}>
       <p>
         <strong>
           Battle {b.battleNo} · {arenaName} arena · vs {defenderKind} #{b.defender}
@@ -320,7 +345,9 @@ function WatchBattleRow({
         <strong>{row.verdict.status}</strong> · {row.verdict.reason}
       </p>
       {res && s.challenger && s.defender && (
-        <button onClick={onToggle}>{open ? "Hide the battle" : "Play this battle"}</button>
+        <button className={open ? "" : "primary"} onClick={onToggle}>
+          {open ? "Hide the battle" : "Play this battle"}
+        </button>
       )}
       {open && res && <WatchPlayback career={career} index={index} hold={hold} />}
     </li>

@@ -7,6 +7,7 @@ import { Link } from "react-router";
 import { arenaUrl, type CreatureRef, type Element } from "../art/manifest";
 import { uiUrl, useUi } from "../art/ui";
 import { EvolutionOutcomes } from "../components/game/arena/EvolutionReveal";
+import { ClassStamp, Encrypted, StatIcon } from "../components/game/drawn";
 import { NatureGuide } from "../components/game/NatureGuide";
 import { Term } from "../components/game/Term";
 import { Sprite, Still, useManifest } from "../components/Sprite";
@@ -58,8 +59,8 @@ export function HowToPlay() {
         <figure className="how-sealed" data-testid="how-sealed">
           <Sprite creature={HUNCHLING} action="idle" size={220} className="how-hero-art" />
           <div className="intro-tags">
-            <span className="tag">Element: encrypted</span>
-            <span className="tag">Affinity: encrypted</span>
+            <Encrypted what="Element" />
+            <Encrypted what="Affinity" />
           </div>
           <figcaption>Even its owner can't see them.</figcaption>
         </figure>
@@ -79,10 +80,11 @@ export function HowToPlay() {
         </li>
         <li>
           <div className="how-stats" aria-hidden="true">
-            <span>P 6</span>
-            <span>A 3</span>
-            <span>S 4</span>
-            <span>HP 3</span>
+            {[6, 3, 4, 3].map((v, i) => (
+              <span key={i}>
+                <StatIcon stat={i} /> {v}
+              </span>
+            ))}
           </div>
           <div>
             <h3>Battles 1–2: training rivals</h3>
@@ -132,9 +134,7 @@ export function HowToPlay() {
           </div>
         </li>
         <li>
-          <div className="how-sign verified" aria-hidden="true">
-            {LIFESPAN}/{LIFESPAN} verified
-          </div>
+          <Part name="seal-verified" className="how-seal" alt={`${LIFESPAN}/${LIFESPAN} verified`} />
           <div>
             <h3>Finish</h3>
             <p>
@@ -144,9 +144,7 @@ export function HowToPlay() {
           </div>
         </li>
         <li>
-          <div className="how-sign" aria-hidden="true">
-            /watch
-          </div>
+          <Part name="icon-nav-watch" className="how-seal" alt="Watch" />
           <div>
             <h3>Publish, if you like</h3>
             <p>
@@ -163,7 +161,7 @@ export function HowToPlay() {
           <figure key={look}>
             <Still creature={RIPTIDE} look={look} size={150} />
             <figcaption>
-              <span className={`stamp ${look}`}>{look === "radiant" ? "Radiant" : look === "plain" ? "Plain" : "Scarred"}</span>
+              <ClassStamp cls={look} />
             </figcaption>
           </figure>
         ))}
@@ -184,21 +182,27 @@ export function HowToPlay() {
       <h2>What is hidden from whom</h2>
       <div className="how-layers">
         <div className="card">
-          <h3>1 · Your nature</h3>
+          <h3>
+            <Part name="icon-lock-closed" className="icon" /> 1 · Your nature
+          </h3>
           <p>
             Hidden even from you until evolution. “Decrypt my nature” really asks, and is really refused: nobody holds the permission. Evolution opens
             the element and the class; the affinity opens only with a Radiant guess, or at retirement.
           </p>
         </div>
         <div className="card">
-          <h3>2 · Both setups, in every battle</h3>
+          <h3>
+            <Part name="icon-lock-closed" className="icon" /> 2 · Both setups, in every battle
+          </h3>
           <p>
             Your setup and the rival's are sealed before the battle and stay sealed after it, before and after evolution. While you are away, your last
             sealed setup defends for you.
           </p>
         </div>
         <div className="card">
-          <h3>3 · Each side's own view</h3>
+          <h3>
+            <Part name="icon-lock-open" className="icon" /> 3 · Each side's own view
+          </h3>
           <p>
             You decrypt only your view: your hits, the hits you take, your own bar, your element's effect and “Attuned!”. The rival decrypts only its
             own. Everyone sees the winner.

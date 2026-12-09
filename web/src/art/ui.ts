@@ -25,7 +25,11 @@ export type UiManifest = { version: number; parts: Record<string, UiPart> };
 /** Parts the battle stage uses. */
 export const STAGE_PARTS = [
   "hp-plate-frame",
-  "hp-plate-rival",
+  "nameplate-narrow",
+  "tag-training-rival",
+  "ground-shadow",
+  "sticker-first",
+  "sticker-final",
   "hp-fill-green",
   "hp-fill-yellow",
   "hp-fill-red",
@@ -52,6 +56,105 @@ export const STAGE_PARTS = [
 
 /** Element effects, by element index (0 Fire, 1 Grass, 2 Earth, 3 Water). */
 export const ELEMENT_FX = ["fx-fire", "fx-grass", "fx-earth", "fx-water"] as const;
+
+/** Element icons, by element index (0 Fire, 1 Grass, 2 Earth, 3 Water). */
+export const ELEMENT_ICON = ["icon-element-fire", "icon-element-grass", "icon-element-earth", "icon-element-water"] as const;
+/** Stat icons, by stat index (Power, Armor, Speed, HP). */
+export const STAT_ICON = ["icon-stat-power", "icon-stat-armor", "icon-stat-speed", "icon-stat-health"] as const;
+
+/** Parts the screens around the stage use (panels, buttons, header, icons, tags, cards, eggs, setup rail). */
+export const SCREEN_PARTS = [
+  "panel-frame",
+  "button",
+  "button-pressed",
+  "button-disabled",
+  "tag-pill",
+  "tooltip",
+  "lesson-card",
+  "header-band",
+  "icon-nav-nest",
+  "icon-nav-notes",
+  "icon-nav-watch",
+  "icon-nav-help",
+  "icon-wallet",
+  "icon-lock-closed",
+  "icon-lock-open",
+  "icon-trophy",
+  ...ELEMENT_ICON,
+  ...STAT_ICON,
+  "tag-encrypted",
+  "stamp-radiant",
+  "stamp-plain",
+  "stamp-scarred",
+  "stamp-popped",
+  "band-admin",
+  "seal-verified",
+  "badge-pending",
+  "card-frame-plain",
+  "card-frame-radiant",
+  "card-frame-scarred",
+  "card-frame-ranked",
+  "egg-1",
+  "egg-2",
+  "egg-3",
+  "socket-rail",
+  "point-token",
+] as const;
+
+type Slice = { top: number; right: number; bottom: number; left: number };
+
+/**
+ * The drawn skin of the page chrome as CSS: 9-slice panels, 3-slice buttons (normal, pressed, disabled), pills, the
+ * tooltip, the lesson card and the header band, each from its part and the slice geometry in ui.json. A part that is
+ * not in ui.json gets no rule (the plain CSS underneath shows instead); nothing drawn is imitated in code.
+ * Edge widths are in CSS units chosen per element; the slice numbers come from the drawing.
+ */
+export function skinCss(ui: UiManifest, base = ART_BASE): string {
+  const url = (n: string) => `url("${base}/${ui.parts[n]!.file}")`;
+  const has = (n: string) => !!ui.parts[n];
+  const slice = (n: string): Slice | null => (ui.parts[n]?.slice as Slice | undefined) ?? null;
+  const caps = (n: string) => ui.parts[n]?.caps ?? Math.round((ui.parts[n]?.height ?? 0) / 2);
+  const out: string[] = [];
+  const rule = (sel: string, decl: string) => out.push(`${sel}{${decl}}`);
+  /** 3-slice (caps only): the edge width scales with the element's height (`h` in em). */
+  const pill = (n: string, h: number) => {
+    const p = ui.parts[n]!;
+    const w = Math.round(((h * caps(n)) / p.height) * 1000) / 1000;
+    return `border-style:solid;border-color:transparent;border-width:0 ${w}em;border-image:${url(n)} 0 ${caps(n)} fill / 0 ${w}em stretch;background:none;border-radius:0;box-shadow:none;`;
+  };
+  /** 9-slice: drawn corners at `scale` of their size in the part. */
+  const nine = (n: string, scale: number, fill = true) => {
+    const s = slice(n)!;
+    // --panel-scale shrinks the drawn edges on narrow screens (styles.css)
+    const w = [s.top, s.right, s.bottom, s.left].map((v) => `calc(${Math.round(v * scale)}px * var(--panel-scale, 1))`).join(" ");
+    return `border-style:solid;border-color:transparent;border-width:${w};border-image:${url(n)} ${s.top} ${s.right} ${s.bottom} ${s.left} ${fill ? "fill " : ""}/ ${w} stretch;background:none;border-radius:0;box-shadow:none;`;
+  };
+  if (has("panel-frame") && slice("panel-frame")) {
+    rule(".skin .panel,.skin .card,.skin .notice,.skin .nature-guide,.skin .statusbar,.skin .creature-row,.skin .tutorial-intro,.skin .gate-banner,.skin .how-loop li,.skin .popped-seq", nine("panel-frame", 0.42));
+    rule(".skin .panel.slim,.skin .notice,.skin .creature-row,.skin .statusbar,.skin .gate-banner,.skin .how-loop li", nine("panel-frame", 0.3));
+  }
+  if (has("button")) {
+    rule(".skin button.primary,.skin a.button.primary,.skin .btn-gold", pill("button", 2.75));
+    if (has("button-pressed")) rule(".skin button.primary:active:not(:disabled),.skin a.button.primary:active,.skin .btn-gold:active", `border-image-source:${url("button-pressed")};`);
+    if (has("button-disabled")) rule(".skin button.primary:disabled,.skin .btn-gold:disabled", `border-image-source:${url("button-disabled")};`);
+  }
+  if (has("tag-pill")) {
+    rule(".skin button:not(.primary):not(.link):not(.term-word):not(.icon-btn):not(.token-btn),.skin a.button:not(.primary)", pill("tag-pill", 2.6));
+    if (has("button-disabled")) rule(".skin button:not(.primary):not(.link):not(.term-word):not(.icon-btn):not(.token-btn):disabled", `border-image-source:${url("button-disabled")};`);
+    rule(".skin .tag,.skin .guess-card,.skin .badge", pill("tag-pill", 1.9));
+  }
+  if (has("tooltip") && slice("tooltip")) rule(".skin .term-tip", nine("tooltip", 0.36));
+  if (has("lesson-card") && slice("lesson-card")) rule(".skin .lesson-card", nine("lesson-card", 0.5));
+  if (has("header-band") && slice("header-band")) {
+    const s = slice("header-band")!;
+    const h = ui.parts["header-band"]!.height;
+    rule(
+      ".skin .header",
+      `border-style:solid;border-color:transparent;border-width:0 calc(var(--header-h) * ${s.right / h}) 0 calc(var(--header-h) * ${s.left / h});border-image:${url("header-band")} 0 ${s.right} 0 ${s.left} fill / 0 calc(var(--header-h) * ${s.right / h}) 0 calc(var(--header-h) * ${s.left / h}) stretch;background:none;`,
+    );
+  }
+  return out.join("\n");
+}
 
 export function uiPart(ui: UiManifest | null, name: string): UiPart | null {
   return ui?.parts[name] ?? null;

@@ -38,10 +38,10 @@ describe("art manifest", () => {
 
   it("maps elements to arenas", () => {
     expect([0, 1, 2, 3].map((e) => arenaUrl(manifest, e as Element, ""))).toEqual([
-      "/arenas/volcano.png",
-      "/arenas/forest.png",
-      "/arenas/canyon.png",
-      "/arenas/lagoon.png",
+      "/arenas/volcano.webp",
+      "/arenas/forest.webp",
+      "/arenas/canyon.webp",
+      "/arenas/lagoon.webp",
     ]);
   });
 
@@ -107,47 +107,50 @@ describe("art manifest", () => {
     expect(files.filter((f) => !existsSync(ASSETS + f))).toEqual([]);
   });
 
-  it("is schema version 3 with optional back frames", () => {
+  it("is schema version 3 with the whole back view of all nine creatures", () => {
     expect(manifest.version).toBe(3);
-    // the hunchling has its whole back view; embermoth idle and hit only
-    expect(Object.keys(manifest.creatures.hunchling!.back ?? {}).sort()).toEqual(["attack", "hit", "idle"]);
-    expect(Object.keys(manifest.creatures.embermoth!.back ?? {}).sort()).toEqual(["hit", "idle"]);
     for (const [name, c] of Object.entries(manifest.creatures)) {
-      if (!c.back) continue;
-      expect(c.back.idle, `${name} back idle`).toBeDefined();
-      for (const [action, a] of Object.entries(c.back)) expect(a!.frames, `${name} back ${action}`).toBe(c.actions[action as "idle"].frames);
+      expect(Object.keys(c.back ?? {}).sort(), name).toEqual(["attack", "hit", "idle"]);
+      for (const [action, a] of Object.entries(c.back!)) expect(a!.frames, `${name} back ${action}`).toBe(c.actions[action as "idle"].frames);
+      // the battle screen caps the creatures' size with the largest idle body of each view
+      for (const v of ["front", "back"] as const) {
+        expect(c.idleSize?.[v]?.height, `${name} ${v}`).toBeGreaterThan(150);
+        expect(c.idleSize?.[v]?.height, `${name} ${v}`).toBeLessThanOrEqual(manifest.footY);
+      }
     }
   });
 
-  it("plays back frames from behind, the back idle loop for a missing back action, front frames without a back view", () => {
+  it("plays back frames from behind for every creature, never mirrored, and front frames for the front view", () => {
+    const refs = [{ kind: "hatchling" } as const, ...([0, 1, 2, 3] as const).flatMap((element) => (["attack", "endurance"] as const).map((path) => ({ kind: "creature", element, path }) as const))];
+    for (const ref of refs) {
+      const name = creatureName(manifest, ref);
+      expect(hasBack(manifest, ref), name).toBe(true);
+      for (const action of ["idle", "hit", "attack"] as const) {
+        const a = actionFrames(manifest, ref, "radiant", action, "back", "");
+        expect(a.view).toBe("back");
+        expect(a.urls[0]).toBe(`/creatures/${name}/plain/back-${action}-1.png`);
+        expect(a.urls).toHaveLength(manifest.creatures[name]!.back![action]!.frames);
+      }
+    }
     const hunchling = { kind: "hatchling" } as const;
-    const embermoth = { kind: "creature", element: 0, path: "attack" } as const;
-    const shellwhale = { kind: "creature", element: 3, path: "endurance" } as const;
-    expect(hasBack(manifest, hunchling)).toBe(true);
-    const ha = actionFrames(manifest, hunchling, "plain", "attack", "back", "");
-    expect(ha.view).toBe("back");
-    expect(ha.urls).toHaveLength(8);
-    expect(ha.urls[6]).toBe("/creatures/hunchling/plain/back-attack-7.png");
-    // embermoth has no back attack: its back idle plays (not its front attack, which would face the camera)
-    const ea = actionFrames(manifest, embermoth, "radiant", "attack", "back", "");
-    expect(ea.view).toBe("back");
-    expect(ea.urls[0]).toBe("/creatures/embermoth/plain/back-idle-1.png");
-    expect(ea.spec.loop).toBe(true);
-    expect(actionFrames(manifest, embermoth, "plain", "hit", "back", "").urls[1]).toBe("/creatures/embermoth/plain/back-hit-2.png");
-    // no back view: the front frames
-    expect(hasBack(manifest, shellwhale)).toBe(false);
-    const sa = actionFrames(manifest, shellwhale, "plain", "attack", "back", "");
-    expect(sa.view).toBe("front");
-    expect(sa.urls[0]).toBe("/creatures/shellwhale/plain/attack-1.png");
+    expect(actionFrames(manifest, hunchling, "plain", "attack", "back", "").urls[6]).toBe("/creatures/hunchling/plain/back-attack-7.png");
     // the front view never plays back frames
     expect(actionFrames(manifest, hunchling, "plain", "idle", "front", "").urls[0]).toBe("/creatures/hunchling/plain/idle-1.png");
+  });
+
+  it("plays the front frames when a back view is incomplete (never half from behind)", () => {
+    const partial = structuredClone(manifest);
+    delete partial.creatures.embermoth!.back!.attack;
+    const embermoth = { kind: "creature", element: 0, path: "attack" } as const;
+    expect(hasBack(partial, embermoth)).toBe(false);
+    expect(actionFrames(partial, embermoth, "plain", "idle", "back", "").urls[0]).toBe("/creatures/embermoth/plain/idle-1.png");
   });
 
   it("lists the back frames among the referenced files", () => {
     const files = referencedFiles(manifest);
     expect(files).toContain("creatures/hunchling/plain/back-attack-8.png");
-    expect(files).toContain("creatures/embermoth/plain/back-hit-2.png");
-    expect(files.some((f) => f.startsWith("creatures/embermoth/plain/back-attack"))).toBe(false);
+    expect(files).toContain("creatures/embermoth/plain/back-attack-8.png");
+    expect(files).toContain("creatures/riptide/plain/back-hit-2.png");
   });
 
   it("does not duplicate plain frames into the radiant and scarred folders", () => {

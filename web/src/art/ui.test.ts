@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { ELEMENT_FX, missingParts, referencedUiFiles, STAGE_PARTS, uiPart, uiUrl, type UiManifest } from "./ui";
+import { ELEMENT_FX, ELEMENT_ICON, missingParts, referencedUiFiles, SCREEN_PARTS, skinCss, STAGE_PARTS, STAT_ICON, uiPart, uiUrl, type UiManifest } from "./ui";
 
 const ASSETS = fileURLToPath(new URL("../../../assets/", import.meta.url));
 const ui = JSON.parse(readFileSync(`${ASSETS}ui/ui.json`, "utf8")) as UiManifest;
@@ -10,6 +10,43 @@ describe("drawn UI parts", () => {
   it("has every part the battle stage uses", () => {
     expect(missingParts(ui)).toEqual([]);
     for (const name of ELEMENT_FX) expect(STAGE_PARTS).toContain(name);
+  });
+
+  it("has every part the screens around the stage use", () => {
+    expect(missingParts(ui, SCREEN_PARTS)).toEqual([]);
+    expect(ELEMENT_ICON).toHaveLength(4);
+    expect(STAT_ICON).toHaveLength(4);
+  });
+
+  it("keeps the 9-slice and 3-slice geometry inside each drawing, and the eight sockets of the rail", () => {
+    for (const [name, p] of Object.entries(ui.parts)) {
+      const s = p.slice as { top: number; right: number; bottom: number; left: number } | undefined;
+      if (s) {
+        expect(s.left + s.right, name).toBeLessThan(p.width);
+        expect(s.top + s.bottom, name).toBeLessThan(p.height);
+      }
+      if (p.caps !== undefined) expect(p.caps * 2, name).toBeLessThan(p.width);
+    }
+    for (const n of ["panel-frame", "tooltip", "lesson-card", "header-band"]) expect(uiPart(ui, n)!.slice, n).toBeDefined();
+    for (const n of ["button", "button-pressed", "button-disabled", "tag-pill"]) expect(uiPart(ui, n)!.caps, n).toBeGreaterThan(0);
+    const sockets = uiPart(ui, "socket-rail")!.sockets as [number, number][];
+    expect(sockets).toHaveLength(8);
+    for (const [x, y] of sockets) {
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(uiPart(ui, "socket-rail")!.width);
+      expect(y).toBeLessThan(uiPart(ui, "socket-rail")!.height);
+    }
+  });
+
+  it("writes the drawn skin from ui.json only, and nothing for a part that is not drawn", () => {
+    const css = skinCss(ui, "");
+    expect(css).toContain('url("/ui/panel-frame.png") 64 64 64 64 fill');
+    expect(css).toContain('url("/ui/button-pressed.png")');
+    expect(css).toContain('url("/ui/tooltip.png")');
+    const without = { ...ui, parts: Object.fromEntries(Object.entries(ui.parts).filter(([k]) => k !== "panel-frame" && k !== "button")) };
+    const css2 = skinCss(without, "");
+    expect(css2).not.toContain("panel-frame");
+    expect(css2).not.toContain("button.primary{");
   });
 
   it("every file ui.json references exists, and every image in assets/ui is listed", () => {
@@ -22,7 +59,7 @@ describe("drawn UI parts", () => {
   });
 
   it("keeps the slot geometry of the plates inside the image, and the caps of the fills", () => {
-    for (const name of ["hp-plate-frame", "hp-plate-rival"]) {
+    for (const name of ["hp-plate-frame"]) {
       const p = uiPart(ui, name)!;
       expect(p.slot, name).toBeDefined();
       const s = p.slot!;
@@ -38,9 +75,11 @@ describe("drawn UI parts", () => {
     }
   });
 
-  it("stays within the size budget (about 1.5 MB for assets/ui)", () => {
+  it("stays within the size budget (about 3 MB for assets/ui, about 14 MB for all of assets)", () => {
     const total = readdirSync(`${ASSETS}ui`).reduce((t, f) => t + statSync(`${ASSETS}ui/${f}`).size, 0);
-    expect(total).toBeLessThan(1_600_000);
+    expect(total).toBeLessThan(3_000_000);
+    const walk = (d: string): number => readdirSync(d).reduce((t, f) => t + (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : statSync(`${d}/${f}`).size), 0);
+    expect(walk(ASSETS.replace(/[\/]$/, ""))).toBeLessThan(14_500_000);
   });
 
   it("builds URLs and returns null for a part that is not drawn yet", () => {

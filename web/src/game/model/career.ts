@@ -67,7 +67,7 @@ export function projectCareer(c: Creature, pending: SettlementValues | null): Ca
   const evolution = evolvedHere && pending.evolution ? pending.evolution.class : undefined;
   try {
     const after = applyBattle(before, { won: pending.won, valid: pending.valid, evolution });
-    // first game, battle 6 unevolved: the end-of-life guesses' class applies (unless it fled)
+    // first game, battle 6 unevolved: the end-of-life guesses' class applies
     if (after.status === "awaitingAutoEvolution" && pending.evolution) return autoEvolve(after, pending.evolution.class);
     return after;
   } catch {

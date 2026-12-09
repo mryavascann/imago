@@ -6,7 +6,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
+import { DrawnIcon } from "../../components/game/drawn";
 import { GameNav } from "../../components/game/GameNav";
+import { MiniStage } from "../../components/game/MiniStage";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { NatureButton } from "../../components/game/NatureButton";
 import { PoppedStamp } from "../../components/game/Popped";
@@ -104,19 +106,34 @@ export function Nest() {
     mine.reload();
     pool.reload();
     firstOpen.reload();
-    if (ev) navigate(`/setup/${Number(ev.id)}`);
+    // let the broken egg show for a moment before the first battle's screen
+    if (ev) setTimeout(() => navigate(`/setup/${Number(ev.id)}`), 900);
   };
   const noRivals = hatch.error?.code === "NoRivals";
   const hatchIsPrimary = !current && !inFlight;
+  // the egg follows the hatch transaction: whole while signing, cracking once sent, broken when confirmed
+  const phase = hatch.status?.phase;
+  const eggStage: 1 | 2 | 3 = phase === "done" || phase === "confirmed" ? 3 : phase === "sent" ? 2 : 1;
+  const hatching = hatch.busy || phase === "done";
+
+  const hatchButton = firstGame ? (
+    <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy} onClick={() => setIntro(true)}>
+      {hatch.busy ? "Hatching…" : "Start your first game"}
+    </button>
+  ) : (
+    <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy || firstOpen.loading} onClick={() => void onHatch(MODE_FREE)}>
+      {hatch.busy ? "Hatching…" : hatchIsPrimary ? "Hatch an egg (free play)" : "Hatch another egg (free play)"}
+    </button>
+  );
+  const comingSoon = (
+    <button disabled title="Roadmap: live duels by invitation">
+      Live matchmaking: coming soon
+    </button>
+  );
 
   return (
     <section className="page nest">
       {current && current.c.battlesPlayed > 0 && <GameNav home where={`Nest · creature #${current.c.id}`} notes={current.c} />}
-      <h1>Your nest</h1>
-      <p className="lead">
-        Hatch a hunchling. Its element and affinity are sealed by encryption: nobody knows them, not even you. Battle, read the signs, and evolve it with
-        the right guess. <Link to="/how-to-play">How to play</Link> · <Link to="/watch">Watch a verified career</Link>
-      </p>
 
       {inFlight && (
         <div className="notice resume">
@@ -132,39 +149,41 @@ export function Nest() {
 
       {current && <CurrentCreature row={current} />}
 
-      {intro && firstGame ? (
+      {intro && firstGame && !hatching ? (
         <TutorialIntro ready={fhe.status === "ready" || fhe.status === "failed"} onDone={() => void onHatch(MODE_FIRST_GAME)} />
       ) : (
-        <div className={`hatch-block ${hatchIsPrimary ? "card hero" : ""}`}>
-          {hatchIsPrimary && firstGame && (
+        <div className={`hatch-block ${hatchIsPrimary ? "nest-scene" : ""}`}>
+          {hatchIsPrimary && (
             <>
-              <h2>Your first game</h2>
-              <p>
-                Six battles with a short lesson before each one. Your first two rivals are training rivals, your hunchling has 4 hearts, and at the end
-                your browser checks every battle. One transaction hatches the egg; then each battle is one transaction.
+              <MiniStage arena={1} egg={hatching ? eggStage : 1} className={`nest-egg-stage ${hatching ? "hatching" : ""}`} label={hatching ? "Your egg is hatching" : "An egg in the nest"}>
+                <div className="ms-words">
+                  <h1 className="scene-title">{firstGame ? "Your first game" : "Start a career"}</h1>
+                  <p className="scene-line">
+                    {hatching
+                      ? eggStage === 3
+                        ? "It hatched!"
+                        : "Hatching…"
+                      : firstGame
+                        ? "Six battles, a short lesson before each."
+                        : "One transaction hatches the egg; your first rival is picked at once."}
+                  </p>
+                </div>
+              </MiniStage>
+              <div className="scene-actions">
+                {hatchButton}
+                {comingSoon}
+              </div>
+              <p className="scene-links">
+                <Link to="/how-to-play">How to play</Link> · <Link to="/watch">Watch a verified career</Link>
               </p>
             </>
           )}
-          {hatchIsPrimary && !firstGame && (
-            <>
-              <h2>Start a career</h2>
-              <p>Hatching takes one transaction. Your first rival and arena are picked at once, so the first battle is ready right after.</p>
-            </>
+          {!hatchIsPrimary && (
+            <div className="row hatch-row">
+              {hatchButton}
+              {comingSoon}
+            </div>
           )}
-          <div className="row hatch-row">
-            {firstGame ? (
-              <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy} onClick={() => setIntro(true)}>
-                {hatch.busy ? "Hatching…" : "Start your first game"}
-              </button>
-            ) : (
-              <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy || firstOpen.loading} onClick={() => void onHatch(MODE_FREE)}>
-                {hatch.busy ? "Hatching…" : hatchIsPrimary ? "Hatch an egg (free play)" : "Hatch another egg (free play)"}
-              </button>
-            )}
-            <button disabled title="Roadmap: live duels by invitation">
-              Live matchmaking: coming soon
-            </button>
-          </div>
           <WalletHint action="hatch an egg" />
           {hatch.status && !noRivals && <StatusBar title="Hatch" status={hatch.status} first="awaiting-signature" withDecrypt={false} />}
           {noRivals && (
@@ -204,14 +223,20 @@ export function Nest() {
         </>
       )}
 
-      <div className="pool card quiet">
-        <h2>The pool</h2>
+      <div className="pool">
         {pool.data ? (
-          <p data-testid="pool-counter">
-            <strong>{pool.data[0].players}</strong> player creatures and <strong>{pool.data[0].seeds}</strong> seed creatures are waiting to be challenged (
-            {pool.data[0].unevolved} unevolved, {pool.data[0].evolved} evolved). <strong>{pool.data[2].count}</strong> sealed hatchlings are waiting to be
-            reserved by a first game. {pool.data[1].creatures} hatched so far, {pool.data[1].battles} battles fought, {pool.data[1].radiant} Radiant evolutions.
-          </p>
+          <details className="pool-details">
+            <summary>
+              <span className="tag pool-tag" data-testid="pool-counter">
+                <DrawnIcon name="icon-trophy" /> {pool.data[0].players + pool.data[0].seeds} in the pool · {pool.data[1].battles} battles fought
+              </span>
+            </summary>
+            <p className="small">
+              <strong>{pool.data[0].players}</strong> player creatures and <strong>{pool.data[0].seeds}</strong> seed creatures are waiting to be challenged (
+              {pool.data[0].unevolved} unevolved, {pool.data[0].evolved} evolved). <strong>{pool.data[2].count}</strong> sealed hatchlings are waiting to be
+              reserved by a first game. {pool.data[1].creatures} hatched so far, {pool.data[1].radiant} Radiant evolutions.
+            </p>
+          </details>
         ) : pool.error ? (
           <ErrorBox error={pool.error} onRetry={pool.reload} />
         ) : (
@@ -229,26 +254,46 @@ function CurrentCreature({ row }: { row: Row }) {
   const name = useArtName(art.ref);
   const action = primaryAction(row, s);
   return (
-    <article className="card hero current-creature">
-      <CreatureStill refx={art.ref} look={art.look} size={180} />
+    <article className="panel current-creature">
+      <MiniStage
+        arena={c.arena}
+        me={{ ref: art.ref, look: art.look, animate: art.look === "plain" }}
+        className="current-stage"
+        label={`${name} #${c.id} in the ${isFirstGame(c) ? "first game" : "nest"}`}
+      >
+        <span className="ms-name">
+          {name} <small>#{c.id}</small>
+        </span>
+      </MiniStage>
       <div className="creature-info">
         <p className="eyebrow">{isFirstGame(c) ? "Your first game" : "Your current creature"}</p>
-        <h2>
-          {name} #{c.id}
-        </h2>
-        <p>
-          <HeartsDisplay view={s.hearts} /> · battle {s.projected.battlesPlayed}/{LIFESPAN} · {s.projected.wins} won
+        <p className="current-hearts">
+          <HeartsDisplay view={s.hearts} />
+        </p>
+        <p className="current-record">
+          <span className="tag">
+            Battle {s.projected.battlesPlayed}/{LIFESPAN}
+          </span>{" "}
+          <span className="tag">
+            <DrawnIcon name="icon-trophy" /> {s.projected.wins} won
+          </span>
         </p>
         {s.pending.kind !== "none" && <p className={s.pending.kind === "unread" ? "strong" : "muted"}>{s.pending.text}</p>}
         {s.projected.status === "fled" ? <p className="notice fled">{FLED_TEXT}</p> : <p className={`gate-line tone-${s.gate.tone}`}>Evolution: {s.gate.headline}.</p>}
-        <div className="row">
-          {action && (
-            <Link className="button primary big" to={action.to}>
-              {action.label} →
+        {action && (
+          <Link className="button primary big current-action" to={action.to}>
+            {action.label} →
+          </Link>
+        )}
+        <div className="row small-actions">
+          <Link className="button" to={`/card/${c.id}`}>
+            Card
+          </Link>
+          {s.pending.kind === "read" && (
+            <Link className="button" to={`/arena/${s.pending.battleId}`}>
+              Replay battle {s.pending.battleNo}
             </Link>
           )}
-          <Link to={`/card/${c.id}`}>Card</Link>
-          {s.pending.kind === "read" && <Link to={`/arena/${s.pending.battleId}`}>Replay battle {s.pending.battleNo}</Link>}
           <NatureButton creatureId={c.id} owner={c.owner} />
         </div>
       </div>
@@ -293,7 +338,9 @@ function CreatureRow({ row }: { row: Row }) {
               {action.label}
             </Link>
           )}
-          <Link to={`/card/${c.id}`}>Card</Link>
+          <Link className="button" to={`/card/${c.id}`}>
+            Card
+          </Link>
           {c.status === "active" && !c.seed && <NatureButton creatureId={c.id} owner={c.owner} />}
         </div>
       </div>

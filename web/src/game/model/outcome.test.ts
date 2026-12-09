@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { outcomeOf } from "./outcome";
+import { attunedNote, NO_ATTUNED_LINE, outcomeOf } from "./outcome";
 import { ANY_SCENARIO, simulate, type End } from "./sim";
 
 const run = (end: End, seed = 4) => simulate({ ...ANY_SCENARIO, end, seed })!;
@@ -34,6 +34,26 @@ describe("why did I win or lose", () => {
     const b = run("any");
     expect(outcomeOf({ steps: b.steps, won: false, role: "challenger", valid: { me: false, rival: true } }).kind).toBe("invalidMe");
     expect(outcomeOf({ steps: b.steps, won: true, role: "challenger", valid: { me: true, rival: false } }).kind).toBe("invalidRival");
+  });
+
+  it("says the same 'no Attuned!' line whether or not the focus matched, and never for Radiant", () => {
+    const shown = simulate({ ...ANY_SCENARIO, seed: 3, attuned: "yes" })!;
+    expect(attunedNote(shown.steps, "plain")).toBeNull();
+    let matched: string | null | undefined;
+    let missed: string | null | undefined;
+    for (let seed = 1; seed < 200 && (matched === undefined || missed === undefined); seed++) {
+      const b = simulate({ ...ANY_SCENARIO, seed, attuned: "no" });
+      if (!b) continue;
+      const c = b.input.challenger as { focus: number; affinity?: number };
+      if (c.affinity === undefined) continue;
+      if (c.focus === c.affinity) matched ??= attunedNote(b.steps, "plain");
+      else missed ??= attunedNote(b.steps, "scarred");
+    }
+    expect(matched).toBe(NO_ATTUNED_LINE);
+    expect(missed).toBe(NO_ATTUNED_LINE);
+    expect(NO_ATTUNED_LINE).toBe("No 'Attuned!' this time. It shows only half the time even when your focus is right.");
+    const radiant = simulate({ ...ANY_SCENARIO, seed: 5, evolution: "radiant" })!;
+    expect(attunedNote(radiant.steps, "radiant")).toBeNull();
   });
 
   it("speaks to the defender too", () => {

@@ -7,6 +7,7 @@ import { startDiscovery } from "./wallet/wallet";
 import { NotFound } from "./pages/placeholders";
 import { Watch } from "./pages/Watch";
 import { HowToPlay } from "./pages/HowToPlay";
+import { Notes } from "./pages/Notes";
 import { DevArena } from "./pages/dev/DevArena";
 import { DevTutorial } from "./pages/dev/DevTutorial";
 import { DeploymentGate } from "./components/game/bits";
@@ -36,6 +37,7 @@ const router = createBrowserRouter([
       { path: "/arena", element: <Navigate to="/arena/pending" replace /> },
       { path: "/watch", element: <DeploymentGate><Watch /></DeploymentGate> },
       { path: "/how-to-play", element: <HowToPlay /> },
+      { path: "/notes", element: <DeploymentGate><Notes /></DeploymentGate> },
       { path: "/dev/pipeline", element: <Pipeline /> },
       { path: "/dev/diagnostics", element: <Diagnostics /> },
       // engine-only playgrounds (no chain): the Arena playback and the first-game tutorial

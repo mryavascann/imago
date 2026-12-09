@@ -5,6 +5,7 @@ import { summarizeSigns, type BattleSigns } from "../../game/model/script";
 import { STAT_NAMES } from "../../game/types";
 import { useManifest } from "../Sprite";
 import { Waiting } from "./bits";
+import { DrawnIcon, StatIcon } from "./drawn";
 import { Term } from "./Term";
 
 const ARROW = { above: "↑", inside: "", below: "↓" } as const;
@@ -15,12 +16,14 @@ export function SignsStrip({ signs, loading }: { signs: BattleSigns[]; loading: 
   const summary = summarizeSigns(signs);
   return (
     <div className="card signs">
-      <h2>Your notes</h2>
+      <h2>
+        <DrawnIcon name="icon-nav-notes" /> Your notes
+      </h2>
       {loading && signs.length === 0 && <Waiting text="Collecting the signs of your earlier battles…" />}
       {!loading && signs.length === 0 && <p className="muted">No battles in this browser yet. After each battle its signs are noted here, side by side.</p>}
       {signs.length > 0 && (
         <div className="table-scroll">
-          <table className="kv signs-table">
+          <table className="kv signs-table stack">
             <thead>
               <tr>
                 <th>Battle</th>
@@ -41,17 +44,25 @@ export function SignsStrip({ signs, loading }: { signs: BattleSigns[]; loading: 
             <tbody>
               {signs.map((s) => (
                 <tr key={s.battleId}>
-                  <td>
+                  <td data-label="Battle">
                     <Link to={`/arena/${s.battleId}`}>{s.battleNo}</Link>
                     {s.won !== undefined && <span className={s.won ? "ok-text" : "error-text"}> {s.won ? "won" : "lost"}</span>}
                   </td>
-                  <td>{arenaName(s.arena)}</td>
-                  <td>{s.focus !== undefined ? STAT_NAMES[s.focus] : <span className="muted">not on this device</span>}</td>
-                  <td>
+                  <td data-label="Arena">{arenaName(s.arena)}</td>
+                  <td data-label="Focus">
+                    {s.focus !== undefined ? (
+                      <>
+                        <StatIcon stat={s.focus} /> {STAT_NAMES[s.focus]}
+                      </>
+                    ) : (
+                      <span className="muted">not on this device</span>
+                    )}
+                  </td>
+                  <td data-label="First">
                     {s.first === "me" ? "you" : "rival"}
                     {s.surge && <span className="tag"> Surge</span>}
                   </td>
-                  <td>
+                  <td data-label="Expected → you hit">
                     <span className="muted">{s.expected ?? "?"}</span> →{" "}
                     {s.myHits.map((h, i) => (
                       <span key={i} className={`hit ${h.compare ?? ""}`}>
@@ -61,8 +72,8 @@ export function SignsStrip({ signs, loading }: { signs: BattleSigns[]; loading: 
                       </span>
                     ))}
                   </td>
-                  <td>{s.taken.join(" ") || "–"}</td>
-                  <td>
+                  <td data-label="You took">{s.taken.join(" ") || "–"}</td>
+                  <td data-label="Signs">
                     {s.attuned && <span className="tag attuned">Attuned!</span>} {s.effectiveness && <span className="tag">{s.effectiveness}</span>}
                     {s.crits > 0 && <span className="tag">{s.crits} crit</span>}
                   </td>

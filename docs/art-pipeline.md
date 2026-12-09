@@ -9,15 +9,15 @@ The raw drawings live outside the repo. `tools/art/prepare-art.mjs` turns them i
 <raw>/creatures/<name>/idle-hit-sheet[-vN].png   5 frames in one row (idle 1-3, hit 1-2), 4096x1024, RGBA
 <raw>/creatures/<name>/attack-sheet[-vN].png     8 frames, 4 columns x 2 rows, 2720x1530, RGBA
 <raw>/creatures/<name>/looks[-vN].png            Plain | Radiant | Scarred side by side, 2720x1530, RGBA (not for hunchling)
-<raw>/creatures/<name>/back-idle-hit-sheet[-vN].png  optional: back view, same grid as idle-hit (idle 1-3, hit 1-2)
-<raw>/creatures/<name>/back-attack-sheet[-vN].png    optional: back view, same grid as attack (4x2)
+<raw>/creatures/<name>/back-idle-hit-sheet[-vN].png  back view, same grid as idle-hit (idle 1-3, hit 1-2)
+<raw>/creatures/<name>/back-attack-sheet[-vN].png    back view, same grid as attack (4x2)
 <raw>/arenas/<volcano|lagoon|forest|canyon>.png  opaque, 16:9
 <raw>/ui/<part>[-vN].png + ui.json               individually cut UI parts (see "UI parts" below)
 ```
 
 The back sheets show the player's own creature from behind (the battle screen shows it large at the bottom left,
-looking up and to the right at the rival). They are optional per creature: today only `hunchling` (idle-hit and
-attack) and `embermoth` (idle-hit) have them; every other creature plays its front frames there.
+looking up and to the right at the rival). All nine creatures have both back sheets (hunchling: the `-v2` files).
+The script still accepts a creature without them (it is then shown from the front).
 
 Creatures: hunchling, embermoth, magmaback, thornspring, fungolem, quartzram, geodillo, riptide, shellwhale.
 
@@ -48,7 +48,9 @@ node prepare-art.mjs --src "<raw>" --out "../../assets" [--contact "<scratch dir
 ```
 
 `--contact` writes one review image per creature (all frames on a checkerboard, foot line red, anchor blue) to a
-folder outside the repo. `--measure-only` prints the measurements and the frame box without writing anything.
+folder outside the repo. `--measure-only` prints the measurements and the frame box without writing anything, plus,
+per sheet, each frame's body bottom and top relative to its cell and its body mass relative to the sheet reference
+(the numbers the `CELL_Y` entries are chosen from).
 The script checks that every source exists before it writes anything and exits non-zero on a missing source, an
 empty frame or a frame that would be clipped. It prints one summary line per creature (images, bytes, facing, scale
 per sheet) and a line per arena. The output is deterministic: running it twice gives identical bytes.
@@ -71,8 +73,14 @@ per sheet) and a line per arena. The output is deterministic: running it twice g
   (a jump, usually drawn with a separate shadow below it), or a ground effect joined to the body (cracks, roots, a
   fist slamming in front of the feet) reaches below the feet. Current entries: `hunchling/attack-sheet-v4.png`
   frames 3-5 (leap, hang, fall; ground of frame 1), `fungolem/attack-sheet-v4.png` frames 4-5 (cracks and roots),
-  `magmaback/attack-sheet.png` frame 4 (fist below the feet), `hunchling/back-attack-sheet.png` frames 3, 4, 5 and 7
-  (take-off, hang, fall, hop; frame 6 lands with dust on both sides and stands on the line). Unlisted frames stay bottom-aligned, so grounded
+  `magmaback/attack-sheet.png` frame 4 (fist below the feet), and for the back attack sheets (measured with
+  `--measure-only`, cross-checked with the art owner's reading): `hunchling/back-attack-sheet-v2.png` 3, 4, 5, 7
+  (take-off, apex, fall, hop; 6 lands with dust and stands on the line), `embermoth` 3, 4, 7 (wing beats, ground of
+  frame 8), `thornspring` 3, 4, 5 (spring; 5 is still in the air with its sweep trail), `fungolem` 4, 5 (cracks and
+  roots below the feet), `quartzram` 3, 4, 5 (charge leap), `shellwhale` 4, 5, 7 (belly-flop jump and a bounce over
+  its dust). Riptide always hovers: every frame of its back idle-hit and back attack sheets keeps its height in the
+  cell (no foot line), so it floats at one common height. Magmaback and geodillo back attacks stay grounded (their
+  ball and steam frames included). Unlisted frames stay bottom-aligned, so grounded
   creatures have no foot-line jitter from cell placement. The script reports (does not act on) frames whose body
   ends more than 3% of the cell height lower in their cell than the median of their row, and every frame whose
   content reaches more than 6 output px below the foot line.
@@ -92,8 +100,11 @@ per sheet) and a line per arena. The output is deterministic: running it twice g
   manifest (currently 463). Every frame of every creature stands on that line, except the `CELL_Y` frames.
 - **Idle and hit.** The idle loop is frames 1-3 of the idle-hit sheet, hit is frames 4-5.
 - **Facing.** Sheets are never redrawn; a whole sheet may be mirrored (`MIRROR`) to match the creature's other sheets. The creature's facing is recorded in the manifest; the battle screen mirrors with CSS.
-- **Encoding.** PNG, 256-colour palette (libimagequant via sharp, dither 1.0, effort 10). Arenas: 1600x900, same
-  encoding, alpha removed.
+- **Encoding.** PNG, 256-colour palette (libimagequant via sharp, dither 1.0, effort 10). Arenas: 1600x900, alpha
+  removed, lossy WebP (quality 86, effort 6): opaque painted backdrops, a quarter of the palette PNG's size.
+- **Idle size.** For each creature the manifest records its largest idle body (alpha >= 128) per view, `idleSize`
+  (`front`, `back`: height above the foot line and width, frame px). The battle screen caps the creatures' size with
+  it (own creature at most ~55% of the stage height, the rival ~30%).
 
 ## Output
 
@@ -101,7 +112,7 @@ per sheet) and a line per arena. The output is deterministic: running it twice g
 assets/creatures/<name>/plain/<idle|attack|hit>-<n>.png   battle frames (idle 3, attack 8, hit 2), numbered from 1
 assets/creatures/<name>/plain/back-<idle|attack|hit>-<n>.png  back-view battle frames, only the actions drawn
 assets/creatures/<name>/<radiant|scarred>/idle-1.png      stills of the evolved looks (no battle frames)
-assets/arenas/<volcano|lagoon|forest|canyon>.png
+assets/arenas/<volcano|lagoon|forest|canyon>.webp
 assets/manifest.json
 ```
 
@@ -110,7 +121,8 @@ plain frames in battle and show their own still elsewhere.
 
 ## Manifest schema (version 3)
 
-Version 3 adds the optional per-creature `back` block and `layout.backFrame`; everything else is as in version 2.
+Version 3 adds the optional per-creature `back` block and `layout.backFrame`, and the per-creature `idleSize`; arenas
+are `.webp`; everything else is as in version 2.
 
 ```
 {
@@ -130,6 +142,7 @@ Version 3 adds the optional per-creature `back` block and `layout.backFrame`; ev
       actions: { idle|attack|hit: { frames, frameMs, loop } },   // frames that exist on disk
       looks: { <look>: { frames: <look whose battle frames are played>, still: <path relative to assets/> } },
       back?: { idle?|attack?|hit?: { frames, frameMs, loop } }   // only when back sheets exist; only the actions drawn
+      idleSize: { front: { height, width }, back?: { height, width } }   // largest idle body, frame px
     }
   },
   byElementPath: { "<element>": { attack: <name>, endurance: <name> } },
@@ -142,11 +155,11 @@ Web helpers in `web/src/art/manifest.ts`: `framesFor`, `actionFrames(view)`, `ha
 exists. In development the gallery at `/dev/art` shows every creature's stills and animations (back view too, when
 drawn) and the four arenas.
 
-**Back view on the battle screen.** The own creature plays its back frames, never mirrored (the back drawings look up
-and to the right). An action without back frames plays the back idle loop with the coded impact timing (today:
-embermoth's attack), never the front frames, which would turn the creature to the camera mid-battle. A creature
-without any back frames plays its front frames, mirrored by the facing table to look right. The rival always plays
-its front frames, mirrored to look left (right-facing drawings are mirrored, left- and front-facing ones are not).
+**Back view on the battle screen.** The own creature plays its back frames (idle, hit, attack: all nine creatures),
+never mirrored (the back drawings look up and to the right). A creature whose back view is incomplete plays its
+front frames, mirrored by the facing table to look right, so it never turns around mid-battle. The rival always
+plays its front frames, mirrored to look left (right-facing drawings are mirrored, left- and front-facing ones are
+not).
 
 ## UI parts
 
@@ -157,24 +170,35 @@ node prepare-ui.mjs --src "<raw>/ui" --out "../../assets/ui" [--review "<scratch
 
 Every individually cut transparent PNG in `<raw>/ui/` is copied to `assets/ui/` under the same name (highest
 version wins: `<name>.png` < `<name>-v2.png` < ...; the output is always `<name>.png`). Raw sheets
-(`*-sheet*.png`: `hud-sheet`, `fx-sheet`, `words-sheet`) are skipped. For each part:
+(`*-sheet*.png`: `hud-sheet`, `fx-sheet`, `words-sheet`, `card-sheet`, `egg-sheet`, `panel-sheet`, ...) are
+skipped. The whole kit is imported: stage parts (plates, fills, plaque, hearts, effects, stickers incl.
+`sticker-first` / `sticker-final`, `ground-shadow`, `nameplate`, `nameplate-narrow`, `tag-training-rival`), frame
+parts (`panel-frame`, `button`, `button-pressed`, `button-disabled`, `tooltip`, `tag-pill`, `header-band`,
+`lesson-card`), icons (stats, elements, nav, locks, trophy, wallet), stamps and tags, card frames, eggs and the
+setup rail parts. For each part:
 
-- **Size.** Shrunk to at most twice its largest size on screen (table `SIZES` in the script: plates, fills and the
-  plaque keep their size, hearts 96 px tall, effects 288 px, stickers 400 px wide); parts not in the table keep their
-  size up to 1024 px on the longest side. The battle stage is at most ~940 CSS px wide.
+- **Size.** Shrunk to at most twice its largest size on screen (table `SIZES` in the script: icons 96 px wide,
+  hearts 96 px tall, effects 288 px, `sticker-first` 480 px, other stickers 400 px; plates, fills, plaque, frames,
+  buttons, card frames, eggs, stamps and the rail keep their drawn size, which is already at most ~2x). Parts not in
+  the table keep their size up to 1024 px on the longest side. The battle stage is at most ~940 CSS px wide.
 - **Alpha.** Pixels with alpha < 16 become fully transparent with RGB set to 0.
 - **Encoding.** 256-colour palette PNG (libimagequant, dither 1.0, effort 10) when that is visually lossless (mean
   alpha-weighted error <= 1.6 and peak <= 64 of 255, printed per part); otherwise full-colour PNG. Every part of the
   first set passes as a palette (mean error 0.07-1.33).
 - **Geometry.** `assets/ui/ui.json` lists every part: `file`, `width`, `height`, `source` (file and size it came
-  from), plus the geometry from the source `ui.json` scaled to the output size (`slot`, and any `slice`, `insets`,
-  `caps`, `text`, ... added later). The 3-slice fills get `caps: 24` (their rounded ends) unless the source says
-  otherwise.
+  from), plus the geometry from the source `ui.json` scaled to the output size (`slot`, `text`), and the geometry the
+  script's `DEFAULT_GEOMETRY` table adds (measured on the drawings): `caps` (3-slice rounded ends: fills 24,
+  buttons 60, `tag-pill` 40, `slider-track` 40), `slice` (9-slice insets: `panel-frame` 64 all round,
+  `lesson-card` 30/52/44/52, `tooltip` 40/40/58/108 so its tail stays in the corner, `header-band` and
+  `nameplate*` left 96-104 for the swirl), `sockets` (the eight socket centres of `socket-rail`) and, per card
+  frame, `window` (the transparent picture window), `text` (the name strip) and `body` (the cream area).
 - **Deterministic.** Same input, same bytes; the folder is replaced on every run. `--review` writes two review images
   (dark and light background) of the written files outside the repo.
 
-`web/src/art/ui.ts` loads `ui.json`; `web/src/art/ui.test.ts` checks that every stage part exists, that every file
-listed exists and every image in `assets/ui` is listed, the slot geometry and the size budget (~1.5 MB). A part
+`web/src/art/ui.ts` loads `ui.json` and writes the page skin from it (`skinCss`: 9-slice panels, the three button
+states, pills, tooltip, lesson card, header band); `web/src/art/ui.test.ts` checks that every stage and screen part
+exists, that every file listed exists and every image in `assets/ui` is listed, the slot, slice, caps and socket
+geometry, the skin, and the size budget (`assets/ui` < 3 MB, all of `assets/` < ~14.5 MB). A part
 that is not in `ui.json` is not drawn: adding a part needs no code change beyond using it, and a missing one never
 gets a coded stand-in on the stage. Text areas of the plates and the plaque are taken from a `text` rect in
 `ui.json` when the drawing gives one, otherwise from the stage's own table (`TEXT_BOX` in `BattleStage.tsx`).

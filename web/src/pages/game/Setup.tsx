@@ -1,14 +1,17 @@
-// Setup (/setup/:id): the pre-selected rival and arena, four sliders on a 16-point budget, the focus, the
+// Setup (/setup/:id): the pre-selected rival and arena, four stat rails (eight sockets each) on a 16-point budget, the focus, the
 // "expected" hit range, the evolution gate (and the evolution toggle with two guesses), the signs seen so far, the
 // decrypt permit, and ONE transaction: setup + optional evolution + the previous battle's settlement proof.
 import { expectedRange, type EvolutionClass } from "@imago/rules";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { arenaUrl, type Element } from "../../art/manifest";
 import { EvolutionOutcomes } from "../../components/game/arena/EvolutionReveal";
 import { BackToNest, CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { GameNav } from "../../components/game/GameNav";
+import { DrawnPart, ElementIcon, Encrypted, StatIcon } from "../../components/game/drawn";
 import { GateBanner } from "../../components/game/GateBanner";
+import { IconPicker } from "../../components/game/IconPicker";
+import { MiniStage } from "../../components/game/MiniStage";
+import { StatRail, TokenTray } from "../../components/game/StatRail";
 import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { FocusFeedback, NatureGuide } from "../../components/game/NatureGuide";
@@ -35,7 +38,7 @@ import {
   lossesOf,
   projectCareer,
 } from "../../game/model/career";
-import { BUDGET, DEFAULT_STATS, MAX_STAT, pointsLeft, setStat, setupProblems, type Stats } from "../../game/model/setup";
+import { BUDGET, DEFAULT_STATS, MAX_STAT, maxFor, pointsLeft, setStat, setupProblems, type Stats } from "../../game/model/setup";
 import type { Settlement } from "../../game/model/settlement";
 import { lessonFor, type TutorialControl } from "../../game/model/tutorial";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, NO_EVOLVE, SEED_KIND, STAT_NAMES, type Creature } from "../../game/types";
@@ -202,7 +205,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   return (
     <section className="page setup">
       <GameNav where={`${name} #${c.id} · ${careerOver ? "career over" : `battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`}`} next={next} notes={c} />
-      <div className="setup-head">
+      <div className="panel setup-head">
         <CreatureStill refx={art.ref} look={art.look} size={120} />
         <div>
           <h1>
@@ -250,40 +253,32 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 
       {!careerOver && !rivalGone && rival && (
         <>
-          <div className="grid2">
-            <RivalCard rival={rival} />
-            <Highlight on={ring("arena")}>
-              <ArenaCard arena={c.arena} />
-            </Highlight>
-          </div>
+          <Highlight on={ring("arena")}>
+            <RivalPreview rival={rival} arena={c.arena} />
+          </Highlight>
 
-          <div className="card">
+          <div className="panel setup-panel">
             <h2>Your setup</h2>
             <p className="muted">
               Spread exactly {BUDGET} points, at most {MAX_STAT} per stat. It is sealed encrypted: your rival never sees it, and while you are away your
               last sealed setup defends for you.
             </p>
             <Highlight on={ring("stats")}>
-            {lesson?.suggestedSetup && nextNo === 1 && <p className="muted">A suggested start is filled in; move the sliders if you like.</p>}
-            {STAT_NAMES.map((label, i) => (
-              <label key={label} className="slider">
-                <span className="slider-name">{label}</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={MAX_STAT}
-                  step={1}
-                  value={stats[i]}
+            {lesson?.suggestedSetup && nextNo === 1 && <p className="muted">A suggested start is filled in; tap the sockets to change it if you like.</p>}
+            <div className="stat-rails">
+              {STAT_NAMES.map((label, i) => (
+                <StatRail
+                  key={label}
+                  stat={i}
+                  label={label}
+                  value={stats[i] ?? 0}
+                  max={maxFor(stats, i)}
                   disabled={!isOwner}
-                  onChange={(e) => setStats((s) => setStat(s, i, Number(e.target.value)))}
-                  aria-label={label}
+                  onChange={(v) => setStats((s) => setStat(s, i, v))}
                 />
-                <span className="slider-value">{stats[i]}</span>
-              </label>
-            ))}
-            <p className={pointsLeft(stats) === 0 ? "ok-text" : "muted"}>
-              {pointsLeft(stats) === 0 ? "All 16 points spread." : `${pointsLeft(stats)} point${pointsLeft(stats) === 1 ? "" : "s"} left.`}
-            </p>
+              ))}
+            </div>
+            <TokenTray left={pointsLeft(stats)} total={BUDGET} />
             </Highlight>
 
             <h3>
@@ -297,14 +292,13 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                 This time the tutorial picks your focus: <strong>{STAT_NAMES[tutorialFocus]}</strong>, your highest stat. From the next battle on you choose it.
               </p>
             ) : (
-              <div className="row" role="radiogroup" aria-label="Focus">
-                {STAT_NAMES.map((label, i) => (
-                  <button key={label} role="radio" aria-checked={focus === i} className={focus === i ? "on" : ""} disabled={!isOwner} onClick={() => setFocus(i)}>
-                    {label}
-                    {ruledOut === i && <small className="muted"> (ruled out)</small>}
-                  </button>
-                ))}
-              </div>
+              <IconPicker
+                label="Focus"
+                options={STAT_NAMES.map((name, i) => ({ name, icon: <StatIcon stat={i} />, note: ruledOut === i ? "ruled out" : undefined }))}
+                value={focus}
+                disabled={!isOwner}
+                onChange={setFocus}
+              />
             )}
             {!radiant && (
               <>
@@ -339,31 +333,25 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                 {endOfLife && !evolve && (
                   <p>
                     <strong>Your hunchling evolves at the end of its life: make your two guesses.</strong> They are sealed into this battle and applied when
-                    you finish (unless it runs out of hearts). Or tick “Evolve this battle” to evolve now and fight evolved.
+                    you finish. Or tick “Evolve this battle” to evolve now and fight evolved.
                   </p>
                 )}
                 {(evolve || endOfLife) && (
                   <div className="guesses">
-                    <label>
-                      Element guess{" "}
-                      <select value={guessElement} onChange={(e) => setGuessElement(Number(e.target.value))}>
-                        {ELEMENT_NAMES.map((n, i) => (
-                          <option key={n} value={i}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Affinity guess{" "}
-                      <select value={guessAffinity} onChange={(e) => setGuessAffinity(Number(e.target.value))}>
-                        {STAT_NAMES.map((n, i) => (
-                          <option key={n} value={i}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <IconPicker
+                      label="Element guess"
+                      options={ELEMENT_NAMES.map((name, i) => ({ name, icon: <ElementIcon element={i} /> }))}
+                      value={guessElement}
+                      disabled={!isOwner}
+                      onChange={setGuessElement}
+                    />
+                    <IconPicker
+                      label="Affinity guess"
+                      options={STAT_NAMES.map((name, i) => ({ name, icon: <StatIcon stat={i} /> }))}
+                      value={guessAffinity}
+                      disabled={!isOwner}
+                      onChange={setGuessAffinity}
+                    />
                     <EvolutionOutcomes />
                     <p className="muted">
                       The guesses are public. Your creature turns into its true element's form; a Power or Speed guess gives the attack form, Armor or HP the
@@ -431,50 +419,40 @@ function Plain({ c, text, link }: { c: Creature; text: string; link?: boolean })
   );
 }
 
-function RivalCard({ rival }: { rival: Creature }) {
+/** The rival seen from the front in its arena, on a small stage, with what is sealed about it. */
+function RivalPreview({ rival, arena }: { rival: Creature; arena: number }) {
   const art = artOf(rival);
   const name = useArtName(art.ref);
+  const { manifest } = useManifest();
+  const arenaName = manifest?.arenas[String(arena)]?.displayName ?? "…";
   const training = rival.seed && (rival.seedKind === SEED_KIND.tutorial1 || rival.seedKind === SEED_KIND.tutorial2);
   // stock seeds and minted rivals are ordinary sealed hatchlings reserved for this career
   const reserved = rival.seed && (rival.seedKind === SEED_KIND.stock || rival.seedKind === SEED_KIND.minted);
+  const evolved = rival.evoClass !== "none";
   return (
-    <div className="card rival">
-      <h2>Your rival</h2>
-      <CreatureStill refx={art.ref} look={art.look} size={140} />
-      <p>
-        <strong>
-          {name} #{rival.id}
-        </strong>
-        {training ? <span className="tag">training rival</span> : rival.seed && !reserved ? " · seed creature" : ""}
-      </p>
-      {training ? (
-        <p className="muted">A weakened training hunchling for your first game. Its nature and setup are sealed too.</p>
-      ) : reserved ? (
-        <p className="muted">A hunchling: its nature is hidden and its setup is sealed.</p>
-      ) : (
-      <p className="muted">
-        {rival.evoClass !== "none"
-          ? `Evolved: ${ELEMENT_NAMES[rival.element]}, ${CLASS_LABEL[rival.evoClass]}.`
-          : rival.evolvedAt
-            ? "Evolved (its form is not settled yet)."
-            : "A hunchling: its nature is hidden."}{" "}
-        It defends with the setup it sealed last; its owner risks nothing.
-        {!rival.seed && rival.battlesPlayed > 0 && ` Record ${rival.wins}–${lossesOf(rival)}, score ${formatX2(rival.scoreX2)}.`}
-      </p>
-      )}
-    </div>
-  );
-}
-
-function ArenaCard({ arena }: { arena: number }) {
-  const { manifest } = useManifest();
-  const a = manifest?.arenas[String(arena)];
-  return (
-    <div className="card">
-      <h2>Arena: {a?.displayName ?? "…"}</h2>
-      {manifest && <img className="arena-img" src={arenaUrl(manifest, arena as Element)} alt={a?.displayName} />}
-      <p className="muted">
-        One <Term k="arena">arena</Term> per element. A creature whose element matches the arena hits harder here. Nothing on screen says so: compare
+    <div className="panel rival-preview">
+      <MiniStage arena={arena} rival={{ ref: art.ref, look: art.look }} className="rival-stage" label={`Your rival ${name} #${rival.id} in the ${arenaName} arena`}>
+        <span className="ms-name ms-name-rival">
+          {name} <small>#{rival.id}</small>
+        </span>
+        <span className="ms-arena-name">{arenaName} arena</span>
+        {training && <DrawnPart name="tag-training-rival" alt="Training rival" className="ms-training-tag" />}
+        <span className="ms-sealed">
+          {!evolved && <Encrypted what="Nature" />}
+          <Encrypted what="Setup" />
+        </span>
+      </MiniStage>
+      <p className="muted small">
+        {training
+          ? "A weakened training hunchling for your first game. Its nature and setup are sealed too."
+          : reserved
+            ? "A hunchling: its nature is hidden and its setup is sealed."
+            : `${
+                evolved ? `Evolved: ${ELEMENT_NAMES[rival.element]}, ${CLASS_LABEL[rival.evoClass as "plain"]}.` : rival.evolvedAt ? "Evolved (its form is not settled yet)." : "A hunchling: its nature is hidden."
+              } It defends with the setup it sealed last; its owner risks nothing.${
+                !rival.seed && rival.battlesPlayed > 0 ? ` Record ${rival.wins}–${lossesOf(rival)}, score ${formatX2(rival.scoreX2)}.` : ""
+              }`}{" "}
+        One <Term k="arena">arena</Term> per element: a creature whose element matches the arena hits harder here. Nothing on screen says so: compare
         “expected” with what you hit.
       </p>
     </div>

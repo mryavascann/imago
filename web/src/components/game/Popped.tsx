@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import type { CreatureRef, Look } from "../../art/manifest";
 import { Still } from "../Sprite";
+import { DrawnPart } from "./drawn";
 import { usePrefersReducedMotion } from "./motion";
 
 export function PoppedSequence({ creature, look = "plain", name, reducedMotion }: { creature: CreatureRef; look?: Look; name: string; reducedMotion?: boolean }) {
@@ -22,9 +23,11 @@ export function PoppedSequence({ creature, look = "plain", name, reducedMotion }
   }, [reduced]);
   return (
     <div className={`popped-seq ${reduced ? "rm" : ""}`} role="status">
-      <div className="admin-banner">ADMIN</div>
+      <div className="admin-banner">
+        <DrawnPart name="band-admin" alt="ADMIN" className="admin-band" />
+      </div>
       <div className={`popped-creature ${stage}`}>
-        {stage !== "gone" ? <Still creature={creature} look={look} size={160} /> : <div className="pop-puff">pop.</div>}
+        {stage !== "gone" ? <Still creature={creature} look={look} size={160} /> : <DrawnPart name="fx-hit-4" alt="pop." className="pop-puff" />}
       </div>
       <p>
         <strong>{name}</strong> sealed a setup outside the rules. The proof is public, so: <strong>popped</strong>. Career over, score 0.
@@ -35,6 +38,6 @@ export function PoppedSequence({ creature, look = "plain", name, reducedMotion }
 }
 
 /** Stamp for cards and lists. */
-export function PoppedStamp() {
-  return <span className="stamp popped">Popped</span>;
+export function PoppedStamp({ className = "" }: { className?: string }) {
+  return <DrawnPart name="stamp-popped" alt="Popped" className={`popped-stamp ${className}`} />;
 }

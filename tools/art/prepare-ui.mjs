@@ -31,7 +31,28 @@ const SIZES = [
   ["round-plaque", null], // 256 wide, shown at up to ~150 px
   ["heart-", { height: 96 }],
   ["fx-", { width: 288 }], // shown at up to ~140 px
+  ["sticker-first", { width: 480 }], // 1.2x the rival's width: up to ~240 px
+  ["sticker-final", null], // 300 wide, shown in the plaque at up to ~130 px
   ["sticker-", { width: 400 }], // shown at up to ~200 px
+  ["icon-", { width: 96 }], // shown at up to ~48 px (stat rows, nav buttons, element picker)
+  ["ground-shadow", null], // 512 wide, under a creature of up to ~300 px
+  ["egg-", null], // 384, shown at up to ~200 px
+  ["card-frame-", null], // 506-547 x 720, shown at up to ~340 px wide
+  ["panel-frame", null], // 9-slice, corners ~64 px drawn at ~32 px
+  ["header-band", null], // 1200 wide, stretched in the middle across the header
+  ["lesson-card", null], // 900 wide, stretched in the middle
+  ["button", null], // 480 wide, stretched in the middle (button, button-pressed, button-disabled)
+  ["slider-", null],
+  ["socket-rail", null],
+  ["point-token", null], // 64, shown at ~28 px
+  ["token-socket", null],
+  ["stamp-", null], // 400 wide, shown at up to ~180 px
+  ["seal-verified", null],
+  ["badge-pending", null],
+  ["band-admin", null],
+  ["tag-", null], // tag-pill (stretched), tag-encrypted, tag-training-rival: 300-320 wide, shown at up to ~150 px
+  ["tooltip", null],
+  ["nameplate", null], // 560 / 400 wide, shown at up to ~280 / ~220 px
 ];
 /** Mean colour error (0-255, alpha-weighted) above which a part keeps full colour instead of a palette. */
 const PALETTE_MAX_ERROR = 1.6;
@@ -41,9 +62,42 @@ const PALETTE_MAX_PEAK = 64;
  * Geometry the source ui.json does not give but the drawing has (in source pixels). The fills' rounded ends are
  * about 24 px of 244: only the middle stretches.
  */
-const DEFAULT_GEOMETRY = [["hp-fill-", { caps: 24 }]];
+const DEFAULT_GEOMETRY = [
+  ["hp-fill-", { caps: 24 }],
+  // Measured on the drawings (alpha and by eye on the review image). `slice` = 9-slice insets (only the middle
+  // stretches; corners stay drawn), `caps` = width of the rounded ends of a 3-slice part.
+  ["panel-frame", { slice: { top: 64, right: 64, bottom: 64, left: 64 } }], // gold corner pieces
+  ["button", { caps: 60 }], // button, button-pressed, button-disabled: rounded ends of a 129 px tall pill
+  ["tag-pill", { caps: 40 }],
+  ["slider-track", { caps: 40 }],
+  ["header-band", { slice: { top: 0, right: 44, bottom: 0, left: 104 } }], // swirl at the left end
+  ["nameplate", { slice: { top: 0, right: 40, bottom: 0, left: 96 } }], // nameplate, nameplate-narrow: swirl left
+  ["lesson-card", { slice: { top: 30, right: 52, bottom: 44, left: 52 } }], // gold top rim, gold bottom corners
+  ["tooltip", { slice: { top: 40, right: 40, bottom: 58, left: 108 } }], // the tail stays in the bottom-left corner
+  // card frames: transparent picture window (alpha), the name strip between the wings, the cream body below
+  ["card-frame-plain", { window: { x: 56, y: 57, width: 394, height: 337 }, text: { x: 96, y: 401, width: 313, height: 62 }, body: { x: 46, y: 478, width: 414, height: 202 } }],
+  ["card-frame-radiant", { window: { x: 74, y: 82, width: 371, height: 317 }, text: { x: 114, y: 406, width: 290, height: 62 }, body: { x: 64, y: 483, width: 391, height: 197 } }],
+  ["card-frame-scarred", { window: { x: 64, y: 65, width: 389, height: 333 }, text: { x: 104, y: 405, width: 308, height: 62 }, body: { x: 54, y: 482, width: 409, height: 198 } }],
+  ["card-frame-ranked", { window: { x: 84, y: 81, width: 379, height: 325 }, text: { x: 124, y: 413, width: 298, height: 62 }, body: { x: 74, y: 490, width: 399, height: 190 } }],
+  // the eight drawn sockets of the rail (centre x, y) for the point tokens
+  [
+    "socket-rail",
+    {
+      sockets: [
+        [66, 33],
+        [175.5, 33],
+        [285, 33],
+        [394.5, 33],
+        [504, 33],
+        [613.5, 33],
+        [723, 33],
+        [833, 33],
+      ],
+    },
+  ],
+];
 /** Keys of a ui.json entry that hold pixel geometry (scaled with the image). */
-const GEOMETRY_KEYS = new Set(["slot", "slots", "slice", "insets", "caps", "anchor", "pivot", "text", "textBox"]);
+const GEOMETRY_KEYS = new Set(["slot", "slots", "slice", "insets", "caps", "anchor", "pivot", "text", "textBox", "sockets", "window", "body"]);
 
 const { values: args } = parseArgs({ options: { src: { type: "string" }, out: { type: "string" }, review: { type: "string" } } });
 if (!args.src || !args.out) {

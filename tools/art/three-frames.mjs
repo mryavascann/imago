@@ -9,8 +9,8 @@
 // emulated (prefers-reduced-motion: reduce, as a player with that system setting sees it): the battle stage then keeps
 // the held beat's hit number on screen instead of fading it. Uses only Node's built-in fetch and WebSocket.
 //   1. /how-to-play                              the hunchling with its element and affinity shown as encrypted
-//   2. /watch?creature=18&battle=6&hold=6        a published battle: "Attuned!" in the log, a hit above "expected"
-//   3. /card/18 and /card/36                     a Radiant and a Scarred evolution, from the cards
+//   2. /watch?creature=19&battle=5&hold=11       a published battle: the own creature from behind, a hit above "expected"
+//   3. /card/19                                   the finished card in its drawn frame, with the drawn "6/6 verified" seal
 // compose: lays the screenshots out as three 600x600 frames with captions (1800x600). Deterministic for given
 // screenshots and sharp version. The screenshots stay outside the repo.
 import { spawn } from "node:child_process";
@@ -34,10 +34,10 @@ const SHOTS = resolve(args.shots);
 /** What to capture: page, element (from the top of `selector` to the bottom of `until`, if given), viewport width (CSS px). */
 const CAPTURES = [
   { name: "f1-sealed", path: "/how-to-play", selector: "[data-testid=how-sealed]", width: 900, pad: 16 },
-  { name: "f2-stage", path: "/watch?creature=18&battle=6&hold=6", selector: ".stage-card > :first-child", width: 760, pad: 0 },
-  { name: "f2-log", path: "/watch?creature=18&battle=6&hold=6", selector: ".stage-card .battle-log", width: 760, pad: 4 },
-  { name: "f3-radiant", path: "/card/18", selector: ".evolution .guess-cards", until: ".evolution .evo-stage", width: 400, pad: 8 },
-  { name: "f3-scarred", path: "/card/36", selector: ".evolution .guess-cards", until: ".evolution .evo-stage", width: 400, pad: 8 },
+  { name: "f2-stage", path: "/watch?creature=19&battle=5&hold=11", selector: ".stage-card > :first-child", width: 760, pad: 0 },
+  { name: "f2-log", path: "/watch?creature=19&battle=5&hold=11", selector: ".stage-card .battle-log", width: 760, pad: 4 },
+  // waits for the verification (the seal appears on the card once all six battles are recomputed)
+  { name: "f3-card", path: "/card/19", selector: ".creature-card .card-frame", ready: ".creature-card .card-seal:not(.pending)", width: 900, height: 2000, pad: 10 },
 ];
 
 // ---------------------------------------------------------------- capture
@@ -101,9 +101,13 @@ async function capture() {
       const s = (m, p) => c.send(m, p, sessionId);
       await s("Page.enable");
       await s("Runtime.enable");
-      await s("Emulation.setDeviceMetricsOverride", { width: shot.width, height: 900, deviceScaleFactor: 2, mobile: false });
+      await s("Emulation.setDeviceMetricsOverride", { width: shot.width, height: shot.height ?? 900, deviceScaleFactor: 2, mobile: false });
       await s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
       await s("Page.navigate", { url: args.url + shot.path });
+      if (shot.ready) {
+        await waitFor(s, shot.ready);
+        await sleep(2500); // the verification panel below finishes its layout
+      }
       const rect = await waitFor(s, shot.selector);
       await sleep(1500); // let the held beat and the fonts settle
       const box = await waitFor(s, shot.selector);
@@ -114,8 +118,22 @@ async function capture() {
         box.height = end.y + end.height - box.y;
       }
       const clip = { x: box.x - shot.pad, y: box.y - shot.pad, width: box.width + 2 * shot.pad, height: box.height + 2 * shot.pad, scale: 1 };
-      const { data } = await s("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: true });
-      writeFileSync(join(SHOTS, `${shot.name}.png`), Buffer.from(data, "base64"));
+      let png;
+      if (shot.height) {
+        // a tall viewport holds the whole element: take the viewport as it is and cut the element out (2x pixels)
+        const { result } = await s("Runtime.evaluate", { expression: "JSON.stringify([scrollX, scrollY])", returnByValue: true });
+        const [sx, sy] = JSON.parse(result.value);
+        const { data } = await s("Page.captureScreenshot", { format: "png" });
+        const k = 2;
+        png = await sharp(Buffer.from(data, "base64"))
+          .extract({ left: Math.max(0, Math.round((clip.x - sx) * k)), top: Math.max(0, Math.round((clip.y - sy) * k)), width: Math.round(clip.width * k), height: Math.round(clip.height * k) })
+          .png()
+          .toBuffer();
+      } else {
+        const { data } = await s("Page.captureScreenshot", { format: "png", clip, captureBeyondViewport: true });
+        png = Buffer.from(data, "base64");
+      }
+      writeFileSync(join(SHOTS, `${shot.name}.png`), png);
       console.log(`${shot.name}: ${args.url}${shot.path} ${shot.selector} ${Math.round(rect.width)}x${Math.round(rect.height)} CSS px`);
       await c.send("Target.closeTarget", { targetId });
     }
@@ -151,12 +169,15 @@ async function waitFor(s, selector) {
 const W = 600;
 const H = 600;
 const CAPTION_H = 132;
-const BG = "#f6efe4";
-const INK = "#2b1d14";
+// the app's own table colour (the screenshots' page background) and its cream text
+const BG = "#3b2a20";
+const INK = "#f8ecd4";
+const BADGE = "#ffd65c";
+const BADGE_TEXT = "#4a2e1e";
 const FRAMES = [
   { title: "Element: encrypted · Affinity: encrypted", sub: "Even its owner can't see them" },
-  { title: "Attuned! · expected 6–11 · you hit 14–15", sub: "A real battle, replayed from chain data" },
-  { title: "Guessed right → Radiant", sub: "Misread element → Scarred" },
+  { title: "Expected 6–11 · you hit 12–13", sub: "A real battle, replayed from chain data" },
+  { title: "Element guessed right → Plain", sub: "6/6 battles recomputed in your browser" },
 ];
 
 const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -164,10 +185,10 @@ const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, 
 function caption({ title, sub }, n) {
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${CAPTION_H}">
-      <circle cx="40" cy="${CAPTION_H / 2}" r="22" fill="${INK}"/>
-      <text x="40" y="${CAPTION_H / 2 + 9}" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="26" fill="${BG}" text-anchor="middle">${n}</text>
+      <circle cx="40" cy="${CAPTION_H / 2}" r="22" fill="${BADGE}" stroke="${BADGE_TEXT}" stroke-width="3"/>
+      <text x="40" y="${CAPTION_H / 2 + 9}" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="26" fill="${BADGE_TEXT}" text-anchor="middle">${n}</text>
       <text x="76" y="${CAPTION_H / 2 - 8}" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${title.length > 34 ? 25 : 29}" fill="${INK}">${esc(title)}</text>
-      <text x="76" y="${CAPTION_H / 2 + 28}" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#6b5a4c">${esc(sub)}</text>
+      <text x="76" y="${CAPTION_H / 2 + 28}" font-family="Arial, Helvetica, sans-serif" font-size="23" fill="#dcc7a4">${esc(sub)}</text>
     </svg>`,
   );
 }
@@ -194,21 +215,18 @@ async function compose() {
     .extract({ left: 0, top: 0, width: Math.min(LOG_CROP_WIDTH, logMeta.width), height: logMeta.height })
     .toBuffer();
   const f2log = await sharp(logPart).resize(inner, area - stageH - 8, { fit: "contain", background: BG, position: "left", kernel: "lanczos3" }).png().toBuffer();
-  // frame 3: the two cards' art side by side
-  const half = Math.floor((inner - 12) / 2);
-  const f3a = await fit("f3-radiant.png", half, area, true);
-  const f3b = await fit("f3-scarred.png", half, area, true);
+  // frame 3: the finished card
+  const f3 = await fit("f3-card.png", inner, area, true);
 
   const layers = [
     { input: f1, left: 16, top: 16 },
     { input: f2stage, left: W + 16, top: 16 },
     { input: f2log, left: W + 16, top: 16 + stageH + 8 },
-    { input: f3a, left: 2 * W + 16, top: 16 },
-    { input: f3b, left: 2 * W + 16 + half + 12, top: 16 },
+    { input: f3, left: 2 * W + 16, top: 16 },
   ];
   FRAMES.forEach((f, i) => layers.push({ input: caption(f, i + 1), left: i * W, top: H - CAPTION_H }));
   // thin separators between the frames
-  const line = await sharp({ create: { width: 2, height: H - 40, channels: 4, background: "#e2d6c4" } }).png().toBuffer();
+  const line = await sharp({ create: { width: 2, height: H - 40, channels: 4, background: "#5a4434" } }).png().toBuffer();
   layers.push({ input: line, left: W - 1, top: 20 }, { input: line, left: 2 * W - 1, top: 20 });
   await sharp({ create: { width: 3 * W, height: H, channels: 4, background: BG } })
     .composite(layers)

@@ -181,13 +181,17 @@ describe("first game", () => {
     expect(last).toMatchObject({ open: true, tone: "last" });
     expect(last.detail).toMatch(/end of its life/);
   });
-  it("battle 6 unevolved: the end-of-life guesses' class applies when the battle settles (not after a flee)", () => {
+  it("battle 6 unevolved: the end-of-life guesses' class applies when the battle settles; a first game never flees", () => {
     const nature = { element: 2, affinity: 1 };
     const radiant = evolutionFromCode(evolutionCode(nature, 2, 1));
     const c = first({ battlesPlayed: 6, wins: 3, hearts: 2, lastBattleSettled: false, opponent: 0 });
     expect(projectCareer(c, { won: true, valid: true, evolution: radiant })).toMatchObject({ status: "retired", evolution: { class: "radiant", battle: null, remaining: 0 } });
-    const fleeing = first({ battlesPlayed: 6, wins: 0, hearts: 1, lastBattleSettled: false, opponent: 0 });
-    expect(projectCareer(fleeing, { won: false, valid: true, evolution: radiant }).status).toBe("fled");
+    // losing battle 6 on the last heart, unevolved: in a first game it evolves at the end of its life instead of fleeing
+    const lastHeart = first({ battlesPlayed: 6, wins: 0, hearts: 1, lastBattleSettled: false, opponent: 0 });
+    expect(projectCareer(lastHeart, { won: false, valid: true, evolution: radiant })).toMatchObject({ status: "retired", evolution: { class: "radiant" } });
+    // free play still flees when the last heart goes unevolved
+    const freeLastHeart = creature({ mode: 1, battlesPlayed: 5, wins: 0, hearts: 1, lastBattleSettled: false, opponent: 0 });
+    expect(projectCareer(freeLastHeart, { won: false, valid: true }).status).toBe("fled");
     // settled on-chain: evolvedAt 7, remaining 0
     expect(careerFromChain(first({ battlesPlayed: 6, evolvedAt: 7, evoClass: "plain", status: "retired", endReason: "finished" })).evolution).toEqual({ class: "plain", battle: null, remaining: 0 });
     expect(classAtBattle({ evolvedAt: 7, evoClass: "plain" }, 6)).toBe("none");

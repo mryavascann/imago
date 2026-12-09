@@ -11,6 +11,19 @@ export type Outcome = {
   kind: "koByMe" | "koOnMe" | "points" | "tie" | "invalidMe" | "invalidRival";
 };
 
+/** The line shown after a battle without the "Attuned!" sticker. */
+export const NO_ATTUNED_LINE = "No 'Attuned!' this time. It shows only half the time even when your focus is right.";
+
+/**
+ * The result-area line about "Attuned!": after a battle in which the sticker did not appear, always the same
+ * sentence, whether the focus matched or not (it must not leak anything). A Radiant creature never sees "Attuned!"
+ * (its attunement is permanent), so it never gets the line either. Null when nothing is to be said.
+ */
+export function attunedNote(steps: readonly Step[], look: "plain" | "radiant" | "scarred"): string | null {
+  if (look === "radiant") return null;
+  return steps.some((s) => s.kind === "attuned") ? null : NO_ATTUNED_LINE;
+}
+
 /**
  * @param steps the owner's script (faints come from it)
  * @param won whether this owner's side won (public)

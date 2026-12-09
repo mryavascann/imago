@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { useAsync } from "../../game/hooks";
 import { loadSigns } from "../../game/signs";
 import type { Creature } from "../../game/types";
+import { DrawnIcon } from "./drawn";
 import { SignsStrip } from "./SignsStrip";
 
 export type NextStep = { label: string; to?: string; onClick?: () => void; disabled?: boolean; title?: string };
@@ -16,15 +17,15 @@ export function GameNav({ where, next, notes, home = false }: { where?: string; 
   return (
     <nav className="game-nav" aria-label="Game">
       {!home && (
-        <Link to="/" className="game-nav-home">
-          ← Nest
+        <Link to="/" className="game-nav-home icon-btn" title="Back to the Nest">
+          <DrawnIcon name="icon-nav-nest" /> <span>Nest</span>
         </Link>
       )}
       {where && <span className="game-nav-where">{where}</span>}
       <span className="game-nav-right">
         {showNotes && (
           <button type="button" className={`game-nav-notes ${open ? "on" : ""}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            Battle notes{open ? " ▴" : " ▾"}
+            <DrawnIcon name="icon-nav-notes" /> Battle notes{open ? " ▴" : " ▾"}
           </button>
         )}
         {next &&

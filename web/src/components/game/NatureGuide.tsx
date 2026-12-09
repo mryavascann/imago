@@ -1,5 +1,7 @@
 // "How to read your nature": a compact helper, closed by default, available from Setup and Arena.
 import { AFFINITY_SIGNS, ATTUNED_REMINDER, ELEMENT_SIGNS, ELEMENT_WHEEL, FOCUS_FEEDBACK, READING_CAVEATS, WHEEL_HINT } from "../../game/model/terms";
+import { ELEMENT_NAMES } from "../../game/types";
+import { DrawnIcon, ElementIcon } from "./drawn";
 import { Term } from "./Term";
 
 /** One sentence for the focus just picked (how its trace is read) and the constant "Attuned!" reminder. */
@@ -20,7 +22,9 @@ export function ElementWheel() {
       <p className="element-wheel-line" aria-label={`Element wheel: ${ELEMENT_WHEEL}`}>
         {ELEMENT_WHEEL.split(" > ").map((e, i, all) => (
           <span key={i}>
-            <strong>{e}</strong>
+            <strong className="wheel-el">
+              <ElementIcon element={ELEMENT_NAMES.indexOf(e as (typeof ELEMENT_NAMES)[number])} /> {e}
+            </strong>
             {i < all.length - 1 && <span className="muted"> beats </span>}
           </span>
         ))}
@@ -33,7 +37,9 @@ export function ElementWheel() {
 export function NatureGuide({ open = false }: { open?: boolean }) {
   return (
     <details className="nature-guide" open={open}>
-      <summary>How to read your nature</summary>
+      <summary>
+        <DrawnIcon name="icon-nav-help" /> How to read your nature
+      </summary>
       <div className="nature-guide-body">
         <div>
           <h4>Affinity: what each focus can show</h4>

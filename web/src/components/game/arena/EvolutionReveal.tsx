@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { CreatureRef } from "../../../art/manifest";
 import { CLASS_LABEL, ELEMENT_NAMES, STAT_NAMES } from "../../../game/types";
 import { CreatureStill, useArtName } from "../bits";
+import { ClassStamp, ElementIcon, StatIcon } from "../drawn";
 import { usePrefersReducedMotion } from "../motion";
 
 type Cls = "radiant" | "plain" | "scarred";
@@ -75,14 +76,18 @@ export function EvolutionReveal({
       <h2>Evolution</h2>
       {guesses && (
         <p className="guess-cards">
-          <span className="guess-card">Element guess: {ELEMENT_NAMES[guesses.element]}</span>
-          <span className="guess-card">Affinity guess: {STAT_NAMES[guesses.affinity]}</span>
+          <span className="guess-card">
+            <ElementIcon element={guesses.element} /> Element guess: {ELEMENT_NAMES[guesses.element]}
+          </span>
+          <span className="guess-card">
+            <StatIcon stat={guesses.affinity} /> Affinity guess: {STAT_NAMES[guesses.affinity]}
+          </span>
         </p>
       )}
       <div className={`evo-stage s${stage}`}>
         {stage < 2 ? <CreatureStill refx={{ kind: "hatchling" }} look="plain" size={200} /> : <CreatureStill refx={after} look={cls} size={200} />}
         {stage === 1 && <div className="evo-flash" aria-hidden="true" />}
-        {stage === 2 && <span className={`stamp evo-stamp ${cls}`}>{CLASS_LABEL[cls]}</span>}
+        {stage === 2 && <ClassStamp cls={cls} className="evo-stamp" />}
       </div>
       {stage === 2 && (
         <div className="evo-text">

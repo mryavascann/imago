@@ -1,11 +1,13 @@
 // Card & verification (/card/:id): the creature's card (form still, look, class, record, card value and score)
 // and, after retirement, the browser's recomputation of each battle from the publicly revealed values.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { BackToNest, CreatureStill, ErrorBox, Waiting, useArtName, useWalletReady } from "../../components/game/bits";
+import { BackToNest, ErrorBox, Waiting, useArtName, useWalletReady } from "../../components/game/bits";
 import { GameNav, type NextStep } from "../../components/game/GameNav";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { PoppedStamp } from "../../components/game/Popped";
+import { CardFrame, type FrameKind } from "../../components/game/CardFrame";
+import { ClassStamp, DrawnIcon, DrawnPart, ElementIcon, Encrypted, Lock } from "../../components/game/drawn";
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { addressUrl, txUrl } from "../../config";
@@ -53,6 +55,12 @@ export function Card() {
       </section>
     );
   const { c, retired } = data.data;
+  return <CardLoaded c={c} retired={retired} />;
+}
+
+function CardLoaded({ c, retired }: { c: Creature; retired: Awaited<ReturnType<typeof findRetired>> }) {
+  // the verification result, once the panel below has it: 6/6 puts the drawn seal on the card
+  const [verified, setVerified] = useState<{ verified: number; total: number } | null>(null);
   const next: NextStep | null =
     c.status === "active" && !c.seed
       ? { label: c.battlesPlayed >= LIFESPAN ? (isFirstGame(c) ? "Finish" : "Retire") : "Continue the career", to: `/setup/${c.id}` }
@@ -71,7 +79,7 @@ export function Card() {
           note={c.evolvedAt > LIFESPAN ? "It evolved at the end of its life, with the guesses of its last battle. Retired: its whole nature is public now." : "Retired: its whole nature is public now."}
         />
       )}
-      <CreatureCard c={c} />
+      <CreatureCard c={c} verified={verified} />
       {retired && (
         <p className="muted">
           {retired.reason !== "fled" && END_TEXT[retired.reason]}{" "}
@@ -81,7 +89,7 @@ export function Card() {
         </p>
       )}
       {c.status === "retired" && !c.seed ? (
-        <VerificationPanel c={c} />
+        <VerificationPanel c={c} onResult={setVerified} />
       ) : c.seed ? (
         <p className="muted">
           {c.status === "retired"
@@ -106,39 +114,68 @@ export function Card() {
   );
 }
 
-function CreatureCard({ c }: { c: Creature }) {
+function CreatureCard({ c, verified }: { c: Creature; verified: { verified: number; total: number } | null }) {
   const art = artOf(c);
   const name = useArtName(art.ref);
-  const look = c.popped ? "popped" : c.evoClass;
+  const kind: FrameKind = c.evoClass === "none" ? "plain" : c.evoClass;
+  const sixOfSix = !!verified && verified.total > 0 && verified.verified === verified.total;
+  const kindLine = c.seed
+    ? c.seedKind === SEED_KIND.tutorial1 || c.seedKind === SEED_KIND.tutorial2
+      ? "Training rival of a first game"
+      : c.seedKind === SEED_KIND.stock || c.seedKind === SEED_KIND.minted
+        ? "Hunchling reserved for a first game"
+        : "Seed creature"
+    : c.evoClass !== "none"
+      ? `${ELEMENT_NAMES[c.element]} imago`
+      : c.evolvedAt
+        ? "Evolving"
+        : c.status === "retired"
+          ? c.endReason === "fled"
+            ? "Hunchling, fled before evolving"
+            : "Hunchling, never evolved"
+          : "Hunchling, nature hidden";
   return (
-    <article className={`creature-card look-${look}`}>
-      <div className="card-art">
-        <CreatureStill refx={art.ref} look={art.look} size={220} />
-        {c.evoClass !== "none" && <span className={`stamp ${c.evoClass}`}>{CLASS_LABEL[c.evoClass]}</span>}
-        {c.popped && <PoppedStamp />}
-      </div>
-      <div className="card-body">
-        <h1>
+    <article className={`creature-card look-${c.popped ? "popped" : c.evoClass}`}>
+      <CardFrame
+        kind={kind}
+        creature={art.ref}
+        look={art.look}
+        name={
+          <>
+            {name} <small>#{c.id}</small>
+          </>
+        }
+        overlays={
+          <>
+            {c.evoClass !== "none" && !c.popped && <ClassStamp cls={c.evoClass} className="card-stamp" />}
+            {c.popped && (
+              <>
+                <DrawnPart name="band-admin" alt="ADMIN" className="card-admin" />
+                <PoppedStamp className="card-stamp" />
+              </>
+            )}
+            {!c.seed &&
+              (sixOfSix ? (
+                <DrawnPart name="seal-verified" alt={`${verified!.verified}/${verified!.total} verified`} className="card-seal" />
+              ) : (
+                <DrawnPart name="badge-pending" alt="Verification pending" className="card-seal pending" />
+              ))}
+          </>
+        }
+      >
+        <p>{kindLine}</p>
+        {!c.seed && (
+          <p>
+            <DrawnIcon name="icon-trophy" /> {c.wins}–{lossesOf(c)} · score <strong>{formatX2(c.scoreX2)}</strong>
+          </p>
+        )}
+      </CardFrame>
+      <div className="panel card-body">
+        <h1 className="card-title">
           {name} #{c.id}
         </h1>
         <p className="muted">
-          {c.seed
-            ? c.seedKind === SEED_KIND.tutorial1 || c.seedKind === SEED_KIND.tutorial2
-              ? "Training rival of a first game"
-              : c.seedKind === SEED_KIND.stock || c.seedKind === SEED_KIND.minted
-                ? "Hunchling reserved for a first game"
-                : "Seed creature"
-            : c.evoClass !== "none"
-              ? `${ELEMENT_NAMES[c.element]} imago`
-              : c.evolvedAt
-                ? "Evolving"
-                : c.status === "retired"
-                  ? c.endReason === "fled"
-                    ? "Hunchling, fled before evolving"
-                    : "Hunchling, never evolved"
-                  : "Hunchling, nature hidden"}{" "}
-          ·{" "}
-          {c.status === "retired" ? "retired" : "active"} · owner{" "}
+          {kindLine} · {c.status === "retired" ? "retired" : "active"} · owner{" "}
           <a href={addressUrl(c.owner)} target="_blank" rel="noreferrer" className="mono">
             {c.owner.slice(0, 8)}…
           </a>
@@ -156,6 +193,25 @@ function CreatureCard({ c }: { c: Creature }) {
                 <th>Hearts</th>
                 <td>
                   <HeartsDisplay view={heartsView(c, null)} compact />
+                </td>
+              </tr>
+              <tr>
+                <th>Nature</th>
+                <td>
+                  {c.evoClass !== "none" || c.status === "retired" ? (
+                    <span className="opened">
+                      <Lock open />{" "}
+                      {c.evoClass !== "none" ? (
+                        <>
+                          <ElementIcon element={c.element} /> {ELEMENT_NAMES[c.element]}
+                        </>
+                      ) : (
+                        "opened at retirement"
+                      )}
+                    </span>
+                  ) : (
+                    <Encrypted what="Element and affinity" caption={false} />
+                  )}
                 </td>
               </tr>
               <tr>
@@ -187,7 +243,7 @@ function CreatureCard({ c }: { c: Creature }) {
   );
 }
 
-function VerificationPanel({ c }: { c: Creature }) {
+function VerificationPanel({ c, onResult }: { c: Creature; onResult: (r: { verified: number; total: number }) => void }) {
   const [progress, setProgress] = useState("Starting…");
   // right after our own publish: re-read (pinned to its receipt block) and verify from the publication events
   const [afterPublish, setAfterPublish] = useState(0);
@@ -199,7 +255,8 @@ function VerificationPanel({ c }: { c: Creature }) {
   const s = summarize(v.data.rows.map((r) => r.verdict));
   const nature = v.data.nature;
   return (
-    <div className="card verification">
+    <div className="panel verification">
+      <ReportResult verified={s.verified} total={s.total} onResult={onResult} />
       <h2 className={s.mismatch ? "error-text" : s.verified === s.total ? "ok-text" : ""} data-testid="verified-headline">
         {s.verified}/{s.total} verified
         {s.pending > 0 && <small className="muted"> · {s.pending} pending</small>}
@@ -224,7 +281,9 @@ function VerificationPanel({ c }: { c: Creature }) {
           : "The revealed values were read by public decryption (with the KMS proof the contract checks)."}
       </p>
       <PublishBox v={v.data} onPublished={() => setAfterPublish((n) => n + 1)} />
-      <table className="kv verify-table">
+      <details className="verify-details">
+        <summary>Battle by battle: setups, dice and hits</summary>
+      <table className="kv verify-table stack">
         <thead>
           <tr>
             <th>Battle</th>
@@ -241,8 +300,15 @@ function VerificationPanel({ c }: { c: Creature }) {
           ))}
         </tbody>
       </table>
+      </details>
     </div>
   );
+}
+
+/** Hands the verification count up to the card (once per new result). */
+function ReportResult({ verified, total, onResult }: { verified: number; total: number; onResult: (r: { verified: number; total: number }) => void }) {
+  useEffect(() => onResult({ verified, total }), [verified, total, onResult]);
+  return null;
 }
 
 /** "Publish the proof on-chain": optional, one transaction per ≤ 50 handles (a first game: one). */
@@ -300,7 +366,7 @@ function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: stri
   return (
     <>
       <tr className={`verdict-${r.verdict.status}`}>
-        <td>
+        <td data-label="Battle">
           <Link to={`/arena/${r.battle.id}`}>
             {r.battle.battleNo}. #{r.battle.id}
           </Link>
@@ -313,15 +379,15 @@ function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: stri
             </>
           )}
         </td>
-        <td>{arenaName ?? r.battle.arena}</td>
-        <td>
+        <td data-label="Arena">{arenaName ?? r.battle.arena}</td>
+        <td data-label="Setups">
           #{r.battle.challenger} {sideText(sides.challenger)}
           <br />
           {rivalLabel(r.defender)} {sideText(r.verdict.status === "pending" && r.defender.status !== "retired" ? null : sides.defender)}
         </td>
-        <td>{dice ? `${dice.hits.join(" ")} · ${dice.crits.join(" ")} · ${dice.coins.join(" ")}` : "sealed"}</td>
-        <td>{res ? res.strikeHits.slice(0, res.strikeCount).join(", ") : "–"}</td>
-        <td>
+        <td data-label="Dice">{dice ? `${dice.hits.join(" ")} · ${dice.crits.join(" ")} · ${dice.coins.join(" ")}` : "sealed"}</td>
+        <td data-label="Hits">{res ? res.strikeHits.slice(0, res.strikeCount).join(", ") : "–"}</td>
+        <td data-label="Result">
           <strong>{r.verdict.status}</strong>
           <br />
           <small>{r.verdict.reason}</small>

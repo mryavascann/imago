@@ -36,6 +36,8 @@ export type CreatureEntry = {
    * actions that exist are listed (`creatures/<name>/plain/back-<action>-<n>.png`). Missing: front frames are used.
    */
   back?: Partial<Record<Action, ActionSpec>>;
+  /** Largest idle body per view (alpha >= 128), in frame px: height above the foot line and width. */
+  idleSize?: Partial<Record<View, { height: number; width: number }>>;
 };
 /** Which drawings a creature shows: from the front (default) or from behind (the own creature in battle). */
 export type View = "front" | "back";
@@ -83,15 +85,18 @@ export function framesFor(m: ArtManifest, ref: CreatureRef, look: Look, action: 
   return Array.from({ length: spec.frames }, (_, i) => `${base}/creatures/${c.name}/${folder}/${action}-${i + 1}.png`);
 }
 
-/** Whether the creature has back-view frames (at least its idle loop). */
+/**
+ * Whether the creature has its whole back view (idle, hit and attack drawn from behind). All nine creatures have it;
+ * a creature with only part of a back view plays its front frames, so it never turns around mid-battle.
+ */
 export function hasBack(m: ArtManifest, ref: CreatureRef): boolean {
-  return !!creatureEntry(m, ref).back?.idle;
+  const b = creatureEntry(m, ref).back;
+  return !!(b?.idle && b.hit && b.attack);
 }
 
 /**
- * Frames and timing of one action in one view. The back view plays the creature's back frames; an action without
- * back frames plays the back idle loop instead (never the front frames, which would turn the creature around mid-
- * battle), and a creature without any back frames plays its front frames (`view` in the result says which).
+ * Frames and timing of one action in one view. The back view plays the creature's back frames; a creature without a
+ * complete back view plays its front frames (`view` in the result says which).
  */
 export function actionFrames(
   m: ArtManifest,
@@ -102,10 +107,9 @@ export function actionFrames(
   base = ART_BASE,
 ): { urls: string[]; spec: ActionSpec; view: View } {
   const c = creatureEntry(m, ref);
-  if (view === "back" && c.back?.idle) {
-    const played: Action = c.back[action] ? action : "idle";
-    const spec = c.back[played]!;
-    return { urls: Array.from({ length: spec.frames }, (_, i) => `${base}/creatures/${c.name}/plain/back-${played}-${i + 1}.png`), spec, view: "back" };
+  if (view === "back" && hasBack(m, ref)) {
+    const spec = c.back![action]!;
+    return { urls: Array.from({ length: spec.frames }, (_, i) => `${base}/creatures/${c.name}/plain/back-${action}-${i + 1}.png`), spec, view: "back" };
   }
   return { urls: framesFor(m, ref, look, action, base), spec: c.actions[action], view: "front" };
 }

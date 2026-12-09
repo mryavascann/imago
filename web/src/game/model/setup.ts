@@ -1,5 +1,5 @@
 // Setup of one battle: four stats sharing a 16-point budget and a focus. Every rule number comes from @imago/rules.
-// The sliders can only produce in-range values, and the submit path refuses anything the rule calls invalid, so
+// The stat rails can only produce in-range values, and the submit path refuses anything the rule calls invalid, so
 // an honest player can never seal an invalid setup (an invalid setup "pops" the creature on-chain).
 import { FOCUS_COUNT, isValidSetup, SETUP_BUDGET, STAT_MAX } from "@imago/rules";
 import { GameError } from "../gameError";

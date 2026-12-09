@@ -4,7 +4,7 @@
   "layout": {
     "creatureFrame": "creatures/{name}/{look}/{action}-{frame}.png",
     "backFrame": "creatures/{name}/plain/back-{action}-{frame}.png",
-    "arena": "arenas/{name}.png",
+    "arena": "arenas/{name}.webp",
     "framesStartAt": 1
   },
   "frameSize": {
@@ -79,6 +79,16 @@
           "frameMs": 100,
           "loop": false
         }
+      },
+      "idleSize": {
+        "front": {
+          "height": 251,
+          "width": 219
+        },
+        "back": {
+          "height": 266,
+          "width": 201
+        }
       }
     },
     "embermoth": {
@@ -127,6 +137,21 @@
           "frames": 2,
           "frameMs": 160,
           "loop": false
+        },
+        "attack": {
+          "frames": 8,
+          "frameMs": 100,
+          "loop": false
+        }
+      },
+      "idleSize": {
+        "front": {
+          "height": 336,
+          "width": 336
+        },
+        "back": {
+          "height": 346,
+          "width": 325
         }
       }
     },
@@ -165,6 +190,33 @@
           "frames": "plain",
           "still": "creatures/magmaback/scarred/idle-1.png"
         }
+      },
+      "back": {
+        "idle": {
+          "frames": 3,
+          "frameMs": 250,
+          "loop": true
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": false
+        },
+        "attack": {
+          "frames": 8,
+          "frameMs": 100,
+          "loop": false
+        }
+      },
+      "idleSize": {
+        "front": {
+          "height": 274,
+          "width": 333
+        },
+        "back": {
+          "height": 292,
+          "width": 330
+        }
       }
     },
     "thornspring": {
@@ -201,6 +253,33 @@
         "scarred": {
           "frames": "plain",
           "still": "creatures/thornspring/scarred/idle-1.png"
+        }
+      },
+      "back": {
+        "idle": {
+          "frames": 3,
+          "frameMs": 250,
+          "loop": true
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": false
+        },
+        "attack": {
+          "frames": 8,
+          "frameMs": 100,
+          "loop": false
+        }
+      },
+      "idleSize": {
+        "front": {
+          "height": 416,
+          "width": 341
+        },
+        "back": {
+          "height": 428,
+          "width": 342
         }
       }
     },
@@ -239,6 +318,33 @@
           "frames": "plain",
           "still": "creatures/fungolem/scarred/idle-1.png"
         }
+      },
+      "back": {
+        "idle": {
+          "frames": 3,
+          "frameMs": 250,
+          "loop": true
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": false
+        },
+        "attack": {
+          "frames": 8,
+          "frameMs": 100,
+          "loop": false
+        }
+      },
+      "idleSize": {
+        "front": {
+          "height": 300,
+          "width": 285
+        },
+        "back": {
+          "height": 303,
+          "width": 290
+        }
       }
     },
     "quartzram": {
@@ -275,6 +381,33 @@
         "scarred": {
           "frames": "plain",
           "still": "creatures/quartzram/scarred/idle-1.png"
+        }
+      },
+      "back": {
+        "idle": {
+          "frames": 3,
+          "frameMs": 250,
+          "loop": true
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": false
+        },
+        "attack": {
+          "frames": 8,
+          "frameMs": 100,
+          "loop": false
+        }
+      },
+      "idleSize": {
+        "front": {
+          "height": 289,
+          "width": 311
+        },
+        "back": {
+          "height": 311,
+          "width": 300
         }
       }
     },
@@ -313,6 +446,33 @@
           "frames": "plain",
           "still": "creatures/geodillo/scarred/idle-1.png"
         }
+      },
+      "back": {
+        "idle": {
+          "frames": 3,
+          "frameMs": 250,
+          "loop": true
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": false
+        },
+        "attack": {
+          "frames": 8,
+          "frameMs": 100,
+          "loop": false
+        }
+      },
+      "idleSize": {
+        "front": {
+          "height": 262,
+          "width": 291
+        },
+        "back": {
+          "height": 316,
+          "width": 271
+        }
       }
     },
     "riptide": {
@@ -349,6 +509,33 @@
         "scarred": {
           "frames": "plain",
           "still": "creatures/riptide/scarred/idle-1.png"
+        }
+      },
+      "back": {
+        "idle": {
+          "frames": 3,
+          "frameMs": 250,
+          "loop": true
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": false
+        },
+        "attack": {
+          "frames": 8,
+          "frameMs": 100,
+          "loop": false
+        }
+      },
+      "idleSize": {
+        "front": {
+          "height": 352,
+          "width": 435
+        },
+        "back": {
+          "height": 421,
+          "width": 442
         }
       }
     },
@@ -387,6 +574,33 @@
           "frames": "plain",
           "still": "creatures/shellwhale/scarred/idle-1.png"
         }
+      },
+      "back": {
+        "idle": {
+          "frames": 3,
+          "frameMs": 250,
+          "loop": true
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": false
+        },
+        "attack": {
+          "frames": 8,
+          "frameMs": 100,
+          "loop": false
+        }
+      },
+      "idleSize": {
+        "front": {
+          "height": 284,
+          "width": 296
+        },
+        "back": {
+          "height": 301,
+          "width": 303
+        }
       }
     }
   },
@@ -412,28 +626,28 @@
     "0": {
       "name": "volcano",
       "displayName": "Volcano",
-      "file": "arenas/volcano.png",
+      "file": "arenas/volcano.webp",
       "width": 1600,
       "height": 900
     },
     "1": {
       "name": "forest",
       "displayName": "Forest",
-      "file": "arenas/forest.png",
+      "file": "arenas/forest.webp",
       "width": 1600,
       "height": 900
     },
     "2": {
       "name": "canyon",
       "displayName": "Canyon",
-      "file": "arenas/canyon.png",
+      "file": "arenas/canyon.webp",
       "width": 1600,
       "height": 900
     },
     "3": {
       "name": "lagoon",
       "displayName": "Lagoon",
-      "file": "arenas/lagoon.png",
+      "file": "arenas/lagoon.webp",
       "width": 1600,
       "height": 900
     }

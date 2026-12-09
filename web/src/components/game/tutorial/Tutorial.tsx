@@ -4,10 +4,11 @@
 import { useState, type ReactNode } from "react";
 import { INTRO_FRAMES, type Lesson, type TutorialControl } from "../../../game/model/tutorial";
 import { LIFESPAN } from "../../../game/types";
-import { Still } from "../../Sprite";
+import { DrawnPart, Encrypted } from "../drawn";
+import { MiniStage } from "../MiniStage";
 
 const CONTROL_NAME: Record<TutorialControl, string> = {
-  stats: "the four stat sliders",
+  stats: "the four stat rails",
   focus: "the focus picker",
   expected: "the “expected” line",
   arena: "the arena",
@@ -59,19 +60,32 @@ export function TutorialIntro({ ready, onDone }: { ready: boolean; onDone: () =>
   const frame = INTRO_FRAMES[i]!;
   const last = i === INTRO_FRAMES.length - 1;
   return (
-    <div className="tutorial-intro card" role="dialog" aria-label="Intro">
-      <div className={`intro-art art-${frame.art}`}>
-        <Still creature={{ kind: "hatchling" }} size={200} />
+    <div className="tutorial-intro panel" role="dialog" aria-label="Intro">
+      <MiniStage
+        arena={1}
+        egg={frame.art === "silhouette" ? 1 : undefined}
+        me={frame.art === "silhouette" ? undefined : { ref: { kind: "hatchling" }, look: "plain", animate: true }}
+        className={`intro-stage art-${frame.art}`}
+        label={frame.title}
+      >
+        {frame.art === "hatchling" && <DrawnPart name="egg-3" className="intro-shell" />}
         {frame.art === "sealed" && (
           <div className="intro-tags">
-            <span className="tag">Element: encrypted</span>
-            <span className="tag">Affinity: encrypted</span>
+            <Encrypted what="Element" />
+            <Encrypted what="Affinity" />
           </div>
         )}
+        <div className="ms-words">
+          <h2 className="scene-title">{frame.title}</h2>
+          <p className="scene-line">{frame.text}</p>
+        </div>
+      </MiniStage>
+      <div className="intro-dots" aria-hidden="true">
+        {INTRO_FRAMES.map((_, k) => (
+          <span key={k} className={k === i ? "on" : ""} />
+        ))}
       </div>
-      <h2>{frame.title}</h2>
-      <p>{frame.text}</p>
-      <div className="row">
+      <div className="row intro-actions">
         {!last && (
           <button className="primary" onClick={() => setI(i + 1)}>
             Next

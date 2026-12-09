@@ -9,7 +9,7 @@ import type { BarLevel } from "@imago/rules";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { actionFrames } from "../../../art/manifest";
 import { STAGE_PARTS, uiUrl, useUi } from "../../../art/ui";
-import type { Outcome } from "../../../game/model/outcome";
+import { attunedNote, type Outcome } from "../../../game/model/outcome";
 import { timeline, type Pace } from "../../../game/model/playback";
 import type { Step } from "../../../game/model/script";
 import { useManifest } from "../../Sprite";
@@ -95,6 +95,7 @@ export function BattlePlayback({
     }
   }, [done, onDone]);
 
+  const noAttuned = attunedNote(steps, me.look);
   const skip = () => setIndex(beats.length - 1);
   const replay = () => {
     setIndex(0);
@@ -119,6 +120,7 @@ export function BattlePlayback({
         <div className={`result-block ${outcome.won ? "win" : "loss"}`} role="status">
           <h2 className={`result ${outcome.won ? "win" : "loss"}`}>{outcome.headline}</h2>
           <p className="result-reason">{outcome.reason}</p>
+          {noAttuned && <p className="result-attuned">{noAttuned}</p>}
           {children}
         </div>
       )}
