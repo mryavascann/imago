@@ -2,7 +2,9 @@
 import { Interface, type Log, type Result } from "ethers";
 import artifact from "../abi/ImagoGame.json";
 import { withRead } from "../chain/rpc";
+import { createStore } from "../lib/store";
 import { sleep } from "../lib/time";
+import { createFreshness, justCreated, noteCreated, noteReceipt, pinFor, readFresh, type IdKind } from "./fresh";
 import { DEPLOYMENT, GAME } from "./deployment";
 import { END_REASON, EVO_CLASS, STATUS, type Battle, type BattleHandles, type Creature, type CreatureHandles, type Hex, type PoolCounts } from "./types";
 
@@ -10,10 +12,57 @@ export const gameInterface = new Interface(artifact.abi);
 
 type BlockTag = number | "latest";
 
-async function call(fn: string, args: unknown[], blockTag: BlockTag = "latest"): Promise<Result> {
+// ---- freshness after our own transactions (see fresh.ts) ---------------------------------------------------------
+
+const freshness = createFreshness();
+/** True while a read waits for the RPC node to catch up with one of our own transactions. */
+export const chainCatchingUp = createStore(false);
+
+/** Call with the block of every own confirmed transaction: reads right after it are pinned to that block. */
+export function noteOwnReceipt(blockNumber: number): void {
+  noteReceipt(freshness, blockNumber, Date.now());
+}
+
+/** Call with an id our own transaction just created: a "no such creature / battle" answer for it is retried. */
+export function noteCreatedId(kind: IdKind, id: number): void {
+  noteCreated(freshness, kind, id, Date.now());
+}
+
+/** Name of the game contract's custom error in a failed call, if it is one (local copy: errors.ts imports this file). */
+function revertName(err: unknown): string | null {
+  let e = err as Record<string, unknown> | undefined;
+  for (let i = 0; e && i < 6; i++) {
+    for (const v of [e.data, (e.info as { error?: { data?: unknown } })?.error?.data, (e.error as { data?: unknown })?.data]) {
+      if (typeof v === "string" && /^0x[0-9a-fA-F]{8}/.test(v)) {
+        try {
+          return gameInterface.parseError(v)?.name ?? "revert";
+        } catch {
+          return "revert";
+        }
+      }
+    }
+    e = (e.cause ?? e.error) as Record<string, unknown> | undefined;
+  }
+  return (err as { code?: string })?.code === "CALL_EXCEPTION" ? "revert" : null;
+}
+
+const UNKNOWN_ID: Record<string, IdKind> = { UnknownCreature: "creature", UnknownBattle: "battle" };
+
+async function call(fn: string, args: unknown[], blockTag?: BlockTag): Promise<Result> {
   const data = gameInterface.encodeFunctionData(fn, args);
-  const raw = await withRead((p) => p.call({ to: GAME, data, blockTag }));
-  return gameInterface.decodeFunctionResult(fn, raw);
+  const once = async (tag: BlockTag) => gameInterface.decodeFunctionResult(fn, await withRead((p) => p.call({ to: GAME, data, blockTag: tag })));
+  if (blockTag !== undefined) return once(blockTag);
+  const id = typeof args[0] === "number" || typeof args[0] === "bigint" ? Number(args[0]) : null;
+  return readFresh(once, {
+    pin: pinFor(freshness, Date.now()),
+    isRevert: (err) => revertName(err) !== null,
+    isFreshNotFound: (err) => {
+      const kind = UNKNOWN_ID[revertName(err) ?? ""];
+      return !!kind && id !== null && justCreated(freshness, kind, id, Date.now());
+    },
+    onLag: (on) => chainCatchingUp.set(on),
+    sleep,
+  });
 }
 
 const n = (v: unknown) => Number(v);
@@ -228,7 +277,17 @@ export async function getGameLogs(event: string, args: unknown[], fromBlock = DE
   const ev = gameInterface.getEvent(event);
   if (!ev) throw new Error(`Unknown event ${event}`);
   const topics = gameInterface.encodeFilterTopics(ev, args);
-  const head = await withRead((p) => p.getBlockNumber());
+  let head = await withRead((p) => p.getBlockNumber());
+  // right after one of our own transactions, wait until the node has its block (its events are in it)
+  const pin = pinFor(freshness, Date.now());
+  if (pin !== null && head < pin) {
+    chainCatchingUp.set(true);
+    for (let i = 0; head < pin && i < 30; i++) {
+      await sleep(1_000);
+      head = await withRead((p) => p.getBlockNumber());
+    }
+    chainCatchingUp.set(false);
+  }
   const out: ParsedLog[] = [];
   let step = 50_000;
   let hiccups = 0;

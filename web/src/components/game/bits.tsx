@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { FAUCET_URL } from "../../config";
 import { creatureEntry, type CreatureRef, type Look } from "../../art/manifest";
 import { DEPLOYMENT_ERROR } from "../../game/deployment";
+import { chainCatchingUp } from "../../game/chain";
+import { describeError } from "../../lib/time";
 import { explainError, type Explained } from "../../game/errors";
-import type { BarLevel } from "@imago/rules";
 import { GameNav } from "./GameNav";
 import { useElapsed } from "../../game/hooks";
 import { useStore } from "../../lib/store";
@@ -16,11 +17,18 @@ const isExplained = (e: unknown): e is Explained => !!e && typeof e === "object"
 /** An error with the next step(s) the player can take. */
 export function ErrorBox({ error, onRetry, onRematch, retryLabel = "Try again" }: { error: unknown; onRetry?: () => void; onRematch?: () => void; retryLabel?: string }) {
   const ex = isExplained(error) ? error : explainError(error);
+  const detail = isExplained(error) ? error.code ?? null : describeError(error);
   return (
     <div className="notice error game-error" role="alert">
       <p>{ex.message}</p>
+      {detail && detail !== ex.message && (
+        <details className="error-detail">
+          <summary>Technical detail</summary>
+          <code className="mono">{detail}</code>
+        </details>
+      )}
       <div className="row">
-        {ex.actions.includes("retry") && onRetry && <button onClick={onRetry}>{retryLabel}</button>}
+        {onRetry && (ex.actions.includes("retry") || !ex.actions.includes("rematch")) && <button onClick={onRetry}>{retryLabel}</button>}
         {ex.actions.includes("rematch") && onRematch && <button onClick={onRematch}>Pick a new rival</button>}
         {ex.actions.includes("switch-network") && <button onClick={() => void switchToSepolia()}>Switch to Sepolia</button>}
         {ex.actions.includes("get-eth") && (
@@ -52,32 +60,14 @@ export function DeploymentGate({ children }: { children: ReactNode }) {
 }
 
 /** A named wait: what is happening and for how long. Never a bare spinner. */
-export function Waiting({ text, since }: { text: string; since?: number }) {
+export function Waiting({ text, since, reading = false }: { text: string; since?: number; /** A chain read: says so when the RPC node is behind our own last transaction. */ reading?: boolean }) {
   const secs = useElapsed(since);
+  const catchingUp = useStore(chainCatchingUp);
   return (
     <p className="waiting" aria-live="polite">
-      <span className="pulse" aria-hidden="true" /> {text}
+      <span className="pulse" aria-hidden="true" /> {reading && catchingUp ? "Waiting for the chain to catch up with your last transaction…" : text}
       {since !== undefined && secs > 0 && <span className="muted"> · {secs} s</span>}
     </p>
-  );
-}
-
-const BAR_TEXT: Record<BarLevel, string> = {
-  aboveHalf: "above half",
-  halfToQuarter: "half to a quarter",
-  belowQuarter: "below a quarter",
-  fainted: "fainted",
-};
-const BAR_FILL: Record<BarLevel, number> = { aboveHalf: 100, halfToQuarter: 50, belowQuarter: 25, fainted: 0 };
-
-/** Own HP bar: four states only (the exact HP is never shown). */
-export function HpBar({ level, pulse }: { level: BarLevel; /** Changes when the bar just changed: flashes it once. */ pulse?: number }) {
-  return (
-    <div className={`hpbar ${level}`} role="meter" aria-label={`Your HP: ${BAR_TEXT[level]}`} aria-valuenow={BAR_FILL[level]} aria-valuemin={0} aria-valuemax={100}>
-      <div className="hpbar-fill" style={{ width: `${BAR_FILL[level]}%` }} />
-      {pulse !== undefined && <span key={pulse} className="hpbar-pulse" aria-hidden="true" />}
-      <span className="hpbar-text">Your HP: {BAR_TEXT[level]}</span>
-    </div>
   );
 }
 

@@ -2,7 +2,8 @@
 // three-frame intro shown while the encryption library loads. The first-game flow attaches these to its screens
 // later (the `highlight` id names the control the lesson rings); /dev/tutorial plays them with engine battles.
 // Rule numbers come from @imago/rules (first-game mode).
-import { evolutionEffect, lastEvolutionBattle, LIFESPAN, MODES } from "@imago/rules";
+import { evolutionEffect, lastEvolutionBattle, LIFESPAN, MODES, RULE } from "@imago/rules";
+import { ELEMENT_WHEEL } from "./terms";
 import type { Scenario } from "./sim";
 
 const FIRST = MODES.firstGame;
@@ -75,7 +76,7 @@ export const LESSONS: Lesson[] = [
     ],
     highlight: "expected",
     after: [
-      "“Very effective” or “Not very effective” on your hits is about your element against the rival's.",
+      `“Very effective” or “Not very effective” compares YOUR element with the RIVAL's (${ELEMENT_WHEEL}). It says nothing about the arena.`,
       "Your notes keep every battle's signs side by side, so you can compare.",
     ],
     afterHighlight: "signs",
@@ -85,12 +86,12 @@ export const LESSONS: Lesson[] = [
     battle: 4,
     title: "Arenas and the evolution gate",
     before: [
-      "Each battle is fought in one of four arenas, one per element: in your own element's arena you hit harder, and nothing on screen says so.",
+      `Each battle is fought in one of four arenas, one per element. The arena matters only when it IS your element: then every hit of yours lands about ${RULE.arena} above expected, and nothing on screen says so.`,
       `Evolution opens after ${FIRST.gateWins} wins, or after battle ${FIRST.gateOpensAfterBattle ?? FIRST.gateWins} in your first game.`,
     ],
     highlight: "arena",
     after: [
-      "Hits far above expected in one arena, battle after battle, mean that arena is your element.",
+      `Hits about ${RULE.arena} above expected in one arena, battle after battle, mean that arena is your element. “Very effective” is a different sign: it is about the rival, never the arena.`,
       "The gate is open now: evolve in any battle once you are confident.",
     ],
     afterHighlight: "gate",

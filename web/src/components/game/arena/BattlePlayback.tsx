@@ -1,22 +1,23 @@
-// Battle playback: the stage (own creature left facing right, rival right facing left, arena behind), played beat by
-// beat from game/model/playback.ts, with skip and replay, the battle log and the one-line reason of the result.
-// Used by the real Arena and by /dev/arena and /dev/tutorial alike.
+// Battle playback: the stage (BattleStage: own creature from behind at the bottom left, rival from the front at the top
+// right, arena behind, drawn plates and effects), played beat by beat from game/model/playback.ts, with skip and
+// replay, the battle log and the one-line reason of the result under the stage.
+// Used by the real Arena (owner views), /watch replays, /dev/arena and /dev/tutorial alike.
 //
-// Only the drawn frames move the creatures. Coded effects are UI transitions on a wrapper around the drawing
-// (shake, flash, faint fade), the damage pop, banners and the own HP bar. prefers-reduced-motion (or `reducedMotion`)
-// turns the effects off and holds the idle frame; the drawn attack and hit frames still play.
+// Only the drawn frames move the creatures. prefers-reduced-motion (or `reducedMotion`) turns the shakes, flashes and
+// bounces off and holds the idle frame; the drawn attack and hit frames still play.
 import type { BarLevel } from "@imago/rules";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { arenaUrl, framesFor, mirrorFor, type CreatureRef, type Element, type Look } from "../../../art/manifest";
+import { actionFrames } from "../../../art/manifest";
+import { STAGE_PARTS, uiUrl, useUi } from "../../../art/ui";
 import type { Outcome } from "../../../game/model/outcome";
-import { timeline, type Beat, type FighterBeat, type Pace, type Pop } from "../../../game/model/playback";
-import type { Step, Who } from "../../../game/model/script";
-import { Sprite, useManifest } from "../../Sprite";
-import { HpBar } from "../bits";
+import { timeline, type Pace } from "../../../game/model/playback";
+import type { Step } from "../../../game/model/script";
+import { useManifest } from "../../Sprite";
 import { usePrefersReducedMotion } from "../motion";
 import { Term } from "../Term";
+import { BattleStage, type FighterInfo, type StageHearts } from "./BattleStage";
 
-export type FighterInfo = { ref: CreatureRef; look: Look; name: string };
+export type { FighterInfo, StageHearts };
 
 export function BattlePlayback({
   arena,
@@ -27,6 +28,8 @@ export function BattlePlayback({
   reducedMotion,
   pace,
   onDone,
+  hearts,
+  holdBeat,
   children,
 }: {
   arena: number;
@@ -35,6 +38,10 @@ export function BattlePlayback({
   steps: Step[];
   /** Shown once the playback reaches the end (or is skipped). */
   outcome: Outcome | null;
+  /** Own hearts around this battle, drawn on the corner of the own plate (left off when not known). */
+  hearts?: StageHearts;
+  /** Dev pages: show this beat (index into the timeline) and stay on it, to look at one moment. */
+  holdBeat?: number;
   /** Force reduced motion (dev pages); otherwise the system setting decides. */
   reducedMotion?: boolean;
   pace?: Pace;
@@ -43,6 +50,7 @@ export function BattlePlayback({
   children?: ReactNode;
 }) {
   const { manifest } = useManifest();
+  const ui = useUi();
   const systemReduced = usePrefersReducedMotion();
   const reduced = reducedMotion ?? systemReduced;
   const beats = useMemo(() => timeline(steps, pace, rival.name), [steps, pace, rival.name]);
@@ -51,20 +59,33 @@ export function BattlePlayback({
   const beat = beats[Math.min(index, beats.length - 1)]!;
   const done = beat.done;
 
-  // preload every frame of both creatures, so no action starts on a blank image
+  // preload every frame of both creatures (the own one from behind) and the stage parts, so nothing starts blank
   useEffect(() => {
     if (!manifest) return;
-    for (const f of [me, rival])
-      for (const a of ["idle", "attack", "hit"] as const) for (const src of framesFor(manifest, f.ref, "plain", a)) new Image().src = src;
+    for (const [f, view] of [
+      [me, "back"],
+      [rival, "front"],
+    ] as const)
+      for (const a of ["idle", "attack", "hit"] as const) for (const src of actionFrames(manifest, f.ref, "plain", a, view).urls) new Image().src = src;
   }, [manifest, me, rival]);
+  useEffect(() => {
+    if (!ui) return;
+    for (const name of STAGE_PARTS) {
+      const src = uiUrl(ui, name);
+      if (src) new Image().src = src;
+    }
+  }, [ui]);
 
   // a new script starts from the beginning
   useEffect(() => setIndex(0), [beats]);
   useEffect(() => {
-    if (beat.done) return;
+    if (holdBeat !== undefined) setIndex(Math.min(holdBeat, beats.length - 1));
+  }, [holdBeat, beats]);
+  useEffect(() => {
+    if (beat.done || holdBeat !== undefined) return;
     const t = setTimeout(() => setIndex((i) => i + 1), beat.ms);
     return () => clearTimeout(t);
-  }, [index, beats, run]);
+  }, [index, beats, run, holdBeat]);
 
   const notified = useRef(false);
   useEffect(() => {
@@ -82,21 +103,7 @@ export function BattlePlayback({
 
   return (
     <div className={`card stage-card ${reduced ? "rm" : ""}`}>
-      <div
-        key={run}
-        className="stage"
-        style={manifest ? { backgroundImage: `url(${arenaUrl(manifest, arena as Element)})` } : undefined}
-        aria-label={`Battle in the ${manifest?.arenas[String(arena)]?.displayName ?? ""} arena`}
-      >
-        <div className="round-ind">{beat.round ? `Round ${beat.round}/3` : done ? "Done" : "Ready"}</div>
-        {beat.banner && beat.banner.side === null && (
-          <div key={beat.banner.id} className={`banner center tone-${beat.banner.tone}`}>
-            {beat.banner.text}
-          </div>
-        )}
-        <FighterSlot side="left" who="me" info={me} f={beat.me} beat={beat} reduced={reduced} bar={beat.bar} />
-        <FighterSlot side="right" who="rival" info={rival} f={beat.rival} beat={beat} reduced={reduced} />
-      </div>
+      <BattleStage arena={arena} me={me} rival={rival} beat={beat} won={outcome ? outcome.won : null} hearts={hearts} reduced={reduced} run={run} />
       <div className="row playback-controls">
         {!done ? (
           <button onClick={skip}>Skip to the result</button>
@@ -119,65 +126,7 @@ export function BattlePlayback({
   );
 }
 
-function FighterSlot({
-  side,
-  who,
-  info,
-  f,
-  beat,
-  reduced,
-  bar,
-}: {
-  side: "left" | "right";
-  who: Who;
-  info: FighterInfo;
-  f: FighterBeat;
-  beat: Beat;
-  reduced: boolean;
-  bar?: BarLevel;
-}) {
-  const { manifest } = useManifest();
-  const mirror = manifest ? mirrorFor(manifest, info.ref, side) : false;
-  const pop = beat.pop?.on === who ? beat.pop : null;
-  const banner = beat.banner && beat.banner.side === who ? beat.banner : null;
-  const fx = [f.shake && !reduced ? (f.heavy ? "shake-heavy" : "shake") : "", f.flash && !reduced ? "flash" : "", f.fainted ? "fainted" : ""].join(" ");
-  return (
-    <div className={`fighter ${side}`}>
-      {banner && (
-        <div key={banner.id} className={`banner tone-${banner.tone}`}>
-          {banner.tone === "attuned" ? <Term k="attuned">Attuned!</Term> : banner.tone === "surge" ? <Term k="surge">Surge!</Term> : banner.tone === "crit" ? <Term k="crit">Critical!</Term> : banner.text}
-        </div>
-      )}
-      {pop && <HitPop key={pop.id} pop={pop} />}
-      <div key={`fx-${f.key}`} className={`fx ${fx}`}>
-        <Sprite key={f.key} creature={info.ref} look="plain" action={f.action} size={190} mirror={mirror} paused={reduced && f.action === "idle"} className="fighter-art" />
-      </div>
-      {bar && <HpBar level={bar} pulse={beat.barChanged ? beat.pop?.id : undefined} />}
-      <div className="fighter-name">
-        {info.name}
-        {f.fainted && <span className="tag fainted-tag">fainted</span>}
-      </div>
-    </div>
-  );
-}
-
 const COMPARE_WORD = { above: "above", inside: "inside", below: "below" } as const;
-
-function HitPop({ pop }: { pop: Pop }) {
-  return (
-    <div className={`hit-pop ${pop.on === "me" ? "on-me" : "on-rival"} ${pop.crit ? "crit" : ""}`} aria-hidden="true">
-      <span className="hit-pop-label">{pop.label}</span>
-      {pop.crit && <span className="hit-pop-tag">Critical!</span>}
-      {pop.surge && <span className="hit-pop-tag">Surge!</span>}
-      {pop.effectiveness && <span className="hit-pop-effect">{pop.effectiveness}</span>}
-      {pop.expected && (
-        <span className={`hit-pop-expected ${pop.expected.compare}`}>
-          expected {pop.expected.label} · {COMPARE_WORD[pop.expected.compare]}
-        </span>
-      )}
-    </div>
-  );
-}
 
 const BAR_WORDS: Record<BarLevel, string> = { aboveHalf: "above half", halfToQuarter: "half to a quarter", belowQuarter: "below a quarter", fainted: "fainted" };
 

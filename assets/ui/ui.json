@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "generatedBy": "tools/art/prepare-ui.mjs",
+  "note": "Sizes and geometry in this file's own pixels (the images as written here). slot = recessed bar area incl. its dark outline (inset a fill ~3 px). caps = rounded end width of a 3-slice fill: only the middle stretches.",
+  "parts": {
+    "fx-earth": {
+      "file": "ui/fx-earth.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-earth.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-fire": {
+      "file": "ui/fx-fire.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-fire.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-grass": {
+      "file": "ui/fx-grass.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-grass.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-hit-1": {
+      "file": "ui/fx-hit-1.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-hit-1.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-hit-2": {
+      "file": "ui/fx-hit-2.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-hit-2.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-hit-3": {
+      "file": "ui/fx-hit-3.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-hit-3.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-hit-4": {
+      "file": "ui/fx-hit-4.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-hit-4.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-water": {
+      "file": "ui/fx-water.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-water.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "heart-cracked": {
+      "file": "ui/heart-cracked.png",
+      "width": 110,
+      "height": 96,
+      "source": {
+        "file": "heart-cracked.png",
+        "width": 146,
+        "height": 128
+      }
+    },
+    "heart-empty": {
+      "file": "ui/heart-empty.png",
+      "width": 110,
+      "height": 96,
+      "source": {
+        "file": "heart-empty.png",
+        "width": 146,
+        "height": 128
+      }
+    },
+    "heart-full": {
+      "file": "ui/heart-full.png",
+      "width": 110,
+      "height": 96,
+      "source": {
+        "file": "heart-full.png",
+        "width": 146,
+        "height": 128
+      }
+    },
+    "hp-fill-ghost": {
+      "file": "ui/hp-fill-ghost.png",
+      "width": 244,
+      "height": 49,
+      "source": {
+        "file": "hp-fill-ghost.png",
+        "width": 244,
+        "height": 49
+      },
+      "caps": 24
+    },
+    "hp-fill-green": {
+      "file": "ui/hp-fill-green.png",
+      "width": 244,
+      "height": 49,
+      "source": {
+        "file": "hp-fill-green.png",
+        "width": 244,
+        "height": 49
+      },
+      "caps": 24
+    },
+    "hp-fill-red": {
+      "file": "ui/hp-fill-red.png",
+      "width": 243,
+      "height": 49,
+      "source": {
+        "file": "hp-fill-red.png",
+        "width": 243,
+        "height": 49
+      },
+      "caps": 24
+    },
+    "hp-fill-yellow": {
+      "file": "ui/hp-fill-yellow.png",
+      "width": 244,
+      "height": 49,
+      "source": {
+        "file": "hp-fill-yellow.png",
+        "width": 244,
+        "height": 49
+      },
+      "caps": 24
+    },
+    "hp-plate-frame": {
+      "file": "ui/hp-plate-frame.png",
+      "width": 720,
+      "height": 149,
+      "source": {
+        "file": "hp-plate-frame.png",
+        "width": 720,
+        "height": 149
+      },
+      "slot": {
+        "x": 119,
+        "y": 74,
+        "width": 564,
+        "height": 45
+      }
+    },
+    "hp-plate-rival": {
+      "file": "ui/hp-plate-rival.png",
+      "width": 331,
+      "height": 134,
+      "source": {
+        "file": "hp-plate-rival.png",
+        "width": 331,
+        "height": 134
+      },
+      "slot": {
+        "x": 86,
+        "y": 66,
+        "width": 212,
+        "height": 37
+      }
+    },
+    "round-plaque": {
+      "file": "ui/round-plaque.png",
+      "width": 256,
+      "height": 164,
+      "source": {
+        "file": "round-plaque.png",
+        "width": 256,
+        "height": 164
+      }
+    },
+    "sticker-attuned": {
+      "file": "ui/sticker-attuned.png",
+      "width": 400,
+      "height": 202,
+      "source": {
+        "file": "sticker-attuned.png",
+        "width": 512,
+        "height": 259
+      }
+    },
+    "sticker-crit": {
+      "file": "ui/sticker-crit.png",
+      "width": 400,
+      "height": 243,
+      "source": {
+        "file": "sticker-crit.png",
+        "width": 512,
+        "height": 311
+      }
+    },
+    "sticker-defeat": {
+      "file": "ui/sticker-defeat.png",
+      "width": 400,
+      "height": 157,
+      "source": {
+        "file": "sticker-defeat.png",
+        "width": 512,
+        "height": 201
+      }
+    },
+    "sticker-ko": {
+      "file": "ui/sticker-ko.png",
+      "width": 400,
+      "height": 263,
+      "source": {
+        "file": "sticker-ko.png",
+        "width": 512,
+        "height": 337
+      }
+    },
+    "sticker-surge": {
+      "file": "ui/sticker-surge.png",
+      "width": 400,
+      "height": 195,
+      "source": {
+        "file": "sticker-surge.png",
+        "width": 512,
+        "height": 250
+      }
+    },
+    "sticker-victory": {
+      "file": "ui/sticker-victory.png",
+      "width": 400,
+      "height": 138,
+      "source": {
+        "file": "sticker-victory.png",
+        "width": 512,
+        "height": 177
+      }
+    }
+  }
+}

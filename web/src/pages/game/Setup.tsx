@@ -18,15 +18,13 @@ import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { grantPermit, hasPermit } from "../../fhe/api";
 import { battleFlow, startBattle } from "../../game/battleFlow";
-import { setupCache, viewCache } from "../../game/cache";
-import { readBattle, readCreature, readPendingBattle } from "../../game/chain";
+import { readCreature, readPendingBattle } from "../../game/chain";
 import { getSettlement } from "../../game/decrypt";
 import { GAME } from "../../game/deployment";
 import { explainError } from "../../game/errors";
 import { useAsync, useTx } from "../../game/hooks";
 import {
   artOf,
-  classAtBattle,
   FLED_TEXT,
   fleesIfLost,
   formatX2,
@@ -37,42 +35,15 @@ import {
   lossesOf,
   projectCareer,
 } from "../../game/model/career";
-import { ownerView, signsOf, type BattleSigns } from "../../game/model/script";
 import { BUDGET, DEFAULT_STATS, MAX_STAT, pointsLeft, setStat, setupProblems, type Stats } from "../../game/model/setup";
 import type { Settlement } from "../../game/model/settlement";
 import { lessonFor, type TutorialControl } from "../../game/model/tutorial";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, NO_EVOLVE, SEED_KIND, STAT_NAMES, type Creature } from "../../game/types";
+import { loadSigns } from "../../game/signs";
 import { useStore } from "../../lib/store";
 import { isTerminal } from "../../tx/status";
 
 const PERMIT_REASON = "lets your browser decrypt only your own battle signs";
-
-async function loadSigns(c: Creature): Promise<BattleSigns[]> {
-  const ids = c.battles.slice(0, c.battlesPlayed).filter(Boolean);
-  const out = await Promise.all(
-    ids.map(async (id) => {
-      const view = viewCache.get(id, "challenger");
-      if (!view) return null;
-      const b = await readBattle(id);
-      const setup = setupCache.get(id);
-      const cls = classAtBattle(c, b.battleNo);
-      const ov = ownerView(view);
-      const expected = setup ? expectedRange({ setup: setup.stats, evolution: cls, effectiveness: ov.effectiveness }) : null;
-      return signsOf({
-        battleId: id,
-        battleNo: b.battleNo,
-        arena: b.arena,
-        view: ov,
-        suppressAttuned: cls === "radiant",
-        setup: setup?.stats,
-        focus: setup?.focus,
-        expected,
-        won: b.settled ? b.challengerWins : undefined,
-      });
-    }),
-  );
-  return out.filter((x): x is BattleSigns => !!x);
-}
 
 export function Setup() {
   const id = Number(useParams().id);
@@ -88,7 +59,7 @@ export function Setup() {
     return (
       <section className="page">
         <BackToNest />
-        <Waiting text={`Reading creature #${id} from Sepolia…`} />
+        <Waiting reading text={`Reading creature #${id} from Sepolia…`} />
       </section>
     );
   return <SetupLoaded c={data.data.c} rival={data.data.rival} pending={data.data.pending} reload={data.reload} />;
@@ -160,7 +131,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const focusToSend = radiant ? c.guessAffinity : (tutorialFocus ?? focus);
   // first game, battle 6, still unevolved: the battle carries the two end-of-life guesses
   const endOfLife = firstGame && nextNo === LIFESPAN && !projected.evolution;
-  const showExpected = !firstGame || nextNo >= 3;
+  const showExpected = !firstGame || nextNo >= 2;
   const problems = setupProblems(stats, focusToSend);
   const rivalPublic = rival && rival.evoClass !== "none" ? rival.element : undefined;
   const expected = useMemo(
@@ -230,7 +201,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 
   return (
     <section className="page setup">
-      <GameNav where={`${name} #${c.id} · ${careerOver ? "career over" : `battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`}`} next={next} />
+      <GameNav where={`${name} #${c.id} · ${careerOver ? "career over" : `battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`}`} next={next} notes={c} />
       <div className="setup-head">
         <CreatureStill refx={art.ref} look={art.look} size={120} />
         <div>
@@ -453,7 +424,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 function Plain({ c, text, link }: { c: Creature; text: string; link?: boolean }) {
   return (
     <section className="page">
-      <GameNav where={`Creature #${c.id}`} next={link ? { label: "See its card", to: `/card/${c.id}` } : null} />
+      <GameNav where={`Creature #${c.id}`} next={link ? { label: "See its card", to: `/card/${c.id}` } : null} notes={c} />
       <h1>Creature #{c.id}</h1>
       <p>{text}</p>
     </section>

@@ -20,7 +20,7 @@ import { setupCache } from "../../game/cache";
 import { findBattleTx, isZeroHandle, readBattle, readBattleHandles, readCreature, readWhen } from "../../game/chain";
 import { getOwnView, getSettlement, publicNumbers } from "../../game/decrypt";
 import { useAsync, useTx } from "../../game/hooks";
-import { artOf, classAtBattle, FLED_TEXT, heartsView, isFirstGame, projectCareer } from "../../game/model/career";
+import { artOf, classAtBattle, FLED_TEXT, heartsView, isFirstGame, projectCareer, stageHearts } from "../../game/model/career";
 import { lessonFor } from "../../game/model/tutorial";
 import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
 import { outcomeOf } from "../../game/model/outcome";
@@ -98,7 +98,7 @@ function BattleArena({ battleId }: { battleId: number }) {
     return (
       <section className="page">
         <BackToNest />
-        <Waiting text={`Reading battle #${battleId} from Sepolia…`} />
+        <Waiting reading text={`Reading battle #${battleId} from Sepolia…`} />
       </section>
     );
   return <ArenaLoaded {...data.data} record={record?.action ?? null} txHash={tx.data?.txHash} reload={data.reload} />;
@@ -198,8 +198,8 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
     if (!view) return null;
     const ov = ownerView(view);
     const cls = role === "defender" ? (b.defenderEvolved ? d.evoClass : "none") : challengerClass;
-    // the first game introduces "expected" in battle 3
-    const setup = role === "challenger" && !(isFirstGame(c) && b.battleNo < 3) ? setupCache.get(b.id) : null;
+    // "expected" shows from battle 2 on (lesson 3 teaches it; battle 1 has nothing to compare yet)
+    const setup = role === "challenger" && !(isFirstGame(c) && b.battleNo < 2) ? setupCache.get(b.id) : null;
     const expected = setup ? expectedRange({ setup: setup.stats, evolution: cls, effectiveness: ov.effectiveness }) : null;
     return buildScript(ov, { suppressAttuned: cls === "radiant", expected });
   }, [view, role, b, c, d, challengerClass]);
@@ -252,7 +252,7 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
 
   return (
     <section className="page arena">
-      <GameNav where={`Battle #${b.id} · ${role === "challenger" ? `your battle ${b.battleNo} of ${LIFESPAN}` : role === "defender" ? "a defence" : "spectating"}`} next={next} />
+      <GameNav where={`Battle #${b.id} · ${role === "challenger" ? `your battle ${b.battleNo} of ${LIFESPAN}` : role === "defender" ? "a defence" : "spectating"}`} next={next} notes={role === "challenger" ? c : role === "defender" ? d : null} />
       <h1>
         Battle #{b.id} · creature #{c.id} challenges #{d.id}
       </h1>
@@ -280,10 +280,16 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
       {script && won !== null && (
         <BattlePlayback
           arena={b.arena}
-          me={{ ref: me.art.ref, look: me.art.look, name: `${myName} #${me.id} (you)` }}
-          rival={{ ref: rival.art.ref, look: rival.art.look, name: role !== "defender" && training ? `Training rival #${rival.id}` : `${rivalName} #${rival.id}` }}
+          me={{ ref: me.art.ref, look: me.art.look, name: `${myName} #${me.id}` }}
+          rival={{
+            ref: rival.art.ref,
+            look: rival.art.look,
+            name: `${rivalName} #${rival.id}`,
+            tag: role !== "defender" && training ? "Training rival" : undefined,
+          }}
           steps={script}
           outcome={outcome}
+          hearts={role === "challenger" && c.lastBattle === b.id ? stageHearts(heartsView(c, projected)) : undefined}
         />
       )}
       {!script && won !== null && (

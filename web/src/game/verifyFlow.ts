@@ -8,6 +8,7 @@ import { pickClear, type PublicDecryption } from "../fhe/api";
 import { PUBLIC_DECRYPT } from "../config";
 import { findBattlesOf, findPublished, readBattle, readCreature, readPublishHandles } from "./chain";
 import { publicProof } from "./decrypt";
+import { sleep } from "../lib/time";
 import { checkCareer, decodePublished, emptyFacts, factsFromEvents, publishGroups, type BattleFacts, type CareerCheck, type CreatureFacts, type PublishGroup } from "./model/published";
 import { clearToBigInt } from "./model/settlement";
 import type { BattleVerdict } from "./model/verify";
@@ -63,7 +64,14 @@ export const battleFacts = (b: Battle): BattleFacts => ({
   challengerWins: b.challengerWins,
 });
 
-export async function verifyCareer(c: Creature, onProgress?: (text: string) => void): Promise<Verification> {
+/** Waiting line while the relayer opens the sealed values (it refuses for a few seconds after a receipt: retried quietly). */
+export const OPENING_TEXT = "Opening the sealed values: waiting for the decryption service…";
+
+/**
+ * @param expectPublished set right after our own `publish` confirmed: the publication events must be there, so the
+ *   log query is repeated (a lagging node may not have them yet) instead of falling back to public decryption.
+ */
+export async function verifyCareer(c: Creature, onProgress?: (text: string) => void, { expectPublished = false }: { expectPublished?: boolean } = {}): Promise<Verification> {
   const say = (t: string) => onProgress?.(t);
   say("Reading the battles of this career from Sepolia…");
   const ids = c.battles.slice(0, c.battlesPlayed).filter(Boolean);
@@ -81,10 +89,18 @@ export async function verifyCareer(c: Creature, onProgress?: (text: string) => v
   ];
 
   say("Looking for published proofs on-chain…");
-  const ev = await findPublished(
-    creatures.map((x) => x.id),
-    battleList.map((x) => x.id),
-  );
+  const lookup = () =>
+    findPublished(
+      creatures.map((x) => x.id),
+      battleList.map((x) => x.id),
+    );
+  let ev = await lookup();
+  // right after our publish: wait for its events (each battle and this creature published) rather than decrypt again
+  for (let i = 0; expectPublished && i < 20 && !ev.creatures.some((l) => Number(l.args.id) === c.id); i++) {
+    say("Reading your publication from Sepolia…");
+    await sleep(1_500);
+    ev = await lookup();
+  }
   const seedOf = new Map(creatures.map((x) => [x.id, x.seed]));
   const facts = factsFromEvents(
     ev.creatures.map((l) => ({ id: l.args.id, element: l.args.element, affinity: l.args.affinity, seedSetup: [...l.args.seedSetup], seed: !!seedOf.get(Number(l.args.id)) })),
@@ -101,8 +117,9 @@ export async function verifyCareer(c: Creature, onProgress?: (text: string) => v
     const groups = publishGroups(missingCreatures, missingBattles, PUBLIC_DECRYPT.maxHandles);
     let k = 0;
     for (const g of groups) {
-      say(`Public decryption of the revealed values (request ${++k} of ${groups.length})…`);
-      const call = await decryptGroup(g, (t) => say(t));
+      k++;
+      say(groups.length > 1 ? `${OPENING_TEXT} (part ${k} of ${groups.length})` : OPENING_TEXT);
+      const call = await decryptGroup(g);
       decodePublished(g, call.values, facts);
       publishCalls.push(call.publish);
     }
@@ -143,13 +160,15 @@ export async function verifyCareer(c: Creature, onProgress?: (text: string) => v
 }
 
 /** One `publishHandles` request: handles from the contract, public decryption with proof, values in order. */
-async function decryptGroup(g: PublishGroup, say: (t: string) => void): Promise<{ values: bigint[]; publish: PublishCall }> {
+async function decryptGroup(g: PublishGroup): Promise<{ values: bigint[]; publish: PublishCall }> {
   const creatureIds = g.creatures.map((x) => x.id);
   const battleIds = g.battles.map((x) => x.id);
   const handles = await readPublishHandles(creatureIds, battleIds);
   if (handles.length !== g.handles) throw new Error(`publishHandles returned ${handles.length} handles, expected ${g.handles}.`);
+  // the relayer refuses public decryption for a few seconds after a receipt (NOT_ENTITLED, "not allowed for public
+  // decryption", internal_server_error): the retry policy repeats quietly; only its final timeout is an error
   const res: PublicDecryption = await publicProof(handles, {
-    onAttempt: (a) => say(`The relayer is not ready yet (attempt ${a.attempt}, ${(a.atMs / 1000).toFixed(0)} s). Retrying…`),
+    onAttempt: (a) => console.info(`[verify] relayer not ready (attempt ${a.attempt}, ${Math.round(a.atMs / 1000)} s): ${a.message}`),
   });
   const values = handles.map((h) => {
     const v = pickClear(res.clearValues, h);

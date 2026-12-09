@@ -1,8 +1,9 @@
 {
-  "version": 2,
+  "version": 3,
   "generatedBy": "tools/art/prepare-art.mjs",
   "layout": {
     "creatureFrame": "creatures/{name}/{look}/{action}-{frame}.png",
+    "backFrame": "creatures/{name}/plain/back-{action}-{frame}.png",
     "arena": "arenas/{name}.png",
     "framesStartAt": 1
   },
@@ -61,6 +62,23 @@
           "frames": "plain",
           "still": "creatures/hunchling/plain/idle-1.png"
         }
+      },
+      "back": {
+        "idle": {
+          "frames": 3,
+          "frameMs": 250,
+          "loop": true
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": false
+        },
+        "attack": {
+          "frames": 8,
+          "frameMs": 100,
+          "loop": false
+        }
       }
     },
     "embermoth": {
@@ -97,6 +115,18 @@
         "scarred": {
           "frames": "plain",
           "still": "creatures/embermoth/scarred/idle-1.png"
+        }
+      },
+      "back": {
+        "idle": {
+          "frames": 3,
+          "frameMs": 250,
+          "loop": true
+        },
+        "hit": {
+          "frames": 2,
+          "frameMs": 160,
+          "loop": false
         }
       }
     },

@@ -46,6 +46,10 @@ export function Layout() {
             </>
           )}
         </p>
+        <p className="muted small">
+          Fonts: Lilita One and Fredoka, SIL Open Font License 1.1 (<a href="/licenses/lilita-one-OFL.txt">Lilita One</a>,{" "}
+          <a href="/licenses/fredoka-OFL.txt">Fredoka</a>).
+        </p>
       </footer>
     </div>
   );

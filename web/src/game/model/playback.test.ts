@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PACE, durationOf, impactMs, timeline } from "./playback";
+import { BAR_COLOUR, BAR_FILL, DEFAULT_PACE, durationOf, impactMs, STAGE_TIMING, timeline } from "./playback";
 import { ANY_SCENARIO, simulate } from "./sim";
 import type { Step } from "./script";
 
@@ -19,25 +19,69 @@ describe("battle playback timeline", () => {
     expect(checked).toBe(60);
   });
 
-  it("pops the damage out of the TARGET and makes the target react at the impact", () => {
+  it("pops the damage out of the TARGET and makes the target react at the impact, after a hit-stop", () => {
     const b = simulate({ ...ANY_SCENARIO, seed: 5, end: "winPoints" })!;
     const beats = timeline(b.steps);
-    const impacts = beats.filter((x) => x.pop);
+    const stops = beats.filter((x) => x.pop && (x.me.frozen || x.rival.frozen));
+    const impacts = beats.filter((x) => x.pop && !x.me.frozen && !x.rival.frozen);
+    expect(stops.length).toBe(6);
     expect(impacts.length).toBe(6);
     const strikes = b.steps.filter((s): s is Extract<Step, { kind: "strike" }> => s.kind === "strike");
     impacts.forEach((beat, i) => {
       const s = strikes[i]!;
       const target = s.by === "me" ? "rival" : "me";
       expect(beat.pop!.on).toBe(target);
+      expect(beat.pop!.by).toBe(s.by);
       expect(beat.pop!.label).toBe(s.label);
       expect(beat[target].action).toBe("hit");
       expect(beat[target].shake).toBe(true);
+      expect(beat[target].flash).toBe(false);
       expect(beat[s.by].action).toBe("attack");
-      // the attack frames started on the beat before (same key: the drawing keeps playing into the impact)
-      const before = beats[beats.indexOf(beat) - (s.crit ? 2 : 1)]!;
-      expect(before[s.by].action).toBe("attack");
-      expect(before[s.by].key).toBe(beat[s.by].key);
+      // hit-stop right before: both frozen, target already in its hit frames (same key: no restart) and flashing,
+      // the same pop (same id: the number is not popped twice)
+      const stop = beats[beats.indexOf(beat) - 1]!;
+      expect(stop.me.frozen && stop.rival.frozen).toBe(true);
+      expect(stop[target].flash).toBe(true);
+      expect(stop[target].key).toBe(beat[target].key);
+      expect(stop.pop!.id).toBe(beat.pop!.id);
+      expect(stop.ms).toBe(s.crit ? DEFAULT_PACE.critHitStop : DEFAULT_PACE.hitStop);
+      expect(stop.ms + beat.ms).toBe(DEFAULT_PACE.impact);
+      // the attack frames started on the wind-up beat (same key: the drawing keeps playing into the impact)
+      const windup = beats[beats.indexOf(beat) - 2]!;
+      expect(windup[s.by].action).toBe("attack");
+      expect(windup[s.by].frozen).toBe(false);
+      expect(windup[s.by].key).toBe(beat[s.by].key);
+      expect(windup.ms).toBe(DEFAULT_PACE.windup);
     });
+  });
+
+  it("keeps the hit-stop within 60–100 ms (crit 120–150 ms) and the effect timings in their ranges", () => {
+    expect(DEFAULT_PACE.hitStop).toBeGreaterThanOrEqual(60);
+    expect(DEFAULT_PACE.hitStop).toBeLessThanOrEqual(100);
+    expect(DEFAULT_PACE.critHitStop).toBeGreaterThanOrEqual(120);
+    expect(DEFAULT_PACE.critHitStop).toBeLessThanOrEqual(150);
+    expect(STAGE_TIMING.ghostDelay).toBeGreaterThanOrEqual(300);
+    expect(STAGE_TIMING.ghostDelay).toBeLessThanOrEqual(500);
+    expect(STAGE_TIMING.ghostCatchUp).toBeGreaterThanOrEqual(400);
+    expect(STAGE_TIMING.ghostCatchUp).toBeLessThanOrEqual(600);
+    expect(STAGE_TIMING.stageShake).toBeGreaterThanOrEqual(150);
+    expect(STAGE_TIMING.stageShake).toBeLessThanOrEqual(250);
+    const fps = 1000 / STAGE_TIMING.fxFrame;
+    expect(fps).toBeGreaterThanOrEqual(12);
+    expect(fps).toBeLessThanOrEqual(15);
+    // the number has finished before the next action starts
+    expect(STAGE_TIMING.popIn + STAGE_TIMING.popOut).toBeLessThanOrEqual(DEFAULT_PACE.impact);
+  });
+
+  it("maps the four HP states to fill colour and a shrinking representative length", () => {
+    const order = ["aboveHalf", "halfToQuarter", "belowQuarter", "fainted"] as const;
+    expect(order.map((l) => BAR_COLOUR[l])).toEqual(["green", "yellow", "red", null]);
+    for (let k = 1; k < order.length; k++) expect(BAR_FILL[order[k]!]).toBeLessThan(BAR_FILL[order[k - 1]!]);
+    expect(BAR_FILL.aboveHalf).toBeGreaterThan(0.5);
+    expect(BAR_FILL.halfToQuarter).toBeLessThanOrEqual(0.5);
+    expect(BAR_FILL.halfToQuarter).toBeGreaterThan(0.25);
+    expect(BAR_FILL.belowQuarter).toBeLessThanOrEqual(0.25);
+    expect(BAR_FILL.fainted).toBe(0);
   });
 
   it("changes the own bar on the impact of the rival's hit, never before", () => {
@@ -53,15 +97,38 @@ describe("battle playback timeline", () => {
     expect(beats.at(-1)!.me.fainted).toBe(true);
   });
 
-  it("gives crit and Surge their own beat, and fainted creatures drop out", () => {
+  it("shows Surge before the strike, CRIT at the impact with a stage shake, and K.O. with a stage shake", () => {
     const b = simulate({ ...ANY_SCENARIO, seed: 2, speed: "me", surge: "yes", crit: "yes", end: "koRival2" })!;
     const beats = timeline(b.steps);
-    expect(beats.some((x) => x.banner?.tone === "surge" && x.banner.side === "me")).toBe(true);
-    expect(beats.some((x) => x.banner?.tone === "crit")).toBe(true);
+    const surge = beats.find((x) => x.sticker?.kind === "surge")!;
+    expect(surge.sticker!.on).toBe("me");
+    expect(surge.pop).toBeNull();
+    const crits = beats.filter((x) => x.sticker?.kind === "crit");
+    expect(crits.length).toBeGreaterThan(0);
+    for (const c of crits) {
+      expect(c.pop?.crit).toBe(true);
+      expect(c.sticker!.on).toBe(c.pop!.on);
+    }
+    // the stage shakes after the crit hit-stop, never during it, and on the faint
+    const shakes = beats.filter((x) => x.stageShake !== null);
+    for (const s of shakes) expect(s.me.frozen || s.rival.frozen).toBe(false);
+    expect(shakes.some((x) => x.pop?.crit)).toBe(true);
+    const ko = beats.find((x) => x.sticker?.kind === "ko")!;
+    expect(ko.sticker!.on).toBe("rival");
+    expect(ko.stageShake).not.toBeNull();
     const last = beats.at(-1)!;
     expect(last.done).toBe(true);
     expect(last.rival.fainted).toBe(true);
     expect(last.log).toBe(b.steps.length);
+    // a plain hit shakes only the target, not the stage
+    const plain = beats.filter((x) => x.pop && !x.pop.crit);
+    for (const p of plain) expect(p.stageShake).toBeNull();
+  });
+
+  it("shows Attuned! as a sticker on the own creature", () => {
+    const b = simulate({ ...ANY_SCENARIO, seed: 3, attuned: "yes", end: "winPoints" })!;
+    const beats = timeline(b.steps);
+    expect(beats.filter((x) => x.sticker?.kind === "attuned").map((x) => x.sticker!.on)).toEqual(["me"]);
   });
 
   it("puts the impact on the drawn attack's impact frame", () => {

@@ -1,7 +1,9 @@
 // Short explanations of the game's terms, shown where the term appears (hover, focus or tap). Rule numbers come from
 // @imago/rules, never from this file. One or two sentences each: these are hints, not the rulebook.
 //
-// The arena is explained without ever saying it helped: the player reads that from "expected" vs what they hit.
+// The two element signs are kept apart everywhere (players mixed them up): "Very effective / Not very effective"
+// compares YOUR element with the RIVAL's and says nothing about the arena; the arena only matters when it IS your
+// element, and then nothing is written on screen: your hits simply land about RULE.arena above "expected".
 import { DIE_SIDES, MODES, RULE, TYPICAL_OPPONENT_ARMOR } from "@imago/rules";
 
 export type TermKey = "surge" | "crit" | "expected" | "focus" | "attuned" | "hearts" | "protected" | "arena" | "effectiveness" | "flee";
@@ -40,11 +42,11 @@ export const TERMS: Record<TermKey, { title: string; text: string }> = {
   },
   arena: {
     title: "Arena",
-    text: "Each battle is fought in one of four arenas, one per element. A creature fighting in its own element's arena hits harder there. Nothing on screen says so.",
+    text: `Each battle is fought in one of four arenas, one per element. Only when the arena IS your element does it matter: every hit of yours lands about ${RULE.arena} above “expected”, and nothing on screen says so. The effectiveness words never refer to the arena.`,
   },
   effectiveness: {
     title: "Effectiveness",
-    text: "“Very effective” or “Not very effective” describes your element against the rival's. It shows only on your own hits, so it is a clue to your element.",
+    text: "“Very effective” or “Not very effective” compares YOUR element with the RIVAL's element. It says nothing about the arena. It shows only on your own hits.",
   },
   flee: {
     title: "Flee",
@@ -74,11 +76,27 @@ export const FOCUS_FEEDBACK: string[] = [
 /** The constant reminder next to the focus feedback. */
 export const ATTUNED_REMINDER = "“Attuned!” is the only certain sign: it shows in about half of the battles where the focus matched.";
 
-/** Element signs. */
+/** Element signs: two separate rules, never one about the other. */
 export const ELEMENT_SIGNS: string[] = [
-  "“Very effective” or “Not very effective” on your own hits tells you how your element fares against the rival's.",
-  "Hits far above “expected” in one arena, battle after battle, mean that arena is your element.",
+  "“Very effective” / “Not very effective” compares YOUR element with the RIVAL's element. It says nothing about the arena.",
+  `The arena matters only when it IS your element: then every hit of yours lands about ${RULE.arena} above “expected”, and nothing is written on screen.`,
 ];
+
+/** The element wheel: each element is very effective against the next one (index = element: Fire, Grass, Earth, Water). */
+export const ELEMENT_WHEEL = "Fire > Grass > Earth > Water > Fire";
+export const WHEEL_HINT =
+  "Against an evolved rival you can see its element: “Very effective” means you are the element just before it on the wheel, “Not very effective” the one just after it, no word means one of the other two.";
+
+/**
+ * What one effectiveness word says about your own element, given the rival's visible element (wheel order 0 Fire,
+ * 1 Grass, 2 Earth, 3 Water; each beats the next): the elements you can still be.
+ */
+export function elementsFromEffect(rivalElement: number, effect: "superior" | "neutral" | "weak"): number[] {
+  const r = ((rivalElement % 4) + 4) % 4;
+  if (effect === "superior") return [(r + 3) % 4];
+  if (effect === "weak") return [(r + 1) % 4];
+  return [r, (r + 2) % 4];
+}
 
 /** Why one battle is not enough. */
 export const READING_CAVEATS: string[] = [

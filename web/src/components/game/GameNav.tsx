@@ -1,26 +1,56 @@
-// Persistent game navigation: back to the Nest (the game's home) on the left, where you are in the middle, and the
-// next step on the right. Sticks to the top of the screen while scrolling.
+// Persistent game navigation: back to the Nest (the game's home) on the left, where you are in the middle, then
+// "Battle notes" (the signs of the creature's earlier battles, once it has fought) and the next step on the right.
+// Sticks to the top of the screen while scrolling, so the notes are one click away in the same place on every screen.
+import { useState } from "react";
 import { Link } from "react-router";
+import { useAsync } from "../../game/hooks";
+import { loadSigns } from "../../game/signs";
+import type { Creature } from "../../game/types";
+import { SignsStrip } from "./SignsStrip";
 
 export type NextStep = { label: string; to?: string; onClick?: () => void; disabled?: boolean; title?: string };
 
-export function GameNav({ where, next }: { where?: string; next?: NextStep | null }) {
+export function GameNav({ where, next, notes, home = false }: { where?: string; next?: NextStep | null; /** Creature whose battle notes the nav offers. */ notes?: Creature | null; /** On the Nest itself (no back link). */ home?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const showNotes = !!notes && notes.battlesPlayed > 0;
   return (
     <nav className="game-nav" aria-label="Game">
-      <Link to="/" className="game-nav-home">
-        ← Nest
-      </Link>
+      {!home && (
+        <Link to="/" className="game-nav-home">
+          ← Nest
+        </Link>
+      )}
       {where && <span className="game-nav-where">{where}</span>}
-      {next &&
-        (next.to ? (
-          <Link to={next.to} className="button primary game-nav-next" title={next.title}>
-            {next.label} →
-          </Link>
-        ) : (
-          <button type="button" className="primary game-nav-next" onClick={next.onClick} disabled={next.disabled} title={next.title}>
-            {next.label} →
+      <span className="game-nav-right">
+        {showNotes && (
+          <button type="button" className={`game-nav-notes ${open ? "on" : ""}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            Battle notes{open ? " ▴" : " ▾"}
           </button>
-        ))}
+        )}
+        {next &&
+          (next.to ? (
+            <Link to={next.to} className="button primary game-nav-next" title={next.title}>
+              {next.label} →
+            </Link>
+          ) : (
+            <button type="button" className="primary game-nav-next" onClick={next.onClick} disabled={next.disabled} title={next.title}>
+              {next.label} →
+            </button>
+          ))}
+      </span>
+      {showNotes && open && <NotesPanel c={notes!} onClose={() => setOpen(false)} />}
     </nav>
+  );
+}
+
+function NotesPanel({ c, onClose }: { c: Creature; onClose: () => void }) {
+  const signs = useAsync(() => loadSigns(c), [c.id, c.battlesPlayed]);
+  return (
+    <div className="game-nav-panel" role="region" aria-label={`Battle notes of creature #${c.id}`}>
+      <SignsStrip signs={signs.data ?? []} loading={signs.loading} />
+      <button type="button" className="link" onClick={onClose}>
+        Close the notes
+      </button>
+    </div>
   );
 }

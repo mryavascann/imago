@@ -17,6 +17,11 @@ import { Card } from "./pages/game/Card";
 import { Pipeline } from "./pages/dev/Pipeline";
 import { Diagnostics } from "./pages/dev/Diagnostics";
 import { ArtGallery } from "./pages/dev/ArtGallery";
+// Self-hosted fonts (SIL OFL 1.1; notices in public/licenses/): Lilita One for display text, Fredoka for small text.
+import "@fontsource/lilita-one/latin.css";
+import "@fontsource/fredoka/latin-400.css";
+import "@fontsource/fredoka/latin-500.css";
+import "@fontsource/fredoka/latin-600.css";
 import "./styles.css";
 
 const router = createBrowserRouter([

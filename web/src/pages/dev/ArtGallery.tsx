@@ -2,7 +2,7 @@
 // attack / hit frames playing, and the four arenas, so a human can eyeball the prepared art set.
 import { useEffect, useRef, useState } from "react";
 import { Sprite, Still, useManifest } from "../../components/Sprite";
-import { arenaUrl, mirrorFor, type Action, type CreatureRef, type Element, type Look } from "../../art/manifest";
+import { arenaUrl, mirrorFor, type Action, type CreatureRef, type Element, type Look, type View } from "../../art/manifest";
 
 const REFS: CreatureRef[] = [
   { kind: "hatchling" },
@@ -16,7 +16,7 @@ const checker: React.CSSProperties = {
 };
 
 /** One action of one creature. Non-looping actions (attack, hit) restart after a short pause while looping is on. */
-function ActionPreview({ creature, action, mirror, loop, replay }: { creature: CreatureRef; action: Action; mirror: boolean; loop: boolean; replay: number }) {
+function ActionPreview({ creature, action, mirror, loop, replay, view = "front" }: { creature: CreatureRef; action: Action; mirror: boolean; loop: boolean; replay: number; view?: View }) {
   const [run, setRun] = useState(0);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -31,6 +31,7 @@ function ActionPreview({ creature, action, mirror, loop, replay }: { creature: C
       action={action}
       size={160}
       mirror={mirror}
+      view={view}
       onEnd={() => {
         if (loop) timer.current = window.setTimeout(() => setRun((n) => n + 1), 450);
       }}
@@ -93,6 +94,20 @@ export function ArtGallery() {
                 </figure>
               ))}
             </div>
+            {c.back && (
+              <div className="sprites">
+                {ACTIONS.map((action) => (
+                  <figure key={action} style={{ margin: 0 }}>
+                    <div style={checker}>
+                      <ActionPreview creature={ref} action={action} mirror={false} loop={loop} replay={replay} view="back" />
+                    </div>
+                    <figcaption className="muted">
+                      back {action} · {c.back![action] ? `${c.back![action]!.frames} frames` : "not drawn: plays back idle"}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
           </div>
         );
       })}

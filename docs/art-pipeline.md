@@ -9,14 +9,22 @@ The raw drawings live outside the repo. `tools/art/prepare-art.mjs` turns them i
 <raw>/creatures/<name>/idle-hit-sheet[-vN].png   5 frames in one row (idle 1-3, hit 1-2), 4096x1024, RGBA
 <raw>/creatures/<name>/attack-sheet[-vN].png     8 frames, 4 columns x 2 rows, 2720x1530, RGBA
 <raw>/creatures/<name>/looks[-vN].png            Plain | Radiant | Scarred side by side, 2720x1530, RGBA (not for hunchling)
+<raw>/creatures/<name>/back-idle-hit-sheet[-vN].png  optional: back view, same grid as idle-hit (idle 1-3, hit 1-2)
+<raw>/creatures/<name>/back-attack-sheet[-vN].png    optional: back view, same grid as attack (4x2)
 <raw>/arenas/<volcano|lagoon|forest|canyon>.png  opaque, 16:9
+<raw>/ui/<part>[-vN].png + ui.json               individually cut UI parts (see "UI parts" below)
 ```
+
+The back sheets show the player's own creature from behind (the battle screen shows it large at the bottom left,
+looking up and to the right at the rival). They are optional per creature: today only `hunchling` (idle-hit and
+attack) and `embermoth` (idle-hit) have them; every other creature plays its front frames there.
 
 Creatures: hunchling, embermoth, magmaback, thornspring, fungolem, quartzram, geodillo, riptide, shellwhale.
 
 ### Which file is used
 
-For every creature and sheet kind (attack, idle-hit, looks) the script takes the highest-versioned file present:
+For every creature and sheet kind (attack, idle-hit, looks, back-idle-hit, back-attack) the script takes the
+highest-versioned file present (a missing back sheet is normal and skipped):
 `<base>.png` < `<base>-v2.png` < `<base>-v3.png` < ... Three tables at the top of the script handle the exceptions
 listed in the raw folder's `OKU.md`, plus one for placement:
 
@@ -63,14 +71,18 @@ per sheet) and a line per arena. The output is deterministic: running it twice g
   (a jump, usually drawn with a separate shadow below it), or a ground effect joined to the body (cracks, roots, a
   fist slamming in front of the feet) reaches below the feet. Current entries: `hunchling/attack-sheet-v4.png`
   frames 3-5 (leap, hang, fall; ground of frame 1), `fungolem/attack-sheet-v4.png` frames 4-5 (cracks and roots),
-  `magmaback/attack-sheet.png` frame 4 (fist below the feet). Unlisted frames stay bottom-aligned, so grounded
+  `magmaback/attack-sheet.png` frame 4 (fist below the feet), `hunchling/back-attack-sheet.png` frames 3, 4, 5 and 7
+  (take-off, hang, fall, hop; frame 6 lands with dust on both sides and stands on the line). Unlisted frames stay bottom-aligned, so grounded
   creatures have no foot-line jitter from cell placement. The script reports (does not act on) frames whose body
   ends more than 3% of the cell height lower in their cell than the median of their row, and every frame whose
   content reaches more than 6 output px below the foot line.
 - **Scale within a creature.** Each sheet gets one scale. The reference is the median body mass of the three idle
   frames (idle-hit sheet; hit poses are often drawn smaller), of all eight frames (attack sheet), or the body mass of
   the Plain column (looks sheet). All sheets of a creature are scaled so
-  their references are equal; Radiant and Scarred keep their size relative to the Plain column.
+  their references are equal; Radiant and Scarred keep their size relative to the Plain column. The back sheets
+  follow the same rule as their front counterparts (back idle-hit: median of its three idle frames; back attack:
+  median of all eight), so a creature has the same visual mass from behind as from the front, on the same frame box,
+  anchor and foot line; they also count for `T` below.
 - **Scale between creatures (one global rule).** Every creature's reference body mass maps to `T x sizeClass` output
   pixels. `sizeClass` is 1 for the eight evolved creatures and 0.85 for the hatchling. `T` is the largest value for
   which every frame and still of the whole set fits the frame box with an 8 px margin (currently 235.05 px, limited by
@@ -87,6 +99,7 @@ per sheet) and a line per arena. The output is deterministic: running it twice g
 
 ```
 assets/creatures/<name>/plain/<idle|attack|hit>-<n>.png   battle frames (idle 3, attack 8, hit 2), numbered from 1
+assets/creatures/<name>/plain/back-<idle|attack|hit>-<n>.png  back-view battle frames, only the actions drawn
 assets/creatures/<name>/<radiant|scarred>/idle-1.png      stills of the evolved looks (no battle frames)
 assets/arenas/<volcano|lagoon|forest|canyon>.png
 assets/manifest.json
@@ -95,13 +108,15 @@ assets/manifest.json
 The plain still is `plain/idle-1.png`. Battle frames exist only for the Plain look; Radiant and Scarred play the
 plain frames in battle and show their own still elsewhere.
 
-## Manifest schema (version 2)
+## Manifest schema (version 3)
+
+Version 3 adds the optional per-creature `back` block and `layout.backFrame`; everything else is as in version 2.
 
 ```
 {
-  version: 2,
+  version: 3,
   generatedBy: "tools/art/prepare-art.mjs",
-  layout: { creatureFrame, arena, framesStartAt: 1 },
+  layout: { creatureFrame, backFrame, arena, framesStartAt: 1 },
   frameSize: { width: 640, height: 512 },
   anchorX: 320,                      // horizontal anchor of every creature image
   footY: number,                     // foot line of every creature image
@@ -113,7 +128,8 @@ plain frames in battle and show their own still elsewhere.
       displayName, element: 0..3 | null, path: "attack" | "endurance" | null,
       facing: "left" | "right" | "front",
       actions: { idle|attack|hit: { frames, frameMs, loop } },   // frames that exist on disk
-      looks: { <look>: { frames: <look whose battle frames are played>, still: <path relative to assets/> } }
+      looks: { <look>: { frames: <look whose battle frames are played>, still: <path relative to assets/> } },
+      back?: { idle?|attack?|hit?: { frames, frameMs, loop } }   // only when back sheets exist; only the actions drawn
     }
   },
   byElementPath: { "<element>": { attack: <name>, endurance: <name> } },
@@ -121,15 +137,57 @@ plain frames in battle and show their own still elsewhere.
 }
 ```
 
-Web helpers in `web/src/art/manifest.ts`: `framesFor`, `stillFor`, `facing`, `mirrorFor(side)`, `arenaUrl`,
-`referencedFiles`. `web/src/art/manifest.test.ts` checks that every referenced file exists. In development the
-gallery at `/dev/art` shows every creature's stills and animations and the four arenas.
+Web helpers in `web/src/art/manifest.ts`: `framesFor`, `actionFrames(view)`, `hasBack`, `stillFor`, `facing`,
+`mirrorFor(side)`, `arenaUrl`, `referencedFiles`. `web/src/art/manifest.test.ts` checks that every referenced file
+exists. In development the gallery at `/dev/art` shows every creature's stills and animations (back view too, when
+drawn) and the four arenas.
+
+**Back view on the battle screen.** The own creature plays its back frames, never mirrored (the back drawings look up
+and to the right). An action without back frames plays the back idle loop with the coded impact timing (today:
+embermoth's attack), never the front frames, which would turn the creature to the camera mid-battle. A creature
+without any back frames plays its front frames, mirrored by the facing table to look right. The rival always plays
+its front frames, mirrored to look left (right-facing drawings are mirrored, left- and front-facing ones are not).
+
+## UI parts
+
+```
+cd tools/art
+node prepare-ui.mjs --src "<raw>/ui" --out "../../assets/ui" [--review "<scratch dir>"]
+```
+
+Every individually cut transparent PNG in `<raw>/ui/` is copied to `assets/ui/` under the same name (highest
+version wins: `<name>.png` < `<name>-v2.png` < ...; the output is always `<name>.png`). Raw sheets
+(`*-sheet*.png`: `hud-sheet`, `fx-sheet`, `words-sheet`) are skipped. For each part:
+
+- **Size.** Shrunk to at most twice its largest size on screen (table `SIZES` in the script: plates, fills and the
+  plaque keep their size, hearts 96 px tall, effects 288 px, stickers 400 px wide); parts not in the table keep their
+  size up to 1024 px on the longest side. The battle stage is at most ~940 CSS px wide.
+- **Alpha.** Pixels with alpha < 16 become fully transparent with RGB set to 0.
+- **Encoding.** 256-colour palette PNG (libimagequant, dither 1.0, effort 10) when that is visually lossless (mean
+  alpha-weighted error <= 1.6 and peak <= 64 of 255, printed per part); otherwise full-colour PNG. Every part of the
+  first set passes as a palette (mean error 0.07-1.33).
+- **Geometry.** `assets/ui/ui.json` lists every part: `file`, `width`, `height`, `source` (file and size it came
+  from), plus the geometry from the source `ui.json` scaled to the output size (`slot`, and any `slice`, `insets`,
+  `caps`, `text`, ... added later). The 3-slice fills get `caps: 24` (their rounded ends) unless the source says
+  otherwise.
+- **Deterministic.** Same input, same bytes; the folder is replaced on every run. `--review` writes two review images
+  (dark and light background) of the written files outside the repo.
+
+`web/src/art/ui.ts` loads `ui.json`; `web/src/art/ui.test.ts` checks that every stage part exists, that every file
+listed exists and every image in `assets/ui` is listed, the slot geometry and the size budget (~1.5 MB). A part
+that is not in `ui.json` is not drawn: adding a part needs no code change beyond using it, and a missing one never
+gets a coded stand-in on the stage. Text areas of the plates and the plaque are taken from a `text` rect in
+`ui.json` when the drawing gives one, otherwise from the stage's own table (`TEXT_BOX` in `BattleStage.tsx`).
 
 ## Replacing a drawing
 
-1. Put the new file in the raw folder under the same name (or change the file name in the `CREATURES` table, e.g.
-   a new `attack-sheet-v2.png`). Keep the grid: 4x2 for attack, 5x1 for idle-hit, 3x1 for looks.
+1. Put the new file in the raw folder under the same name or with a higher version (e.g. a new
+   `attack-sheet-v2.png` or `back-idle-hit-sheet.png` for another creature). Keep the grid: 4x2 for attack and back
+   attack, 5x1 for idle-hit and back idle-hit, 3x1 for looks. A back attack sheet with frames in the air needs a
+   `CELL_Y` entry.
 2. If the new sheet faces the other way from the creature's other sheets, set its mirror flag in the table.
 3. Run the command above with `--contact` and look at the contact sheet of that creature.
 4. Run `pnpm --filter @imago/web test`. Note that `T` and `footY` are global: a new, larger frame can change the
    scale and foot line of every creature, so all images are rewritten on every run.
+5. A new or replaced UI part: put it in `<raw>/ui/`, run `prepare-ui.mjs` with `--review`, look at the review image,
+   then run the web tests.

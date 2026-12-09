@@ -9,7 +9,7 @@ import { createStore } from "../lib/store";
 import { advance, fail, isTerminal, pendingSlot, startAction, type ActionStatus } from "../tx/status";
 import type { ConnectedWallet } from "../wallet/wallet";
 import { setupCache } from "./cache";
-import { findBattlesOf, parseBattleHandles, rememberBattleHandles } from "./chain";
+import { findBattlesOf, noteCreatedId, noteOwnReceipt, parseBattleHandles, rememberBattleHandles } from "./chain";
 import { GAME } from "./deployment";
 import { explainError } from "./errors";
 import { sealSetup } from "./model/setup";
@@ -134,6 +134,8 @@ export async function confirmBattle(): Promise<number | null> {
     const ev = receiptEvents(receipt, "BattleFought")[0];
     if (!ev) throw new Error("No BattleFought event in the receipt.");
     const battleId = Number(ev.battleId);
+    noteOwnReceipt(receipt.blockNumber);
+    noteCreatedId("battle", battleId);
     // the view handles are only emitted: keep them from the receipt (no log query needed later)
     const hv = receiptEvents(receipt, "BattleHandles")[0];
     if (hv) rememberBattleHandles(parseBattleHandles(hv));

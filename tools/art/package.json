@@ -2,13 +2,14 @@
   "name": "@imago/art-tools",
   "private": true,
   "version": "0.0.0",
-  "description": "Prepares the raw creature and arena drawings for the web app (not part of the root pnpm workspace).",
+  "description": "Prepares the raw creature, arena and UI drawings for the web app (not part of the root pnpm workspace).",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "prepare-art": "node prepare-art.mjs"
+    "prepare-art": "node prepare-art.mjs",
+    "prepare-ui": "node prepare-ui.mjs"
   },
   "dependencies": {
     "sharp": "0.35.6"

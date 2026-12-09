@@ -49,7 +49,7 @@ export function Card() {
     return (
       <section className="page">
         <BackToNest />
-        <Waiting text={`Reading creature #${id} from Sepolia…`} />
+        <Waiting reading text={`Reading creature #${id} from Sepolia…`} />
       </section>
     );
   const { c, retired } = data.data;
@@ -59,7 +59,7 @@ export function Card() {
       : null;
   return (
     <section className="page card-page">
-      <GameNav where={`Card of creature #${c.id}`} next={next} />
+      <GameNav where={`Card of creature #${c.id}`} next={next} notes={c} />
       {c.status === "retired" && c.endReason === "fled" && <p className="notice fled">{FLED_TEXT}</p>}
       {c.status === "retired" && isFirstGame(c) && c.evoClass !== "none" && (
         <EvolutionReveal
@@ -189,10 +189,13 @@ function CreatureCard({ c }: { c: Creature }) {
 
 function VerificationPanel({ c }: { c: Creature }) {
   const [progress, setProgress] = useState("Starting…");
-  const v = useAsync(() => verifyCareer(c, setProgress), [c.id]);
+  // right after our own publish: re-read (pinned to its receipt block) and verify from the publication events
+  const [afterPublish, setAfterPublish] = useState(0);
+  const v = useAsync(() => verifyCareer(c, setProgress, { expectPublished: afterPublish > 0 }), [c.id, afterPublish]);
   const { manifest } = useManifest();
-  if (v.error && !v.data) return <ErrorBox error={v.error} onRetry={v.reload} />;
-  if (!v.data) return <Waiting text={progress || "Verifying…"} />;
+  // a failure stays on screen (with "Try again" and the technical detail), also when an older result is shown
+  if (v.error) return <ErrorBox error={v.error} onRetry={v.reload} />;
+  if (!v.data || v.loading) return <Waiting reading text={progress || "Verifying…"} />;
   const s = summarize(v.data.rows.map((r) => r.verdict));
   const nature = v.data.nature;
   return (
@@ -220,7 +223,7 @@ function VerificationPanel({ c }: { c: Creature }) {
           ? "All values come from the contract's publication events: chain data alone."
           : "The revealed values were read by public decryption (with the KMS proof the contract checks)."}
       </p>
-      <PublishBox v={v.data} reload={v.reload} />
+      <PublishBox v={v.data} onPublished={() => setAfterPublish((n) => n + 1)} />
       <table className="kv verify-table">
         <thead>
           <tr>
@@ -243,7 +246,7 @@ function VerificationPanel({ c }: { c: Creature }) {
 }
 
 /** "Publish the proof on-chain": optional, one transaction per ≤ 50 handles (a first game: one). */
-function PublishBox({ v, reload }: { v: Verification; reload: () => void }) {
+function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => void }) {
   const { wallet, ready } = useWalletReady();
   const tx = useTx();
   const [done, setDone] = useState(0);
@@ -262,7 +265,7 @@ function PublishBox({ v, reload }: { v: Verification; reload: () => void }) {
       if (!(await tx.run(wallet, "publish", [x.creatureIds, x.battleIds, x.cleartexts, x.proof]))) return;
       setDone(k + 1);
     }
-    reload();
+    onPublished();
   };
   return (
     <div className="notice publish-box">

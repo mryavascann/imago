@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TransactionReceipt } from "ethers";
 import { advance, fail, startAction, type ActionStatus } from "../tx/status";
 import type { ConnectedWallet } from "../wallet/wallet";
+import { noteOwnReceipt } from "./chain";
 import { explainError, type Explained } from "./errors";
 import { confirm, prepareGameTx, sendPrepared } from "./tx";
 
@@ -70,6 +71,8 @@ export function useTx(): TxRunner {
       s = advance(s, "sent", { txHash: hash });
       setStatus(s);
       const receipt = await confirm(hash);
+      // reads that follow (the new creature, the settled battle, the published card) see this block at least
+      noteOwnReceipt(receipt.blockNumber);
       s = advance(s, "confirmed", { blockNumber: receipt.blockNumber });
       s = advance(s, "done");
       setStatus(s);

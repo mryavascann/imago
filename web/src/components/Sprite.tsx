@@ -1,7 +1,7 @@
 // Plays the drawn frames of one action in order, at the frame duration given by the manifest. Movement lives in the
 // art: nothing here moves or deforms the creature. `mirror` only flips the image horizontally (CSS transform).
-import { useEffect, useMemo, useState } from "react";
-import { creatureEntry, framesFor, loadManifest, peekManifest, stillFor, type Action, type ArtManifest, type CreatureRef, type Look } from "../art/manifest";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { actionFrames, creatureEntry, loadManifest, peekManifest, stillFor, type Action, type ArtManifest, type CreatureRef, type Look, type View } from "../art/manifest";
 
 export function useManifest(): { manifest: ArtManifest | null; error: string | null } {
   const [manifest, setManifest] = useState<ArtManifest | null>(peekManifest);
@@ -34,18 +34,25 @@ type Props = {
   className?: string;
   /** Hold the first frame (reduced motion: no idle loop). */
   paused?: boolean;
+  /** Front (default) or back view; a creature without back frames shows its front frames (see actionFrames). */
+  view?: View;
+  /** Hold the current frame without restarting (hit-stop); the action continues from it when released. */
+  frozen?: boolean;
 };
 
 const refKeyOf = (r: CreatureRef) => (r.kind === "hatchling" ? "h" : `${r.element}:${r.path}`);
 
-export function Sprite({ creature, look = "plain", action = "idle", size, onEnd, mirror, className, paused }: Props) {
+export function Sprite({ creature, look = "plain", action = "idle", size, onEnd, mirror, className, paused, view = "front", frozen = false }: Props) {
   const { manifest } = useManifest();
   const refKey = refKeyOf(creature);
-  const frames = useMemo(() => (manifest ? framesFor(manifest, creature, look, action) : []),
+  const played = useMemo(() => (manifest ? actionFrames(manifest, creature, look, action, view) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [manifest, refKey, look, action]);
-  const spec = manifest ? creatureEntry(manifest, creature).actions[action] : null;
+    [manifest, refKey, look, action, view]);
+  const frames = played?.urls ?? [];
+  const spec = played?.spec ?? null;
   const [index, setIndex] = useState(0);
+  const frozenRef = useRef(frozen);
+  frozenRef.current = frozen;
 
   // preload
   useEffect(() => {
@@ -60,6 +67,7 @@ export function Sprite({ creature, look = "plain", action = "idle", size, onEnd,
     if (!spec || frames.length === 0 || paused) return;
     let i = 0;
     const timer = setInterval(() => {
+      if (frozenRef.current) return;
       i++;
       if (i >= frames.length) {
         if (spec.loop) i = 0;
@@ -84,7 +92,7 @@ export function Sprite({ creature, look = "plain", action = "idle", size, onEnd,
       src={frames[Math.min(index, frames.length - 1)]}
       width={box.width}
       height={box.height}
-      alt={`${name} (${look}, ${action})`}
+      alt={`${name} (${look}, ${action}${played?.view === "back" ? ", from behind" : ""})`}
       draggable={false}
       style={mirror ? { transform: "scaleX(-1)" } : undefined}
     />

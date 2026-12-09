@@ -9,7 +9,9 @@ import {
   fleesIfLost,
   formatX2,
   gateFor,
+  heartIcons,
   heartsView,
+  stageHearts,
   lossesOf,
   MAX_HEARTS,
   pendingState,
@@ -132,6 +134,20 @@ describe("career summary", () => {
     const c = creature({ battlesPlayed: 3, hearts: 3, lastBattle: 9, lastBattleSettled: false });
     const after = heartsView(c, projectCareer(c, { won: false, valid: true }));
     expect(after).toMatchObject({ hearts: 2, chainHearts: 3, source: "after", afterBattle: 3, nextBattle: 4, nextProtected: false });
+  });
+
+  it("cracks only the heart lost in the battle just shown (not yet on-chain), and the stage sees before / after", () => {
+    const c = creature({ battlesPlayed: 3, hearts: 3, lastBattle: 9, lastBattleSettled: false });
+    const after = heartsView(c, projectCareer(c, { won: false, valid: true }));
+    expect(heartIcons(after)).toEqual({ full: 2, cracked: 1, empty: after.max - 3 });
+    expect(stageHearts(after)).toEqual({ max: after.max, before: 3, after: 2 });
+    // once written on-chain there is no "just lost" heart any more
+    const chain = heartsView(creature({ battlesPlayed: 3, hearts: 2 }), null);
+    expect(heartIcons(chain)).toEqual({ full: 2, cracked: 0, empty: chain.max - 2 });
+    expect(stageHearts(chain)).toEqual({ max: chain.max, before: 2, after: 2 });
+    // a won battle cracks nothing
+    const won = heartsView(c, projectCareer(c, { won: true, valid: true }));
+    expect(heartIcons(won).cracked).toBe(0);
   });
 });
 

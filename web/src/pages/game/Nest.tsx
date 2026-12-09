@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
+import { GameNav } from "../../components/game/GameNav";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { NatureButton } from "../../components/game/NatureButton";
 import { PoppedStamp } from "../../components/game/Popped";
@@ -14,7 +15,7 @@ import { StatusBar } from "../../components/StatusBar";
 import { fheDiagnostics, preloadFhe } from "../../fhe/sdk";
 import { battleFlow } from "../../game/battleFlow";
 import { settlementCache, viewCache } from "../../game/cache";
-import { findOwnedCreatures, readCreature, readFirstGameOpen, readPendingBattle, readPoolCounts, readStock, readTotals } from "../../game/chain";
+import { findOwnedCreatures, noteCreatedId, readCreature, readFirstGameOpen, readPendingBattle, readPoolCounts, readStock, readTotals } from "../../game/chain";
 import { useAsync, useInterval, useTx } from "../../game/hooks";
 import {
   artOf,
@@ -98,6 +99,8 @@ export function Nest() {
     const receipt = await hatch.run(wallet, "hatch", [mode]);
     if (!receipt) return;
     const ev = receiptEvents(receipt, "Hatched")[0];
+    // the next screen reads the new creature at (or after) this receipt's block, and waits if the node is behind
+    if (ev) noteCreatedId("creature", Number(ev.id));
     mine.reload();
     pool.reload();
     firstOpen.reload();
@@ -108,6 +111,7 @@ export function Nest() {
 
   return (
     <section className="page nest">
+      {current && current.c.battlesPlayed > 0 && <GameNav home where={`Nest · creature #${current.c.id}`} notes={current.c} />}
       <h1>Your nest</h1>
       <p className="lead">
         Hatch a hunchling. Its element and affinity are sealed by encryption: nobody knows them, not even you. Battle, read the signs, and evolve it with

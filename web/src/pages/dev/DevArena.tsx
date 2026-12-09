@@ -49,6 +49,7 @@ const TRI: [Tri, string][] = [
 export function DevArena() {
   const [s, setS] = useState<Scenario>({ ...ANY_SCENARIO, end: "winPoints" });
   const [motion, setMotion] = useState<"system" | "full" | "reduced">("system");
+  const [hold, setHold] = useState<number | undefined>(undefined);
   const set = <K extends keyof Scenario>(k: K, v: Scenario[K]) => setS((x) => ({ ...x, [k]: v }));
   const battle = useMemo(() => simulate(s), [s]);
   const reduced = motion === "system" ? undefined : motion === "reduced";
@@ -102,6 +103,10 @@ export function DevArena() {
         <Select label="Popped" value={s.popped} options={[["none", "nobody"], ["me", "you (invalid setup)"], ["rival", "the rival (invalid setup)"]]} onChange={(v) => set("popped", v)} />
         <Select label="Rival" value={s.rival} options={[["pool", "pool creature"], ["tutorial1", "tutorial rival 1"], ["tutorial2", "tutorial rival 2"]]} onChange={(v) => set("rival", v)} />
         <Select label="Motion" value={motion} options={[["system", "system setting"], ["full", "full"], ["reduced", "reduced"]]} onChange={setMotion} />
+        <label className="dev-field">
+          <span>Hold at beat</span>
+          <input type="number" min={0} value={hold ?? ""} placeholder="play" onChange={(e) => setHold(e.target.value === "" ? undefined : Math.max(0, Number(e.target.value)))} />
+        </label>
       </div>
 
       {!battle && <p className="notice">No battle matches these controls in this seed's draws. Loosen a control or try the next seed.</p>}
@@ -140,11 +145,14 @@ export function DevArena() {
           <BattlePlayback
             key={key}
             arena={battle.input.arena}
-            me={{ ref: meRef, look: battle.evolution?.cls ?? "plain", name: `${meName} (you)` }}
-            rival={{ ref: rivalRef, look: "plain", name: `Rival ${rivalName.toLowerCase()}` }}
+            me={{ ref: meRef, look: battle.evolution?.cls ?? "plain", name: meName }}
+            rival={{ ref: rivalRef, look: "plain", name: rivalName, tag: s.rival === "pool" ? undefined : "Training rival" }}
             steps={battle.steps}
             outcome={outcome}
             reducedMotion={reduced}
+            holdBeat={hold}
+            // demo hearts: a first-game creature with 3 of 4 left; a loss cracks one
+            hearts={{ max: 4, before: 3, after: battle.result.challengerWins ? 3 : 2 }}
             onDone={() => setPlayed(key)}
           />
           {played === key && s.popped === "me" && <PoppedSequence key={`pop-${key}`} creature={meRef} name="Your creature" reducedMotion={reduced} />}

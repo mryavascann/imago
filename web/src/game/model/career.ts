@@ -183,6 +183,21 @@ export function heartsView(c: Pick<Creature, "hearts" | "battlesPlayed" | "lastB
   };
 }
 
+/**
+ * The hearts drawn as heart-full / heart-cracked / heart-empty: `cracked` are the hearts lost in the battle just
+ * shown, known only while that result is not on-chain yet ("after"). Once written, the chain number is all there is.
+ */
+export function heartIcons(view: Pick<HeartsView, "hearts" | "max" | "source" | "chainHearts">): { full: number; cracked: number; empty: number } {
+  const full = Math.max(0, Math.min(view.max, view.hearts));
+  const cracked = view.source === "after" ? Math.max(0, Math.min(view.max - full, view.chainHearts - full)) : 0;
+  return { full, cracked, empty: Math.max(0, view.max - full - cracked) };
+}
+
+/** Hearts around the battle being played on the stage: before it (on-chain) and after it (decided). */
+export function stageHearts(view: HeartsView): { max: number; before: number; after: number } {
+  return { max: view.max, before: view.source === "after" ? view.chainHearts : view.hearts, after: view.hearts };
+}
+
 /** Evolution class the creature fought with in its own battle number `battleNo` (the evolution battle counts). */
 export function classAtBattle(c: Pick<Creature, "evolvedAt" | "evoClass">, battleNo: number, pendingClass?: EvolutionClass): EvolutionClass {
   if (!c.evolvedAt || c.evolvedAt > LIFESPAN || battleNo < c.evolvedAt) return "none";

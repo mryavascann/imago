@@ -77,7 +77,7 @@ export function DevTutorial() {
   );
   // "expected" is introduced in battle 3: the first two battles play without it
   const steps = useMemo(
-    () => (!battle ? [] : lesson.battle >= 3 ? battle.steps : battle.steps.map((s) => (s.kind === "strike" ? { ...s, expected: null } : s))),
+    () => (!battle ? [] : lesson.battle >= 2 ? battle.steps : battle.steps.map((s) => (s.kind === "strike" ? { ...s, expected: null } : s))),
     [battle, lesson.battle],
   );
   const evolvedRef: CreatureRef | null = battle?.evolution
@@ -85,11 +85,10 @@ export function DevTutorial() {
     : null;
   const meRef: CreatureRef = evolvedRef ?? { kind: "hatchling" };
   const meName = useArtName(meRef);
-  const rivalName = lesson.devScenario.rival?.startsWith("tutorial") ? "Training hunchling" : "Hunchling";
   const arena = battle?.input.arena ?? 0;
   const expected = pointsLeft(stats) === 0 ? expectedRange({ setup: stats }) : null;
   const gate = gateFor(careerAfter(lesson.battle - 1));
-  const showExpected = lesson.battle >= 3;
+  const showExpected = lesson.battle >= 2;
 
   const on = (id: string) => (phase === "before" ? lesson.highlight === id : lesson.afterHighlight === id);
 
@@ -229,8 +228,13 @@ export function DevTutorial() {
           <BattlePlayback
             key={`${n}-${seed}`}
             arena={battle.input.arena}
-            me={{ ref: meRef, look: battle.evolution?.cls ?? "plain", name: `${meName} (you)` }}
-            rival={{ ref: { kind: "hatchling" }, look: "plain", name: rivalName }}
+            me={{ ref: meRef, look: battle.evolution?.cls ?? "plain", name: meName }}
+            rival={{ ref: { kind: "hatchling" }, look: "plain", name: "Hunchling", tag: lesson.devScenario.rival?.startsWith("tutorial") ? "Training rival" : undefined }}
+            hearts={{
+              max: MODES.firstGame.hearts,
+              before: careerAfter(lesson.battle - 1).hearts,
+              after: applyBattle(careerAfter(lesson.battle - 1), { won: battle.result.challengerWins }).hearts,
+            }}
             steps={steps}
             outcome={outcomeOf({ steps: battle.steps, won: battle.result.challengerWins, role: "challenger", hpLeft: battle.hpLeft })}
             onDone={finishBattle}

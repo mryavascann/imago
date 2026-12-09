@@ -1,5 +1,5 @@
 // "How to read your nature": a compact helper, closed by default, available from Setup and Arena.
-import { AFFINITY_SIGNS, ATTUNED_REMINDER, ELEMENT_SIGNS, FOCUS_FEEDBACK, READING_CAVEATS } from "../../game/model/terms";
+import { AFFINITY_SIGNS, ATTUNED_REMINDER, ELEMENT_SIGNS, ELEMENT_WHEEL, FOCUS_FEEDBACK, READING_CAVEATS, WHEEL_HINT } from "../../game/model/terms";
 import { Term } from "./Term";
 
 /** One sentence for the focus just picked (how its trace is read) and the constant "Attuned!" reminder. */
@@ -10,6 +10,23 @@ export function FocusFeedback({ focus }: { focus: number }) {
     <p className="focus-feedback" aria-live="polite" data-testid="focus-feedback">
       {line} <span className="muted">{ATTUNED_REMINDER}</span>
     </p>
+  );
+}
+
+/** The element wheel (each element is very effective against the next) and how to use an evolved rival's element. */
+export function ElementWheel() {
+  return (
+    <div className="element-wheel">
+      <p className="element-wheel-line" aria-label={`Element wheel: ${ELEMENT_WHEEL}`}>
+        {ELEMENT_WHEEL.split(" > ").map((e, i, all) => (
+          <span key={i}>
+            <strong>{e}</strong>
+            {i < all.length - 1 && <span className="muted"> beats </span>}
+          </span>
+        ))}
+      </p>
+      <p className="small">{WHEEL_HINT}</p>
+    </div>
   );
 }
 
@@ -29,12 +46,13 @@ export function NatureGuide({ open = false }: { open?: boolean }) {
           </ul>
         </div>
         <div>
-          <h4>Element</h4>
-          <ul>
+          <h4>Element: two separate signs</h4>
+          <ol className="element-rules">
             {ELEMENT_SIGNS.map((s) => (
               <li key={s}>{s}</li>
             ))}
-          </ul>
+          </ol>
+          <ElementWheel />
         </div>
         <div>
           <h4>Before you trust a sign</h4>

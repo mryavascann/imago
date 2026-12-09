@@ -319,7 +319,7 @@ function WatchPlayback({ career, index }: { career: WatchCareer; index: number }
       <BattlePlayback
         arena={b.arena}
         me={{ ref: meRef, look: played.cls === "none" ? "plain" : played.cls, name: `${meName} #${c.id}` }}
-        rival={{ ref: { kind: "hatchling" }, look: "plain", name: training ? `Training rival #${b.defender}` : `${rivalName} #${b.defender}` }}
+        rival={{ ref: { kind: "hatchling" }, look: "plain", name: `${rivalName} #${b.defender}`, tag: training ? "Training rival" : undefined }}
         steps={played.steps}
         outcome={played.outcome}
       />

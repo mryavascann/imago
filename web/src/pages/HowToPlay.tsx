@@ -4,8 +4,10 @@
 import { cardValueX2, lastEvolutionBattle, LIFESPAN, MODES, SETUP_BUDGET, STAT_MAX } from "@imago/rules";
 import { Link } from "react-router";
 import { arenaUrl, type CreatureRef, type Element } from "../art/manifest";
+import { uiUrl, useUi } from "../art/ui";
 import { EvolutionOutcomes } from "../components/game/arena/EvolutionReveal";
-import { NatureGuide } from "../components/game/NatureGuide";
+import { ElementWheel, NatureGuide } from "../components/game/NatureGuide";
+import { ELEMENT_SIGNS } from "../game/model/terms";
 import { Term } from "../components/game/Term";
 import { Sprite, Still, useManifest } from "../components/Sprite";
 import { formatX2 } from "../game/model/career";
@@ -16,6 +18,7 @@ const FREE = MODES.free;
 
 export function HowToPlay() {
   const { manifest } = useManifest();
+  const ui = useUi();
   const radiantBase = cardValueX2("radiant", 0);
   const radiantPerBattle = cardValueX2("radiant", 1) - radiantBase;
   return (
@@ -125,10 +128,21 @@ export function HowToPlay() {
         form, Armor or HP the endurance form.
       </p>
 
+      <h2>Reading your element: two separate signs</h2>
+      <ol className="element-rules">
+        {ELEMENT_SIGNS.map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </ol>
+      <ElementWheel />
+
       <h2>Hearts, and fleeing</h2>
       <div className="how-hearts">
-        <p className="hearts big-hearts" aria-label={`${FREE.hearts} hearts`}>
-          {"♥".repeat(FREE.hearts)}
+        <p className="hearts big-hearts" role="img" aria-label={`${FREE.hearts} hearts`}>
+          {Array.from({ length: FREE.hearts }, (_, i) => {
+            const src = uiUrl(ui, "heart-full");
+            return src ? <img key={i} className="heart-icon" src={src} alt="" draggable={false} /> : null;
+          })}
         </p>
         <p>
           You start with {FREE.hearts} <Term k="hearts">hearts</Term>. A lost battle costs one, except battles 1–{FREE.protectedBattles}, which are{" "}

@@ -31,7 +31,14 @@ export type CreatureEntry = {
   actions: Record<Action, ActionSpec>;
   /** Looks this creature has; the hatchling has `plain` only. */
   looks: Partial<Record<Look, LookSpec>>;
+  /**
+   * Back view (the own creature seen from behind on the battle screen), plain frames only, when drawn: only the
+   * actions that exist are listed (`creatures/<name>/plain/back-<action>-<n>.png`). Missing: front frames are used.
+   */
+  back?: Partial<Record<Action, ActionSpec>>;
 };
+/** Which drawings a creature shows: from the front (default) or from behind (the own creature in battle). */
+export type View = "front" | "back";
 export type ArtManifest = {
   version: number;
   /** Every creature image uses this box; the foot line is at `footY`, the horizontal anchor at `anchorX`. */
@@ -74,6 +81,33 @@ export function framesFor(m: ArtManifest, ref: CreatureRef, look: Look, action: 
   const folder = lookSpec(c, look).frames;
   const spec = c.actions[action];
   return Array.from({ length: spec.frames }, (_, i) => `${base}/creatures/${c.name}/${folder}/${action}-${i + 1}.png`);
+}
+
+/** Whether the creature has back-view frames (at least its idle loop). */
+export function hasBack(m: ArtManifest, ref: CreatureRef): boolean {
+  return !!creatureEntry(m, ref).back?.idle;
+}
+
+/**
+ * Frames and timing of one action in one view. The back view plays the creature's back frames; an action without
+ * back frames plays the back idle loop instead (never the front frames, which would turn the creature around mid-
+ * battle), and a creature without any back frames plays its front frames (`view` in the result says which).
+ */
+export function actionFrames(
+  m: ArtManifest,
+  ref: CreatureRef,
+  look: Look,
+  action: Action,
+  view: View = "front",
+  base = ART_BASE,
+): { urls: string[]; spec: ActionSpec; view: View } {
+  const c = creatureEntry(m, ref);
+  if (view === "back" && c.back?.idle) {
+    const played: Action = c.back[action] ? action : "idle";
+    const spec = c.back[played]!;
+    return { urls: Array.from({ length: spec.frames }, (_, i) => `${base}/creatures/${c.name}/plain/back-${played}-${i + 1}.png`), spec, view: "back" };
+  }
+  return { urls: framesFor(m, ref, look, action, base), spec: c.actions[action], view: "front" };
 }
 
 /** URL of the still image of a look (evolution result, card). Falls back to plain for the hatchling. */
@@ -121,6 +155,8 @@ export function referencedFiles(m: ArtManifest): string[] {
       for (const [action, a] of Object.entries(c.actions))
         for (let f = 1; f <= a.frames; f++) files.add(`creatures/${name}/${spec.frames}/${action}-${f}.png`);
     }
+    for (const [action, a] of Object.entries(c.back ?? {}))
+      if (a) for (let f = 1; f <= a.frames; f++) files.add(`creatures/${name}/plain/back-${action}-${f}.png`);
   }
   for (const a of Object.values(m.arenas)) files.add(a.file);
   return [...files].sort();

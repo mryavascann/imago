@@ -59,6 +59,17 @@ const SHEETS = {
   attack: { base: "attack-sheet", cols: 4, rows: 2 },
   idleHit: { base: "idle-hit-sheet", cols: 5, rows: 1 },
   looks: { base: "looks", cols: 3, rows: 1 },
+  // Back views (the player's own creature, seen from behind on the battle screen). Optional: a creature without them
+  // plays its front frames there. Same grids as the front sheets.
+  backIdleHit: { base: "back-idle-hit-sheet", cols: 5, rows: 1, optional: true },
+  backAttack: { base: "back-attack-sheet", cols: 4, rows: 2, optional: true },
+};
+
+/** Back-view actions: output name prefix and the sheet + frames each comes from. */
+const BACK_ACTIONS = {
+  idle: { sheet: "backIdleHit", from: 0, frames: 3, ...ACTIONS.idle },
+  hit: { sheet: "backIdleHit", from: 3, frames: 2, ...ACTIONS.hit },
+  attack: { sheet: "backAttack", from: 0, frames: 8, ...ACTIONS.attack },
 };
 
 const CREATURES = [
@@ -98,6 +109,7 @@ const CELL_Y = {
   "hunchling/attack-sheet-v4.png": { ref: 1, frames: [3, 4, 5] }, // leap apex, hang (shadow below), falling stomp
   "fungolem/attack-sheet-v4.png": { ref: 1, frames: [4, 5] }, // cracks and roots below the feet
   "magmaback/attack-sheet.png": { ref: 1, frames: [4] }, // front fist slams below the feet (nearer the viewer)
+  "hunchling/back-attack-sheet.png": { ref: 1, frames: [3, 4, 5, 7] }, // take-off, hang, fall, hop (6 lands with dust)
 };
 
 const ARENAS = [
@@ -142,6 +154,7 @@ function chooseSheet(name, kind) {
   const pinned = OVERRIDES[`${name}/${kind}`];
   if (pinned && !candidates.some((c) => c.f === pinned)) throw new Error(`missing source: override ${name}/${pinned}`);
   const chosen = pinned ?? candidates[0]?.f;
+  if (!chosen && SHEETS[kind].optional) return null;
   if (!chosen) throw new Error(`missing source: no ${base}.png or ${base}-v<N>.png in ${dir}`);
   return { file: chosen, skipped: candidates.map((c) => c.f).filter((f) => f !== chosen) };
 }
@@ -150,11 +163,11 @@ function chooseSheet(name, kind) {
 function resolveSources() {
   const out = {};
   for (const c of CREATURES) {
-    const kinds = c.looks ? ["attack", "idleHit", "looks"] : ["attack", "idleHit"];
+    const kinds = [...(c.looks ? ["attack", "idleHit", "looks"] : ["attack", "idleHit"]), "backIdleHit", "backAttack"];
     out[c.name] = Object.fromEntries(
-      kinds.map((k) => {
+      kinds.flatMap((k) => {
         const s = chooseSheet(c.name, k);
-        return [k, { ...s, ...SHEETS[k], mirror: MIRROR.has(`${c.name}/${s.file}`) }];
+        return s ? [[k, { ...s, ...SHEETS[k], mirror: MIRROR.has(`${c.name}/${s.file}`) }]] : [];
       }),
     );
   }
@@ -381,6 +394,8 @@ async function measureCreature(c, src) {
   const idleHit = await slice("idleHit");
   const attack = await slice("attack");
   const looks = c.looks ? await slice("looks") : null;
+  const backIdleHit = src.backIdleHit ? await slice("backIdleHit") : null;
+  const backAttack = src.backAttack ? await slice("backAttack") : null;
   const label = (k) => src[k].file + (src[k].mirror ? " (mirrored)" : "");
 
   // Per-sheet reference size: the idle-hit sheet uses the median body mass of its three idle frames (hit poses are
@@ -391,6 +406,9 @@ async function measureCreature(c, src) {
     { key: "attack", file: label("attack"), sheet: attack, ref: median(attack.frames.map((f) => f.size)) },
   ];
   if (looks) sheets.push({ key: "looks", file: label("looks"), sheet: looks, ref: looks.frames[0].size });
+  // Back sheets use the same rule as their front counterparts, so the creature has the same visual mass from behind.
+  if (backIdleHit) sheets.push({ key: "backIdleHit", file: label("backIdleHit"), sheet: backIdleHit, ref: median(backIdleHit.frames.slice(0, 3).map((f) => f.size)) });
+  if (backAttack) sheets.push({ key: "backAttack", file: label("backAttack"), sheet: backAttack, ref: median(backAttack.frames.map((f) => f.size)) });
 
   // Output slots: [look, action, frame, sheetKey, frameIndex]
   const slots = [];
@@ -400,6 +418,13 @@ async function measureCreature(c, src) {
   if (looks) {
     slots.push(["radiant", "idle", 1, "looks", 1]);
     slots.push(["scarred", "idle", 1, "looks", 2]);
+  }
+  // Back frames: written to the plain folder as back-<action>-<n>.png.
+  const back = {};
+  for (const [action, b] of Object.entries(BACK_ACTIONS)) {
+    if (!src[b.sheet]) continue;
+    for (let f = 1; f <= b.frames; f++) slots.push(["plain", `back-${action}`, f, b.sheet, b.from + f - 1]);
+    back[action] = { frames: b.frames, frameMs: b.frameMs, loop: b.loop };
   }
   // Extents in normalized units (1 unit = the creature's reference body mass / sizeClass).
   const byKey = Object.fromEntries(sheets.map((s) => [s.key, s]));
@@ -416,7 +441,7 @@ async function measureCreature(c, src) {
     if (up > ext.up) Object.assign(ext, { up, upAt: at });
     if (down > ext.down) Object.assign(ext, { down, downAt: at });
   }
-  return { c, sheets: byKey, slots, ext };
+  return { c, sheets: byKey, slots, ext, back };
 }
 
 // ---- render ----------------------------------------------------------------------------------------------------
@@ -480,7 +505,13 @@ async function contactSheet(name, tiles, layout, file) {
   const T = 256;
   const s = T / FRAME.height;
   const tw = Math.round(FRAME.width * s);
-  const rows = [tiles.filter((t) => t.action !== "attack" && t.look === "plain"), tiles.filter((t) => t.action === "attack"), tiles.filter((t) => t.look !== "plain" || (t.action === "idle" && t.frame === 1))];
+  const rows = [
+    tiles.filter((t) => (t.action === "idle" || t.action === "hit") && t.look === "plain"),
+    tiles.filter((t) => t.action === "attack"),
+    tiles.filter((t) => t.look !== "plain" || (t.action === "idle" && t.frame === 1)),
+    tiles.filter((t) => t.action === "back-idle" || t.action === "back-hit"),
+    tiles.filter((t) => t.action === "back-attack"),
+  ].filter((r) => r.length);
   const W = tw * 8;
   const H = T * rows.length;
   const bg = checkerTile(W, H);
@@ -586,6 +617,8 @@ async function main() {
       facing: c.facing,
       actions: ACTIONS,
       looks,
+      // Back view (plain frames only), when the back sheets exist: only the actions drawn are listed.
+      ...(Object.keys(m.back).length ? { back: m.back } : {}),
     };
     const sc = Object.values(m.sheets)
       .map((s) => `${s.file} x${((T * c.sizeClass) / s.ref).toFixed(3)}`)
@@ -611,10 +644,11 @@ async function main() {
   }
 
   const manifest = {
-    version: 2,
+    version: 3,
     generatedBy: "tools/art/prepare-art.mjs",
     layout: {
       creatureFrame: "creatures/{name}/{look}/{action}-{frame}.png",
+      backFrame: "creatures/{name}/plain/back-{action}-{frame}.png",
       arena: "arenas/{name}.png",
       framesStartAt: 1,
     },
