@@ -1,0 +1,200 @@
+{
+  "kind": "probe-run",
+  "sdk": "stable",
+  "package": "@zama-fhe/sdk@3.9.2",
+  "at": "2026-12-09T13:08:04.961Z",
+  "node": "v24.19.0",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "probe": "0x4Ec34729606399012eD057Ccee29C1Ad03761245",
+  "player": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "balanceBeforeWei": "1379994105928086888",
+  "balanceAfterWei": "1379990925562128370",
+  "spentWei": "3180365958518",
+  "summary": {
+    "playConfirmSeconds": {
+      "n": 2,
+      "min": 4.515,
+      "median": 10.7,
+      "max": 16.886
+    },
+    "publicDecryptSecondsFromReceipt": {
+      "n": 2,
+      "min": 2.714,
+      "median": 2.849,
+      "max": 2.983
+    },
+    "userDecryptSecondsFromReceipt": {
+      "n": 2,
+      "min": 3.388,
+      "median": 4.656,
+      "max": 5.925
+    },
+    "settleConfirmSeconds": {
+      "n": 2,
+      "min": 4.613,
+      "median": 6.642,
+      "max": 8.67
+    },
+    "encryptSeconds": {
+      "n": 2,
+      "min": 4.123,
+      "median": 6.864,
+      "max": 9.605
+    },
+    "playGasUsed": {
+      "n": 2,
+      "min": 1496239,
+      "median": 1496245,
+      "max": 1496251
+    },
+    "settleGasUsed": {
+      "n": 2,
+      "min": 484108,
+      "median": 484120,
+      "max": 484132
+    },
+    "roundsOk": 2,
+    "rounds": 2
+  },
+  "results": [
+    {
+      "round": 0,
+      "values": [
+        0,
+        2,
+        3,
+        0
+      ],
+      "encryptSeconds": 9.605,
+      "handleCount": 4,
+      "proofBytes": 326,
+      "playGasEstimate": "1509281",
+      "playTx": "0x3283a159ad8d95b734f0da489d6baf71dd896d79f3908bc5f844988cedffb684",
+      "playConfirmSeconds": 16.886,
+      "playGasUsed": "1496239",
+      "playBlock": 12302375,
+      "playCostWei": "1163023582222",
+      "roundId": "2",
+      "inputAllowedToContract": true,
+      "getRoundReads": 1,
+      "handles": {
+        "hit": "0x87abaf6bc266013c8b12838d4b1844974834d4c0c2ff0000000000aa36a70000",
+        "mine": "0xa17302c9ecc8583424cfec05855d6e29d512f8dbf5ff0000000000aa36a70200",
+        "sealed": "0x4488e1376ef7402a6cdc5f2ce1c234d946964b2b31ff0000000000aa36a70200"
+      },
+      "player": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 2.983,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 3.388,
+        "firstError": null,
+        "errors": []
+      },
+      "hitClear": false,
+      "decryptionProofBytes": 489,
+      "abiEncodedClearValues": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "mineClear": 2,
+      "mineMatchesExpectation": true,
+      "secondsReceiptToBothDecrypted": 3.388,
+      "settleGasEstimate": "489117",
+      "settleTx": "0x660d51a1f5250537738cfd199b76da5e4da7ab40829ed6efabfff17db86761e4",
+      "settleConfirmSeconds": 8.67,
+      "settleGasUsed": "484108",
+      "settleBlock": 12302376,
+      "settleCostWei": "357255244328",
+      "settledOnChain": false,
+      "hitClearOnChain": false,
+      "secondSettleReverts": true,
+      "secondSettleError": "AlreadySettled(2)",
+      "sealedDecrypt": {
+        "failed": true,
+        "errorName": "NotEntitledError",
+        "errorCode": "NOT_ENTITLED",
+        "error": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x4488e1376ef7402a6cdc5f2ce1c234d946964b2b31ff0000000000aa36a70200 on contract 0x4Ec34729606399012eD057Ccee29C1Ad03761245. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not authorized to decrypt handle 0x4488e1376ef7402a6cdc5f2ce1c234d946964b2b31ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.13.9"
+      },
+      "ok": true
+    },
+    {
+      "round": 1,
+      "values": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "encryptSeconds": 4.123,
+      "handleCount": 4,
+      "proofBytes": 326,
+      "playGasEstimate": "1509289",
+      "playTx": "0x2fe80ccafa59e0e3a7f1f5cff6515e2874f1863c5c5f21fe9c49d8fb5084b31d",
+      "playConfirmSeconds": 4.515,
+      "playGasUsed": "1496251",
+      "playBlock": 12302377,
+      "playCostWei": "1239039468096",
+      "roundId": "3",
+      "inputAllowedToContract": true,
+      "getRoundReads": 1,
+      "handles": {
+        "hit": "0xbe1af9febf2d071528fc850271b2f85ca49e8c5b2dff0000000000aa36a70000",
+        "mine": "0x0e486bffb65e13fe84563755b6edbef2c8c97d25f6ff0000000000aa36a70200",
+        "sealed": "0x08e61bf95c1680c1e1f6dddae0a3f5f838058716d4ff0000000000aa36a70200"
+      },
+      "player": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 2.714,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 3,
+        "secondsFromReceipt": 5.925,
+        "firstError": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x0e486bffb65e13fe84563755b6edbef2c8c97d25f6ff0000000000aa36a70200 on contract 0x4Ec34729606399012eD057Ccee29C1Ad03761245. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not authorized to decrypt handle 0x0e486bffb65e13fe84563755b6edbef2c8c97d25f6ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.13.9",
+        "errors": [
+          {
+            "t": 0.249,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x0e486bffb65e13fe84563755b6edbef2c8c97d25f6ff0000000000aa36a70200 on contract 0x4Ec34729606399012eD057Ccee29C1Ad03761245. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x"
+          },
+          {
+            "t": 1.426,
+            "retryable": false,
+            "text": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x0e486bffb65e13fe84563755b6edbef2c8c97d25f6ff0000000000aa36a70200 on contract 0x4Ec34729606399012eD057Ccee29C1Ad03761245. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x"
+          }
+        ]
+      },
+      "hitClear": false,
+      "decryptionProofBytes": 489,
+      "abiEncodedClearValues": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "mineClear": 2,
+      "mineMatchesExpectation": true,
+      "secondsReceiptToBothDecrypted": 5.925,
+      "settleGasEstimate": "489142",
+      "settleTx": "0x3880c4d4dc094c7e2282ebe5e882376a74c1dfeefe8c8123ac0b00d115c047bd",
+      "settleConfirmSeconds": 4.613,
+      "settleGasUsed": "484132",
+      "settleBlock": 12302378,
+      "settleCostWei": "421047663872",
+      "settledOnChain": true,
+      "hitClearOnChain": false,
+      "secondSettleReverts": true,
+      "secondSettleError": "AlreadySettled(3)",
+      "sealedDecrypt": {
+        "failed": true,
+        "errorName": "NotEntitledError",
+        "errorCode": "NOT_ENTITLED",
+        "error": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0x08e61bf95c1680c1e1f6dddae0a3f5f838058716d4ff0000000000aa36a70200 on contract 0x4Ec34729606399012eD057Ccee29C1Ad03761245. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not authorized to decrypt handle 0x08e61bf95c1680c1e1f6dddae0a3f5f838058716d4ff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.13.9"
+      },
+      "ok": true
+    }
+  ]
+}

@@ -122,7 +122,17 @@ for (let i = 0; i < rounds; i++) {
     const id = ev.args.id;
     r.roundId = id.toString();
     r.inputAllowedToContract = ev.args.inputAllowedToContract;
-    const round = await probe.getRound(id);
+    // Load-balanced public RPCs can answer from a node that has not seen the receipt's block yet:
+    // re-read until the round exists (zero handles would otherwise "decrypt" to 0 locally).
+    let round;
+    r.getRoundReads = 0;
+    for (;;) {
+      r.getRoundReads++;
+      round = await probe.getRound(id);
+      if (round[0] !== ethers.ZeroAddress && round[1] !== ethers.ZeroHash) break;
+      if (r.getRoundReads >= 30) throw new Error(`getRound(${id}) still empty after ${r.getRoundReads} reads`);
+      await sleep(1000);
+    }
     const [player, hit, mine, sealed_] = [round[0], round[1], round[2], round[3]];
     r.handles = { hit, mine, sealed: sealed_ };
     r.player = player;
@@ -149,7 +159,18 @@ for (let i = 0; i < rounds; i++) {
     r.secondsReceiptToBothDecrypted = secondsSince(tReceipt);
 
     // 5. settle with the KMS proof.
-    r.settleGasEstimate = (await probe.settle.estimateGas(id, hitClear, pub.value.decryptionProof)).toString();
+    // Retried: a lagging RPC node can revert the estimate for a round it has not seen yet.
+    r.settleEstimateErrors = [];
+    for (let k = 0; ; k++) {
+      try {
+        r.settleGasEstimate = (await probe.settle.estimateGas(id, hitClear, pub.value.decryptionProof)).toString();
+        break;
+      } catch (err) {
+        r.settleEstimateErrors.push({ error: decodeRevert(err), data: err?.data ?? err?.info?.error?.data ?? null });
+        if (k >= 5) throw err;
+        await sleep(2000);
+      }
+    }
     t = performance.now();
     const stx = await probe.settle(id, hitClear, pub.value.decryptionProof, { gasLimit: (BigInt(r.settleGasEstimate) * 13n) / 10n });
     r.settleTx = stx.hash;
@@ -161,11 +182,21 @@ for (let i = 0; i < rounds; i++) {
     console.log(`  settle ${stx.hash}  gas ${r.settleGasUsed}  ${r.settleConfirmSeconds}s`);
 
     // 6. On-chain state and replay protection (no gas spent).
-    const after = await probe.getRound(id);
+    // Read at (or after) the settle block; a lagging RPC node would otherwise report the pre-settle state.
+    let after;
+    for (let k = 0; ; k++) {
+      try {
+        after = await probe.getRound(id, { blockTag: sreceipt.blockNumber });
+        if (after[4] || k >= 15) break;
+      } catch (err) {
+        if (k >= 15) throw err;
+      }
+      await sleep(1000);
+    }
     r.settledOnChain = after[4];
     r.hitClearOnChain = after[5];
     try {
-      await probe.settle.staticCall(id, hitClear, pub.value.decryptionProof);
+      await probe.settle.staticCall(id, hitClear, pub.value.decryptionProof, { blockTag: sreceipt.blockNumber });
       r.secondSettleReverts = false;
     } catch (err) {
       r.secondSettleReverts = true;

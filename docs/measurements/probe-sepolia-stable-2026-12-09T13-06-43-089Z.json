@@ -1,0 +1,193 @@
+{
+  "kind": "probe-run",
+  "sdk": "stable",
+  "package": "@zama-fhe/sdk@3.9.2",
+  "at": "2026-12-09T13:06:43.089Z",
+  "node": "v24.19.0",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "probe": "0x4Ec34729606399012eD057Ccee29C1Ad03761245",
+  "player": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "balanceBeforeWei": "1379995874319187832",
+  "balanceAfterWei": "1379994105928086888",
+  "spentWei": "1768391100944",
+  "summary": {
+    "playConfirmSeconds": {
+      "n": 2,
+      "min": 8.722,
+      "median": 8.752,
+      "max": 8.781
+    },
+    "publicDecryptSecondsFromReceipt": {
+      "n": 1,
+      "min": 3.002,
+      "median": 3.002,
+      "max": 3.002
+    },
+    "userDecryptSecondsFromReceipt": {
+      "n": 2,
+      "min": 0.096,
+      "median": 1.748,
+      "max": 3.401
+    },
+    "settleConfirmSeconds": {
+      "n": 1,
+      "min": 8.698,
+      "median": 8.698,
+      "max": 8.698
+    },
+    "encryptSeconds": {
+      "n": 2,
+      "min": 3.967,
+      "median": 7.816,
+      "max": 11.664
+    },
+    "playGasUsed": {
+      "n": 2,
+      "min": 1496271,
+      "median": 1545207,
+      "max": 1594143
+    },
+    "settleGasUsed": {
+      "n": 1,
+      "min": 484120,
+      "median": 484120,
+      "max": 484120
+    },
+    "roundsOk": 1,
+    "rounds": 2
+  },
+  "results": [
+    {
+      "round": 0,
+      "values": [
+        0,
+        2,
+        3,
+        0
+      ],
+      "encryptSeconds": 11.664,
+      "handleCount": 4,
+      "proofBytes": 326,
+      "playGasEstimate": "1607966",
+      "playTx": "0x260413e703971a319c3430937ad1a5b3208fee4b3448a0aa7aabd68c95573e5b",
+      "playConfirmSeconds": 8.781,
+      "playGasUsed": "1594143",
+      "playBlock": 12302343,
+      "playCostWei": "795743578881",
+      "roundId": "0",
+      "inputAllowedToContract": true,
+      "handles": {
+        "hit": "0x04cc8baf272365acd15d43de93d26f4da7c38d594dff0000000000aa36a70000",
+        "mine": "0x95818fe5fea79d873d49de78aa975b8690a0ce0255ff0000000000aa36a70200",
+        "sealed": "0xd88d2b4aa7911b32bd68c712f0fbc70c84b2520f1cff0000000000aa36a70200"
+      },
+      "player": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "publicDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 3.002,
+        "firstError": null,
+        "errors": []
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 3.401,
+        "firstError": null,
+        "errors": []
+      },
+      "hitClear": true,
+      "decryptionProofBytes": 489,
+      "abiEncodedClearValues": "0x0000000000000000000000000000000000000000000000000000000000000001",
+      "mineClear": 5,
+      "mineMatchesExpectation": true,
+      "secondsReceiptToBothDecrypted": 3.401,
+      "settleGasEstimate": "489129",
+      "settleTx": "0x65c7ddf13adc091a4c4ff3918cf3f77724bb18b9821b4d559fc6cb1da9ed00b6",
+      "settleConfirmSeconds": 8.698,
+      "settleGasUsed": "484120",
+      "settleBlock": 12302344,
+      "settleCostWei": "237151023200",
+      "settledOnChain": true,
+      "hitClearOnChain": true,
+      "secondSettleReverts": true,
+      "secondSettleError": "AlreadySettled(0)",
+      "sealedDecrypt": {
+        "failed": true,
+        "errorName": "NotEntitledError",
+        "errorCode": "NOT_ENTITLED",
+        "error": "NotEntitledError [NOT_ENTITLED] Account 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not entitled to decrypt encrypted value 0xd88d2b4aa7911b32bd68c712f0fbc70c84b2520f1cff0000000000aa36a70200 on contract 0x4Ec34729606399012eD057Ccee29C1Ad03761245. This is not a transient failure — the account needs an on-chain ACL grant before it can decrypt this encrypted value. <- AclUserDecryptionError User 0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484 is not authorized to decrypt handle 0xd88d2b4aa7911b32bd68c712f0fbc70c84b2520f1cff0000000000aa36a70200!\nVersion: @fhevm/sdk@0.13.9"
+      },
+      "ok": true
+    },
+    {
+      "round": 1,
+      "values": [
+        1,
+        2,
+        3,
+        0
+      ],
+      "encryptSeconds": 3.967,
+      "handleCount": 4,
+      "proofBytes": 326,
+      "playGasEstimate": "1509313",
+      "playTx": "0x81fe2969c0dae78831f6f6f32a63a1ed21c29931f0bfb8cee0c9a9e92beacecd",
+      "playConfirmSeconds": 8.722,
+      "playGasUsed": "1496271",
+      "playBlock": 12302345,
+      "playCostWei": "735496498863",
+      "roundId": "1",
+      "inputAllowedToContract": true,
+      "handles": {
+        "hit": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "mine": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "sealed": "0x0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "player": "0x0000000000000000000000000000000000000000",
+      "publicDecrypt": {
+        "ok": false,
+        "attempts": 21,
+        "secondsFromReceipt": null,
+        "firstError": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- FhevmHandleError Handle (0x0000000000000000000000000000000000000000000000000000000000000000) has chainId 0, expected 11155111\nVersion: @fhevm/sdk@0.13.9",
+        "errors": [
+          {
+            "t": 0.001,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- FhevmHandleError Handle (0x0000000000000000000000000000000000000000000000000000000000000000) has chainId 0, expected 11155111\nVersion: @fhevm/sdk@0.13.9"
+          },
+          {
+            "t": 1.002,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- FhevmHandleError Handle (0x0000000000000000000000000000000000000000000000000000000000000000) has chainId 0, expected 11155111\nVersion: @fhevm/sdk@0.13.9"
+          },
+          {
+            "t": 3.009,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- FhevmHandleError Handle (0x0000000000000000000000000000000000000000000000000000000000000000) has chainId 0, expected 11155111\nVersion: @fhevm/sdk@0.13.9"
+          },
+          {
+            "t": 6.021,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- FhevmHandleError Handle (0x0000000000000000000000000000000000000000000000000000000000000000) has chainId 0, expected 11155111\nVersion: @fhevm/sdk@0.13.9"
+          },
+          {
+            "t": 11.037,
+            "retryable": false,
+            "text": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- FhevmHandleError Handle (0x0000000000000000000000000000000000000000000000000000000000000000) has chainId 0, expected 11155111\nVersion: @fhevm/sdk@0.13.9"
+          }
+        ],
+        "error": "DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- FhevmHandleError Handle (0x0000000000000000000000000000000000000000000000000000000000000000) has chainId 0, expected 11155111\nVersion: @fhevm/sdk@0.13.9"
+      },
+      "userDecrypt": {
+        "ok": true,
+        "attempts": 1,
+        "secondsFromReceipt": 0.096,
+        "firstError": null,
+        "errors": []
+      },
+      "ok": false,
+      "error": "public decryption failed: DecryptionFailedError [DECRYPTION_FAILED] Public decryption failed <- FhevmHandleError Handle (0x0000000000000000000000000000000000000000000000000000000000000000) has chainId 0, expected 11155111\nVersion: @fhevm/sdk@0.13.9"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "contract": "Probe",
+  "address": "0x4Ec34729606399012eD057Ccee29C1Ad03761245",
+  "txHash": "0xe238cf8552bd8696d620bda4369d970c89a33721c2d4ebdb31fc22901e555939",
+  "block": 12302341,
+  "gasEstimate": "8066522",
+  "gasUsed": "8001848",
+  "effectiveGasPrice": "515591",
+  "costWei": "4125680812168",
+  "confirmSeconds": 12.963,
+  "deployer": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "timestamp": "2026-12-09T13:00:39.180Z"
+}

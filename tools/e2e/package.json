@@ -4,13 +4,18 @@
   "version": "0.0.0",
   "description": "Standalone Sepolia end-to-end probe (not part of the root pnpm workspace).",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "balance": "node balance.mjs",
     "check:encrypt": "node encrypt-check.mjs",
+    "check:simulate-play": "node simulate-play.mjs",
+    "check:public-decrypt": "node public-decrypt-check.mjs",
     "deploy": "node deploy-probe.mjs",
+    "run:stable": "node probe-run.mjs --sdk stable --rounds 2",
     "run:alpha": "node probe-run.mjs --sdk alpha --rounds 2",
-    "run:stable": "node probe-run.mjs --sdk stable --rounds 2"
+    "run:alpha10": "node probe-run.mjs --sdk alpha --rounds 10"
   },
   "dependencies": {
     "@tanstack/query-core": "5.108.7",
