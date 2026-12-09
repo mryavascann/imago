@@ -32,7 +32,7 @@ export function NatureButton({ creatureId, owner }: { creatureId: number; owner:
       {result?.outcome === "not-entitled" && (
         <div className="nature-result ok">
           <p>
-            <strong>Not entitled.</strong> The network refused: nobody can decrypt this creature's nature, not even you. Read it from the signs of
+            <strong>Not entitled.</strong> This is the real permission error: nobody can decrypt this creature's nature, not even you. Read it from the signs of
             your battles, then evolve it with your best guess.
           </p>
           <small className="muted">Relayer answer: {result.message}</small>
