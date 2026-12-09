@@ -1,0 +1,97 @@
+{
+  "game": "0xb43690A9e317E6E34d903D776563e5281769856f",
+  "kind": 0,
+  "at": "2026-12-09T17:58:51.573Z",
+  "seeds": [
+    {
+      "name": "seed-1",
+      "id": 1,
+      "owner": "SEED1",
+      "ownerAddress": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "setup": [
+        1,
+        6,
+        1,
+        8
+      ],
+      "focus": 1,
+      "tx": "0x9869ada4c9b3340e2cc18f56146f5faec162d6fcb46997a2795dd93fd9d99c29",
+      "block": 12303747
+    },
+    {
+      "name": "seed-2",
+      "id": 2,
+      "owner": "SEED1",
+      "ownerAddress": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "setup": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "focus": 0,
+      "tx": "0x132328009f50dd871a1dd2e4e6882cb0bcca04057570ce28401ccedd62c1e635",
+      "block": 12303749
+    },
+    {
+      "name": "seed-3",
+      "id": 3,
+      "owner": "SEED2",
+      "ownerAddress": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "setup": [
+        2,
+        6,
+        0,
+        8
+      ],
+      "focus": 3,
+      "tx": "0x3ea2342a6a0794542769c1c8df9d2172f997fac7d016a83b154adb94bba3df7c",
+      "block": 12303750
+    },
+    {
+      "name": "seed-4",
+      "id": 4,
+      "owner": "SEED2",
+      "ownerAddress": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "setup": [
+        5,
+        3,
+        4,
+        4
+      ],
+      "focus": 2,
+      "tx": "0x597a7fe8d5db57dbaeea89acbf3964c348e9169f5d1b349bdc79f3ec57b15e98",
+      "block": 12303751
+    },
+    {
+      "name": "seed-5",
+      "id": 5,
+      "owner": "SEED3",
+      "ownerAddress": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "setup": [
+        6,
+        0,
+        6,
+        4
+      ],
+      "focus": 0,
+      "tx": "0x20b514a9508b982f6cd06c0703f6d95c86995e082ab715d04de923ce6eb87334",
+      "block": 12303752
+    },
+    {
+      "name": "seed-6",
+      "id": 6,
+      "owner": "SEED3",
+      "ownerAddress": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "setup": [
+        3,
+        5,
+        2,
+        6
+      ],
+      "focus": 1,
+      "tx": "0x5fcbfb109fc74a511412fd5c3a3159cf90f6a43c3183368cd6f5186f25cdfb25",
+      "block": 12303753
+    }
+  ]
+}

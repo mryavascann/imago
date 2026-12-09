@@ -1,5 +1,5 @@
 // Seeds an ImagoGame deployment on Sepolia with fixed, hand-chosen setups from a seeds file.
-// Usage: node seed-pool.mjs [--deployment m1|m2] [--file seeds/test-seeds.json] [--check] [--force]
+// Usage: node seed-pool.mjs [--deployment m1|m2|rc] [--file seeds/test-seeds.json] [--count N] [--check] [--force]
 //   --file seeds/test-stock.json   first-game stock seeds: the file's "kind" (1) is sent with hatchSeedKind(1, ...)
 //   Kind 0 (pool seed, default) uses hatchSeed.
 //   Every entry is validated (sum 16, each stat 0..8, focus 0..3, present in VALID_SETUPS, known owner key) BEFORE
@@ -21,7 +21,8 @@ if (kind !== 0 && DEPLOYMENT_NAME === "m1") throw new Error("m1 has no seed kind
 const OUT_FILE = join(HERE, "deployments", `sepolia-seeds${DEPLOYMENT_NAME === "m1" ? "" : `-${DEPLOYMENT_NAME}`}${kind === 1 ? "-stock" : ""}.json`);
 
 // ---- 1. validate everything first ----
-const { seeds } = spec;
+// --count N: only the first N entries of the file (e.g. a small first-game stock that runs out)
+const seeds = args.count ? spec.seeds.slice(0, Number(args.count)) : spec.seeds;
 loadEnv();
 const problems = [];
 const names = new Set();
@@ -57,7 +58,7 @@ console.log(`rpc ${rpcUrl}  deployment ${DEPLOYMENT_NAME}  game ${GAME_ADDRESS}`
 for (const o of owners) console.log(`  ${o.replace("_PRIVATE_KEY", "")} ${wallets[o].address}  ${ethers.formatEther(balancesBefore[o])} ETH`);
 
 const useKind = kind !== 0;
-const record = { kind: "seed-pool", deployment: DEPLOYMENT_NAME, seedKind: kind, file: basename(SEEDS_FILE), at: new Date().toISOString(), rpcUrl, game: GAME_ADDRESS, seeds: [], balancesBefore };
+const record = { kind: "seed-pool", deployment: DEPLOYMENT_NAME, seedKind: kind, file: basename(SEEDS_FILE), count: seeds.length, at: new Date().toISOString(), rpcUrl, game: GAME_ADDRESS, seeds: [], balancesBefore };
 const sdks = {};
 try {
   for (const s of seeds) {

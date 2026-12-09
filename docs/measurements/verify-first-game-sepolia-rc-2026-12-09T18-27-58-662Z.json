@@ -1,0 +1,375 @@
+{
+  "kind": "verify-first-game",
+  "deployment": "rc",
+  "game": "0xb43690A9e317E6E34d903D776563e5281769856f",
+  "creature": 28,
+  "at": "2026-12-09T18:27:58.662Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "block": 12303875,
+  "verification": {
+    "creature": 28,
+    "nature": {
+      "element": 0,
+      "affinity": 1
+    },
+    "evolution": {
+      "class": "radiant",
+      "evolvedAt": 6,
+      "guesses": [
+        0,
+        1
+      ],
+      "via": "Evolved"
+    },
+    "battles": [
+      {
+        "battleId": 19,
+        "battleNo": 1,
+        "defender": 29,
+        "defenderKind": "tutorial1",
+        "arena": 0,
+        "withDice": true,
+        "challengerSetup": [
+          3,
+          4,
+          4,
+          5,
+          3
+        ],
+        "challengerEvolution": "none",
+        "defenderNature": "3/1",
+        "defenderSetup": [
+          4,
+          4,
+          4,
+          4,
+          3
+        ],
+        "seedWeakening": {
+          "hit": -7,
+          "hp": -26
+        },
+        "dice": [
+          2,
+          3,
+          3,
+          3,
+          0,
+          3,
+          3,
+          14,
+          14,
+          0,
+          0
+        ],
+        "engineWins": true,
+        "settledWins": true,
+        "settledHearts": 4,
+        "engineWinsWithoutWeakening": true,
+        "result": "verified"
+      },
+      {
+        "battleId": 20,
+        "battleNo": 2,
+        "defender": 30,
+        "defenderKind": "tutorial2",
+        "arena": 3,
+        "withDice": true,
+        "challengerSetup": [
+          5,
+          4,
+          3,
+          4,
+          0
+        ],
+        "challengerEvolution": "none",
+        "defenderNature": "1/1",
+        "defenderSetup": [
+          4,
+          4,
+          4,
+          4,
+          0
+        ],
+        "seedWeakening": {
+          "hit": -5,
+          "hp": -18
+        },
+        "dice": [
+          1,
+          1,
+          0,
+          3,
+          1,
+          0,
+          8,
+          2,
+          13,
+          1,
+          0
+        ],
+        "engineWins": true,
+        "settledWins": true,
+        "settledHearts": 4,
+        "engineWinsWithoutWeakening": true,
+        "result": "verified"
+      },
+      {
+        "battleId": 21,
+        "battleNo": 3,
+        "defender": 31,
+        "defenderKind": "minted",
+        "arena": 2,
+        "withDice": true,
+        "challengerSetup": [
+          4,
+          2,
+          6,
+          4,
+          2
+        ],
+        "challengerEvolution": "none",
+        "defenderNature": "3/0",
+        "defenderSetup": [
+          3,
+          5,
+          2,
+          6,
+          0
+        ],
+        "seedWeakening": null,
+        "dice": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          5,
+          0,
+          1,
+          1,
+          1
+        ],
+        "engineWins": false,
+        "settledWins": false,
+        "settledHearts": 3,
+        "mintedTableIndex": 5,
+        "mintedSetupInTable": true,
+        "mintedDrawnInBlock": 12303841,
+        "battleBlock": 12303841,
+        "result": "verified"
+      },
+      {
+        "battleId": 22,
+        "battleNo": 4,
+        "defender": 32,
+        "defenderKind": "minted",
+        "arena": 1,
+        "withDice": true,
+        "challengerSetup": [
+          6,
+          3,
+          3,
+          4,
+          0
+        ],
+        "challengerEvolution": "none",
+        "defenderNature": "2/3",
+        "defenderSetup": [
+          4,
+          4,
+          4,
+          4,
+          0
+        ],
+        "seedWeakening": null,
+        "dice": [
+          1,
+          0,
+          2,
+          1,
+          1,
+          0,
+          5,
+          0,
+          1,
+          0,
+          1
+        ],
+        "engineWins": false,
+        "settledWins": false,
+        "settledHearts": 2,
+        "mintedTableIndex": 2,
+        "mintedSetupInTable": true,
+        "mintedDrawnInBlock": 12303843,
+        "battleBlock": 12303843,
+        "result": "verified"
+      },
+      {
+        "battleId": 23,
+        "battleNo": 5,
+        "defender": 33,
+        "defenderKind": "minted",
+        "arena": 3,
+        "withDice": true,
+        "challengerSetup": [
+          4,
+          4,
+          5,
+          3,
+          1
+        ],
+        "challengerEvolution": "none",
+        "defenderNature": "1/3",
+        "defenderSetup": [
+          1,
+          6,
+          1,
+          8,
+          3
+        ],
+        "seedWeakening": null,
+        "dice": [
+          2,
+          3,
+          1,
+          2,
+          0,
+          1,
+          12,
+          6,
+          11,
+          0,
+          0
+        ],
+        "engineWins": false,
+        "settledWins": false,
+        "settledHearts": 1,
+        "mintedTableIndex": 0,
+        "mintedSetupInTable": true,
+        "mintedDrawnInBlock": 12303845,
+        "battleBlock": 12303845,
+        "result": "verified"
+      },
+      {
+        "battleId": 24,
+        "battleNo": 6,
+        "defender": 34,
+        "defenderKind": "minted",
+        "arena": 2,
+        "withDice": true,
+        "challengerSetup": [
+          5,
+          3,
+          3,
+          5,
+          3
+        ],
+        "challengerEvolution": "radiant",
+        "defenderNature": "0/0",
+        "defenderSetup": [
+          2,
+          4,
+          2,
+          8,
+          0
+        ],
+        "seedWeakening": null,
+        "dice": [
+          0,
+          1,
+          1,
+          0,
+          3,
+          1,
+          3,
+          10,
+          4,
+          0,
+          0
+        ],
+        "engineWins": true,
+        "settledWins": true,
+        "settledHearts": 1,
+        "mintedTableIndex": 6,
+        "mintedSetupInTable": true,
+        "mintedDrawnInBlock": 12303847,
+        "battleBlock": 12303847,
+        "result": "verified"
+      }
+    ],
+    "verified": 6,
+    "total": 6,
+    "summary": "6/6 verified",
+    "chain": {
+      "wins": 3,
+      "hearts": 1,
+      "evoClass": "radiant",
+      "evolvedAt": 6,
+      "element": 0,
+      "form": 1,
+      "cardX2": 7,
+      "scoreX2": 13,
+      "status": "Retired",
+      "endReason": "Finished"
+    },
+    "rules": {
+      "wins": 3,
+      "hearts": 1,
+      "status": "retired",
+      "evolution": {
+        "class": "radiant",
+        "battle": 6,
+        "remaining": 1
+      },
+      "cardX2": 7,
+      "scoreX2": 13
+    },
+    "careerChecks": {
+      "wins": true,
+      "hearts": true,
+      "evoClass": true,
+      "cardX2": true,
+      "scoreX2": true,
+      "retiredEventScoreX2": true,
+      "status": true,
+      "evolveFromPublishedNature": true,
+      "element": true,
+      "form": true
+    },
+    "careerOk": true,
+    "rivalsRetired": [
+      {
+        "id": 29,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 30,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 31,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 32,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 33,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      },
+      {
+        "id": 34,
+        "status": "Retired",
+        "endReason": "WithPlayer"
+      }
+    ]
+  }
+}

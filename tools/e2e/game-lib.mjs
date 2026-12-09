@@ -2,9 +2,11 @@
 // Keys: wallets come from lib.mjs (deployerWallet / envWallet), which read the repo-root .env; nothing here logs them.
 //
 // Deployment selection: every script that imports this module takes `--deployment <name>` (default `m1`):
-//   m1  the first ImagoGame (0xa77D…4637): tools/e2e/deployments/sepolia-game.json, ABI deployments/abi/ImagoGame.json
+//   m1  the first ImagoGame (0xa77D…4637): tools/e2e/deployments/sepolia-game.json, ABI deployments/abi-m1/ImagoGame.json
 //   m2  ImagoGame M2 (first game, backups, publish): tools/e2e/deployments/sepolia-game-m2.json,
-//       ABI deployments/abi-m2/ImagoGame.json (the build artifact's ABI until deploy-game.mjs has written it)
+//       ABI deployments/abi-m2/ImagoGame.json
+//   rc  release candidate (packed handles, minted first-game rivals): tools/e2e/deployments/sepolia-game-rc.json,
+//       ABI deployments/abi/ImagoGame.json (the web app's files; the build artifact's ABI until deploy-game.mjs wrote it)
 // The address and the ABI always come from the same pair, so an old deployment stays readable with its own ABI.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,12 +18,15 @@ export const TX_GAS_CAP = 16_777_216;
 export const KMS_VERIFIER = "0xbE0E383937d564D7FF0BC3b46c51f0bF8d5C311A";
 const ARTIFACT_ABI = join(REPO_ROOT, "contracts", "artifacts", "contracts", "ImagoGame.sol", "ImagoGame.json");
 export const DEPLOYMENTS = {
-  m1: { file: join(HERE, "deployments", "sepolia-game.json"), abi: join(REPO_ROOT, "deployments", "abi", "ImagoGame.json") },
+  m1: { file: join(HERE, "deployments", "sepolia-game.json"), abi: join(REPO_ROOT, "deployments", "abi-m1", "ImagoGame.json") },
   m2: { file: join(HERE, "deployments", "sepolia-game-m2.json"), abi: join(REPO_ROOT, "deployments", "abi-m2", "ImagoGame.json") },
+  rc: { file: join(HERE, "deployments", "sepolia-game-rc.json"), abi: join(REPO_ROOT, "deployments", "abi", "ImagoGame.json"), packed: true },
 };
 export const DEPLOYMENT_NAME = String(parseArgs(process.argv.slice(2)).deployment ?? "m1");
 if (!DEPLOYMENTS[DEPLOYMENT_NAME]) throw new Error(`unknown --deployment ${DEPLOYMENT_NAME} (known: ${Object.keys(DEPLOYMENTS).join(", ")})`);
 const SELECTED = DEPLOYMENTS[DEPLOYMENT_NAME];
+/** The selected deployment uses the packed-handle ABI (rc and later). */
+export const PACKED = !!SELECTED.packed;
 /** Full deployment record, or null when this deployment does not exist yet (deploy-game.mjs writes it). */
 export const GAME_DEPLOYMENT = existsSync(SELECTED.file) ? JSON.parse(readFileSync(SELECTED.file, "utf8")) : null;
 export const GAME_ADDRESS = GAME_DEPLOYMENT?.ImagoGame.address ?? null;
@@ -51,7 +56,7 @@ const EXTRA_ERRORS = [
 export const GAME_IFACE = new ethers.Interface([...GAME_ABI, ...EXTRA_ERRORS.filter((e) => !GAME_ABI.some((x) => x.type === "error" && e.startsWith(`error ${x.name}(`)))]);
 export const STATUS = ["None", "Active", "Retired"];
 export const END_REASON = ["None", "Finished", "Fled", "Timeout", "SeedDone", "Popped", "WithPlayer"];
-export const SEED_KIND_NAME = ["pool", "stock", "tutorial1", "tutorial2"];
+export const SEED_KIND_NAME = ["pool", "stock", "tutorial1", "tutorial2", "minted"];
 export const EVO_CLASS = ["none", "radiant", "plain", "scarred"];
 export const NO_EVOLVE = { evolve: false, guessElement: 0, guessAffinity: 0 };
 export const pct = (g) => Number(((Number(g) / TX_GAS_CAP) * 100).toFixed(1));
@@ -147,7 +152,7 @@ export class Session {
       setupBattle: Number(v.setupBattle),
       popped: v.popped,
       battles: [...v.battles].map(Number),
-      // M2 fields (undefined on the m1 ABI)
+      // M2 / rc fields (undefined on the m1 ABI)
       ...(v.candidates !== undefined
         ? { candidates: [...v.candidates].map(Number), seedKind: Number(v.seedKind), reservedFor: Number(v.reservedFor), lastActive: Number(v.lastActive) }
         : {}),

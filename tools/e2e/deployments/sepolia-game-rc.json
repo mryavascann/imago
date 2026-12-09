@@ -1,0 +1,182 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployment": "rc",
+  "deployer": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "timestamp": "2026-12-09T17:58:24.603Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "commit": "9388add582e11822d11700fca78fbb9ad82318e9",
+  "contractsDirty": false,
+  "linkOrder": [
+    "BattleLib",
+    "ExitLib",
+    "CareerLib",
+    "ImagoGame"
+  ],
+  "BattleLib": {
+    "address": "0x8CCd2Ee9AAdf4959507b9b1C0A6845812db1AeEe",
+    "txHash": "0xec03bd4a83ca5903e61e8a5665d9231f520e66ee81d69c874df89c0c644ce202",
+    "block": 12303729,
+    "blockTimestamp": "2026-12-09T17:55:48.000Z",
+    "runtimeBytes": 16271,
+    "initcodeBytes": 16323,
+    "links": [],
+    "gasEstimate": "25572835",
+    "gasUsed": "25370316",
+    "pctOfCapUsed": 151.2,
+    "effectiveGasPrice": "252931",
+    "costWei": "6416939396196",
+    "confirmSeconds": 17.263,
+    "compiler": {
+      "solc": "0.8.27+commit.40a35a09",
+      "settings": {
+        "evmVersion": "cancun",
+        "optimizer": {
+          "enabled": true,
+          "runs": 800
+        },
+        "viaIR": false
+      },
+      "buildInfoId": "solc-0_8_27-3dde690be3c7e07ac98bfbb1360e448c1cae1414"
+    }
+  },
+  "ExitLib": {
+    "address": "0xE49A83854F36117cd18c54F83B50428Da89229d0",
+    "txHash": "0xc030242b4e6f5273acbc6a6cf9e682da858f4af9458455a3a5d65417eb0e3170",
+    "block": 12303730,
+    "blockTimestamp": "2026-12-09T17:56:00.000Z",
+    "runtimeBytes": 8313,
+    "initcodeBytes": 8365,
+    "links": [],
+    "gasEstimate": "13165709",
+    "gasUsed": "13060884",
+    "pctOfCapUsed": 77.8,
+    "effectiveGasPrice": "250117",
+    "costWei": "3266749123428",
+    "confirmSeconds": 8.971,
+    "compiler": {
+      "solc": "0.8.27+commit.40a35a09",
+      "settings": {
+        "evmVersion": "cancun",
+        "optimizer": {
+          "enabled": true,
+          "runs": 800
+        },
+        "viaIR": false
+      },
+      "buildInfoId": "solc-0_8_27-3dde690be3c7e07ac98bfbb1360e448c1cae1414"
+    }
+  },
+  "CareerLib": {
+    "address": "0xDE93337338846689035717eF52aD72b2A785BE02",
+    "txHash": "0x12113138f2dcccc393a77586c40e9395acebe1c185740b136e82204e52baa9ac",
+    "block": 12303732,
+    "blockTimestamp": "2026-12-09T17:56:36.000Z",
+    "runtimeBytes": 18148,
+    "initcodeBytes": 18200,
+    "links": [
+      "BattleLib",
+      "ExitLib"
+    ],
+    "gasEstimate": "28494067",
+    "gasUsed": "28268546",
+    "pctOfCapUsed": 168.5,
+    "effectiveGasPrice": "273120",
+    "costWei": "7720705283520",
+    "confirmSeconds": 37.526,
+    "compiler": {
+      "solc": "0.8.27+commit.40a35a09",
+      "settings": {
+        "evmVersion": "cancun",
+        "optimizer": {
+          "enabled": true,
+          "runs": 800
+        },
+        "viaIR": false
+      },
+      "buildInfoId": "solc-0_8_27-3dde690be3c7e07ac98bfbb1360e448c1cae1414"
+    }
+  },
+  "ImagoGame": {
+    "address": "0xb43690A9e317E6E34d903D776563e5281769856f",
+    "txHash": "0xe85e06957d53d1d874bffd298e097167f70309e3dfcfddaf27afa1c117c3fd5a",
+    "block": 12303733,
+    "blockTimestamp": "2026-12-09T17:56:48.000Z",
+    "runtimeBytes": 12352,
+    "initcodeBytes": 12997,
+    "links": [
+      "CareerLib",
+      "ExitLib"
+    ],
+    "gasEstimate": "19803930",
+    "gasUsed": "19646835",
+    "pctOfCapUsed": 117.1,
+    "effectiveGasPrice": "302465",
+    "costWei": "5942479948275",
+    "confirmSeconds": 9.06,
+    "compiler": {
+      "solc": "0.8.27+commit.40a35a09",
+      "settings": {
+        "evmVersion": "cancun",
+        "optimizer": {
+          "enabled": true,
+          "runs": 800
+        },
+        "viaIR": false
+      },
+      "buildInfoId": "solc-0_8_27-3dde690be3c7e07ac98bfbb1360e448c1cae1414"
+    }
+  },
+  "sanity": {
+    "LIFESPAN": 6,
+    "creatureCount": 0,
+    "firstGameMode": 0,
+    "firstGameRules": [
+      4,
+      2,
+      2,
+      3,
+      0
+    ],
+    "stock": 0,
+    "stockCount": 0,
+    "SEED_MINTED": 4
+  },
+  "balanceBeforeWei": "779899633104552082",
+  "balanceAfterWei": "779876286230800663",
+  "spentWei": "23346873751419",
+  "verification": {
+    "tool": "npx hardhat verify sourcify (Hardhat 3.24.0)",
+    "sourcify": {
+      "BattleLib": {
+        "match": "exact_match",
+        "creationMatch": "exact_match",
+        "runtimeMatch": "exact_match",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0x8CCd2Ee9AAdf4959507b9b1C0A6845812db1AeEe",
+        "cliOutput": "⏳ Waiting for verification result... | ✅ Contract verified successfully on Sourcify! |   contracts/BattleLib.sol:BattleLib |   Explorer: https://sourcify.dev/server/repo-ui/11155111/0x8CCd2Ee9AAdf4959507b9b1C0A6845812db1AeEe"
+      },
+      "ExitLib": {
+        "match": "exact_match",
+        "creationMatch": "exact_match",
+        "runtimeMatch": "exact_match",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0xE49A83854F36117cd18c54F83B50428Da89229d0",
+        "cliOutput": "⏳ Waiting for verification result... | ✅ Contract verified successfully on Sourcify! |   contracts/ExitLib.sol:ExitLib |   Explorer: https://sourcify.dev/server/repo-ui/11155111/0xE49A83854F36117cd18c54F83B50428Da89229d0"
+      },
+      "CareerLib": {
+        "match": "match",
+        "creationMatch": "match",
+        "runtimeMatch": "match",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0xDE93337338846689035717eF52aD72b2A785BE02",
+        "cliOutput": "⏳ Waiting for verification result... | ✅ Contract verified successfully on Sourcify! |   contracts/CareerLib.sol:CareerLib |   Explorer: https://sourcify.dev/server/repo-ui/11155111/0xDE93337338846689035717eF52aD72b2A785BE02"
+      },
+      "ImagoGame": {
+        "match": "match",
+        "creationMatch": "match",
+        "runtimeMatch": "match",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0xb43690A9e317E6E34d903D776563e5281769856f",
+        "cliOutput": "⏳ Waiting for verification result... | ✅ Contract verified successfully on Sourcify! |   contracts/ImagoGame.sol:ImagoGame |   Explorer: https://sourcify.dev/server/repo-ui/11155111/0xb43690A9e317E6E34d903D776563e5281769856f"
+      }
+    },
+    "etherscan": "not attempted: needs an Etherscan API key"
+  }
+}

@@ -1,5 +1,5 @@
 // Prints the markdown tables of the "First game on Sepolia (ImagoGame M2)" section from the raw records.
-// Usage: node first-game-report.mjs --run <first-game.json>... [--seeds <seed-pool.json>]... [--backups <backups.json>]
+// Usage: node first-game-report.mjs --run <first-game.json>... [--seeds <seed-pool.json>]... [--backups <backups.json>] [--free <free-play.json>]...
 //                                   [--split <*.gas-split.json>]...
 import { readFileSync } from "node:fs";
 import { ethers } from "ethers";
@@ -11,6 +11,7 @@ const load = (f) => JSON.parse(readFileSync(f, "utf8"));
 const runs = many("--run").map(load);
 const seeds = many("--seeds").map(load);
 const backups = many("--backups").map(load);
+const free = many("--free").map(load);
 const split = Object.assign({}, ...many("--split").map((f) => load(f).txs));
 const fmt = (n) => (n == null ? "–" : Number(n).toLocaleString("en-US"));
 const s2 = (x) => (x == null ? "–" : Number(x).toFixed(2));
@@ -27,6 +28,17 @@ const kind = (t) => {
   if (t.function === "hatch") return /hatch\(0\)/.test(l) ? "`hatch(0)` (first game: creature + 2 tutorial seeds)" : "`hatch(1)` (free play)";
   if (t.function === "hatchSeed") return "`hatchSeed` (pool seed)";
   if (t.function === "hatchSeedKind") return "`hatchSeedKind(1, …)` (first-game stock seed)";
+  if (t.function === "battle" && /free play/.test(l)) return /settles/.test(l) ? "`battle` free play + settle prev" : "`battle` free play, first battle";
+  if (t.function === "settle" && /free play/.test(l)) return "`settle` free play (not final)";
+  if (t.function === "battle" && t.defenderKind) {
+    // rc records: rival kind and what else the transaction did
+    const parts = [`\`battle\` vs ${t.defenderKind}${t.defenderKind === "minted" ? (t.mintedRivalDrawnHere ? " (drawn in this tx)" : " (drawn earlier)") : ""}`];
+    if (/\+ evolve/.test(l)) parts.push("evolve");
+    if (/end-of-life/.test(l)) parts.push("end-of-life guesses");
+    if (t.mintsNextRival) parts.push("mint next rival");
+    if (/settles/.test(l)) parts.push("settle prev");
+    return parts.join(" + ");
+  }
   if (t.function === "battle") {
     if (/vs tutorial1/.test(l)) return "`battle` 1 vs tutorial seed (no previous battle)";
     if (/vs tutorial2/.test(l)) return "`battle` 2 vs tutorial seed + settle 1";
@@ -37,9 +49,10 @@ const kind = (t) => {
   }
   if (t.function === "settle") return "`settle` final (first game: retires 7 creatures, opens 6 dice)";
   if (t.function === "publish") return "`publish` (one chunk, ≤ 50 handles)";
+  if (t.function === "battle") return "`battle` (free play)";
   return `\`${t.function}\``;
 };
-const all = [...seeds.flatMap((s) => s.txs), ...runs.flatMap((r) => r.txs), ...backups.flatMap((b) => b.txs)];
+const all = [...seeds.flatMap((s) => s.txs), ...runs.flatMap((r) => r.txs), ...backups.flatMap((b) => b.txs), ...free.flatMap((f) => f.txs)];
 const groups = new Map();
 for (const t of all) {
   const k = kind(t);
@@ -63,10 +76,10 @@ console.log("\n| Step (seconds) | n | min / median / max |\n|---|---|---|");
 console.log(row("Encrypt setup (5 values, 1 proof)", (b) => b.encryptSeconds));
 console.log(row("`battle` submit → receipt (1 confirmation)", (b) => b.confirmSeconds));
 console.log(row("Receipt → settlement values public-decrypted with proof", (b) => b.publicDecrypt?.secondsFromReceipt));
-console.log(row("Receipt → own private view user-decrypted (9 handles)", (b) => b.userDecrypt?.secondsFromReceipt));
+console.log(row("Receipt → own private view user-decrypted (m2: 9 handles; rc: 2)", (b) => b.userDecrypt?.secondsFromReceipt));
 console.log(row("**Click → result** (encrypt + submit→receipt + receipt→both)", (b) => b.clickToResultSeconds));
-console.log(row("Click → result, wall clock incl. eth_estimateGas (run 2 only)", (b) => b.clickToResultWallSeconds));
-console.log(row("eth_estimateGas before `battle` (run 2 only)", (b) => b.estimateSeconds));
+console.log(row("Click → result, wall clock incl. eth_estimateGas", (b) => b.clickToResultWallSeconds));
+console.log(row("eth_estimateGas before `battle`", (b) => b.estimateSeconds));
 const finals = runs.map((r) => r.txs.find((t) => t.function === "settle")).filter(Boolean);
 console.log(row("Final `settle` submit → receipt", (t) => t.confirmSeconds, finals));
 const chunks = runs.flatMap((r) => r.publish?.chunks ?? []);

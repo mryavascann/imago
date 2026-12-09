@@ -1,14 +1,18 @@
 // One first game (MODE_FIRST_GAME) on Sepolia, played as a lone evaluator would: one fresh wallet, hatch(0), six
-// battles (1-2 vs the two tutorial seeds minted in hatch, 3-6 vs reserved first-game stock seeds), each battle
-// carrying the previous battle's settlement, the final `settle` (retires the player, its six rivals and opens the
-// dice), then `publish` with KMS proofs and the chain-only "6/6 verified" from events (first-lib.mjs).
-// Usage: node first-game-run.mjs --deployment m2 --player PLAYER2_PRIVATE_KEY [--no-evolve] [--negative]
-//                                [--pause-after <battleNo>] [--resume <record.json>] [--setups a|b]
+// battles (1-2 vs the two tutorial seeds minted in hatch, 3-6 vs reserved first-game stock seeds or, on rc with the
+// stock empty, rivals minted by the contract), each battle carrying the previous battle's settlement, the final
+// `settle` (retires the player, its six rivals and opens the dice), then `publish` with KMS proofs and the
+// chain-only "6/6 verified" from events (first-lib.mjs).
+// Usage: node first-game-run.mjs --deployment m2|rc --player PLAYER2_PRIVATE_KEY [--no-evolve] [--evolve-at <n>]
+//                                [--negative] [--pause-after <battleNo>] [--resume <record.json>] [--setups a|b|c]
 //   default        evolve as soon as the gate opens, with the sign reader's guesses (sign-reader.mjs)
+//   --evolve-at n  evolve in battle n (the gate must be open then), with the sign reader's guesses
 //   --no-evolve    never evolve; battle 6 carries the sign reader's guesses as end-of-life guesses
 //                  (automatic evolution when battle 6 settles)
 //   --negative     negative checks on the way (each is a staticCall/estimateGas or a refused decryption; no tx)
 //   --pause-after  stop after that battle (record saved); continue later with --resume <record>
+// rc (packed handles): the settlement is [winner, valid] or [winner, valid, evolution code]; the owner's view is
+// two handles (shared euint64 + own euint16), decoded with unpackView / viewFor from @imago/rules.
 // The player's own private view of each battle is user-decrypted during the run (as the app shows it, and as input
 // for the sign reader); the verification after the career uses only events.
 // Record: docs/measurements/first-game-sepolia-<deployment>-<time>.json (rewritten after every step).
@@ -16,14 +20,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ethers } from "ethers";
 import { connectProvider, envWallet, EXPLORER, makeSdk, MEASUREMENTS_DIR, parseArgs, secondsSince, shortError, writeJson } from "./lib.mjs";
-import { assertValidSetup, decodeRevert, DEPLOYMENT_NAME, encryptSetup, eventsNamed, GAME_ADDRESS, NO_EVOLVE, pickHandle, retrying, SEED_KIND_NAME, Session } from "./game-lib.mjs";
+import { assertValidSetup, decodeRevert, DEPLOYMENT_NAME, encryptSetup, eventsNamed, GAME_ADDRESS, NO_EVOLVE, PACKED, pickHandle, retrying, SEED_KIND_NAME, Session } from "./game-lib.mjs";
 import { publishCareer, publishWithWrongCleartext, verifyFromEvents } from "./first-lib.mjs";
 import { readSigns } from "./sign-reader.mjs";
-import { applyBattle, gateStatus, newCareer, viewFor } from "../../packages/rules/src/index.js";
+import { applyBattle, decodeEvolutionCode, gateStatus, newCareer, unpackView, viewFor } from "../../packages/rules/src/index.js";
 
 const SETUPS = {
   a: [[[5, 3, 4, 4], 2], [[4, 4, 4, 4], 0], [[6, 2, 5, 3], 1], [[4, 3, 4, 5], 3], [[5, 4, 4, 3], 0], [[6, 3, 4, 3], 2]],
   b: [[[4, 4, 4, 4], 1], [[3, 5, 3, 5], 3], [[5, 3, 6, 2], 2], [[6, 2, 4, 4], 0], [[4, 5, 3, 4], 1], [[5, 2, 5, 4], 2]],
+  c: [[[3, 4, 4, 5], 3], [[5, 4, 3, 4], 0], [[4, 2, 6, 4], 2], [[6, 3, 3, 4], 0], [[4, 4, 5, 3], 1], [[5, 3, 3, 5], 3]],
 };
 for (const list of Object.values(SETUPS)) for (const [s, f] of list) assertValidSetup(s, f);
 
@@ -32,6 +37,8 @@ if (DEPLOYMENT_NAME === "m1") throw new Error("the first game needs --deployment
 const keyName = String(args.player ?? "");
 if (!/^[A-Z0-9_]+_PRIVATE_KEY$/.test(keyName)) throw new Error("give --player <NAME>_PRIVATE_KEY");
 const noEvolve = !!args["no-evolve"];
+const evolveAt = Number(args["evolve-at"] ?? 0);
+if (evolveAt && (noEvolve || evolveAt < 1 || evolveAt > 6)) throw new Error("--evolve-at takes 1..6 and excludes --no-evolve");
 const negative = !!args.negative;
 const pauseAfter = Number(args["pause-after"] ?? 0);
 
@@ -60,7 +67,7 @@ const record = resumed ?? {
   node: process.version,
   rpcUrl,
   player: { key: keyName.replace("_PRIVATE_KEY", ""), address: wallet.address },
-  mode: noEvolve ? "no-evolve (end-of-life guesses in battle 6)" : "evolve when the gate opens (sign reader)",
+  mode: noEvolve ? "no-evolve (end-of-life guesses in battle 6)" : evolveAt ? `evolve in battle ${evolveAt} (sign reader)` : "evolve when the gate opens (sign reader)",
   setups: String(args.setups ?? (noEvolve ? "b" : "a")),
   battles: [],
   txs: [],
@@ -101,18 +108,33 @@ async function decryptSettlement(bid) {
   if (!res.ok) return { res };
   const cleartexts = res.value.abiEncodedClearValues;
   const proof = res.value.decryptionProof;
-  const evo = handles.length === 5;
-  const types = evo ? ["bool", "bool", "bool", "bool", "uint8"] : ["bool", "bool"];
-  const d = ethers.AbiCoder.defaultAbiCoder().decode(types, cleartexts).map((x) => (typeof x === "bigint" ? Number(x) : x));
-  const values = { winner: d[0], valid: d[1], ...(evo ? { radiant: d[2], elementRight: d[3], element: d[4] } : {}) };
+  let values;
+  if (PACKED) {
+    // [winner, valid] or [winner, valid, evolution code]
+    const evo = handles.length === 3;
+    const d = ethers.AbiCoder.defaultAbiCoder().decode(evo ? ["bool", "bool", "uint8"] : ["bool", "bool"], cleartexts);
+    const code = evo ? decodeEvolutionCode(d[2]) : null;
+    values = { winner: d[0], valid: d[1], ...(code ? { code: Number(d[2]), radiant: code.radiant, elementRight: code.elementRight, element: code.element } : {}) };
+  } else {
+    const evo = handles.length === 5;
+    const types = evo ? ["bool", "bool", "bool", "bool", "uint8"] : ["bool", "bool"];
+    const d = ethers.AbiCoder.defaultAbiCoder().decode(types, cleartexts).map((x) => (typeof x === "bigint" ? Number(x) : x));
+    values = { winner: d[0], valid: d[1], ...(evo ? { radiant: d[2], elementRight: d[3], element: d[4] } : {}) };
+  }
   const s = { cleartexts, proof, values, handles: handles.length, proofBytes: (proof.length - 2) / 2 };
   settlements.set(bid, s);
   return { res, s };
 }
 
 async function userDecryptView(h) {
-  const handles = [...h.shared, h.own[0], h.own[1]];
+  const handles = PACKED ? [h.shared, h.ownChallenger] : [...h.shared, h.own[0], h.own[1]];
   return retrying(core, "view", () => sdk.decryption.decryptValues([...new Set(handles)].map((x) => ({ encryptedValue: x, contractAddress: GAME_ADDRESS }))));
+}
+
+/** Handles of a battle from its `BattleHandles` event (rc: one handle per packed value). */
+function handlesOf(hEv) {
+  if (PACKED) return { winner: hEv.winner, shared: hEv.shared, ownChallenger: hEv.ownChallenger, ownDefender: hEv.ownDefender, setup: hEv.setup, dice: hEv.dice, defenderValid: hEv.defenderValid };
+  return { winner: hEv.winner, shared: [...hEv.shared], own: [...hEv.own], setup: [...hEv.setup], dice: [...hEv.dice] };
 }
 
 async function expectRevert(label, fn, params) {
@@ -141,9 +163,28 @@ async function expectDecryptFailure(label, fn, seconds = 12) {
 }
 
 const viewFromMap = (map, h) => {
+  if (PACKED) {
+    const v = unpackView({ shared: pickHandle(map, h.shared), ownChallenger: pickHandle(map, h.ownChallenger) });
+    return { hitView: v.hitView, flags: v.flags, barsA: v.barsA, extraA: v.extraA };
+  }
   const n = (x) => Number(pickHandle(map, x));
   return { hitView: h.shared.slice(0, 6).map(n), flags: n(h.shared[6]), barsA: n(h.own[0]), extraA: n(h.own[1]) };
 };
+
+/** Mid-career checks on a reserved rival (stock or minted) the player has fought: no pop, no publish, no decryption. */
+async function rivalMidCareerChecks(rid, kind) {
+  const out = { rival: rid, kind };
+  out.pop = await expectRevert(`popSeed(${rid}) on the ${kind} rival mid-career`, session.as(wallet).popSeed, [rid, "0x", "0x"]);
+  out.publish = await expectRevert(`publish([${rid}], []) on the ${kind} rival mid-career`, session.as(wallet).publish, [[rid], [], "0x", "0x"]);
+  const rh = await session.read("getCreatureHandles", rid);
+  const hs = PACKED ? [rh.nature.element, rh.nature.affinity, rh.seedSetup] : [rh.nature.element, rh.nature.affinity];
+  out.handles = hs;
+  out.publicDecrypt = await expectDecryptFailure(`public decryption of the ${kind} rival ${rid}'s nature + packed setup mid-career`, () => sdk.decryption.decryptPublicValues(hs));
+  out.playerUserDecrypt = await expectDecryptFailure(`the player user-decrypts the ${kind} rival ${rid}'s nature + packed setup mid-career`, () =>
+    sdk.decryption.decryptValues(hs.map((x) => ({ encryptedValue: x, contractAddress: GAME_ADDRESS }))),
+  );
+  return out;
+}
 
 // rules career model fed with the settled results (to decide the gate as the app does)
 function modelFrom(battles) {
@@ -189,7 +230,8 @@ try {
         );
         record.negative.ownNaturePublicDecrypt = await expectDecryptFailure("public decryption of the creature's nature right after hatch", () => sdk.decryption.decryptPublicValues([ch.nature.element, ch.nature.affinity]));
         const t1 = await session.read("getCreatureHandles", id + 1);
-        record.negative.tutorialSetupPublicDecrypt = await expectDecryptFailure("public decryption of tutorial seed 1's nature and focus", () => sdk.decryption.decryptPublicValues([t1.nature.element, t1.seedSetup[4]]));
+        const t1Handles = PACKED ? [t1.nature.element, t1.seedSetup] : [t1.nature.element, t1.seedSetup[4]];
+        record.negative.tutorialSetupPublicDecrypt = await expectDecryptFailure(`public decryption of tutorial seed 1's nature and ${PACKED ? "packed setup (focus)" : "focus"}`, () => sdk.decryption.decryptPublicValues(t1Handles));
         const pools = { unevolved: (await session.read("getPool", false)).map(Number), evolved: (await session.read("getPool", true)).map(Number), stock: (await session.read("getStock")).map(Number) };
         record.negative.tutorialsOutsidePools = { pools, tutorialsListed: [id + 1, id + 2].filter((t) => [...pools.unevolved, ...pools.evolved, ...pools.stock].includes(t)) };
         console.log(`  NEG tutorial seeds in any pool/stock: ${record.negative.tutorialsOutsidePools.tutorialsListed.length ? "YES (unexpected)" : "no"}`);
@@ -237,7 +279,16 @@ try {
     let evo = NO_EVOLVE;
     let signs = null;
     const gate = gateStatus(model);
-    if (!noEvolve && gate.open && c.evolvedAt === 0) {
+    if (evolveAt && battleNo === evolveAt && !(gate.open && c.evolvedAt === 0)) throw new Error(`--evolve-at ${evolveAt}: gate not open before battle ${battleNo}`);
+    if (!noEvolve && gate.open && c.evolvedAt === 0 && (!evolveAt || battleNo === evolveAt)) {
+      if (negative && evolveAt) {
+        await timed(async () => {
+          const ch = await session.read("getCreatureHandles", id);
+          record.negative.ownNatureBeforeLateEvolution = await expectDecryptFailure(`owner user-decrypts its own nature before evolving in battle ${battleNo} (gate open, ${c.battlesPlayed} battles)`, () =>
+            sdk.decryption.decryptValues([ch.nature.element, ch.nature.affinity].map((x) => ({ encryptedValue: x, contractAddress: GAME_ADDRESS }))),
+          );
+        });
+      }
       signs = readSigns(obs);
       evo = { evolve: true, guessElement: signs.best.element, guessAffinity: signs.best.affinity };
       console.log(`  gate open before battle ${battleNo}: evolving with guesses element ${evo.guessElement}, affinity ${evo.guessAffinity} (reader p=${signs.best.p}, from ${obs.length} battles)`);
@@ -256,16 +307,35 @@ try {
     }
     const before = { opponent: c.opponent, candidates: c.candidates, arena: c.arena, wins: c.wins, hearts: c.hearts };
     const oppView = await session.creature(c.opponent);
+    const stockBefore = PACKED ? Number(await session.read("stockCount")) : null;
+    const oppDrawn = PACKED && oppView.seedKind === 4 ? (await session.read("getCreatureHandles", c.opponent)).nature.element !== ethers.ZeroHash : null;
 
     const tClick = performance.now();
     const enc = await encryptSetup(sdk, wallet, setup, focus);
+    if (negative && pendingId && battleNo === 3) {
+      // the same battle without the previous battle's settlement (empty cleartexts and proof) must revert
+      await timed(async () => {
+        record.negative.battleWithoutSettlement = await expectRevert(`battle ${battleNo} without settling battle ${pendingId} (empty cleartexts/proof)`, session.as(wallet).battle, [id, enc.handles, enc.proof, evo, "0x", "0x"]);
+        save();
+      });
+    }
     const params = [id, enc.handles, enc.proof, evo, s?.cleartexts ?? "0x", s?.proof ?? "0x"];
-    const label = `battle ${battleNo}${evo.evolve ? " + evolve" : battleNo === 6 && c.evolvedAt === 0 ? " + end-of-life guesses" : ""}${pendingId ? ` (settles ${pendingId})` : ""} vs ${SEED_KIND_NAME[oppView.seedKind]} #${c.opponent}`;
+    const mintTag = oppView.seedKind === 4 ? (oppDrawn ? " (drawn earlier)" : " (drawn here)") : "";
+    const label = `battle ${battleNo}${evo.evolve ? " + evolve" : battleNo === 6 && c.evolvedAt === 0 ? " + end-of-life guesses" : ""}${pendingId ? ` (settles ${pendingId})` : ""} vs ${SEED_KIND_NAME[oppView.seedKind]} #${c.opponent}${mintTag}`;
     const { rec, tReceipt, events } = await session.send(wallet, label, "battle", params, { extra: { encryptSeconds: enc.seconds, settlesBattle: pendingId || null, battleNo } });
     const fought = eventsNamed(events, "BattleFought")[0].args;
     const hEv = eventsNamed(events, "BattleHandles")[0].args;
     const bid = Number(fought.battleId);
-    const h = { winner: hEv.winner, shared: [...hEv.shared], own: [...hEv.own], setup: [...hEv.setup], dice: [...hEv.dice] };
+    const h = handlesOf(hEv);
+    const mintedNext = eventsNamed(events, "SeedKind").filter((e) => Number(e.args.kind) === 4).map((e) => Number(e.args.id));
+    const sealedHere = eventsNamed(events, "SeedSealed").map((e) => ({ id: Number(e.args.id), setup: e.args.setup }));
+    if (mintedNext.length) {
+      rec.label += ` + mints next rival #${mintedNext.join(",")}`;
+      console.log(`    (this tx minted the next rival #${mintedNext.join(",")})`);
+    }
+    rec.defenderKind = SEED_KIND_NAME[oppView.seedKind];
+    rec.mintedRivalDrawnHere = oppView.seedKind === 4 ? !oppDrawn : null;
+    rec.mintsNextRival = mintedNext.length > 0;
     const b = {
       creature: id,
       battleId: bid,
@@ -273,6 +343,11 @@ try {
       defender: Number(fought.defender),
       defenderKind: SEED_KIND_NAME[oppView.seedKind],
       defenderReservedFor: oppView.reservedFor,
+      stockBefore,
+      stockAfter: PACKED ? Number(await session.read("stockCount")) : null,
+      mintedRivalDrawnHere: rec.mintedRivalDrawnHere,
+      seedSealedHere: sealedHere,
+      mintsNextRival: mintedNext,
       arena: Number(fought.arena),
       before,
       setup,
@@ -318,18 +393,43 @@ try {
         record.negative.revealDiceMidCareer = await expectRevert(`revealDice(${bid}) mid-career`, session.as(wallet).revealDice, [bid]);
         record.negative.publishBattleMidCareer = await expectRevert(`publish([], [${bid}]) mid-career`, session.as(wallet).publish, [[], [bid], "0x", "0x"]);
         record.negative.publishTutorialMidCareer = await expectRevert(`publish([${id + 1}], []) mid-career (tutorial seed active)`, session.as(wallet).publish, [[id + 1], [], "0x", "0x"]);
-        record.negative.diceUserOrPublicDecryptMidCareer = await expectDecryptFailure(`public decryption of battle ${bid}'s dice mid-career`, () => sdk.decryption.decryptPublicValues(h.dice.slice(0, 3)));
+        record.negative.diceUserOrPublicDecryptMidCareer = await expectDecryptFailure(`public decryption of battle ${bid}'s dice mid-career`, () => sdk.decryption.decryptPublicValues(PACKED ? [h.dice] : h.dice.slice(0, 3)));
         save();
       });
+    }
+    if (negative && b.battleNo === 2 && b.settledInThisTx) {
+      await timed(async () => {
+        const s1 = settlements.get(b.settledInThisTx);
+        record.negative.doubleSettlement = await expectRevert(`settle(${b.settledInThisTx}) again (already settled by battle ${b.battleNo})`, session.as(wallet).settle, [b.settledInThisTx, s1.cleartexts, s1.proof]);
+        save();
+      });
+    }
+    if (negative && (b.defenderKind === "stock" || b.defenderKind === "minted")) {
+      record.negative.rivalMidCareer ??= {};
+      if (!record.negative.rivalMidCareer[b.defenderKind]) {
+        await timed(async () => {
+          record.negative.rivalMidCareer[b.defenderKind] = await rivalMidCareerChecks(b.defender, b.defenderKind);
+          const nc = await session.creature(id);
+          if (nc.opponent && nc.opponent !== b.defender) {
+            const nv = await session.creature(nc.opponent);
+            const nh = await session.read("getCreatureHandles", nc.opponent);
+            record.negative.rivalMidCareer[`next_${b.defenderKind}`] = { rival: nc.opponent, kind: SEED_KIND_NAME[nv.seedKind], natureElementHandle: nh.nature.element, drawn: nh.nature.element !== ethers.ZeroHash };
+            record.negative.rivalMidCareer[`next_${b.defenderKind}`].pop = await expectRevert(`popSeed(${nc.opponent}) on the next (${SEED_KIND_NAME[nv.seedKind]}) rival`, session.as(wallet).popSeed, [nc.opponent, "0x", "0x"]);
+            record.negative.rivalMidCareer[`next_${b.defenderKind}`].publish = await expectRevert(`publish([${nc.opponent}], []) on the next rival`, session.as(wallet).publish, [[nc.opponent], [], "0x", "0x"]);
+          }
+          save();
+        });
+      }
     }
     if (negative && b.battleNo === 2) {
       await timed(async () => {
         const nc = await session.creature(id);
         const sv = await session.creature(nc.opponent);
         const stock = (await session.read("getStock")).map(Number);
-        record.negative.reservedStock = { opponentForBattle3: nc.opponent, seedKind: SEED_KIND_NAME[sv.seedKind], reservedFor: sv.reservedFor, stillInStock: stock.includes(nc.opponent), stockNow: stock };
-        console.log(`  NEG battle-3 rival ${nc.opponent} (${SEED_KIND_NAME[sv.seedKind]}) reserved for ${sv.reservedFor}; still offered in the stock: ${stock.includes(nc.opponent)}`);
-        record.negative.popReservedStock = await expectRevert(`popSeed(${nc.opponent}) on the reserved stock seed`, session.as(wallet).popSeed, [nc.opponent, "0x", "0x"]);
+        const pools = [...(await session.read("getPool", false)), ...(await session.read("getPool", true))].map(Number);
+        record.negative.reservedStock = { opponentForBattle3: nc.opponent, seedKind: SEED_KIND_NAME[sv.seedKind], reservedFor: sv.reservedFor, stillInStock: stock.includes(nc.opponent), inAPool: pools.includes(nc.opponent), stockNow: stock };
+        console.log(`  NEG battle-3 rival ${nc.opponent} (${SEED_KIND_NAME[sv.seedKind]}) reserved for ${sv.reservedFor}; still offered in the stock: ${stock.includes(nc.opponent)}; in a pool: ${pools.includes(nc.opponent)}`);
+        record.negative.popReservedStock = await expectRevert(`popSeed(${nc.opponent}) on the reserved ${SEED_KIND_NAME[sv.seedKind]} rival`, session.as(wallet).popSeed, [nc.opponent, "0x", "0x"]);
         save();
       });
     }

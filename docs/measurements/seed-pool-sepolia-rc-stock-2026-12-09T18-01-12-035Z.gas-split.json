@@ -1,0 +1,118 @@
+{
+  "method": "ACL slots from the receipt's ACL events (exact); other contracts from eth_createAccessList at the parent block; 0 -> non-zero via eth_getStorageAt",
+  "stateGasPerSlot": 97920,
+  "txs": {
+    "0x3d751a32b691f2cb3e40f5ac2b5a2faefd24c5fcae92effc16e761b41c154f3b": {
+      "label": "hatchSeedKind(1) stock-01",
+      "block": 12303756,
+      "gasUsed": 4834468,
+      "aclEventSlots": 12,
+      "newSlots": 29,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 12,
+        "0xb43690a9e317e6e34d903d776563e5281769856f": 17
+      },
+      "stateGas": 2839680,
+      "executionGas": 1994788,
+      "executionPctOfCap": 11.9
+    },
+    "0x6a073245a615148784d83571d2f2f2e905d967d0eab742a8126af8bf2f787924": {
+      "label": "hatchSeedKind(1) stock-02",
+      "block": 12303757,
+      "gasUsed": 4540734,
+      "aclEventSlots": 12,
+      "newSlots": 26,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 12,
+        "0xb43690a9e317e6e34d903d776563e5281769856f": 14
+      },
+      "stateGas": 2545920,
+      "executionGas": 1994814,
+      "executionPctOfCap": 11.9
+    },
+    "0x458661673dd4e90167647ac4448da24e511431f54c3bc97bff5220d079387ff8": {
+      "label": "hatchSeedKind(1) stock-03",
+      "block": 12303758,
+      "gasUsed": 4540758,
+      "aclEventSlots": 12,
+      "newSlots": 26,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 12,
+        "0xb43690a9e317e6e34d903d776563e5281769856f": 14
+      },
+      "stateGas": 2545920,
+      "executionGas": 1994838,
+      "executionPctOfCap": 11.9
+    },
+    "0x3df3af088cc19af58e41eba2e33723474edae56459f0d051ea608063fc6cd170": {
+      "label": "hatchSeedKind(1) stock-04",
+      "block": 12303759,
+      "gasUsed": 4540778,
+      "aclEventSlots": 12,
+      "newSlots": 26,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 12,
+        "0xb43690a9e317e6e34d903d776563e5281769856f": 14
+      },
+      "stateGas": 2545920,
+      "executionGas": 1994858,
+      "executionPctOfCap": 11.9
+    },
+    "0x4daaef37b12683e7c084e80474cfa223503d8ef6ab3801bd6ed69ecbc59565e1": {
+      "label": "hatchSeedKind(1) stock-05",
+      "block": 12303760,
+      "gasUsed": 4638702,
+      "aclEventSlots": 12,
+      "newSlots": 27,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 12,
+        "0xb43690a9e317e6e34d903d776563e5281769856f": 15
+      },
+      "stateGas": 2643840,
+      "executionGas": 1994862,
+      "executionPctOfCap": 11.9
+    },
+    "0x0e1ddda90cfc26c551fdb0a3176b11339143272dfcb1b62f7f75b53be2d6447e": {
+      "label": "hatchSeedKind(1) stock-06",
+      "block": 12303761,
+      "gasUsed": 4540754,
+      "aclEventSlots": 12,
+      "newSlots": 26,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 12,
+        "0xb43690a9e317e6e34d903d776563e5281769856f": 14
+      },
+      "stateGas": 2545920,
+      "executionGas": 1994834,
+      "executionPctOfCap": 11.9
+    },
+    "0xae4afd54cf9a3e87657154ab7205d2a5cee8d238e328fb66f4601f2ec3ea5cf9": {
+      "label": "hatchSeedKind(1) stock-07",
+      "block": 12303763,
+      "gasUsed": 4540782,
+      "aclEventSlots": 12,
+      "newSlots": 26,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 12,
+        "0xb43690a9e317e6e34d903d776563e5281769856f": 14
+      },
+      "stateGas": 2545920,
+      "executionGas": 1994862,
+      "executionPctOfCap": 11.9
+    },
+    "0x058bce8eb7d639741801711d90d059e6c9069fb4afd72a86b734af67689ff4c1": {
+      "label": "hatchSeedKind(1) stock-08",
+      "block": 12303764,
+      "gasUsed": 4540770,
+      "aclEventSlots": 12,
+      "newSlots": 26,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 12,
+        "0xb43690a9e317e6e34d903d776563e5281769856f": 14
+      },
+      "stateGas": 2545920,
+      "executionGas": 1994850,
+      "executionPctOfCap": 11.9
+    }
+  }
+}

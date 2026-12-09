@@ -2,14 +2,16 @@
 //   m2 (current contracts): BattleLib -> ExitLib -> CareerLib (linked to BattleLib, ExitLib) -> ImagoGame (linked to
 //   CareerLib, ExitLib). Link order comes from the artifacts' linkReferences; a unit is deployed only after every
 //   library it links to.
-// Usage: node deploy-game.mjs --deployment m2 [--dry-run] [--force] [--skip-verify]
+// Usage: node deploy-game.mjs --deployment m2|rc [--dry-run] [--force] [--skip-verify]
 //   --dry-run      estimate every creation (unlinked libraries are linked to a placeholder address) and stop.
 //   Resume         each deployed unit is recorded at once in tools/e2e/deployments/sepolia-game-<name>.partial.json;
 //                  a rerun reuses a recorded unit only if its on-chain runtime code equals the linked artifact.
-// Writes (never the m1 files, which the web app reads):
+// Writes (never the m1 / m2 files):
 //   tools/e2e/deployments/sepolia-game-<name>.json      full record (txs, gas, compiler, Sourcify status)
 //   deployments/sepolia-<name>.json                     { chainId, game, battleLib, exitLib, careerLib, deployBlock, deployedAt, commit }
 //   deployments/abi-<name>/{ImagoGame,BattleLib,ExitLib,CareerLib}.json
+//   rc (the release candidate the web app reads): deployments/sepolia.json and deployments/abi/ instead, written as
+//   soon as the game is deployed and its sanity read (before the Sourcify verification).
 // The m1 deployment (0xa77D…4637, BattleLib + ImagoGame) was made by the previous version of this script (git history).
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -25,8 +27,9 @@ if (!NAME || NAME === "m1") {
 }
 const OUT = join(HERE, "deployments", `sepolia-game-${NAME}.json`);
 const PARTIAL = join(HERE, "deployments", `sepolia-game-${NAME}.partial.json`);
-const ROOT_OUT = join(REPO_ROOT, "deployments", `sepolia-${NAME}.json`);
-const ABI_DIR = join(REPO_ROOT, "deployments", `abi-${NAME}`);
+const WEB = NAME === "rc"; // the deployment the web app reads
+const ROOT_OUT = join(REPO_ROOT, "deployments", WEB ? "sepolia.json" : `sepolia-${NAME}.json`);
+const ABI_DIR = join(REPO_ROOT, "deployments", WEB ? "abi" : `abi-${NAME}`);
 if (existsSync(OUT) && !args.force && !args["dry-run"]) {
   console.error(`Deployment already recorded at ${OUT}. Use --force to deploy again.`);
   process.exit(1);
@@ -168,8 +171,23 @@ const sanity = {
   firstGameMode: Number(await g.MODE_FIRST_GAME(at)),
   firstGameRules: (await g.modeRules(0, at)).map(Number),
   stock: (await g.getStock(at)).length,
+  ...(art.ImagoGame.abi.some((x) => x.name === "stockCount") ? { stockCount: Number(await g.stockCount(at)), SEED_MINTED: Number(await g.SEED_MINTED(at)) } : {}),
 };
 console.log(`sanity ${JSON.stringify(sanity)}`);
+
+// Frontend-facing deployment info, written at once (the Sourcify verification below takes minutes).
+writeJson(ROOT_OUT, {
+  chainId: 11155111,
+  game: addrs.ImagoGame,
+  battleLib: addrs.BattleLib,
+  exitLib: addrs.ExitLib,
+  careerLib: addrs.CareerLib,
+  deployBlock: recs.ImagoGame.block,
+  deployedAt: recs.ImagoGame.blockTimestamp,
+  commit,
+});
+for (const u of UNITS) writeJson(join(ABI_DIR, `${u}.json`), art[u].abi);
+console.log(`written ${ROOT_OUT} and ${ABI_DIR}`);
 
 // ---- Sourcify (hardhat verify sourcify, one unit at a time) ----
 const verification = { tool: "npx hardhat verify sourcify (Hardhat 3.24.0)", sourcify: {} };
@@ -231,19 +249,6 @@ const record = {
 writeJson(OUT, record);
 rmSync(PARTIAL, { force: true });
 
-// Frontend-facing deployment info under new names (the web app keeps reading deployments/sepolia.json + abi/).
-writeJson(ROOT_OUT, {
-  chainId: 11155111,
-  game: addrs.ImagoGame,
-  battleLib: addrs.BattleLib,
-  exitLib: addrs.ExitLib,
-  careerLib: addrs.CareerLib,
-  deployBlock: recs.ImagoGame.block,
-  deployedAt: recs.ImagoGame.blockTimestamp,
-  commit,
-});
-for (const u of UNITS) writeJson(join(ABI_DIR, `${u}.json`), art[u].abi);
-
 console.log(`balance after ${ethers.formatEther(balanceAfter)} ETH (spent ${ethers.formatEther(balanceBefore - balanceAfter)} ETH)`);
-console.log(`written ${OUT}\nwritten ${ROOT_OUT} and ${ABI_DIR}`);
+console.log(`written ${OUT}`);
 provider.destroy();

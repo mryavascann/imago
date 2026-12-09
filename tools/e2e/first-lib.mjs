@@ -8,9 +8,11 @@
 //   BattleSettled, Retired, CreaturePublished, BattlePublished): every battle recomputed with battle() from
 //   @imago/rules (`publishedBattleInput` applies the tutorial seeds' weakening), and the career fields with the
 //   @imago/rules career state machine. No user decryption, no run record.
+// rc (packed handles): per creature [element, affinity, (seed) packed setup euint64], per battle [packed setup euint64,
+// (dice revealed) packed dice euint32]; one first game = 32 handles, 1,072 bits: one request, one `publish`.
 import { secondsSince, withTimeout } from "./lib.mjs";
-import { decodeRevert, EVO_CLASS, eventsNamed, retrying } from "./game-lib.mjs";
-import { applyBattle, autoEvolve, battle as engineBattle, careerCardX2, careerScoreX2, evolve, newCareer, PATH_OF_AFFINITY, publishedBattleInput } from "../../packages/rules/src/index.js";
+import { decodeRevert, EVO_CLASS, eventsNamed, PACKED, retrying, SEED_KIND_NAME } from "./game-lib.mjs";
+import { applyBattle, autoEvolve, battle as engineBattle, careerCardX2, careerScoreX2, evolve, MINTED_RIVAL_SETUPS, newCareer, PATH_OF_AFFINITY, publishedBattleInput } from "../../packages/rules/src/index.js";
 
 export const MAX_BITS_PER_REQUEST = 2048;
 /** Measured on Sepolia (2026-12-09, relayer via @zama-fhe/sdk 4.0.0-alpha.15): a public-decryption request of 50
@@ -26,21 +28,29 @@ export function careerFromEvents(ev, id) {
   return { fought, battleIds: fought.map((e) => num(e.args.battleId)), rivalIds: [...new Set(fought.map((e) => num(e.args.defender)))] };
 }
 
-/** Splits creatures and battles into publish chunks of at most `maxBits` (every published value is a euint8). */
+/** Splits creatures and battles into publish chunks of at most `maxBits` and `maxValues` handles
+ *  (m2: every published value is a euint8; rc: element/affinity euint8, packed setup euint64, packed dice euint32). */
 export async function planChunks(session, creatureIds, battleIds, maxBits = MAX_BITS_PER_REQUEST, maxValues = MAX_VALUES_PER_REQUEST) {
   const items = [];
-  for (const c of creatureIds) items.push({ c, n: (await session.creature(c)).seed ? 7 : 2 });
-  for (const b of battleIds) items.push({ b, n: (await session.read("getBattle", b)).diceRevealed ? 16 : 5 });
+  for (const c of creatureIds) {
+    const seed = (await session.creature(c)).seed;
+    items.push(PACKED ? { c, n: seed ? 3 : 2, bits: 16 + (seed ? 64 : 0) } : { c, n: seed ? 7 : 2, bits: (seed ? 7 : 2) * BITS_EUINT8 });
+  }
+  for (const b of battleIds) {
+    const dice = (await session.read("getBattle", b)).diceRevealed;
+    items.push(PACKED ? { b, n: dice ? 2 : 1, bits: 64 + (dice ? 32 : 0) } : { b, n: dice ? 16 : 5, bits: (dice ? 16 : 5) * BITS_EUINT8 });
+  }
   const chunks = [];
-  let cur = { creatureIds: [], battleIds: [], values: 0 };
+  let cur = { creatureIds: [], battleIds: [], values: 0, bits: 0 };
   for (const it of items) {
-    if ((cur.values + it.n) * BITS_EUINT8 > maxBits || cur.values + it.n > maxValues) {
+    if (cur.bits + it.bits > maxBits || cur.values + it.n > maxValues) {
       chunks.push(cur);
-      cur = { creatureIds: [], battleIds: [], values: 0 };
+      cur = { creatureIds: [], battleIds: [], values: 0, bits: 0 };
     }
     if (it.c !== undefined) cur.creatureIds.push(it.c);
     else cur.battleIds.push(it.b);
     cur.values += it.n;
+    cur.bits += it.bits;
   }
   if (cur.values) chunks.push(cur);
   return chunks;
@@ -69,7 +79,7 @@ export async function publishCareer(session, { sdk, core, wallet, id, label = "p
     const words = (cleartexts.length - 2) / 64;
     if (words !== handles.length) throw new Error(`chunk ${k + 1}: ${words} cleartext words for ${handles.length} handles`);
     const { rec, events } = await session.send(wallet, `${label} ${k + 1}/${chunks.length} (${ch.creatureIds.length} creatures, ${ch.battleIds.length} battles)`, "publish", [ch.creatureIds, ch.battleIds, cleartexts, proof], {
-      extra: { publishChunk: k + 1, creatureIds: ch.creatureIds, battleIds: ch.battleIds, handles: handles.length, uniqueHandles: unique, bits: handles.length * BITS_EUINT8 },
+      extra: { publishChunk: k + 1, creatureIds: ch.creatureIds, battleIds: ch.battleIds, handles: handles.length, uniqueHandles: unique, bits: ch.bits },
     });
     out.push({
       chunk: k + 1,
@@ -78,7 +88,7 @@ export async function publishCareer(session, { sdk, core, wallet, id, label = "p
       handles: handles.length,
       uniqueHandles: unique,
       duplicateHandles: handles.length - unique,
-      bits: handles.length * BITS_EUINT8,
+      bits: ch.bits,
       decryptSeconds,
       decryptAttempts: r.attempts,
       decryptErrors: r.errors,
@@ -91,7 +101,7 @@ export async function publishCareer(session, { sdk, core, wallet, id, label = "p
       cleartexts,
       proof,
     });
-    console.log(`  publish chunk ${k + 1}/${chunks.length}: ${handles.length} handles (${unique} unique, ${handles.length * BITS_EUINT8} bits), decrypt ${decryptSeconds}s/${r.attempts}, tx ${rec.tx} gas ${rec.gasUsed}`);
+    console.log(`  publish chunk ${k + 1}/${chunks.length}: ${handles.length} handles (${unique} unique, ${ch.bits} bits), decrypt ${decryptSeconds}s/${r.attempts}, tx ${rec.tx} gas ${rec.gasUsed}`);
   }
   return { creatureIds, battleIds, chunks: out };
 }
@@ -145,7 +155,7 @@ export async function verifyFromEvents(session, id, { recordedViews = {} } = {})
     const pub = last("BattlePublished", (e) => num(e.args.battleId) === bid);
     const dPub = published(dId);
     const settled = last("BattleSettled", (e) => num(e.args.battleId) === bid);
-    const row = { battleId: bid, battleNo: num(f.args.battleNo), defender: dId, defenderKind: ["pool", "stock", "tutorial1", "tutorial2"][kindOf(dId)], arena: num(f.args.arena) };
+    const row = { battleId: bid, battleNo: num(f.args.battleNo), defender: dId, defenderKind: SEED_KIND_NAME[kindOf(dId)], arena: num(f.args.arena) };
     if (!pub || !dPub || !settled) {
       row.result = `missing events (BattlePublished ${!!pub}, defender CreaturePublished ${!!dPub}, BattleSettled ${!!settled})`;
       rows.push(row);
@@ -176,7 +186,17 @@ export async function verifyFromEvents(session, id, { recordedViews = {} } = {})
       const plain = engineBattle({ ...input, defender: { ...input.defender, seedWeakening: undefined } });
       row.engineWinsWithoutWeakening = plain.challengerWins;
     }
-    const ok = pub.args.withDice && e.challengerWins === settled.args.challengerWins;
+    if (row.defenderKind === "minted") {
+      // contract-minted rival: its published setup must be an entry of MINTED_RIVAL_SETUPS
+      const s4 = row.defenderSetup.slice(0, 4).join("-");
+      row.mintedTableIndex = MINTED_RIVAL_SETUPS.findIndex((t) => t.join("-") === s4);
+      row.mintedSetupInTable = row.mintedTableIndex >= 0;
+      // the rival's SeedSealed (emitted when it was drawn) names the battle's tx block
+      const sealed = last("SeedSealed", (x) => num(x.args.id) === dId);
+      row.mintedDrawnInBlock = sealed?.blockNumber ?? null;
+      row.battleBlock = f.blockNumber;
+    }
+    const ok = pub.args.withDice && e.challengerWins === settled.args.challengerWins && row.mintedSetupInTable !== false;
     row.result = ok ? "verified" : "MISMATCH";
     if (ok) verified++;
     const rv = recordedViews[bid];
