@@ -1,16 +1,40 @@
-// Shared helpers for the ImagoGame Sepolia scripts (seed-pool, career-run, verify-career).
+// Shared helpers for the ImagoGame Sepolia scripts (seed-pool, career-run, verify-career, first-game-run, ...).
 // Keys: wallets come from lib.mjs (deployerWallet / envWallet), which read the repo-root .env; nothing here logs them.
-import { readFileSync } from "node:fs";
+//
+// Deployment selection: every script that imports this module takes `--deployment <name>` (default `m1`):
+//   m1  the first ImagoGame (0xa77D…4637): tools/e2e/deployments/sepolia-game.json, ABI deployments/abi/ImagoGame.json
+//   m2  ImagoGame M2 (first game, backups, publish): tools/e2e/deployments/sepolia-game-m2.json,
+//       ABI deployments/abi-m2/ImagoGame.json (the build artifact's ABI until deploy-game.mjs has written it)
+// The address and the ABI always come from the same pair, so an old deployment stays readable with its own ABI.
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ethers } from "ethers";
-import { HERE, REPO_ROOT, secondsSince, shortError, sleep } from "./lib.mjs";
+import { HERE, parseArgs, REPO_ROOT, secondsSince, shortError, sleep } from "./lib.mjs";
 import { isValidSetup, VALID_SETUPS } from "../../packages/rules/src/index.js";
 
 export const TX_GAS_CAP = 16_777_216;
 export const KMS_VERIFIER = "0xbE0E383937d564D7FF0BC3b46c51f0bF8d5C311A";
-export const GAME_DEPLOYMENT = JSON.parse(readFileSync(join(HERE, "deployments", "sepolia-game.json"), "utf8"));
-export const GAME_ADDRESS = GAME_DEPLOYMENT.ImagoGame.address;
-export const GAME_ABI = JSON.parse(readFileSync(join(REPO_ROOT, "contracts", "artifacts", "contracts", "ImagoGame.sol", "ImagoGame.json"), "utf8")).abi;
+const ARTIFACT_ABI = join(REPO_ROOT, "contracts", "artifacts", "contracts", "ImagoGame.sol", "ImagoGame.json");
+export const DEPLOYMENTS = {
+  m1: { file: join(HERE, "deployments", "sepolia-game.json"), abi: join(REPO_ROOT, "deployments", "abi", "ImagoGame.json") },
+  m2: { file: join(HERE, "deployments", "sepolia-game-m2.json"), abi: join(REPO_ROOT, "deployments", "abi-m2", "ImagoGame.json") },
+};
+export const DEPLOYMENT_NAME = String(parseArgs(process.argv.slice(2)).deployment ?? "m1");
+if (!DEPLOYMENTS[DEPLOYMENT_NAME]) throw new Error(`unknown --deployment ${DEPLOYMENT_NAME} (known: ${Object.keys(DEPLOYMENTS).join(", ")})`);
+const SELECTED = DEPLOYMENTS[DEPLOYMENT_NAME];
+/** Full deployment record, or null when this deployment does not exist yet (deploy-game.mjs writes it). */
+export const GAME_DEPLOYMENT = existsSync(SELECTED.file) ? JSON.parse(readFileSync(SELECTED.file, "utf8")) : null;
+export const GAME_ADDRESS = GAME_DEPLOYMENT?.ImagoGame.address ?? null;
+export const GAME_DEPLOY_BLOCK = GAME_DEPLOYMENT?.ImagoGame.block ?? 0;
+const readAbi = (p) => {
+  const j = JSON.parse(readFileSync(p, "utf8"));
+  return Array.isArray(j) ? j : j.abi;
+};
+export const GAME_ABI = readAbi(existsSync(SELECTED.abi) ? SELECTED.abi : ARTIFACT_ABI);
+export function requireDeployment() {
+  if (!GAME_ADDRESS) throw new Error(`deployment ${DEPLOYMENT_NAME} not found at ${SELECTED.file}; run deploy-game.mjs --deployment ${DEPLOYMENT_NAME} first`);
+  return GAME_ADDRESS;
+}
 
 /** Errors that the FHEVM library / host contracts can raise inside an ImagoGame call (decoded by selector). */
 const EXTRA_ERRORS = [
@@ -26,7 +50,8 @@ const EXTRA_ERRORS = [
 ];
 export const GAME_IFACE = new ethers.Interface([...GAME_ABI, ...EXTRA_ERRORS.filter((e) => !GAME_ABI.some((x) => x.type === "error" && e.startsWith(`error ${x.name}(`)))]);
 export const STATUS = ["None", "Active", "Retired"];
-export const END_REASON = ["None", "Finished", "Fled", "Timeout", "SeedDone", "Popped"];
+export const END_REASON = ["None", "Finished", "Fled", "Timeout", "SeedDone", "Popped", "WithPlayer"];
+export const SEED_KIND_NAME = ["pool", "stock", "tutorial1", "tutorial2"];
 export const EVO_CLASS = ["none", "radiant", "plain", "scarred"];
 export const NO_EVOLVE = { evolve: false, guessElement: 0, guessAffinity: 0 };
 export const pct = (g) => Number(((Number(g) / TX_GAS_CAP) * 100).toFixed(1));
@@ -66,7 +91,7 @@ export class Session {
     this.head = 0;
     this.nonces = new Map();
     this.txs = [];
-    this.game = new ethers.Contract(GAME_ADDRESS, GAME_IFACE, provider);
+    this.game = new ethers.Contract(requireDeployment(), GAME_IFACE, provider);
   }
 
   as(wallet) {
@@ -122,7 +147,37 @@ export class Session {
       setupBattle: Number(v.setupBattle),
       popped: v.popped,
       battles: [...v.battles].map(Number),
+      // M2 fields (undefined on the m1 ABI)
+      ...(v.candidates !== undefined
+        ? { candidates: [...v.candidates].map(Number), seedKind: Number(v.seedKind), reservedFor: Number(v.reservedFor), lastActive: Number(v.lastActive) }
+        : {}),
     };
+  }
+
+  /** Game logs from the deployment block to our newest block (in 20k-block ranges), parsed with the game ABI. */
+  async logs({ fromBlock = GAME_DEPLOY_BLOCK, step = 20_000 } = {}) {
+    const to = this.head || (await this.provider.getBlockNumber());
+    const out = [];
+    for (let a = fromBlock; a <= to; a += step) {
+      const b = Math.min(to, a + step - 1);
+      let raw;
+      for (let k = 0; ; k++) {
+        try {
+          raw = await this.provider.getLogs({ address: GAME_ADDRESS, fromBlock: a, toBlock: b });
+          break;
+        } catch (err) {
+          if (k >= 10) throw err;
+          await sleep(1500);
+        }
+      }
+      for (const log of raw) {
+        try {
+          const p = GAME_IFACE.parseLog(log);
+          if (p) out.push(Object.assign(p, { blockNumber: log.blockNumber, transactionHash: log.transactionHash, logIndex: log.index }));
+        } catch {}
+      }
+    }
+    return out;
   }
 
   async nextNonce(wallet) {
@@ -152,7 +207,9 @@ export class Session {
 
   /** Sends a contract call with gasLimit = 1.2 x estimate, waits for 1 confirmation and records it. */
   async send(wallet, label, method, params, { estimate, extra = {} } = {}) {
+    const tEst = performance.now();
     const est = estimate ?? (await this.estimate(wallet, method, params)).gas;
+    const estimateSeconds = estimate ? null : secondsSince(tEst);
     const nonce = await this.nextNonce(wallet);
     const t0 = performance.now();
     const tx = await this.as(wallet)[method](...params, { gasLimit: (BigInt(est) * 12n) / 10n, nonce });
@@ -174,6 +231,7 @@ export class Session {
       effectiveGasPrice: (receipt.gasPrice ?? 0n).toString(),
       costWei: (receipt.gasUsed * (receipt.gasPrice ?? 0n)).toString(),
       confirmSeconds: secondsSince(t0),
+      estimateSeconds,
       ...extra,
     };
     this.txs.push(rec);

@@ -1,6 +1,6 @@
 // Dev-only gallery (/dev/art, registered in development builds only): every creature's three stills, its idle /
 // attack / hit frames playing, and the four arenas, so a human can eyeball the prepared art set.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sprite, Still, useManifest } from "../../components/Sprite";
 import { arenaUrl, mirrorFor, type Action, type CreatureRef, type Element, type Look } from "../../art/manifest";
 
@@ -15,9 +15,33 @@ const checker: React.CSSProperties = {
   borderRadius: 6,
 };
 
+/** One action of one creature. Non-looping actions (attack, hit) restart after a short pause while looping is on. */
+function ActionPreview({ creature, action, mirror, loop, replay }: { creature: CreatureRef; action: Action; mirror: boolean; loop: boolean; replay: number }) {
+  const [run, setRun] = useState(0);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    window.clearTimeout(timer.current);
+    setRun((n) => n + 1);
+  }, [replay, loop]);
+  return (
+    <Sprite
+      key={run}
+      creature={creature}
+      action={action}
+      size={160}
+      mirror={mirror}
+      onEnd={() => {
+        if (loop) timer.current = window.setTimeout(() => setRun((n) => n + 1), 450);
+      }}
+    />
+  );
+}
+
 export function ArtGallery() {
   const { manifest, error } = useManifest();
   const [replay, setReplay] = useState(0);
+  const [loop, setLoop] = useState(true);
   const [side, setSide] = useState<"none" | "left" | "right">("none");
   if (error) return <p className="error-text">Art manifest: {error}</p>;
   if (!manifest) return <p className="muted">Loading manifest…</p>;
@@ -28,7 +52,10 @@ export function ArtGallery() {
         From assets/manifest.json (v{manifest.version}), frame box {manifest.frameSize.width}×{manifest.frameSize.height}, foot line y={manifest.footY}.
         Battle frames exist for the plain look only; radiant and scarred are stills.
       </p>
-      <div className="row">
+      <div className="row" style={{ position: "sticky", top: 0, zIndex: 5, background: "var(--bg, #fff)", padding: "8px 0", borderBottom: "1px solid rgba(0,0,0,0.08)" }}>
+        <button className={loop ? "on" : ""} onClick={() => setLoop((v) => !v)}>
+          {loop ? "Attack / hit: looping" : "Attack / hit: play once"}
+        </button>
         <button onClick={() => setReplay((n) => n + 1)}>Replay attack / hit</button>
         {(["none", "left", "right"] as const).map((s) => (
           <button key={s} className={s === side ? "on" : ""} onClick={() => setSide(s)}>
@@ -56,9 +83,9 @@ export function ArtGallery() {
             </div>
             <div className="sprites">
               {ACTIONS.map((action) => (
-                <figure key={`${action}-${replay}`} style={{ margin: 0 }}>
+                <figure key={action} style={{ margin: 0 }}>
                   <div style={checker}>
-                    <Sprite creature={ref} action={action} size={160} mirror={mirror} />
+                    <ActionPreview creature={ref} action={action} mirror={mirror} loop={loop} replay={replay} />
                   </div>
                   <figcaption className="muted">
                     {action} · {c.actions[action].frames} frames · {c.actions[action].frameMs} ms

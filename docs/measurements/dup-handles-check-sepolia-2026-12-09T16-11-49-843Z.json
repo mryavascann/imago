@@ -1,0 +1,56 @@
+{
+  "kind": "dup-handles-check",
+  "at": "2026-12-09T16:11:49.843Z",
+  "deployment": "m1",
+  "game": "0xa77D112054f92Ef3B27bdbF0d8c90229814A4637",
+  "creature": 8,
+  "sdk": "@zama-fhe/sdk@4.0.0-alpha.15",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "requests": [
+    {
+      "name": "with duplicates [e, a, e, e]",
+      "handles": [
+        "0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200",
+        "0x009aa8fbd2057b33466f053d49da315c3282782384ff0000000000aa36a70200",
+        "0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200",
+        "0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200"
+      ],
+      "ok": true,
+      "attempts": 1,
+      "seconds": 3.552,
+      "cleartextWords": 4,
+      "decoded": [
+        0,
+        2,
+        0,
+        0
+      ],
+      "proofBytes": 521,
+      "verifyAgainst": {
+        "[e, a, e, e]": "true",
+        "[e, a]": "reverts: [CALL_EXCEPTION] execution reverted (unknown custom error)"
+      }
+    },
+    {
+      "name": "deduplicated [e, a]",
+      "handles": [
+        "0x42d3f744e93374604ade111b162d7b7f9b496c36d0ff0000000000aa36a70200",
+        "0x009aa8fbd2057b33466f053d49da315c3282782384ff0000000000aa36a70200"
+      ],
+      "ok": true,
+      "attempts": 1,
+      "seconds": 2.491,
+      "cleartextWords": 2,
+      "decoded": [
+        0,
+        2
+      ],
+      "proofBytes": 521,
+      "verifyAgainst": {
+        "[e, a, e, e]": "reverts: [CALL_EXCEPTION] execution reverted (unknown custom error)",
+        "[e, a]": "true",
+        "[e, a] with [e, a, e, e] cleartexts": "n/a"
+      }
+    }
+  ]
+}

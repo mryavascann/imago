@@ -20,12 +20,16 @@
     "check:state-gas": "node state-gas-check.mjs",
     "deploy:battle": "node deploy-battle.mjs",
     "run:battle": "node battle-run.mjs --plan-a 10 --plan-b 3 --evolve-at 10",
-    "deploy:game": "node deploy-game.mjs",
-    "seed:pool": "node seed-pool.mjs",
+    "deploy:game": "node deploy-game.mjs --deployment m2",
+    "seed:pool": "node seed-pool.mjs --deployment m2",
     "run:career": "node career-run.mjs",
     "verify:career": "node verify-career.mjs",
     "gas:split": "node gas-split.mjs",
-    "report:career": "node career-report.mjs"
+    "report:career": "node career-report.mjs",
+    "seed:stock": "node seed-pool.mjs --deployment m2 --file seeds/test-stock.json",
+    "run:first-game": "node first-game-run.mjs --deployment m2",
+    "verify:first-game": "node verify-first-game.mjs --deployment m2",
+    "report:first-game": "node first-game-report.mjs"
   },
   "dependencies": {
     "@tanstack/query-core": "5.108.7",

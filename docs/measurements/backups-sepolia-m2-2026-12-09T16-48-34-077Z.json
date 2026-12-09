@@ -1,0 +1,1013 @@
+{
+  "kind": "backups-run",
+  "deployment": "m2",
+  "game": "0x60aB2a416886EBAC33B56867edd25EFc433f2ffA",
+  "at": "2026-12-09T16:48:34.077Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "player": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "target": 22,
+  "targetAtSelect": {
+    "owner": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+    "mode": 0,
+    "battlesPlayed": 1
+  },
+  "poolAtSelect": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    22
+  ],
+  "stockAtSelect": [
+    17,
+    8,
+    9,
+    16,
+    11,
+    12,
+    13,
+    15
+  ],
+  "hatches": [
+    {
+      "id": 25,
+      "candidates": [
+        3,
+        4,
+        5
+      ],
+      "opponent": 3,
+      "arena": 2,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 3,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 4,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 5,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 26,
+      "candidates": [
+        2,
+        3,
+        4
+      ],
+      "opponent": 2,
+      "arena": 1,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 2,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 3,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 4,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 27,
+      "candidates": [
+        4,
+        5,
+        6
+      ],
+      "opponent": 4,
+      "arena": 2,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 4,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 5,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561"
+        },
+        {
+          "id": 6,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 28,
+      "candidates": [
+        5,
+        6,
+        22
+      ],
+      "opponent": 5,
+      "arena": 3,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 5,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561"
+        },
+        {
+          "id": 6,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561"
+        },
+        {
+          "id": 22,
+          "status": "Active",
+          "endReason": "None",
+          "seed": false,
+          "seedKind": null,
+          "reservedFor": 0,
+          "owner": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 29,
+      "candidates": [
+        2,
+        3,
+        4
+      ],
+      "opponent": 2,
+      "arena": 1,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 2,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 3,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 4,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 30,
+      "candidates": [
+        2,
+        3,
+        4
+      ],
+      "opponent": 2,
+      "arena": 2,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 2,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 3,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 4,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 31,
+      "candidates": [
+        4,
+        5,
+        6
+      ],
+      "opponent": 4,
+      "arena": 3,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 4,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 5,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561"
+        },
+        {
+          "id": 6,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 32,
+      "candidates": [
+        1,
+        2,
+        3
+      ],
+      "opponent": 1,
+      "arena": 3,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 1,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 2,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 3,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 33,
+      "candidates": [
+        2,
+        3,
+        4
+      ],
+      "opponent": 2,
+      "arena": 1,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 2,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 3,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 4,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 34,
+      "candidates": [
+        1,
+        2,
+        3
+      ],
+      "opponent": 1,
+      "arena": 3,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 1,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 2,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 3,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 35,
+      "candidates": [
+        5,
+        6,
+        22
+      ],
+      "opponent": 5,
+      "arena": 1,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 5,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561"
+        },
+        {
+          "id": 6,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561"
+        },
+        {
+          "id": 22,
+          "status": "Active",
+          "endReason": "None",
+          "seed": false,
+          "seedKind": null,
+          "reservedFor": 0,
+          "owner": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 36,
+      "candidates": [
+        2,
+        3,
+        4
+      ],
+      "opponent": 2,
+      "arena": 1,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 2,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 3,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 4,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 37,
+      "candidates": [
+        2,
+        3,
+        4
+      ],
+      "opponent": 2,
+      "arena": 2,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 2,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 3,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        },
+        {
+          "id": 4,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+        }
+      ],
+      "reservedCandidates": []
+    },
+    {
+      "id": 38,
+      "candidates": [
+        22,
+        1,
+        2
+      ],
+      "opponent": 22,
+      "arena": 0,
+      "battlesPlayed": 0,
+      "candidateStatus": [
+        {
+          "id": 22,
+          "status": "Active",
+          "endReason": "None",
+          "seed": false,
+          "seedKind": null,
+          "reservedFor": 0,
+          "owner": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53"
+        },
+        {
+          "id": 1,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        },
+        {
+          "id": 2,
+          "status": "Active",
+          "endReason": "None",
+          "seed": true,
+          "seedKind": "pool",
+          "reservedFor": 0,
+          "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+        }
+      ],
+      "reservedCandidates": []
+    }
+  ],
+  "txs": [
+    {
+      "n": 1,
+      "label": "hatch(1) free #1",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x6857b40153ed389383672566d58be9456f096e9d89fe660e92c9729c823242fb",
+      "block": 12303413,
+      "status": 1,
+      "gasEstimate": 3521294,
+      "gasUsed": 3464070,
+      "pctOfCapUsed": 20.6,
+      "effectiveGasPrice": "90522",
+      "costWei": "313574544540",
+      "confirmSeconds": 4.45,
+      "estimateSeconds": 0.088,
+      "creature": 25
+    },
+    {
+      "n": 2,
+      "label": "hatch(1) free #2",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x558f64db5a7cd779d824473b54c2d60e50e59cbc12c6d94a272696658645863c",
+      "block": 12303414,
+      "status": 1,
+      "gasEstimate": 3212759,
+      "gasUsed": 3160364,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "88931",
+      "costWei": "281054330884",
+      "confirmSeconds": 12.634,
+      "estimateSeconds": 0.096,
+      "creature": 26
+    },
+    {
+      "n": 3,
+      "label": "hatch(1) free #3",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x03d3199b5a7ba276cb7843784b7fcb1c99fad0b6ead3fbc1f33d0c7e02c364a0",
+      "block": 12303415,
+      "status": 1,
+      "gasEstimate": 3212759,
+      "gasUsed": 3160360,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "86629",
+      "costWei": "273778826440",
+      "confirmSeconds": 8.564,
+      "estimateSeconds": 0.088,
+      "creature": 27
+    },
+    {
+      "n": 4,
+      "label": "hatch(1) free #4",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x4f2a6e5b80b672327a186c7601ce13b21a5b80a6b5e1cf2f8807fbd1c124f318",
+      "block": 12303416,
+      "status": 1,
+      "gasEstimate": 3212759,
+      "gasUsed": 3160364,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "84860",
+      "costWei": "268188489040",
+      "confirmSeconds": 12.647,
+      "estimateSeconds": 0.104,
+      "creature": 28
+    },
+    {
+      "n": 5,
+      "label": "hatch(1) free #5",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x6b425be0033cb0af8796ff1a146ed2df273f1d3b8a37dd6c01aba48618e0b558",
+      "block": 12303417,
+      "status": 1,
+      "gasEstimate": 3212759,
+      "gasUsed": 3160360,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "83035",
+      "costWei": "262420492600",
+      "confirmSeconds": 12.655,
+      "estimateSeconds": 0.112,
+      "creature": 29
+    },
+    {
+      "n": 6,
+      "label": "hatch(1) free #6",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x56e7ad1af30b1021e7c6a9d569684c0d27eb80c711973da9822ef5122d13d797",
+      "block": 12303419,
+      "status": 1,
+      "gasEstimate": 3212860,
+      "gasUsed": 3160364,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "77426",
+      "costWei": "244694343064",
+      "confirmSeconds": 20.869,
+      "estimateSeconds": 0.1,
+      "creature": 30
+    },
+    {
+      "n": 7,
+      "label": "hatch(1) free #7",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x707a8cad0eb883103e45aee18b88b8691de35a285e7b74a517958b271708ff86",
+      "block": 12303420,
+      "status": 1,
+      "gasEstimate": 3212759,
+      "gasUsed": 3160360,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "77529",
+      "costWei": "245019550440",
+      "confirmSeconds": 12.651,
+      "estimateSeconds": 0.089,
+      "creature": 31
+    },
+    {
+      "n": 8,
+      "label": "hatch(1) free #8",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xf5ad8d13b845ba7a37c4ad312d754fa7a2b3a8cfca7dd3d0e8105dfe62d4d1b2",
+      "block": 12303421,
+      "status": 1,
+      "gasEstimate": 3212860,
+      "gasUsed": 3160264,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "76085",
+      "costWei": "240448686440",
+      "confirmSeconds": 12.662,
+      "estimateSeconds": 0.088,
+      "creature": 32
+    },
+    {
+      "n": 9,
+      "label": "hatch(1) free #9",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x9eae70eb896984ee326bfba3ba9ef17d1b39ba6319920d4fa03d69a304c6ff6d",
+      "block": 12303422,
+      "status": 1,
+      "gasEstimate": 3312182,
+      "gasUsed": 3258234,
+      "pctOfCapUsed": 19.4,
+      "effectiveGasPrice": "73897",
+      "costWei": "240773717898",
+      "confirmSeconds": 24.951,
+      "estimateSeconds": 0.092,
+      "creature": 33
+    },
+    {
+      "n": 10,
+      "label": "hatch(1) free #10",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x356fa974f89e134959a44c208267cb46f6b9e6b926ed7d72794fb5d31882284c",
+      "block": 12303423,
+      "status": 1,
+      "gasEstimate": 3212759,
+      "gasUsed": 3160260,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "81798",
+      "costWei": "258502947480",
+      "confirmSeconds": 8.576,
+      "estimateSeconds": 0.092,
+      "creature": 34
+    },
+    {
+      "n": 11,
+      "label": "hatch(1) free #11",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xb48407ae4882151e9c6cc4d9f75c1569b35ae75cc1113d0b05a5822cba96b447",
+      "block": 12303424,
+      "status": 1,
+      "gasEstimate": 3212759,
+      "gasUsed": 3160360,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "77623",
+      "costWei": "245316624280",
+      "confirmSeconds": 12.634,
+      "estimateSeconds": 0.1,
+      "creature": 35
+    },
+    {
+      "n": 12,
+      "label": "hatch(1) free #12",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x0992774e9c1f934cfa3ed46ed3abb972a68eea7d439c5b02cfc1be07d7cbd84f",
+      "block": 12303425,
+      "status": 1,
+      "gasEstimate": 3212759,
+      "gasUsed": 3160364,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "75757",
+      "costWei": "239419695548",
+      "confirmSeconds": 8.574,
+      "estimateSeconds": 0.091,
+      "creature": 36
+    },
+    {
+      "n": 13,
+      "label": "hatch(1) free #13",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x65dcd3c0e1d8351df9fb25c9dcd6c211f5b39c20ff862b4a6a2b5df070baeb8b",
+      "block": 12303426,
+      "status": 1,
+      "gasEstimate": 3212759,
+      "gasUsed": 3160364,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "74476",
+      "costWei": "235371269264",
+      "confirmSeconds": 16.798,
+      "estimateSeconds": 0.107,
+      "creature": 37
+    },
+    {
+      "n": 14,
+      "label": "hatch(1) free #14",
+      "function": "hatch",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x43f58dacf7895a6d17d4934b07304a669db8dca9a76ee40f9082dcab6b4b8224",
+      "block": 12303427,
+      "status": 1,
+      "gasEstimate": 3212860,
+      "gasUsed": 3160264,
+      "pctOfCapUsed": 18.8,
+      "effectiveGasPrice": "72886",
+      "costWei": "230339001904",
+      "confirmSeconds": 8.904,
+      "estimateSeconds": 0.097,
+      "creature": 38
+    },
+    {
+      "n": 15,
+      "label": "battle 1 of #38 (primary 22 retired)",
+      "function": "battle",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x533d3651eed897f65f465badcca5cf86c7694ed7606283f036f17ac4cb1a5134",
+      "block": 12303465,
+      "status": 1,
+      "gasEstimate": 16162392,
+      "gasUsed": 15906645,
+      "pctOfCapUsed": 94.8,
+      "effectiveGasPrice": "165710",
+      "costWei": "2635890142950",
+      "confirmSeconds": 8.7,
+      "estimateSeconds": 0.216,
+      "encryptSeconds": 15.93
+    }
+  ],
+  "balanceBefore": "779905847897214854",
+  "chosen": 38,
+  "viewBefore": {
+    "id": 38,
+    "candidates": [
+      22,
+      1,
+      2
+    ],
+    "opponent": 22,
+    "arena": 0,
+    "battlesPlayed": 0,
+    "candidateStatus": [
+      {
+        "id": 22,
+        "status": "Active",
+        "endReason": "None",
+        "seed": false,
+        "seedKind": null,
+        "reservedFor": 0,
+        "owner": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53"
+      },
+      {
+        "id": 1,
+        "status": "Active",
+        "endReason": "None",
+        "seed": true,
+        "seedKind": "pool",
+        "reservedFor": 0,
+        "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+      },
+      {
+        "id": 2,
+        "status": "Active",
+        "endReason": "None",
+        "seed": true,
+        "seedKind": "pool",
+        "reservedFor": 0,
+        "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+      }
+    ]
+  },
+  "reservedEverOffered": false,
+  "balanceAfter": "779899633104552082",
+  "targetAtFight": {
+    "status": "Retired",
+    "endReason": "Finished"
+  },
+  "viewAfterRetirement": {
+    "id": 38,
+    "candidates": [
+      22,
+      1,
+      2
+    ],
+    "opponent": 1,
+    "arena": 0,
+    "battlesPlayed": 0,
+    "candidateStatus": [
+      {
+        "id": 22,
+        "status": "Retired",
+        "endReason": "Finished",
+        "seed": false,
+        "seedKind": null,
+        "reservedFor": 0,
+        "owner": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53"
+      },
+      {
+        "id": 1,
+        "status": "Active",
+        "endReason": "None",
+        "seed": true,
+        "seedKind": "pool",
+        "reservedFor": 0,
+        "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+      },
+      {
+        "id": 2,
+        "status": "Active",
+        "endReason": "None",
+        "seed": true,
+        "seedKind": "pool",
+        "reservedFor": 0,
+        "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+      }
+    ]
+  },
+  "rematch": {
+    "reverted": true,
+    "error": "OpponentStillAvailable(38)"
+  },
+  "battle": {
+    "battleId": 13,
+    "defender": 1,
+    "arena": 0,
+    "expectedDefender": 1,
+    "backup1": 1,
+    "tx": "0x533d3651eed897f65f465badcca5cf86c7694ed7606283f036f17ac4cb1a5134",
+    "gasUsed": 15906645,
+    "nextOpponent": 1,
+    "foughtBackup": true,
+    "result": {
+      "challengerWins": false,
+      "valid": true
+    }
+  },
+  "viewAfterBattle": {
+    "id": 38,
+    "candidates": [
+      1,
+      2,
+      3
+    ],
+    "opponent": 1,
+    "arena": 3,
+    "battlesPlayed": 1,
+    "candidateStatus": [
+      {
+        "id": 1,
+        "status": "Active",
+        "endReason": "None",
+        "seed": true,
+        "seedKind": "pool",
+        "reservedFor": 0,
+        "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+      },
+      {
+        "id": 2,
+        "status": "Active",
+        "endReason": "None",
+        "seed": true,
+        "seedKind": "pool",
+        "reservedFor": 0,
+        "owner": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7"
+      },
+      {
+        "id": 3,
+        "status": "Active",
+        "endReason": "None",
+        "seed": true,
+        "seedKind": "pool",
+        "reservedFor": 0,
+        "owner": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd"
+      }
+    ]
+  }
+}

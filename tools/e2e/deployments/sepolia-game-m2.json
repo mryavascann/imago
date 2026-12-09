@@ -1,0 +1,180 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployment": "m2",
+  "deployer": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "timestamp": "2026-12-09T16:15:47.430Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "commit": "62e16cde7899a5f5f4583ac29c43d419256bcb1e",
+  "contractsDirty": false,
+  "linkOrder": [
+    "BattleLib",
+    "ExitLib",
+    "CareerLib",
+    "ImagoGame"
+  ],
+  "BattleLib": {
+    "address": "0x4292c15a3a39c12540a6C9344fe8219c6D9632fA",
+    "txHash": "0xd99d3b661765798e42973c5fb1bad234e725a1c1ca6529ba48be189227eb90d3",
+    "block": 12303247,
+    "blockTimestamp": "2026-12-09T16:13:24.000Z",
+    "runtimeBytes": 13967,
+    "initcodeBytes": 14019,
+    "links": [],
+    "gasEstimate": "21981454",
+    "gasUsed": "21807214",
+    "pctOfCapUsed": 130,
+    "effectiveGasPrice": "61764",
+    "costWei": "1346900765496",
+    "confirmSeconds": 9.034,
+    "compiler": {
+      "solc": "0.8.27+commit.40a35a09",
+      "settings": {
+        "evmVersion": "cancun",
+        "optimizer": {
+          "enabled": true,
+          "runs": 800
+        },
+        "viaIR": false
+      },
+      "buildInfoId": "solc-0_8_27-ea534926e45e265fb91d5385b05ebd4f9918e545"
+    }
+  },
+  "ExitLib": {
+    "address": "0x1320F69B5A6571f0BBC2D783c41Af8c3f3b114b7",
+    "txHash": "0xac0bb4172564a023fba401da8b0c1d0bf7e7913bacfd7b977e668f7f2ed86054",
+    "block": 12303248,
+    "blockTimestamp": "2026-12-09T16:13:36.000Z",
+    "runtimeBytes": 8161,
+    "initcodeBytes": 8213,
+    "links": [],
+    "gasEstimate": "12928786",
+    "gasUsed": "12825826",
+    "pctOfCapUsed": 76.4,
+    "effectiveGasPrice": "60236",
+    "costWei": "772576454936",
+    "confirmSeconds": 13.133,
+    "compiler": {
+      "solc": "0.8.27+commit.40a35a09",
+      "settings": {
+        "evmVersion": "cancun",
+        "optimizer": {
+          "enabled": true,
+          "runs": 800
+        },
+        "viaIR": false
+      },
+      "buildInfoId": "solc-0_8_27-2dba10afa4cd73d0086123989eaea8af789ff1dd"
+    }
+  },
+  "CareerLib": {
+    "address": "0x87C6B6fdBf3BeFc5329c5f06CD46C5530D389A35",
+    "txHash": "0x841752e7d4386be836a8e2e1438c7aaf07ed2eb077a067c846203ec5f362cf76",
+    "block": 12303249,
+    "blockTimestamp": "2026-12-09T16:13:48.000Z",
+    "runtimeBytes": 18013,
+    "initcodeBytes": 18065,
+    "links": [
+      "BattleLib",
+      "ExitLib"
+    ],
+    "gasEstimate": "28284412",
+    "gasUsed": "28060542",
+    "pctOfCapUsed": 167.3,
+    "effectiveGasPrice": "58468",
+    "costWei": "1640643769656",
+    "confirmSeconds": 9.167,
+    "compiler": {
+      "solc": "0.8.27+commit.40a35a09",
+      "settings": {
+        "evmVersion": "cancun",
+        "optimizer": {
+          "enabled": true,
+          "runs": 800
+        },
+        "viaIR": false
+      },
+      "buildInfoId": "solc-0_8_27-2dba10afa4cd73d0086123989eaea8af789ff1dd"
+    }
+  },
+  "ImagoGame": {
+    "address": "0x60aB2a416886EBAC33B56867edd25EFc433f2ffA",
+    "txHash": "0xd4d2dba9f3b5269f2868241aab9d19886aeb8919e7312f12758520b428e70a75",
+    "block": 12303250,
+    "blockTimestamp": "2026-12-09T16:14:00.000Z",
+    "runtimeBytes": 12727,
+    "initcodeBytes": 13372,
+    "links": [
+      "CareerLib",
+      "ExitLib"
+    ],
+    "gasEstimate": "20388394",
+    "gasUsed": "20226697",
+    "pctOfCapUsed": 120.6,
+    "effectiveGasPrice": "56694",
+    "costWei": "1146732359718",
+    "confirmSeconds": 8.964,
+    "compiler": {
+      "solc": "0.8.27+commit.40a35a09",
+      "settings": {
+        "evmVersion": "cancun",
+        "optimizer": {
+          "enabled": true,
+          "runs": 800
+        },
+        "viaIR": false
+      },
+      "buildInfoId": "solc-0_8_27-2dba10afa4cd73d0086123989eaea8af789ff1dd"
+    }
+  },
+  "sanity": {
+    "LIFESPAN": 6,
+    "creatureCount": 0,
+    "firstGameMode": 0,
+    "firstGameRules": [
+      4,
+      2,
+      2,
+      3,
+      0
+    ],
+    "stock": 0
+  },
+  "balanceBeforeWei": "1129910760605480450",
+  "balanceAfterWei": "1129905853752130644",
+  "spentWei": "4906853349806",
+  "verification": {
+    "tool": "npx hardhat verify sourcify (Hardhat 3.24.0)",
+    "sourcify": {
+      "BattleLib": {
+        "match": "exact_match",
+        "creationMatch": "exact_match",
+        "runtimeMatch": "exact_match",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0x4292c15a3a39c12540a6C9344fe8219c6D9632fA",
+        "cliOutput": "⏳ Waiting for verification result... | ✅ Contract verified successfully on Sourcify! |   contracts/BattleLib.sol:BattleLib |   Explorer: https://sourcify.dev/server/repo-ui/11155111/0x4292c15a3a39c12540a6C9344fe8219c6D9632fA"
+      },
+      "ExitLib": {
+        "match": "exact_match",
+        "creationMatch": "exact_match",
+        "runtimeMatch": "exact_match",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0x1320F69B5A6571f0BBC2D783c41Af8c3f3b114b7",
+        "cliOutput": "⏳ Waiting for verification result... | ✅ Contract verified successfully on Sourcify! |   contracts/ExitLib.sol:ExitLib |   Explorer: https://sourcify.dev/server/repo-ui/11155111/0x1320F69B5A6571f0BBC2D783c41Af8c3f3b114b7"
+      },
+      "CareerLib": {
+        "match": "match",
+        "creationMatch": "match",
+        "runtimeMatch": "match",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0x87C6B6fdBf3BeFc5329c5f06CD46C5530D389A35",
+        "cliOutput": "⏳ Waiting for verification result... | ✅ Contract verified successfully on Sourcify! |   contracts/CareerLib.sol:CareerLib |   Explorer: https://sourcify.dev/server/repo-ui/11155111/0x87C6B6fdBf3BeFc5329c5f06CD46C5530D389A35"
+      },
+      "ImagoGame": {
+        "match": "match",
+        "creationMatch": "match",
+        "runtimeMatch": "match",
+        "url": "https://sourcify.dev/server/repo-ui/11155111/0x60aB2a416886EBAC33B56867edd25EFc433f2ffA",
+        "cliOutput": "⏳ Waiting for verification result... | ✅ Contract verified successfully on Sourcify! |   contracts/ImagoGame.sol:ImagoGame |   Explorer: https://sourcify.dev/server/repo-ui/11155111/0x60aB2a416886EBAC33B56867edd25EFc433f2ffA"
+      }
+    },
+    "etherscan": "not attempted: needs an Etherscan API key"
+  }
+}

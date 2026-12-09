@@ -65,7 +65,14 @@ for (const t of rec.txs ?? []) {
     const aclNew = await countNew(ACL, [...aclKeys], t.block);
     // other contracts: access list of the same call at the parent block
     const al = await provider.send("eth_createAccessList", [{ from: tx.from, to: tx.to, data: tx.data, gas: hex(tx.gasLimit) }, hex(t.block - 1)]);
-    if (al.error) throw new Error(`simulation at the parent block failed: ${al.error}`);
+    // reth reports "execution reverted" for `publish` from eth_createAccessList although eth_call of the same call at
+    // the same block succeeds; the access list it returns is still complete, so it is used (and the note kept)
+    let simulationNote;
+    if (al.error) {
+      const callOk = await provider.call({ from: tx.from, to: tx.to, data: tx.data, blockTag: t.block - 1 }).then(() => true, () => false);
+      if (!callOk || !al.accessList?.length) throw new Error(`simulation at the parent block failed: ${al.error}`);
+      simulationNote = `eth_createAccessList error "${al.error}", eth_call at the parent block succeeds; access list used`;
+    }
     const perContract = { [ACL]: aclNew };
     for (const { address, storageKeys } of al.accessList) {
       if (address.toLowerCase() === ACL || !storageKeys.length) continue;
@@ -74,7 +81,7 @@ for (const t of rec.txs ?? []) {
     }
     const newSlots = Object.values(perContract).reduce((a, b) => a + b, 0);
     const stateGas = newSlots * STATE_GAS_PER_SLOT;
-    done.txs[t.tx] = { label: t.label, block: t.block, gasUsed: t.gasUsed, aclEventSlots: aclKeys.size, newSlots, newSlotsPerContract: perContract, stateGas, executionGas: t.gasUsed - stateGas, executionPctOfCap: Number((((t.gasUsed - stateGas) / 16_777_216) * 100).toFixed(1)) };
+    done.txs[t.tx] = { label: t.label, block: t.block, gasUsed: t.gasUsed, aclEventSlots: aclKeys.size, newSlots, newSlotsPerContract: perContract, stateGas, executionGas: t.gasUsed - stateGas, executionPctOfCap: Number((((t.gasUsed - stateGas) / 16_777_216) * 100).toFixed(1)), ...(simulationNote ? { simulationNote } : {}) };
     console.log(`${t.label}: used ${t.gasUsed}  new slots ${newSlots} (ACL ${aclNew}/${aclKeys.size})  state ${stateGas}  execution ~${t.gasUsed - stateGas} (${done.txs[t.tx].executionPctOfCap}% of 2^24)`);
   } catch (err) {
     done.txs[t.tx] = { label: t.label, error: shortError(err) };

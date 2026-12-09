@@ -386,3 +386,207 @@ node gas-split.mjs --fresh --record ../../docs/measurements/seed-pool-sepolia-20
 node gas-split.mjs --fresh --record ../../docs/measurements/career-sepolia-alpha-2026-12-09T14-47-04-594Z.json
 node career-report.mjs --career ../../docs/measurements/career-sepolia-alpha-2026-12-09T14-47-04-594Z.json --seeds ../../docs/measurements/seed-pool-sepolia-2026-12-09T14-42-24-663Z.json --split ../../docs/measurements/seed-pool-sepolia-2026-12-09T14-42-24-663Z.gas-split.json --split ../../docs/measurements/career-sepolia-alpha-2026-12-09T14-47-04-594Z.gas-split.json
 ```
+
+These commands are for the m1 deployment as it was made. Since then the tools select the deployment explicitly with `--deployment m1|m2` (default `m1`; address and ABI always come as a pair: m1 = `tools/e2e/deployments/sepolia-game.json` + `deployments/abi/ImagoGame.json`), and `deploy-game.mjs` only deploys new deployments (`--deployment m2`); it refuses m1.
+
+## First game on Sepolia (ImagoGame M2)
+
+Measured on 2026-12-09 (UTC), 16:11–17:07, Node v24.19.0, Windows 11, from `tools/e2e/`, alpha SDK `@zama-fhe/sdk@4.0.0-alpha.15` (`@fhevm/sdk` 0.14.8), `@fhevm/solidity` 0.14.9-2, ethers 6.17.0. RPC: `https://ethereum-sepolia-rpc.publicnode.com`. Contracts at commit `62e16cd` (clean), solc 0.8.27, optimizer 800 runs, EVM cancun. No contract change was needed. Frontend-facing deployment info under new names: `deployments/sepolia-m2.json`, ABIs in `deployments/abi-m2/` (`ImagoGame.json` is the contract ABI with the library events and errors; `BattleLib`, `ExitLib`, `CareerLib` alongside). `deployments/sepolia.json` and `deployments/abi/` are unchanged (m1).
+
+Raw data in `docs/measurements/`: `seed-pool-sepolia-m2-2026-12-09T16-16-36-186Z.json` (pool seeds), `seed-pool-sepolia-m2-stock-2026-12-09T16-18-06-026Z.json` (stock seeds), `first-game-sepolia-m2-2026-12-09T16-24-57-418Z.json` (run 1), `first-game-sepolia-m2-2026-12-09T16-46-52-600Z.json` (run 2, with the negative checks), `backups-sepolia-m2-2026-12-09T16-48-34-077Z.json`, `dup-handles-check-sepolia-2026-12-09T16-11-49-843Z.json`, `verify-first-game-sepolia-m2-2026-12-09T17-07-11-637Z.json` (re-verification of run 1 by a separate process), and a `*.gas-split.json` next to each record with transactions.
+
+### Contracts
+
+Deployed once, in link order (`deploy-game.mjs --deployment m2`), each verified on Sourcify with `npx hardhat verify sourcify` (Hardhat 3.24.0). Every creation is above 2^24 in total (code deposit is state gas) and was accepted.
+
+| Unit | Address | Links | Runtime bytes | Deploy estimate | Deploy gasUsed | Tx | Sourcify |
+|---|---|---|---|---|---|---|---|
+| `BattleLib` | [`0x4292c15a3a39c12540a6C9344fe8219c6D9632fA`](https://sepolia.etherscan.io/address/0x4292c15a3a39c12540a6C9344fe8219c6D9632fA) | – | 13,967 | 21,981,454 | 21,807,214 | [`0xd99d3b66…`](https://sepolia.etherscan.io/tx/0xd99d3b661765798e42973c5fb1bad234e725a1c1ca6529ba48be189227eb90d3) (block 12303247) | [exact match](https://sourcify.dev/server/repo-ui/11155111/0x4292c15a3a39c12540a6C9344fe8219c6D9632fA) |
+| `ExitLib` | [`0x1320F69B5A6571f0BBC2D783c41Af8c3f3b114b7`](https://sepolia.etherscan.io/address/0x1320F69B5A6571f0BBC2D783c41Af8c3f3b114b7) | – | 8,161 | 12,928,786 | 12,825,826 | [`0xac0bb417…`](https://sepolia.etherscan.io/tx/0xac0bb4172564a023fba401da8b0c1d0bf7e7913bacfd7b977e668f7f2ed86054) (block 12303248) | [exact match](https://sourcify.dev/server/repo-ui/11155111/0x1320F69B5A6571f0BBC2D783c41Af8c3f3b114b7) |
+| `CareerLib` | [`0x87C6B6fdBf3BeFc5329c5f06CD46C5530D389A35`](https://sepolia.etherscan.io/address/0x87C6B6fdBf3BeFc5329c5f06CD46C5530D389A35) | BattleLib, ExitLib | 18,013 | 28,284,412 | 28,060,542 | [`0x841752e7…`](https://sepolia.etherscan.io/tx/0x841752e7d4386be836a8e2e1438c7aaf07ed2eb077a067c846203ec5f362cf76) (block 12303249) | [match](https://sourcify.dev/server/repo-ui/11155111/0x87C6B6fdBf3BeFc5329c5f06CD46C5530D389A35) (partial: metadata hash differs) |
+| `ImagoGame` | [`0x60aB2a416886EBAC33B56867edd25EFc433f2ffA`](https://sepolia.etherscan.io/address/0x60aB2a416886EBAC33B56867edd25EFc433f2ffA) | CareerLib, ExitLib | 12,727 | 20,388,394 | 20,226,697 | [`0xd4d2dba9…`](https://sepolia.etherscan.io/tx/0xd4d2dba9f3b5269f2868241aab9d19886aeb8919e7312f12758520b428e70a75) (block 12303250) | [match](https://sourcify.dev/server/repo-ui/11155111/0x60aB2a416886EBAC33B56867edd25EFc433f2ffA) (partial: metadata hash differs) |
+
+Deploy total 82,920,279 gas = 0.0000049 ETH. Sanity at the game's block: `LIFESPAN` 6, `creatureCount` 0, `modeRules(0)` = (4, 2, 2, 3, 0), stock empty. Etherscan source verification not attempted (needs an API key).
+
+### Wallets and seeds
+
+| Role | Address |
+|---|---|
+| Deployer; free play for the backup demonstration | `0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484` |
+| Run 1 player (`PLAYER2`; never hatched on M2) | `0xBEE462bf16f85c1A283Fd53993B998EEcD58C505` |
+| Run 2 player (`PLAYER3`, new; 0.05 ETH from the deployer, [`0x4ee004a5…`](https://sepolia.etherscan.io/tx/0x4ee004a5aa26b41a8680e85693652de999d6c23e88bd20dd45f69c99a9faef07)) | `0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53` |
+| Seed owners `SEED1`, `SEED2`, `SEED3` | as in the m1 section |
+
+- Pool seeds (`hatchSeed`, `seeds/test-seeds.json`, unchanged): creatures 1–6, same setups as on m1.
+- First-game stock (`hatchSeedKind(1, …)`, new `seeds/test-stock.json`, 12 hand-listed setups, all validated before any encryption: sum 16, each ≤ 8, focus 0..3, present in `VALID_SETUPS`): creatures 7–18 = 6-2-6-2 Power, 5-3-5-3 Speed, 4-6-2-4 Armor, 4-4-2-6 Vitality (SEED1); 7-1-4-4 Power, 2-4-4-6 Vitality, 3-3-7-3 Speed, 5-5-1-5 Armor (SEED2); 8-2-2-4 Power, 2-7-3-4 Armor, 4-2-8-2 Speed, 3-4-3-6 Vitality (SEED3). `getStock()` after seeding: 7…18. 8 of them were reserved by the two first games; 4 are left.
+
+### The first game, as a lone evaluator plays it
+
+`first-game-run.mjs`: a wallet with `firstGameOpen == true` and no creatures; `hatch(0)`; six `battle`s, each carrying the previous battle's settlement (public decryption + KMS proof); the owner's private view user-decrypted after each battle (as the app shows it, and as input to the sign reader); final `settle` of battle 6; then `publish` with KMS proofs and the chain-only verification. Fixed setups per battle (listed below).
+
+Run 1 (`PLAYER2`, creature 19; evolve as soon as the gate opens, guesses from `sign-reader.mjs`):
+
+| Battle id | No. | Rival (id, kind) | Rival nature el./aff., setup | Arena | Own setup / focus | Evolution | Result | Hearts after |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | #20 tutorial 1 (−7 hit / −26 HP) | 1/2, 4-4-4-4 f1 | 1 | 5-3-4-4 f2 | – | win | 4 |
+| 2 | 2 | #21 tutorial 2 (−5 / −18) | 1/3, 4-4-4-4 f2 | 2 | 4-4-4-4 f0 | – | win | 4 |
+| 3 | 3 | #14 stock | 0/0, 5-5-1-5 f1 | 3 | 6-2-5-3 f1 | evolve (gate open after 2 wins), guess Fire/Power (reader p = 0.4997, tied with Water/Power) → **Radiant** | win | 4 |
+| 4 | 4 | #7 stock | 2/2, 6-2-6-2 f0 | 3 | 4-3-4-5 f3 | (evolved) | win | 4 |
+| 5 | 5 | #10 stock | 2/1, 4-4-2-6 f3 | 1 | 5-4-4-3 f0 | (evolved) | win | 4 |
+| 6 | 6 | #18 stock | 3/0, 3-4-3-6 f3 | 2 | 6-3-4-3 f2 | (evolved) | win | 4 |
+
+Final: 6 wins, 4 hearts, Radiant at battle 3 (element Fire, affinity Power), form 0, card x2 = 10, **career score x2 = 22 (11 points)**, Finished.
+
+Run 2 (`PLAYER3`, creature 22; never evolves; battle 6 carries the sign reader's end-of-life guesses):
+
+| Battle id | No. | Rival (id, kind) | Rival nature el./aff., setup | Arena | Own setup / focus | Evolution | Result | Hearts after |
+|---|---|---|---|---|---|---|---|---|
+| 7 | 1 | #23 tutorial 1 | 0/2, 4-4-4-4 f3 | 2 | 4-4-4-4 f1 | – | win | 4 |
+| 8 | 2 | #24 tutorial 2 | 3/2, 4-4-4-4 f3 | 0 | 3-5-3-5 f3 | – | win | 4 |
+| 9 | 3 | #17 stock | 0/2, 4-2-8-2 f2 | 3 | 5-3-6-2 f2 | – | loss | 3 |
+| 10 | 4 | #12 stock | 2/0, 2-4-4-6 f3 | 1 | 6-2-4-4 f0 | – | loss | 2 |
+| 11 | 5 | #9 stock | 0/0, 4-6-2-4 f1 | 2 | 4-5-3-4 f1 | – | win | 2 |
+| 12 | 6 | #11 stock | 3/0, 7-1-4-4 f0 | 1 | 5-2-5-4 f2 | end-of-life guesses Earth/Armor (`EndOfLifeGuesses`; reader p = 1.0 from 5 battles) | win | 2 |
+
+The final `settle` applied the automatic evolution: **Radiant** (`evolvedAt` 7, remaining 0), element Earth, form 5, card x2 = 6; 4 wins, **career score x2 = 14 (7 points)**, Finished. (Run 2 was paused after battle 1 for the backup demonstration and resumed.)
+
+In both runs the final `settle` emitted `Retired` for the player (Finished) and its six rivals (`WithPlayer`: the two tutorial seeds and the four stock seeds) and `DiceRevealed` for its six battles, in one transaction.
+
+### "6/6 verified" from chain events only
+
+After the final `settle`, nothing from the run is used (no user decryption, no record): `publishHandles` of the creature, its six rivals and its six battles is public-decrypted with KMS proof and sent to `publish`; then every battle is recomputed from events alone — arena (`BattleFought`), seed kind (`SeedKind`), natures and seed setups (`CreaturePublished`), challenger setup and dice (`BattlePublished`), evolution (`Evolved` / `EndOfLifeGuesses` + `EvolutionSettled`) — with `battle(publishedBattleInput(…))` from `@imago/rules`, and compared with `BattleSettled.challengerWins`. The career fields (wins, hearts, class, card, score, `Retired.scoreX2`, element, form, and `evolve()` on the published nature and the public guesses) are compared with the `@imago/rules` career state machine (`newCareer("firstGame")`, `applyBattle`, `autoEvolve`).
+
+| Run | Battles | Result | Career fields |
+|---|---|---|---|
+| 1 (creature 19) | 1–6 | **6/6 verified** immediately after `publish` | all equal |
+| 2 (creature 22) | 7–12 | **6/6 verified** immediately after `publish` | all equal (automatic Radiant from the battle-6 guesses) |
+
+In addition (not chain-only), the engine's private view equals the view the owner user-decrypted during the run in 12 of 12 battles.
+
+Tutorial seeds on real FHE (battles 1, 2, 7, 8: 4 wins of 4): the engine with the tutorial `seedWeakening` reproduces every settled result. Without the weakening the engine gives the same winner in 3 of the 4; in battle 1 (run 1) it gives a loss, so that settled win is reproduced only with the weakening applied.
+
+Publication: a first game publishes 140 values (creature 2 + six rivals × 7 + six battles × 16). The relayer did not answer any public-decryption request of more than 50 handles (51, 52, 56, 60, 63, 64, 96, 140 handles: no answer within 40–100 s; 44, 48, 49, 50: answered in 3–11 s), far below 2,048 bits (50 × 8 = 400 bits). `first-lib.mjs` therefore splits at 50 handles: 3 `publish` calls per first game (7 creatures = 44 handles; 3 battles = 48; 3 battles = 48). Duplicate handles: the tutorial seeds' 4-4-4-4 is one trivially encrypted handle, listed four times per seed; chunk 1 has 44 handles of which 37 are distinct. The request was sent with the duplicates, exactly as `publishHandles` lists them; the real KMS signed it and `publish` accepted the proof (both runs). `dup-handles-check.mjs` (on m1 handles) shows why de-duplicating the request would not work: a proof for `[e, a]` is rejected by `KMSVerifier.verifyDecryptionEIP712KMSSignatures` for the list `[e, a, e, e]` and vice versa; each proof verifies only for its own list.
+
+### Transactions and signatures of one first game
+
+Player's transactions: `hatch(0)` 1 + `battle` 6 + final `settle` 1 + `publish` 3 = **11 transactions** (11 wallet signatures) plus **1 EIP-712 signature** (the SDK's user-decryption permit, once per session; run 2 shows 2 because it ran in two processes). Gas: run 1 128,604,366, run 2 126,881,314. Cost at the gas prices of the runs (0.000024–0.000144 gwei): **0.0000038 ETH** (run 1) and 0.0000133 ETH (run 2). The same 128.6 M gas at 0.001 / 1 / 10 gwei: 0.000129 / 0.129 / 1.29 ETH. Without `publish` (8 txs): 126,805,365 gas (run 1).
+
+Ordered transactions of run 1 (`PLAYER2`, creature 19):
+
+| # | Function | Tx | Block | estimate | gasUsed | submit → receipt s |
+|---|---|---|---|---|---|---|
+| 1 | `hatch(0)` | [`0x024073e4…`](https://sepolia.etherscan.io/tx/0x024073e42d70c2dea5b83d68ea60567688e805e2651e90cf52440130fa94af19) | 12303303 | 17,152,432 | 16,882,126 | 4.55 |
+| 2 | `battle` 1 vs tutorial #20 | [`0xe01d8f64…`](https://sepolia.etherscan.io/tx/0xe01d8f64a88b17273cbeeef18fb97ca0e5c4ebc452185b561abeee0cb34c829e) | 12303305 | 15,353,219 | 15,111,025 | 8.76 |
+| 3 | `battle` 2 vs tutorial #21 (settles 1) | [`0x4ad1346f…`](https://sepolia.etherscan.io/tx/0x4ad1346f43e5a2904cb6bbb7e580b0c30bbe8ada697b247047023053bc7f0a3d) | 12303306 | 14,686,632 | 14,443,242 | 8.68 |
+| 4 | `battle` 3 + evolve vs stock #14 (settles 2) | [`0x814bd7ae…`](https://sepolia.etherscan.io/tx/0x814bd7aeddc1a39663019cf72059fdfd2bbec97a1e58ba28e6a0da3486321bd1) | 12303309 | 17,364,345 | 17,067,392 | 20.85 |
+| 5 | `battle` 4 vs stock #7 (settles 3) | [`0xaee1be00…`](https://sepolia.etherscan.io/tx/0xaee1be004b4b2700bcd758eb5eac87899f520ff55a628aca5054105f8b7264bd) | 12303311 | 15,894,743 | 15,644,572 | 4.54 |
+| 6 | `battle` 5 vs stock #10 (settles 4) | [`0xcb5da4fb…`](https://sepolia.etherscan.io/tx/0xcb5da4fb3ac190fb5b64d4c6fb4798791da787636d4759383e30520a147d09d1) | 12303313 | 15,666,745 | 15,514,345 | 8.58 |
+| 7 | `battle` 6 vs stock #18 (settles 5) | [`0x9b4a5993…`](https://sepolia.etherscan.io/tx/0x9b4a59930e395a7389b5c25bbd69888f55dae3ab1d1ffc8d1de63dc5cb942505) | 12303315 | 15,581,016 | 15,335,263 | 8.57 |
+| 8 | `settle(6)` final: retires 19, 20, 21, 14, 7, 10, 18; dice of 1–6 | [`0xb922f60d…`](https://sepolia.etherscan.io/tx/0xb922f60d3330044d29d53f986d5d539a47b38fa02dd8c9a0955920cdae4d82d9) | 12303318 | 17,428,516 | 16,807,400 | 25.23 |
+| 9 | `publish` 1/3 (creatures 19, 20, 21, 14, 7, 10, 18) | [`0x00ca43a3…`](https://sepolia.etherscan.io/tx/0x00ca43a3eaa1bba84ab6b848296e1b19af189448f487f6a89d9a535d82105757) | 12303400 | 609,388 | 597,567 | 8.62 |
+| 10 | `publish` 2/3 (battles 1, 2, 3) | [`0xcf6250ba…`](https://sepolia.etherscan.io/tx/0xcf6250ba10bfd997e1e1a508d02b92ab7b2a06e0926813469116faf7f04de645) | 12303402 | 612,631 | 600,759 | 16.76 |
+| 11 | `publish` 3/3 (battles 4, 5, 6) | [`0x49d889fa…`](https://sepolia.etherscan.io/tx/0x49d889fab00b6053ecd21ba65b01edb7ed52e6830e6d2010528c48c18afae2cc) | 12303403 | 612,546 | 600,675 | 4.45 |
+
+Run 2 (`PLAYER3`): `hatch(0)` [`0x0785a813…`](https://sepolia.etherscan.io/tx/0x0785a8135451449106449118c9088fcf7e72747e4b3153752a97aa138fde38b2), battles [`0x26da862d…`](https://sepolia.etherscan.io/tx/0x26da862d535b8ea0d9e6937b325bf021bbce4d3beb30d6334c78208f68a6e968), [`0x316fb980…`](https://sepolia.etherscan.io/tx/0x316fb9808038715293b76fba9204d32d1b183a9606f842f56106a7a3a6ac3927), [`0x06ec638b…`](https://sepolia.etherscan.io/tx/0x06ec638b4d2ad423f2d1c19e17381b704dc797eb1edf52a23107282f19e5b461), [`0xbda25639…`](https://sepolia.etherscan.io/tx/0xbda2563940bd7c7e0da5d484696c09906621a63890d187cbc0530d3ac6f744d7), [`0xfe117d4d…`](https://sepolia.etherscan.io/tx/0xfe117d4da212040e4318cca4df64d6566461b800ab072ca94f5bed55829f78d4), battle 6 + end-of-life guesses [`0xf6c9021f…`](https://sepolia.etherscan.io/tx/0xf6c9021f17545ad894c6b717f18385c52384b1ab3488676068a62f57a0eaf131), final `settle` [`0x9ee2fe5c…`](https://sepolia.etherscan.io/tx/0x9ee2fe5c13ab2e58bdb3a41dff88839bf925d71aef111488c8964f275de5cfd1), `publish` [`0xa550170c…`](https://sepolia.etherscan.io/tx/0xa550170c5af99d7adde64f9b31b27635b62d78a6817e938d70246425b9ad526a), [`0x13b8df17…`](https://sepolia.etherscan.io/tx/0x13b8df179959cc48012ed65707f2da8a862d39d5d187a68e593ca820551e110d), [`0x4160af55…`](https://sepolia.etherscan.io/tx/0x4160af5593db2b99c31fc613e4dcf13d5c5aa930af3fd19148bb82043830c544).
+
+### Gas
+
+Estimate before sending vs. gasUsed; state vs. execution split with `gas-split.mjs` (method as in the m1 section: new storage slots × 97,920 = state gas; execution = gasUsed − state gas). For `publish`, reth's `eth_createAccessList` reports "execution reverted" although `eth_call` of the same call at the same block succeeds; the returned access list was used (`gas-split.mjs` now records this as `simulationNote`). `publish` creates no storage slot (events only).
+
+| Transaction | n | eth_estimateGas | gasUsed | total % of 2^24 | new slots | state gas (est.) | execution gas (est.) | execution % of 2^24 |
+|---|---|---|---|---|---|---|---|---|
+| `hatchSeed` (pool seed) | 6 | 7,593,335 – 8,389,057 | 7,472,390 – 8,255,678 | 44.5 – 49.2% | 52 – 60 | 5,091,840 – 5,875,200 | 2,380,452 – 2,380,566 | 14.2% |
+| `hatchSeedKind(1, …)` (stock seed) | 12 | 7,582,903 – 7,881,340 | 7,462,121 – 7,755,895 | 44.5 – 46.2% | 52 – 55 | 5,091,840 – 5,385,600 | 2,370,281 – 2,370,357 | 14.1% |
+| `hatch(0)` (creature + 2 tutorial seeds) | 2 | 16,953,534 – 17,152,432 | 16,686,336 – 16,882,126 | 99.5 – 100.6% | 124 – 126 | 12,142,080 – 12,337,920 | 4,544,206 – 4,544,256 | 27.1% |
+| `battle` 1 vs tutorial seed (no previous battle) | 2 | 15,253,756 – 15,353,219 | 15,013,117 – 15,111,025 | 89.5 – 90.1% | 88 – 89 | 8,616,960 – 8,714,880 | 6,396,145 – 6,396,157 | 38.1% |
+| `battle` 2 vs tutorial seed + settle 1 | 2 | 14,674,434 – 14,686,632 | 14,431,130 – 14,443,242 | 86.0 – 86.1% | 77 – 78 | 7,539,840 – 7,637,760 | 6,805,482 – 6,891,290 | 40.6 – 41.1% |
+| `battle` 3–6 vs stock seed + settle prev | 6 | 15,543,257 – 15,894,743 | 15,286,498 – 15,644,572 | 91.1 – 93.2% | 86 – 88 | 8,421,120 – 8,616,960 | 6,816,223 – 7,027,612 | 40.6 – 41.9% |
+| `battle` 3 vs stock seed + evolve + settle 2 | 1 | 17,364,345 | 17,067,392 | 101.7% | 100 | 9,792,000 | 7,275,392 | 43.4% |
+| `battle` 6 vs stock seed + end-of-life guesses + settle 5 | 1 | 16,459,556 | 16,200,076 | 96.6% | 95 | 9,302,400 | 6,897,676 | 41.1% |
+| `settle` final (retires 7 creatures, opens 6 battles' dice) | 2 | 17,428,516 – 17,522,498 | 16,807,400 – 16,866,133 | 100.2 – 100.5% | 132 | 12,925,440 | 3,881,960 – 3,940,693 | 23.1 – 23.5% |
+| `publish` (one chunk, ≤ 50 handles) | 6 | 609,352 – 612,631 | 597,531 – 600,759 | 3.6% | 0 | 0 | 597,531 – 600,759 | 3.6% |
+| `hatch(1)` (free play) | 14 | 3,212,759 – 3,521,294 | 3,160,260 – 3,464,070 | 18.8 – 20.6% | 25 – 28 | 2,448,000 – 2,741,760 | 712,260 – 722,310 | 4.2 – 4.3% |
+| `battle` (free play, first battle, vs backup) | 1 | 16,162,392 | 15,906,645 | 94.8% | 97 | 9,498,240 | 6,408,405 | 38.2% |
+
+- Highest execution share: the evolution battle, 7.28 M = 43.4% of 2^24. `hatch(0)`, the evolution battle and the final `settle` exceed 2^24 in total gas (state gas) and were accepted.
+- The final `settle` makes 132 handles publicly decryptable in one transaction (132 new ACL slots; one more `AllowedForDecryption` entry was already set).
+
+### Timings (seconds; 12 first-game battles of both runs)
+
+| Step | n | min / median / max |
+|---|---|---|
+| Encrypt setup (5 values, 1 proof) | 12 | 3.74 / 3.97 / 13.39 |
+| `battle` submit → receipt (1 confirmation) | 12 | 4.54 / 8.72 / 29.14 |
+| Receipt → settlement values public-decrypted with proof | 12 | 6.40 / 10.08 / 13.10 |
+| Receipt → own private view user-decrypted (9 handles) | 12 | 8.29 / 10.63 / 13.57 |
+| **Click → result** (encrypt + submit→receipt + receipt→both) | 12 | **20.85 / 25.13 / 51.77** |
+| Click → result, wall clock incl. `eth_estimateGas` (run 2) | 6 | 21.20 / 30.18 / 52.09 |
+| `eth_estimateGas` before `battle` (run 2) | 6 | 0.11 / 0.14 / 0.24 |
+| Final `settle` submit → receipt | 2 | 16.67 / 20.95 / 25.23 |
+| `publish`: public decryption with proof (per chunk of 44–48 handles) | 6 | 6.63 / 8.76 / 10.68 |
+| `publish` submit → receipt | 6 | 4.45 / 12.64 / 25.01 |
+| Chain-only verification (logs + engine, 6 battles) | 2 | 0.89 / 2.44 / 3.98 |
+
+Click → result per battle: run 1 35.35, 23.85, 36.81, 20.85, 23.68, 23.56; run 2 34.85, 51.77, 21.60, 26.42, 33.42, 20.97. Public decryption needed 1 attempt in 8 of 12 battles (max 2), user decryption 1 attempt in 7 of 12 (max 3); the errors before success were the known post-receipt ones (`AclPublicDecryptionError … not allowed for public decryption`, `AclUserDecryptionError Dapp contract … is not authorized`, `NotEntitledError`), all cleared on retry.
+
+**Wall clock of a complete first game without pauses** (run 1, no negative checks): `hatch(0)` click → final `settle` receipt 198.2 s; publish (3 × public decryption + 3 txs) 55.7 s; verification 4.0 s; total **257.9 s (4 min 18 s)**. (Publish and verification ran in a resumed process after the first attempt waited on a 140-handle request that the relayer never answered; the total adds the measured parts.)
+
+### Backup opponents (free play, deployer)
+
+While creature 22 (run 2, after battle 1) was in the pool (pool 1–6 seeds + 22), the deployer hatched free-play creatures (`hatch(1)`, 14 txs, creatures 25–38) until one drew 22 as its primary: creature 38. None of the 42 drawn candidates of the 14 hatches was a first-game rival (tutorial or stock seed, or reserved).
+
+| | `getCreature(38).candidates` | `.opponent` | Candidate status |
+|---|---|---|---|
+| After hatch ([`0x43f58dac…`](https://sepolia.etherscan.io/tx/0x43f58dacf7895a6d17d4934b07304a669db8dca9a76ee40f9082dcab6b4b8224)) | [22, 1, 2] | 22 | 22 active (player creature of `PLAYER3`), 1 and 2 active pool seeds |
+| After run 2's final `settle` retired 22 | [22, 1, 2] | **1** | 22 Retired (Finished) |
+| After battle 13 | [1, 2, 3] (new selection) | 1 | all active |
+
+`rematch(38)` before the battle: reverts `OpponentStillAvailable(38)`. The battle ([`0x533d3651…`](https://sepolia.etherscan.io/tx/0x533d3651eed897f65f465badcca5cf86c7694ed7606283f036f17ac4cb1a5134), battle 13, 15,906,645 gas) fought **seed 1 = backup 1**, without `rematch`; result: loss (valid).
+
+### Negative checks (run 2, on Sepolia; staticCall pinned to the newest receipt block + estimateGas)
+
+| Check | Result |
+|---|---|
+| Second `hatch(0)` from the same wallet | reverts `FirstGameUsed()` |
+| `popSeed(23)` (active reserved tutorial seed) | reverts `SeedReserved(23)` |
+| `popSeed(17)` (stock seed reserved for battle 3) | reverts `SeedReserved(17)` |
+| Reserved rivals offered to anyone else | tutorial seeds 23, 24 in no pool and not in the stock; stock seed 17 left `getStock()` at reservation (`reservedFor` 22); 14 free-play hatches drew 42 candidates, none reserved |
+| `revealDice(7)` mid-career | reverts `NotBothRetired(7)` |
+| `publish([], [7])` mid-career | reverts `NotRetired(22)` |
+| `publish([23], [])` mid-career | reverts `NotRetired(23)` |
+| Public decryption of battle 7's dice mid-career | refused: `AclPublicDecryptionError 3 handles are not allowed for public decryption` |
+| Public decryption of tutorial seed 23's nature and focus | refused: `AclPublicDecryptionError 2 handles are not allowed …` |
+| Owner user-decrypts its own nature after hatch, and again before battle 6 (unevolved, 5 battles) | refused both times: `NotEntitledError [NOT_ENTITLED] Account 0x83Cb…4C53 is not entitled …` |
+| Public decryption of that nature after hatch | refused: `AclPublicDecryptionError 2 handles are not allowed …` |
+| `publish` of chunk 1 with one cleartext word changed (element 2 → 3), real proof | reverts `KMSInvalidSigner(0xF9440734bFE03899383883255b14EcCf9D855C2D)` |
+| `revealDice(7)` after the career | reverts `DiceAlreadyRevealed(7)` (opened by the final `settle`) |
+
+Right after the hatch, `estimateGas` of the second `hatch(0)` and of `popSeed(23)` ran on a node that did not have the hatch block yet (estimate 16,953,539; `UnknownCreature(23)`); repeated at block 12303427 both revert (`FirstGameUsed()`, `SeedReserved(23)`).
+
+### Cost
+
+Run 1 first game (11 txs): 0.0000038 ETH; run 2: 0.0000133 ETH; deploy 0.0000049 ETH; seeds (18 txs, paid by the seed wallets) and backup demonstration (15 txs) at the same order of magnitude. Deployer balance 1.12991076 ETH before the deploy, 0.77989963 ETH at the end; of the difference, 0.05 ETH went to `PLAYER3` and 0.3 ETH to `0xb5a51A330BeFB2365ce70Ba7f393fEC6F9957744` (block 12303333, [`0xa7408101…`](https://sepolia.etherscan.io/tx/0xa7408101fdefb93ebeab749123fb290866e228e30d516a75407edebb68fa7e31); not sent by these scripts).
+
+### Commands
+
+```bash
+cd contracts
+node scripts/new-wallet.mjs PLAYER3_PRIVATE_KEY
+cd ../tools/e2e
+node send-test-eth.mjs 0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53 0.05
+node dup-handles-check.mjs --deployment m1 --creature 8
+node deploy-game.mjs --deployment m2 --dry-run
+node deploy-game.mjs --deployment m2                       # deploys, links, verifies on Sourcify, writes m2 files
+node seed-pool.mjs --deployment m2 --check && node seed-pool.mjs --deployment m2
+node seed-pool.mjs --deployment m2 --file seeds/test-stock.json --check
+node seed-pool.mjs --deployment m2 --file seeds/test-stock.json
+node first-game-run.mjs --deployment m2 --player PLAYER2_PRIVATE_KEY            # run 1
+node first-game-run.mjs --deployment m2 --player PLAYER2_PRIVATE_KEY --resume ../../docs/measurements/first-game-sepolia-m2-2026-12-09T16-24-57-418Z.json
+node first-game-run.mjs --deployment m2 --player PLAYER3_PRIVATE_KEY --no-evolve --negative --pause-after 1   # run 2
+node backups-run.mjs --deployment m2 --phase select --target 22
+node first-game-run.mjs --deployment m2 --player PLAYER3_PRIVATE_KEY --no-evolve --negative --resume ../../docs/measurements/first-game-sepolia-m2-2026-12-09T16-46-52-600Z.json
+node backups-run.mjs --deployment m2 --phase fight --record ../../docs/measurements/backups-sepolia-m2-2026-12-09T16-48-34-077Z.json
+node verify-first-game.mjs --deployment m2 --creature 19                         # re-verification from events, anyone
+node gas-split.mjs --record ../../docs/measurements/<record>.json                 # for each record above
+node first-game-report.mjs --run <run 1> --run <run 2> --seeds <pool> --seeds <stock> --backups <backups> --split <each gas-split>
+```

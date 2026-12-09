@@ -1,0 +1,174 @@
+{
+  "method": "ACL slots from the receipt's ACL events (exact); other contracts from eth_createAccessList at the parent block; 0 -> non-zero via eth_getStorageAt",
+  "stateGasPerSlot": 97920,
+  "txs": {
+    "0x5a2bf471c568d17a6c5426fa35e84e9117cb2f6f39cf9e3a8d09f2e9759ef016": {
+      "label": "hatchSeedKind(1) stock-01",
+      "block": 12303271,
+      "gasUsed": 7755895,
+      "aclEventSlots": 25,
+      "newSlots": 55,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 30
+      },
+      "stateGas": 5385600,
+      "executionGas": 2370295,
+      "executionPctOfCap": 14.1
+    },
+    "0x72cbc74bc8d9e0985cf660d12221dbfcb71455e3eae47c4c2462da32413f42b9": {
+      "label": "hatchSeedKind(1) stock-02",
+      "block": 12303273,
+      "gasUsed": 7462173,
+      "aclEventSlots": 25,
+      "newSlots": 52,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 27
+      },
+      "stateGas": 5091840,
+      "executionGas": 2370333,
+      "executionPctOfCap": 14.1
+    },
+    "0x7edced64618cec55ef15403e026fce47b9329fa47c2c35b67fd233ca1593b1de": {
+      "label": "hatchSeedKind(1) stock-03",
+      "block": 12303274,
+      "gasUsed": 7462197,
+      "aclEventSlots": 25,
+      "newSlots": 52,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 27
+      },
+      "stateGas": 5091840,
+      "executionGas": 2370357,
+      "executionPctOfCap": 14.1
+    },
+    "0xc70f5f0abce072863258931c03a920393287f871bbfe67ccda75c33cae609c9e": {
+      "label": "hatchSeedKind(1) stock-04",
+      "block": 12303275,
+      "gasUsed": 7462197,
+      "aclEventSlots": 25,
+      "newSlots": 52,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 27
+      },
+      "stateGas": 5091840,
+      "executionGas": 2370357,
+      "executionPctOfCap": 14.1
+    },
+    "0x9d2db691a53e1a4559618cda9ab322c1a002f08d4e6d81bd3843fd899c8f3a51": {
+      "label": "hatchSeedKind(1) stock-05",
+      "block": 12303276,
+      "gasUsed": 7560117,
+      "aclEventSlots": 25,
+      "newSlots": 53,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 28
+      },
+      "stateGas": 5189760,
+      "executionGas": 2370357,
+      "executionPctOfCap": 14.1
+    },
+    "0x049f2cc46373f42fbdd535b7cc2dc154560e7408220388ab69207b0ef324d26d": {
+      "label": "hatchSeedKind(1) stock-06",
+      "block": 12303277,
+      "gasUsed": 7462157,
+      "aclEventSlots": 25,
+      "newSlots": 52,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 27
+      },
+      "stateGas": 5091840,
+      "executionGas": 2370317,
+      "executionPctOfCap": 14.1
+    },
+    "0xf7d15cae07b6a831abf87c900a494ce80ae60eee944b2ed2859e9aba97792841": {
+      "label": "hatchSeedKind(1) stock-07",
+      "block": 12303279,
+      "gasUsed": 7462121,
+      "aclEventSlots": 25,
+      "newSlots": 52,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 27
+      },
+      "stateGas": 5091840,
+      "executionGas": 2370281,
+      "executionPctOfCap": 14.1
+    },
+    "0x26be3d44d848892e8e2312a207e5e740bc888527a119a1568cab359781313e3a": {
+      "label": "hatchSeedKind(1) stock-08",
+      "block": 12303280,
+      "gasUsed": 7462197,
+      "aclEventSlots": 25,
+      "newSlots": 52,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 27
+      },
+      "stateGas": 5091840,
+      "executionGas": 2370357,
+      "executionPctOfCap": 14.1
+    },
+    "0xc8c5531ca645b89db5bb2a9944f5f8f5f222e22a97155125a17001e80da088cf": {
+      "label": "hatchSeedKind(1) stock-09",
+      "block": 12303281,
+      "gasUsed": 7657975,
+      "aclEventSlots": 25,
+      "newSlots": 54,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 29
+      },
+      "stateGas": 5287680,
+      "executionGas": 2370295,
+      "executionPctOfCap": 14.1
+    },
+    "0x29f9c7d3560535cb651d0b129d08a79e06d9c1e9a98957c207428c3e84b8e107": {
+      "label": "hatchSeedKind(1) stock-10",
+      "block": 12303282,
+      "gasUsed": 7462145,
+      "aclEventSlots": 25,
+      "newSlots": 52,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 27
+      },
+      "stateGas": 5091840,
+      "executionGas": 2370305,
+      "executionPctOfCap": 14.1
+    },
+    "0x17a08c5511da1aca51d90b12fddfb800616a588c539dae7c8ea50919803f5dd3": {
+      "label": "hatchSeedKind(1) stock-11",
+      "block": 12303283,
+      "gasUsed": 7462161,
+      "aclEventSlots": 25,
+      "newSlots": 52,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 27
+      },
+      "stateGas": 5091840,
+      "executionGas": 2370321,
+      "executionPctOfCap": 14.1
+    },
+    "0xc85a74351bf02949e344022dd35e41f0f3ecf1405a13d3ac9b33e543b33c6a3e": {
+      "label": "hatchSeedKind(1) stock-12",
+      "block": 12303284,
+      "gasUsed": 7462193,
+      "aclEventSlots": 25,
+      "newSlots": 52,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 25,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 27
+      },
+      "stateGas": 5091840,
+      "executionGas": 2370353,
+      "executionPctOfCap": 14.1
+    }
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "method": "ACL slots from the receipt's ACL events (exact); other contracts from eth_createAccessList at the parent block; 0 -> non-zero via eth_getStorageAt",
+  "stateGasPerSlot": 97920,
+  "txs": {
+    "0x6857b40153ed389383672566d58be9456f096e9d89fe660e92c9729c823242fb": {
+      "label": "hatch(1) free #1",
+      "block": 12303413,
+      "gasUsed": 3464070,
+      "aclEventSlots": 11,
+      "newSlots": 28,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 17
+      },
+      "stateGas": 2741760,
+      "executionGas": 722310,
+      "executionPctOfCap": 4.3
+    },
+    "0x558f64db5a7cd779d824473b54c2d60e50e59cbc12c6d94a272696658645863c": {
+      "label": "hatch(1) free #2",
+      "block": 12303414,
+      "gasUsed": 3160364,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712364,
+      "executionPctOfCap": 4.2
+    },
+    "0x03d3199b5a7ba276cb7843784b7fcb1c99fad0b6ead3fbc1f33d0c7e02c364a0": {
+      "label": "hatch(1) free #3",
+      "block": 12303415,
+      "gasUsed": 3160360,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712360,
+      "executionPctOfCap": 4.2
+    },
+    "0x4f2a6e5b80b672327a186c7601ce13b21a5b80a6b5e1cf2f8807fbd1c124f318": {
+      "label": "hatch(1) free #4",
+      "block": 12303416,
+      "gasUsed": 3160364,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712364,
+      "executionPctOfCap": 4.2
+    },
+    "0x6b425be0033cb0af8796ff1a146ed2df273f1d3b8a37dd6c01aba48618e0b558": {
+      "label": "hatch(1) free #5",
+      "block": 12303417,
+      "gasUsed": 3160360,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712360,
+      "executionPctOfCap": 4.2
+    },
+    "0x56e7ad1af30b1021e7c6a9d569684c0d27eb80c711973da9822ef5122d13d797": {
+      "label": "hatch(1) free #6",
+      "block": 12303419,
+      "gasUsed": 3160364,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712364,
+      "executionPctOfCap": 4.2
+    },
+    "0x707a8cad0eb883103e45aee18b88b8691de35a285e7b74a517958b271708ff86": {
+      "label": "hatch(1) free #7",
+      "block": 12303420,
+      "gasUsed": 3160360,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712360,
+      "executionPctOfCap": 4.2
+    },
+    "0xf5ad8d13b845ba7a37c4ad312d754fa7a2b3a8cfca7dd3d0e8105dfe62d4d1b2": {
+      "label": "hatch(1) free #8",
+      "block": 12303421,
+      "gasUsed": 3160264,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712264,
+      "executionPctOfCap": 4.2
+    },
+    "0x9eae70eb896984ee326bfba3ba9ef17d1b39ba6319920d4fa03d69a304c6ff6d": {
+      "label": "hatch(1) free #9",
+      "block": 12303422,
+      "gasUsed": 3258234,
+      "aclEventSlots": 11,
+      "newSlots": 26,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 15
+      },
+      "stateGas": 2545920,
+      "executionGas": 712314,
+      "executionPctOfCap": 4.2
+    },
+    "0x356fa974f89e134959a44c208267cb46f6b9e6b926ed7d72794fb5d31882284c": {
+      "label": "hatch(1) free #10",
+      "block": 12303423,
+      "gasUsed": 3160260,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712260,
+      "executionPctOfCap": 4.2
+    },
+    "0xb48407ae4882151e9c6cc4d9f75c1569b35ae75cc1113d0b05a5822cba96b447": {
+      "label": "hatch(1) free #11",
+      "block": 12303424,
+      "gasUsed": 3160360,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712360,
+      "executionPctOfCap": 4.2
+    },
+    "0x0992774e9c1f934cfa3ed46ed3abb972a68eea7d439c5b02cfc1be07d7cbd84f": {
+      "label": "hatch(1) free #12",
+      "block": 12303425,
+      "gasUsed": 3160364,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712364,
+      "executionPctOfCap": 4.2
+    },
+    "0x65dcd3c0e1d8351df9fb25c9dcd6c211f5b39c20ff862b4a6a2b5df070baeb8b": {
+      "label": "hatch(1) free #13",
+      "block": 12303426,
+      "gasUsed": 3160364,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712364,
+      "executionPctOfCap": 4.2
+    },
+    "0x43f58dacf7895a6d17d4934b07304a669db8dca9a76ee40f9082dcab6b4b8224": {
+      "label": "hatch(1) free #14",
+      "block": 12303427,
+      "gasUsed": 3160264,
+      "aclEventSlots": 11,
+      "newSlots": 25,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 11,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 14
+      },
+      "stateGas": 2448000,
+      "executionGas": 712264,
+      "executionPctOfCap": 4.2
+    },
+    "0x533d3651eed897f65f465badcca5cf86c7694ed7606283f036f17ac4cb1a5134": {
+      "label": "battle 1 of #38 (primary 22 retired)",
+      "block": 12303465,
+      "gasUsed": 15906645,
+      "aclEventSlots": 56,
+      "newSlots": 97,
+      "newSlotsPerContract": {
+        "0xf0ffdc93b7e186bc2f8cb3daa75d86d1930a433d": 56,
+        "0x60ab2a416886ebac33b56867edd25efc433f2ffa": 41
+      },
+      "stateGas": 9498240,
+      "executionGas": 6408405,
+      "executionPctOfCap": 38.2
+    }
+  }
+}

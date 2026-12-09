@@ -1,0 +1,18 @@
+{
+  "description": "Fixed first-game stock seeds (kind 1, created with hatchSeedKind(1, ...)): single use, each one reserved by one first game for one of its battles 3-6. setup = [Power, Armor, Speed, Vitality] (sum 16, each 0..8); focus 0 Power, 1 Armor, 2 Speed, 3 Vitality. owner = name of the Sepolia-only test key in the repo-root .env.",
+  "kind": 1,
+  "seeds": [
+    { "name": "stock-01", "owner": "SEED1_PRIVATE_KEY", "setup": [6, 2, 6, 2], "focus": 0 },
+    { "name": "stock-02", "owner": "SEED1_PRIVATE_KEY", "setup": [5, 3, 5, 3], "focus": 2 },
+    { "name": "stock-03", "owner": "SEED1_PRIVATE_KEY", "setup": [4, 6, 2, 4], "focus": 1 },
+    { "name": "stock-04", "owner": "SEED1_PRIVATE_KEY", "setup": [4, 4, 2, 6], "focus": 3 },
+    { "name": "stock-05", "owner": "SEED2_PRIVATE_KEY", "setup": [7, 1, 4, 4], "focus": 0 },
+    { "name": "stock-06", "owner": "SEED2_PRIVATE_KEY", "setup": [2, 4, 4, 6], "focus": 3 },
+    { "name": "stock-07", "owner": "SEED2_PRIVATE_KEY", "setup": [3, 3, 7, 3], "focus": 2 },
+    { "name": "stock-08", "owner": "SEED2_PRIVATE_KEY", "setup": [5, 5, 1, 5], "focus": 1 },
+    { "name": "stock-09", "owner": "SEED3_PRIVATE_KEY", "setup": [8, 2, 2, 4], "focus": 0 },
+    { "name": "stock-10", "owner": "SEED3_PRIVATE_KEY", "setup": [2, 7, 3, 4], "focus": 1 },
+    { "name": "stock-11", "owner": "SEED3_PRIVATE_KEY", "setup": [4, 2, 8, 2], "focus": 2 },
+    { "name": "stock-12", "owner": "SEED3_PRIVATE_KEY", "setup": [3, 4, 3, 6], "focus": 3 }
+  ]
+}

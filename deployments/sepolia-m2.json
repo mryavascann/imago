@@ -1,0 +1,10 @@
+{
+  "chainId": 11155111,
+  "game": "0x60aB2a416886EBAC33B56867edd25EFc433f2ffA",
+  "battleLib": "0x4292c15a3a39c12540a6C9344fe8219c6D9632fA",
+  "exitLib": "0x1320F69B5A6571f0BBC2D783c41Af8c3f3b114b7",
+  "careerLib": "0x87C6B6fdBf3BeFc5329c5f06CD46C5530D389A35",
+  "deployBlock": 12303250,
+  "deployedAt": "2026-12-09T16:14:00.000Z",
+  "commit": "62e16cde7899a5f5f4583ac29c43d419256bcb1e"
+}

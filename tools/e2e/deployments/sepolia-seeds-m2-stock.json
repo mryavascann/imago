@@ -1,0 +1,187 @@
+{
+  "game": "0x60aB2a416886EBAC33B56867edd25EFc433f2ffA",
+  "kind": 1,
+  "at": "2026-12-09T16:18:06.026Z",
+  "seeds": [
+    {
+      "name": "stock-01",
+      "id": 7,
+      "owner": "SEED1",
+      "ownerAddress": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "setup": [
+        6,
+        2,
+        6,
+        2
+      ],
+      "focus": 0,
+      "tx": "0x5a2bf471c568d17a6c5426fa35e84e9117cb2f6f39cf9e3a8d09f2e9759ef016",
+      "block": 12303271
+    },
+    {
+      "name": "stock-02",
+      "id": 8,
+      "owner": "SEED1",
+      "ownerAddress": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "setup": [
+        5,
+        3,
+        5,
+        3
+      ],
+      "focus": 2,
+      "tx": "0x72cbc74bc8d9e0985cf660d12221dbfcb71455e3eae47c4c2462da32413f42b9",
+      "block": 12303273
+    },
+    {
+      "name": "stock-03",
+      "id": 9,
+      "owner": "SEED1",
+      "ownerAddress": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "setup": [
+        4,
+        6,
+        2,
+        4
+      ],
+      "focus": 1,
+      "tx": "0x7edced64618cec55ef15403e026fce47b9329fa47c2c35b67fd233ca1593b1de",
+      "block": 12303274
+    },
+    {
+      "name": "stock-04",
+      "id": 10,
+      "owner": "SEED1",
+      "ownerAddress": "0x6E9e36E05Ad61b2BDd3626189e19550757fe03F7",
+      "setup": [
+        4,
+        4,
+        2,
+        6
+      ],
+      "focus": 3,
+      "tx": "0xc70f5f0abce072863258931c03a920393287f871bbfe67ccda75c33cae609c9e",
+      "block": 12303275
+    },
+    {
+      "name": "stock-05",
+      "id": 11,
+      "owner": "SEED2",
+      "ownerAddress": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "setup": [
+        7,
+        1,
+        4,
+        4
+      ],
+      "focus": 0,
+      "tx": "0x9d2db691a53e1a4559618cda9ab322c1a002f08d4e6d81bd3843fd899c8f3a51",
+      "block": 12303276
+    },
+    {
+      "name": "stock-06",
+      "id": 12,
+      "owner": "SEED2",
+      "ownerAddress": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "setup": [
+        2,
+        4,
+        4,
+        6
+      ],
+      "focus": 3,
+      "tx": "0x049f2cc46373f42fbdd535b7cc2dc154560e7408220388ab69207b0ef324d26d",
+      "block": 12303277
+    },
+    {
+      "name": "stock-07",
+      "id": 13,
+      "owner": "SEED2",
+      "ownerAddress": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "setup": [
+        3,
+        3,
+        7,
+        3
+      ],
+      "focus": 2,
+      "tx": "0xf7d15cae07b6a831abf87c900a494ce80ae60eee944b2ed2859e9aba97792841",
+      "block": 12303279
+    },
+    {
+      "name": "stock-08",
+      "id": 14,
+      "owner": "SEED2",
+      "ownerAddress": "0x5B2Be4DE13e08662dc4153F811489772820A8ccd",
+      "setup": [
+        5,
+        5,
+        1,
+        5
+      ],
+      "focus": 1,
+      "tx": "0x26be3d44d848892e8e2312a207e5e740bc888527a119a1568cab359781313e3a",
+      "block": 12303280
+    },
+    {
+      "name": "stock-09",
+      "id": 15,
+      "owner": "SEED3",
+      "ownerAddress": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "setup": [
+        8,
+        2,
+        2,
+        4
+      ],
+      "focus": 0,
+      "tx": "0xc8c5531ca645b89db5bb2a9944f5f8f5f222e22a97155125a17001e80da088cf",
+      "block": 12303281
+    },
+    {
+      "name": "stock-10",
+      "id": 16,
+      "owner": "SEED3",
+      "ownerAddress": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "setup": [
+        2,
+        7,
+        3,
+        4
+      ],
+      "focus": 1,
+      "tx": "0x29f9c7d3560535cb651d0b129d08a79e06d9c1e9a98957c207428c3e84b8e107",
+      "block": 12303282
+    },
+    {
+      "name": "stock-11",
+      "id": 17,
+      "owner": "SEED3",
+      "ownerAddress": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "setup": [
+        4,
+        2,
+        8,
+        2
+      ],
+      "focus": 2,
+      "tx": "0x17a08c5511da1aca51d90b12fddfb800616a588c539dae7c8ea50919803f5dd3",
+      "block": 12303283
+    },
+    {
+      "name": "stock-12",
+      "id": 18,
+      "owner": "SEED3",
+      "ownerAddress": "0x078Ff2fDb58fb8F63Dc6d374735Ce71FFc26f561",
+      "setup": [
+        3,
+        4,
+        3,
+        6
+      ],
+      "focus": 3,
+      "tx": "0xc85a74351bf02949e344022dd35e41f0f3ecf1405a13d3ac9b33e543b33c6a3e",
+      "block": 12303284
+    }
+  ]
+}
