@@ -9,8 +9,8 @@
 // emulated (prefers-reduced-motion: reduce, as a player with that system setting sees it): the battle stage then keeps
 // the held beat's hit number on screen instead of fading it. Uses only Node's built-in fetch and WebSocket.
 //   1. /how-to-play                              the hunchling with its element and affinity shown as encrypted
-//   2. /watch?creature=19&battle=5&hold=11       a published battle: the own creature from behind, a hit above "expected"
-//   3. /card/19                                   the finished card in its drawn frame, with the drawn "6/6 verified" seal
+//   2. /watch?creature=22&battle=6&hold=8        a published battle: "Attuned!" in the log, a hit above "expected" on stage
+//   3. /card/22 and /card/29                     a Radiant and a Scarred card in their drawn frames, with their stamps
 // compose: lays the screenshots out as three 600x600 frames with captions (1800x600). Deterministic for given
 // screenshots and sharp version. The screenshots stay outside the repo.
 import { spawn } from "node:child_process";
@@ -34,10 +34,12 @@ const SHOTS = resolve(args.shots);
 /** What to capture: page, element (from the top of `selector` to the bottom of `until`, if given), viewport width (CSS px). */
 const CAPTURES = [
   { name: "f1-sealed", path: "/how-to-play", selector: "[data-testid=how-sealed]", width: 900, pad: 16 },
-  { name: "f2-stage", path: "/watch?creature=19&battle=5&hold=11", selector: ".stage-card > :first-child", width: 760, pad: 0 },
-  { name: "f2-log", path: "/watch?creature=19&battle=5&hold=11", selector: ".stage-card .battle-log", width: 760, pad: 4 },
-  // waits for the verification (the seal appears on the card once all six battles are recomputed)
-  { name: "f3-card", path: "/card/19", selector: ".creature-card .card-frame", ready: ".creature-card .card-seal:not(.pending)", width: 900, height: 2000, pad: 10 },
+  { name: "f2-stage", path: "/watch?creature=22&battle=6&hold=8", selector: ".stage-card > :first-child", width: 760, pad: 0 },
+  // the log from its first row ("Attuned!" is the second)
+  { name: "f2-log", path: "/watch?creature=22&battle=6&hold=8", selector: ".stage-card .battle-log", width: 760, pad: 4, script: "document.querySelector('.stage-card .battle-log').scrollTop = 0" },
+  // waits for the verification (the seal appears on the card once its battles are recomputed)
+  { name: "f3-radiant", path: "/card/22", selector: ".creature-card .card-frame", ready: ".creature-card .card-seal", width: 900, height: 2000, pad: 10 },
+  { name: "f3-scarred", path: "/card/29", selector: ".creature-card .card-frame", ready: ".creature-card .card-seal", width: 900, height: 2000, pad: 10 },
 ];
 
 // ---------------------------------------------------------------- capture
@@ -108,6 +110,7 @@ async function capture() {
         await waitFor(s, shot.ready);
         await sleep(2500); // the verification panel below finishes its layout
       }
+      if (shot.script) await s("Runtime.evaluate", { expression: shot.script });
       const rect = await waitFor(s, shot.selector);
       await sleep(1500); // let the held beat and the fonts settle
       const box = await waitFor(s, shot.selector);
@@ -176,8 +179,8 @@ const BADGE = "#ffd65c";
 const BADGE_TEXT = "#4a2e1e";
 const FRAMES = [
   { title: "Element: encrypted · Affinity: encrypted", sub: "Even its owner can't see them" },
-  { title: "Expected 6–11 · you hit 12–13", sub: "A real battle, replayed from chain data" },
-  { title: "Element guessed right → Plain", sub: "6/6 battles recomputed in your browser" },
+  { title: "Attuned! · expected 8–11 · you hit 12–13", sub: "A real battle, replayed from chain data" },
+  { title: "Guessed right → Radiant", sub: "Misread element → Scarred" },
 ];
 
 const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -200,8 +203,6 @@ async function fit(file, w, h, trim = false) {
   return img.resize(w, h, { fit: "contain", background: BG, kernel: "lanczos3" }).png().toBuffer();
 }
 
-/** The first lines of the battle log, left part only (where the text is), scaled to the frame width. */
-const LOG_CROP_WIDTH = 760; // screenshot px (2x): the four lines end before this
 
 async function compose() {
   const area = H - CAPTION_H - 24; // picture area of a frame
@@ -210,19 +211,24 @@ async function compose() {
   // frame 2: the stage on top, the first lines of the battle log under it
   const stageH = Math.round(area * 0.6);
   const f2stage = await fit("f2-stage.png", inner, stageH);
+  // the first rows of the log, full width (short rows since the drawn log)
   const logMeta = await sharp(join(SHOTS, "f2-log.png")).metadata();
+  const logH = Math.round((logMeta.width * (area - stageH - 8)) / inner);
   const logPart = await sharp(join(SHOTS, "f2-log.png"))
-    .extract({ left: 0, top: 0, width: Math.min(LOG_CROP_WIDTH, logMeta.width), height: logMeta.height })
+    .extract({ left: 0, top: 0, width: logMeta.width, height: Math.min(logH, logMeta.height) })
     .toBuffer();
-  const f2log = await sharp(logPart).resize(inner, area - stageH - 8, { fit: "contain", background: BG, position: "left", kernel: "lanczos3" }).png().toBuffer();
-  // frame 3: the finished card
-  const f3 = await fit("f3-card.png", inner, area, true);
+  const f2log = await sharp(logPart).resize(inner, area - stageH - 8, { fit: "contain", background: BG, position: "top", kernel: "lanczos3" }).png().toBuffer();
+  // frame 3: the two cards side by side
+  const half = Math.floor((inner - 12) / 2);
+  const f3a = await fit("f3-radiant.png", half, area, true);
+  const f3b = await fit("f3-scarred.png", half, area, true);
 
   const layers = [
     { input: f1, left: 16, top: 16 },
     { input: f2stage, left: W + 16, top: 16 },
     { input: f2log, left: W + 16, top: 16 + stageH + 8 },
-    { input: f3, left: 2 * W + 16, top: 16 },
+    { input: f3a, left: 2 * W + 16, top: 16 },
+    { input: f3b, left: 2 * W + 16 + half + 12, top: 16 },
   ];
   FRAMES.forEach((f, i) => layers.push({ input: caption(f, i + 1), left: i * W, top: H - CAPTION_H }));
   // thin separators between the frames

@@ -7,7 +7,9 @@ import { Link, useNavigate, useParams } from "react-router";
 import { EvolutionOutcomes } from "../../components/game/arena/EvolutionReveal";
 import { BackToNest, CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { GameNav } from "../../components/game/GameNav";
-import { DrawnPart, ElementIcon, Encrypted, StatIcon } from "../../components/game/drawn";
+import { DrawnPart, ElementIcon, Encrypted, Lock, StatIcon } from "../../components/game/drawn";
+import { RuleCard } from "../../components/game/RuleCard";
+import { DrawnToggle } from "../../components/game/DrawnToggle";
 import { GateBanner } from "../../components/game/GateBanner";
 import { IconPicker } from "../../components/game/IconPicker";
 import { MiniStage } from "../../components/game/MiniStage";
@@ -34,7 +36,7 @@ import {
   gateFor,
   isFirstGame,
   heartsView,
-  LAST_HEART_TEXT,
+  lastHeartWarning,
   lossesOf,
   projectCareer,
 } from "../../game/model/career";
@@ -190,7 +192,8 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   if (c.status !== "active") return <Plain c={c} text={c.endReason === "fled" ? FLED_TEXT : "This creature's career is over."} link />;
 
   const fled = projected.status === "fled";
-  const lastHeart = !careerOver && fleesIfLost(careerNow, evolve && gate.open);
+  // the rules engine says whether a loss would make it flee (never in a first game); the words depend on the mode
+  const lastHeartLine = !careerOver && fleesIfLost(careerNow, evolve && gate.open) ? lastHeartWarning(careerNow.mode, gate.open && !evolve) : null;
   const scrollToSeal = () => document.getElementById("seal")?.scrollIntoView({ behavior: "smooth", block: "center" });
   const next = !isOwner
     ? null
@@ -259,10 +262,15 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 
           <div className="panel setup-panel">
             <h2>Your setup</h2>
-            <p className="muted">
-              Spread exactly {BUDGET} points, at most {MAX_STAT} per stat. It is sealed encrypted: your rival never sees it, and while you are away your
-              last sealed setup defends for you.
-            </p>
+            <RuleCard
+              items={[
+                `Spread exactly ${BUDGET} points, at most ${MAX_STAT} per stat.`,
+                <>
+                  <Lock open={false} /> Sealed encrypted: your rival never sees it.
+                </>,
+                "While you are away, your last sealed setup defends for you.",
+              ]}
+            />
             <Highlight on={ring("stats")}>
             {lesson?.suggestedSetup && nextNo === 1 && <p className="muted">A suggested start is filled in; tap the sockets to change it if you like.</p>}
             <div className="stat-rails">
@@ -327,13 +335,11 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
             </p>
             {gate.open && (
               <>
-                <label className="toggle">
-                  <input type="checkbox" checked={evolve} disabled={!isOwner} onChange={(e) => setEvolve(e.target.checked)} /> Evolve this battle
-                </label>
+                <DrawnToggle on={evolve} onChange={setEvolve} offLabel="Fight as it is" onLabel="Evolve this battle" disabled={!isOwner} />
                 {endOfLife && !evolve && (
                   <p>
                     <strong>Your hunchling evolves at the end of its life: make your two guesses.</strong> They are sealed into this battle and applied when
-                    you finish. Or tick “Evolve this battle” to evolve now and fight evolved.
+                    you finish. Or choose “Evolve this battle” to evolve now and fight evolved.
                   </p>
                 )}
                 {(evolve || endOfLife) && (
@@ -353,10 +359,14 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                       onChange={setGuessAffinity}
                     />
                     <EvolutionOutcomes />
-                    <p className="muted">
-                      The guesses are public. Your creature turns into its true element's form; a Power or Speed guess gives the attack form, Armor or HP the
-                      endurance form. {evolve ? "This battle is fought evolved." : "This battle is fought as a hunchling; the evolution comes at the end of its life."}
-                    </p>
+                    <RuleCard
+                      items={[
+                        "The guesses are public.",
+                        "It turns into its true element's form.",
+                        "Power or Speed guess: attack form. Armor or HP: endurance form.",
+                        evolve ? "This battle is fought evolved." : "This battle is fought as a hunchling; it evolves at the end of its life.",
+                      ]}
+                    />
                   </div>
                 )}
               </>
@@ -371,7 +381,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
           {isOwner && (
             <div className="card seal-card" id="seal">
               <h2>Seal and battle</h2>
-              {lastHeart && <p className="notice warn-heart">{LAST_HEART_TEXT}{gate.open && !evolve ? " Evolving in this battle would save it: an evolved creature never flees." : ""}</p>}
+              {lastHeartLine && <p className="notice warn-heart">{lastHeartLine}</p>}
               {hearts.nextProtected && (
                 <p className="muted">
                   This battle is <Term k="protected">protected</Term>: losing it costs no heart.
@@ -442,19 +452,24 @@ function RivalPreview({ rival, arena }: { rival: Creature; arena: number }) {
           <Encrypted what="Setup" />
         </span>
       </MiniStage>
-      <p className="muted small">
-        {training
-          ? "A weakened training hunchling for your first game. Its nature and setup are sealed too."
-          : reserved
-            ? "A hunchling: its nature is hidden and its setup is sealed."
-            : `${
-                evolved ? `Evolved: ${ELEMENT_NAMES[rival.element]}, ${CLASS_LABEL[rival.evoClass as "plain"]}.` : rival.evolvedAt ? "Evolved (its form is not settled yet)." : "A hunchling: its nature is hidden."
-              } It defends with the setup it sealed last; its owner risks nothing.${
-                !rival.seed && rival.battlesPlayed > 0 ? ` Record ${rival.wins}–${lossesOf(rival)}, score ${formatX2(rival.scoreX2)}.` : ""
-              }`}{" "}
-        One <Term k="arena">arena</Term> per element: a creature whose element matches the arena hits harder here. Nothing on screen says so: compare
-        “expected” with what you hit.
-      </p>
+      <RuleCard
+        items={[
+          training
+            ? "A weakened training hunchling for your first game."
+            : reserved
+              ? "A hunchling, reserved for your first game."
+              : evolved
+                ? `Evolved: ${ELEMENT_NAMES[rival.element]}, ${CLASS_LABEL[rival.evoClass as "plain"]}.`
+                : rival.evolvedAt
+                  ? "Evolved (its form is not settled yet)."
+                  : "A hunchling: its nature is hidden.",
+          `It defends with the setup it sealed last; its owner risks nothing.${!rival.seed && rival.battlesPlayed > 0 ? ` Record ${rival.wins}–${lossesOf(rival)}, score ${formatX2(rival.scoreX2)}.` : ""}`,
+          <>
+            One <Term k="arena">arena</Term> per element: your own element's arena makes you hit harder.
+          </>,
+          "Nothing on screen says so: compare “expected” with what you hit.",
+        ]}
+      />
     </div>
   );
 }

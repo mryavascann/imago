@@ -6,8 +6,8 @@ import { BackToNest, ErrorBox, Waiting, useArtName, useWalletReady } from "../..
 import { GameNav, type NextStep } from "../../components/game/GameNav";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { PoppedStamp } from "../../components/game/Popped";
-import { CardFrame, type FrameKind } from "../../components/game/CardFrame";
-import { ClassStamp, DrawnIcon, DrawnPart, ElementIcon, Encrypted, Lock } from "../../components/game/drawn";
+import { CardFrame } from "../../components/game/CardFrame";
+import { ClassStamp, DrawnIcon, DrawnPart, ElementIcon, Encrypted, Lock, VerdictMark } from "../../components/game/drawn";
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { addressUrl, txUrl } from "../../config";
@@ -117,7 +117,6 @@ function CardLoaded({ c, retired }: { c: Creature; retired: Awaited<ReturnType<t
 function CreatureCard({ c, verified }: { c: Creature; verified: { verified: number; total: number } | null }) {
   const art = artOf(c);
   const name = useArtName(art.ref);
-  const kind: FrameKind = c.evoClass === "none" ? "plain" : c.evoClass;
   const sixOfSix = !!verified && verified.total > 0 && verified.verified === verified.total;
   const kindLine = c.seed
     ? c.seedKind === SEED_KIND.tutorial1 || c.seedKind === SEED_KIND.tutorial2
@@ -137,7 +136,7 @@ function CreatureCard({ c, verified }: { c: Creature; verified: { verified: numb
   return (
     <article className={`creature-card look-${c.popped ? "popped" : c.evoClass}`}>
       <CardFrame
-        kind={kind}
+        cls={c.evoClass}
         creature={art.ref}
         look={art.look}
         name={
@@ -283,7 +282,7 @@ function VerificationPanel({ c, onResult }: { c: Creature; onResult: (r: { verif
       <PublishBox v={v.data} onPublished={() => setAfterPublish((n) => n + 1)} />
       <details className="verify-details">
         <summary>Battle by battle: setups, dice and hits</summary>
-      <table className="kv verify-table stack">
+      <table className="kv verify-table stack rows">
         <thead>
           <tr>
             <th>Battle</th>
@@ -387,10 +386,9 @@ function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: stri
         </td>
         <td data-label="Dice">{dice ? `${dice.hits.join(" ")} · ${dice.crits.join(" ")} · ${dice.coins.join(" ")}` : "sealed"}</td>
         <td data-label="Hits">{res ? res.strikeHits.slice(0, res.strikeCount).join(", ") : "–"}</td>
-        <td data-label="Result">
-          <strong>{r.verdict.status}</strong>
-          <br />
-          <small>{r.verdict.reason}</small>
+        <td data-label="Result" className="verdict-cell">
+          <VerdictMark status={r.verdict.status} />
+          <small title={r.verdict.reason}>{r.verdict.reason}</small>
           {r.battle.settled && <small> Chain: {r.battle.challengerWins ? "won" : "lost"}.</small>}
         </td>
       </tr>

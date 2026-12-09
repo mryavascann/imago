@@ -1,17 +1,19 @@
-// A creature's card in its drawn frame: card-frame-plain / -radiant / -scarred (by class) or -ranked (the showcase),
-// the still in the transparent picture window, the name on the strip, a short body below, and the drawn stamps on
-// top. The four frames have different widths (506-547 px for 720): they sit centred in one common box.
+// A creature's card in its drawn frame, chosen by class only (game/model/cardFrame.ts): card-frame-radiant / -plain /
+// -scarred, the plain frame for an unevolved hunchling or a seed (card-frame-hatchling once it is drawn). The still
+// sits in the transparent picture window, the name on the strip, a short body below, the drawn stamps on top. The
+// frames have different widths (506-514 px for 720): they sit centred in one common box.
 import type { ReactNode } from "react";
 import type { CreatureRef, Look } from "../../art/manifest";
 import { uiPart, uiUrl, useUi, type Rect } from "../../art/ui";
+import { cardFrameFor } from "../../game/model/cardFrame";
 import { Still } from "../Sprite";
 
-export type FrameKind = "plain" | "radiant" | "scarred" | "ranked";
+const FRAMES = ["plain", "radiant", "scarred", "hatchling"] as const;
 
 const pct = (v: number) => `${Math.round(v * 100000) / 1000}%`;
 
 export function CardFrame({
-  kind,
+  cls,
   creature,
   look,
   name,
@@ -19,7 +21,8 @@ export function CardFrame({
   overlays,
   className = "",
 }: {
-  kind: FrameKind;
+  /** The creature's evolution class ("none" for an unevolved hunchling or a seed). */
+  cls: string;
   creature: CreatureRef;
   look: Look;
   name: ReactNode;
@@ -30,11 +33,12 @@ export function CardFrame({
   className?: string;
 }) {
   const ui = useUi();
+  const kind = cardFrameFor(cls, { hatchlingDrawn: !!uiPart(ui, "card-frame-hatchling") });
   const partName = `card-frame-${kind}`;
   const part = uiPart(ui, partName);
   const url = uiUrl(ui, partName);
   // common box: the widest frame's proportions; each frame is centred in it at full height
-  const boxW = Math.max(...(["plain", "radiant", "scarred", "ranked"] as const).map((k) => uiPart(ui, `card-frame-${k}`)?.width ?? 0), part?.width ?? 547);
+  const boxW = Math.max(...FRAMES.map((k) => uiPart(ui, `card-frame-${k}`)?.width ?? 0), part?.width ?? 547);
   const boxH = part?.height ?? 720;
   const win = part?.window as Rect | undefined;
   const text = part?.text as Rect | undefined;

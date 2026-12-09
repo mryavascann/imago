@@ -5,7 +5,7 @@ import { skinCss, useUi } from "../art/ui";
 import { FAUCET_URL, addressUrl } from "../config";
 import { useStore } from "../lib/store";
 import { connect, disconnect, isSepolia, switchToSepolia, walletStore } from "../wallet/wallet";
-import { DrawnIcon } from "./game/drawn";
+import { DrawnIcon, DrawnPart } from "./game/drawn";
 
 /** The game's places, as drawn icon buttons. "Notes" opens the battle notes of the creature in play (from the Nest). */
 const NAV = [
@@ -73,7 +73,7 @@ export function NetworkBadge() {
   if (isSepolia(w)) return <span className="badge ok">Sepolia</span>;
   return (
     <button className="badge warn" onClick={() => void switchToSepolia()} title={`Wallet is on chain ${w.chainId}`}>
-      Wrong network · Switch to Sepolia
+      <DrawnPart name="badge-wrong-network" className="wrong-network-badge" alt="" /> Wrong network · Switch to Sepolia
     </button>
   );
 }

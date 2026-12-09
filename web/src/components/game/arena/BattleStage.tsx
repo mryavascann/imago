@@ -144,7 +144,8 @@ export function BattleStage({
   const pop = beat.pop;
   const end = beat.done && won !== null ? (won ? "sticker-victory" : "sticker-defeat") : null;
   const boxes: Boxes | null = manifest ? { me: frameBox(manifest, "me", me.ref), rival: frameBox(manifest, "rival", rival.ref) } : null;
-  const firstSticker = beat.banner?.tone === "first" && beat.banner.side === "me" && ui ? uiUrl(ui, "sticker-first") : null;
+  // "You strike first!" is drawn; the rival's first strike uses `sticker-rival-first` once it is drawn, words until then
+  const firstSticker = beat.banner?.tone === "first" && ui ? uiUrl(ui, beat.banner.side === "me" ? "sticker-first" : "sticker-rival-first") : null;
 
   return (
     <div key={run} className={`st-wrap ${reduced ? "rm" : ""}`} style={timing} role="img" aria-label={`Battle in the ${arenaName} arena`}>
@@ -161,7 +162,6 @@ export function BattleStage({
             {beat.sticker && ui && <StickerArt key={`st-${beat.sticker.id}`} s={beat.sticker} boxes={boxes} ui={ui} />}
           </>
         )}
-        {/* "You strike first!" is drawn; the rival's first strike keeps its words */}
         {firstSticker && boxes && (
           <img
             key={beat.banner!.id}

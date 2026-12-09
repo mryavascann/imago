@@ -93,7 +93,6 @@ export const SCREEN_PARTS = [
   "card-frame-plain",
   "card-frame-radiant",
   "card-frame-scarred",
-  "card-frame-ranked",
   "egg-1",
   "egg-2",
   "egg-3",
@@ -138,9 +137,15 @@ export function skinCss(ui: UiManifest, base = ART_BASE): string {
     if (has("button-pressed")) rule(".skin button.primary:active:not(:disabled),.skin a.button.primary:active,.skin .btn-gold:active", `border-image-source:${url("button-pressed")};`);
     if (has("button-disabled")) rule(".skin button.primary:disabled,.skin .btn-gold:disabled", `border-image-source:${url("button-disabled")};`);
   }
+  // the two-state pair (until toggle-on / toggle-off are drawn): drawn buttons, the chosen one pressed
+  if (has("button")) {
+    rule(".skin .toggle-btn", pill("button", 2.75));
+    if (has("button-pressed")) rule(".skin .toggle-btn.chosen", `border-image-source:${url("button-pressed")};`);
+    if (has("button-disabled")) rule(".skin .toggle-btn:disabled", `border-image-source:${url("button-disabled")};`);
+  }
   if (has("tag-pill")) {
-    rule(".skin button:not(.primary):not(.link):not(.term-word):not(.icon-btn):not(.token-btn),.skin a.button:not(.primary)", pill("tag-pill", 2.6));
-    if (has("button-disabled")) rule(".skin button:not(.primary):not(.link):not(.term-word):not(.icon-btn):not(.token-btn):disabled", `border-image-source:${url("button-disabled")};`);
+    rule(".skin button:not(.primary):not(.link):not(.term-word):not(.icon-btn):not(.token-btn):not(.toggle-btn),.skin a.button:not(.primary)", pill("tag-pill", 2.6));
+    if (has("button-disabled")) rule(".skin button:not(.primary):not(.link):not(.term-word):not(.icon-btn):not(.token-btn):not(.toggle-btn):disabled", `border-image-source:${url("button-disabled")};`);
     rule(".skin .tag,.skin .guess-card,.skin .badge", pill("tag-pill", 1.9));
   }
   if (has("tooltip") && slice("tooltip")) rule(".skin .term-tip", nine("tooltip", 0.36));
@@ -153,8 +158,60 @@ export function skinCss(ui: UiManifest, base = ART_BASE): string {
       `border-style:solid;border-color:transparent;border-width:0 calc(var(--header-h) * ${s.right / h}) 0 calc(var(--header-h) * ${s.left / h});border-image:${url("header-band")} 0 ${s.right} 0 ${s.left} fill / 0 calc(var(--header-h) * ${s.right / h}) 0 calc(var(--header-h) * ${s.left / h}) stretch;background:none;`,
     );
   }
+  // planned parts (being drawn): they take over as soon as they are in ui.json, with no code change
+  const strip = (n: string) => `background:${url(n)} center / 100% 100% no-repeat;`;
+  // a 3-slice strip with its own left and right caps, `h` = the element's height in px (the caps scale with it)
+  const strip3 = (n: string, h: number, right: number) => {
+    const p = ui.parts[n]!;
+    const left = p.caps ?? Math.round(p.height / 2);
+    const lw = Math.round((h * left) / p.height);
+    const rw = Math.round((h * right) / p.height);
+    return `border-style:solid;border-color:transparent;border-width:0 ${rw}px 0 ${lw}px;border-image:${url(n)} 0 ${right} 0 ${left} fill / 0 ${rw}px 0 ${lw}px stretch;background:none;border-radius:0;`;
+  };
+  // the log row: the drawn icon socket is the left cap; the row's icon sits in it (styles.css pulls it there)
+  if (has("log-row")) rule(".skin .log-row:not(.log-round)", `${strip3("log-row", 42, 36)}min-height:42px;padding:0 0.3rem;`);
+  if (has("log-row")) rule(".skin .log-row:not(.log-round) .log-icon", "margin-left:-38px;margin-right:10px;width:30px;height:30px;flex-basis:30px;");
+  if (has("table-row")) rule(".skin table.kv.rows tbody tr", strip("table-row"));
+  if (has("table-header")) rule(".skin table.kv.rows thead tr", strip("table-header"));
+  if (has("highlight-ring")) {
+    const p = ui.parts["highlight-ring"]!;
+    const sl = (p.slice as Slice | undefined) ?? { top: Math.round(p.height / 4), right: Math.round(p.width / 4), bottom: Math.round(p.height / 4), left: Math.round(p.width / 4) };
+    // the glowing drawn frame around the control, over it (its inside is transparent), instead of the coded outline
+    rule(".skin .tutorial-highlight.on", "outline:none;animation:none;");
+    rule(
+      ".skin .tutorial-highlight.on::after",
+      `content:"";position:absolute;inset:-16px;z-index:1;pointer-events:none;border-style:solid;border-color:transparent;border-width:30px;border-image:${url("highlight-ring")} ${sl.top} ${sl.right} ${sl.bottom} ${sl.left} / 30px stretch;`,
+    );
+  }
   return out.join("\n");
 }
+
+/** Parts of the second delivery (log, steps, rows, toggle, ring, hatchling frame...); each has a fallback if missing. */
+export const PLANNED_PARTS = [
+  "sticker-rival-first",
+  "toggle-on",
+  "toggle-off",
+  "steps-strip",
+  "step-dot-done",
+  "step-dot-active",
+  "step-dot-todo",
+  "highlight-ring",
+  "card-frame-hatchling",
+  "badge-wrong-network",
+  "log-row",
+  "icon-log-hit",
+  "icon-log-taken",
+  "icon-log-crit",
+  "icon-log-surge",
+  "icon-log-first",
+  "icon-log-faint",
+  "icon-log-attuned",
+  "icon-log-effective",
+  "table-row",
+  "table-header",
+  "mark-verified",
+  "mark-pending",
+] as const;
 
 export function uiPart(ui: UiManifest | null, name: string): UiPart | null {
   return ui?.parts[name] ?? null;

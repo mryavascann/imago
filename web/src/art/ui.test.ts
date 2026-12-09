@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { ELEMENT_FX, ELEMENT_ICON, missingParts, referencedUiFiles, SCREEN_PARTS, skinCss, STAGE_PARTS, STAT_ICON, uiPart, uiUrl, type UiManifest } from "./ui";
+import { ELEMENT_FX, ELEMENT_ICON, missingParts, PLANNED_PARTS, referencedUiFiles, SCREEN_PARTS, skinCss, STAGE_PARTS, STAT_ICON, uiPart, uiUrl, type UiManifest } from "./ui";
 
 const ASSETS = fileURLToPath(new URL("../../../assets/", import.meta.url));
 const ui = JSON.parse(readFileSync(`${ASSETS}ui/ui.json`, "utf8")) as UiManifest;
@@ -16,6 +16,17 @@ describe("drawn UI parts", () => {
     expect(missingParts(ui, SCREEN_PARTS)).toEqual([]);
     expect(ELEMENT_ICON).toHaveLength(4);
     expect(STAT_ICON).toHaveLength(4);
+  });
+
+  it("has every part of the second delivery, with its geometry, and the skin uses them", () => {
+    expect(missingParts(ui, PLANNED_PARTS)).toEqual([]);
+    expect(uiPart(ui, "steps-strip")!.sockets as unknown[]).toHaveLength(5);
+    expect(uiPart(ui, "log-row")!.caps).toBe(104);
+    expect(uiPart(ui, "card-frame-hatchling")!.window).toBeDefined();
+    const css = skinCss(ui, "");
+    expect(css).toContain('url("/ui/log-row.png") 0 36 0 104 fill');
+    expect(css).toContain('url("/ui/highlight-ring.png") 90 90 90 90');
+    expect(css).toContain('url("/ui/table-row.png")');
   });
 
   it("keeps the 9-slice and 3-slice geometry inside each drawing, and the eight sockets of the rail", () => {

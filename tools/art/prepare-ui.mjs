@@ -32,9 +32,19 @@ const SIZES = [
   ["heart-", { height: 96 }],
   ["fx-", { width: 288 }], // shown at up to ~140 px
   ["sticker-first", { width: 480 }], // 1.2x the rival's width: up to ~240 px
+  ["sticker-rival-first", { width: 540 }], // the same strip for the rival's first strike (720x89)
   ["sticker-final", null], // 300 wide, shown in the plaque at up to ~130 px
   ["sticker-", { width: 400 }], // shown at up to ~200 px
+  ["icon-log-", { width: 64 }], // battle log row icons, shown at ~28 px
   ["icon-", { width: 96 }], // shown at up to ~48 px (stat rows, nav buttons, element picker)
+  ["step-dot-", { width: 80 }], // transaction step dots, shown at up to ~36 px
+  ["mark-", null], // verified / pending marks of the verification rows (96), shown at ~28 px
+  ["steps-strip", null], // 900x101, five sockets
+  ["log-row", null], // 900x102, icon socket left, the rest stretches
+  ["table-", null], // table-header 900x95, table-row 900x79, stretched
+  ["toggle-", null], // 160x87, shown at ~56 px tall
+  ["highlight-ring", null], // 9-slice, corners ~90 px
+  ["badge-wrong-network", null],
   ["ground-shadow", null], // 512 wide, under a creature of up to ~300 px
   ["egg-", null], // 384, shown at up to ~200 px
   ["card-frame-", null], // 506-547 x 720, shown at up to ~340 px wide
@@ -74,6 +84,13 @@ const DEFAULT_GEOMETRY = [
   ["nameplate", { slice: { top: 0, right: 40, bottom: 0, left: 96 } }], // nameplate, nameplate-narrow: swirl left
   ["lesson-card", { slice: { top: 30, right: 52, bottom: 44, left: 52 } }], // gold top rim, gold bottom corners
   ["tooltip", { slice: { top: 40, right: 40, bottom: 58, left: 108 } }], // the tail stays in the bottom-left corner
+  // planned parts delivered in the second round (measured on the drawings)
+  ["log-row", { caps: 104, socket: { x: 50, y: 51, r: 45 } }], // the left 104 px hold the icon socket; only the middle stretches
+  ["steps-strip", { sockets: [[50, 50], [243.5, 50], [449.5, 50], [655.5, 50], [849, 50]] }], // five step sockets
+  ["highlight-ring", { slice: { top: 90, right: 90, bottom: 90, left: 90 } }],
+  ["table-header", { caps: 48 }], // gold corner pieces at both ends
+  ["table-row", { caps: 40 }],
+  ["card-frame-hatchling", { window: { x: 53, y: 82, width: 377, height: 321 }, text: { x: 93, y: 410, width: 297, height: 62 }, body: { x: 43, y: 487, width: 397, height: 193 } }],
   // card frames: transparent picture window (alpha), the name strip between the wings, the cream body below
   ["card-frame-plain", { window: { x: 56, y: 57, width: 394, height: 337 }, text: { x: 96, y: 401, width: 313, height: 62 }, body: { x: 46, y: 478, width: 414, height: 202 } }],
   ["card-frame-radiant", { window: { x: 74, y: 82, width: 371, height: 317 }, text: { x: 114, y: 406, width: 290, height: 62 }, body: { x: 64, y: 483, width: 391, height: 197 } }],
@@ -97,7 +114,7 @@ const DEFAULT_GEOMETRY = [
   ],
 ];
 /** Keys of a ui.json entry that hold pixel geometry (scaled with the image). */
-const GEOMETRY_KEYS = new Set(["slot", "slots", "slice", "insets", "caps", "anchor", "pivot", "text", "textBox", "sockets", "window", "body"]);
+const GEOMETRY_KEYS = new Set(["slot", "slots", "slice", "insets", "caps", "anchor", "pivot", "text", "textBox", "sockets", "window", "body", "socket"]);
 
 const { values: args } = parseArgs({ options: { src: { type: "string" }, out: { type: "string" }, review: { type: "string" } } });
 if (!args.src || !args.out) {

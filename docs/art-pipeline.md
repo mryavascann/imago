@@ -175,10 +175,17 @@ skipped. The whole kit is imported: stage parts (plates, fills, plaque, hearts, 
 `sticker-first` / `sticker-final`, `ground-shadow`, `nameplate`, `nameplate-narrow`, `tag-training-rival`), frame
 parts (`panel-frame`, `button`, `button-pressed`, `button-disabled`, `tooltip`, `tag-pill`, `header-band`,
 `lesson-card`), icons (stats, elements, nav, locks, trophy, wallet), stamps and tags, card frames, eggs and the
-setup rail parts. For each part:
+setup rail parts. The second delivery adds the battle log row (`log-row`, its left cap is the icon socket) and its
+eight icons (`icon-log-*`), the steps strip with its five sockets and the three step dots (`steps-strip`,
+`step-dot-done/active/todo`), the verification rows (`table-header`, `table-row`, `mark-verified`, `mark-pending`),
+`sticker-rival-first`, the switch (`toggle-on/off`), the tutorial `highlight-ring` (9-slice, 90 px corners),
+`card-frame-hatchling` (unevolved hunchlings and seeds) and `badge-wrong-network`. Card frames are chosen by class
+only (`web/src/game/model/cardFrame.ts`); `card-frame-ranked` is imported but reserved for ranked careers and never
+used. For each part:
 
 - **Size.** Shrunk to at most twice its largest size on screen (table `SIZES` in the script: icons 96 px wide,
-  hearts 96 px tall, effects 288 px, `sticker-first` 480 px, other stickers 400 px; plates, fills, plaque, frames,
+  hearts 96 px tall, log icons 64 px, step dots 80 px, effects 288 px, `sticker-first` 480 px, `sticker-rival-first`
+  540 px, other stickers 400 px; plates, fills, plaque, frames,
   buttons, card frames, eggs, stamps and the rail keep their drawn size, which is already at most ~2x). Parts not in
   the table keep their size up to 1024 px on the longest side. The battle stage is at most ~940 CSS px wide.
 - **Alpha.** Pixels with alpha < 16 become fully transparent with RGB set to 0.
@@ -190,7 +197,8 @@ setup rail parts. For each part:
   script's `DEFAULT_GEOMETRY` table adds (measured on the drawings): `caps` (3-slice rounded ends: fills 24,
   buttons 60, `tag-pill` 40, `slider-track` 40), `slice` (9-slice insets: `panel-frame` 64 all round,
   `lesson-card` 30/52/44/52, `tooltip` 40/40/58/108 so its tail stays in the corner, `header-band` and
-  `nameplate*` left 96-104 for the swirl), `sockets` (the eight socket centres of `socket-rail`) and, per card
+  `nameplate*` left 96-104 for the swirl, `highlight-ring` 90), `sockets` (the eight socket centres of
+  `socket-rail`, the five of `steps-strip`), `log-row` caps 104 (the icon socket) and `socket`, and, per card
   frame, `window` (the transparent picture window), `text` (the name strip) and `body` (the cream area).
 - **Deterministic.** Same input, same bytes; the folder is replaced on every run. `--review` writes two review images
   (dark and light background) of the written files outside the repo.

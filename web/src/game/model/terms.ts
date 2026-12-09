@@ -6,9 +6,21 @@
 // element, and then nothing is written on screen: your hits simply land about RULE.arena above "expected".
 import { DIE_SIDES, MODES, RULE, TYPICAL_OPPONENT_ARMOR } from "@imago/rules";
 
-export type TermKey = "surge" | "crit" | "expected" | "focus" | "attuned" | "hearts" | "protected" | "arena" | "effectiveness" | "flee";
+export type TermKey = "surge" | "crit" | "expected" | "focus" | "attuned" | "hearts" | "heartsFirst" | "protected" | "arena" | "effectiveness" | "flee";
 
 const free = MODES.free;
+const firstGame = MODES.firstGame;
+
+/**
+ * The hearts rule of a first game, in one line (How to play, the hearts hint). A first game never flees: a hunchling
+ * still unevolved at the end evolves with the guesses of its last battle, even with no hearts left.
+ */
+export const FIRST_GAME_HEARTS_LINE = `Battles 1–${firstGame.protectedBattles} are protected. From battle ${firstGame.protectedBattles + 1}, a loss cracks a heart. In your first game the hunchling never runs away: it always evolves by the end.`;
+/** The hearts rule of free play, in one line: here an unevolved hunchling with no hearts left flees. */
+export const FREE_PLAY_HEARTS_LINE = `Battles 1–${free.protectedBattles} are protected; after that a loss costs a heart. A hunchling that runs out of hearts before it evolves flees: its career ends with an empty card. An evolved creature never flees.`;
+
+/** The hearts hint to show for a creature of this mode. */
+export const heartsTerm = (mode: string): TermKey => (mode === "firstGame" ? "heartsFirst" : "hearts");
 const dieMax = DIE_SIDES - 1;
 
 export const TERMS: Record<TermKey, { title: string; text: string }> = {
@@ -34,11 +46,15 @@ export const TERMS: Record<TermKey, { title: string; text: string }> = {
   },
   hearts: {
     title: "Hearts",
-    text: `A lost battle costs a heart. A hunchling that runs out of hearts before it evolves flees: its career ends with an empty card. An evolved creature never flees.`,
+    text: `Free play: ${FREE_PLAY_HEARTS_LINE}`,
+  },
+  heartsFirst: {
+    title: "Hearts",
+    text: FIRST_GAME_HEARTS_LINE,
   },
   protected: {
     title: "Protected battles",
-    text: `Battles 1–${free.protectedBattles} are protected: losing them costs no heart.`,
+    text: `The first ${free.protectedBattles} battles of a career are protected: losing them costs no heart.`,
   },
   arena: {
     title: "Arena",
@@ -49,8 +65,8 @@ export const TERMS: Record<TermKey, { title: string; text: string }> = {
     text: "“Very effective” or “Not very effective” compares YOUR element with the RIVAL's element. It says nothing about the arena. It shows only on your own hits.",
   },
   flee: {
-    title: "Flee",
-    text: "An unevolved hunchling with no hearts left flees: the career ends at once and its card is worth 0.",
+    title: "Flee (free play)",
+    text: "In free play, an unevolved hunchling with no hearts left flees: the career ends at once and its card is worth 0. A first game never ends that way.",
   },
 };
 

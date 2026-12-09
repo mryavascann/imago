@@ -9,6 +9,8 @@ import { uiUrl, useUi } from "../art/ui";
 import { EvolutionOutcomes } from "../components/game/arena/EvolutionReveal";
 import { ClassStamp, Encrypted, StatIcon } from "../components/game/drawn";
 import { NatureGuide } from "../components/game/NatureGuide";
+import { FIRST_GAME_HEARTS_LINE } from "../game/model/terms";
+import { RuleCard } from "../components/game/RuleCard";
 import { Term } from "../components/game/Term";
 import { Sprite, Still, useManifest } from "../components/Sprite";
 import { formatX2 } from "../game/model/career";
@@ -98,10 +100,8 @@ export function HowToPlay() {
           <Hearts full={FIRST.hearts} />
           <div>
             <h3>{FIRST.hearts} hearts</h3>
-            <p>
-              Battles 1–{FIRST.protectedBattles} are <Term k="protected">protected</Term>. From battle {FIRST.protectedBattles + 1}, a loss cracks a
-              heart; a hunchling with none left before it evolves flees.
-            </p>
+            {/* a first game always evolves by the end: the same line as the hearts hint (game/model/terms.ts) */}
+            <p>{FIRST_GAME_HEARTS_LINE}</p>
           </div>
         </li>
         <li>
@@ -167,17 +167,27 @@ export function HowToPlay() {
         ))}
       </div>
       <EvolutionOutcomes />
-      <p className="muted">
-        Your score is wins plus the card. A Radiant card is worth {formatX2(radiantBase)} plus {formatX2(radiantPerBattle)} for every battle left when it
-        evolved (counting that battle), so a confident early guess pays. The form is the true element's imago; a Power or Speed guess gives the attack
-        form, Armor or HP the endurance form.
-      </p>
+      <RuleCard
+        title="Score"
+        icon={<Part name="icon-trophy" className="icon" />}
+        items={[
+          "Your score is wins plus the card.",
+          `A Radiant card is worth ${formatX2(radiantBase)}, plus ${formatX2(radiantPerBattle)} for every battle left when it evolved (that battle counts).`,
+          "So a confident early guess pays.",
+          "The form is the true element's imago: Power or Speed guess → attack form, Armor or HP → endurance form.",
+        ]}
+      />
 
       <h2>After your first game</h2>
-      <p>
-        Free play: {FREE.hearts} hearts, battles 1–{FREE.protectedBattles} protected, the gate opens after {FREE.gateWins} wins, and battle{" "}
-        {lastEvolutionBattle("free")} is the last that can carry evolution. Your rivals are other players' creatures, their setups sealed.
-      </p>
+      <RuleCard
+        title="Free play"
+        items={[
+          `${FREE.hearts} hearts; battles 1–${FREE.protectedBattles} are protected.`,
+          `The gate opens after ${FREE.gateWins} wins; battle ${lastEvolutionBattle("free")} is the last that can carry evolution.`,
+          "Your rivals are other players' creatures, their setups sealed.",
+          "Here a hunchling that runs out of hearts before it evolves flees.",
+        ]}
+      />
 
       <h2>What is hidden from whom</h2>
       <div className="how-layers">
@@ -211,11 +221,16 @@ export function HowToPlay() {
       </div>
 
       <h2>No game server</h2>
-      <p>
-        The rules run inside an encrypted smart contract on Sepolia: it draws the nature, fights the battle on encrypted values and makes public only
-        what the game shows everyone, such as the winner. Your browser encrypts your setup and decrypts what you are allowed to see. When a creature
-        retires its nature and setups open; once both creatures of a battle are retired its dice open too, and anyone can recompute it.
-      </p>
+      <RuleCard
+        icon={<Part name="icon-lock-closed" className="icon" />}
+        title="The rules run in an encrypted contract on Sepolia"
+        items={[
+          "It draws the nature and fights each battle on encrypted values.",
+          "It makes public only what everyone sees, such as the winner.",
+          "Your browser encrypts your setup and decrypts what you may see.",
+          "At retirement nature and setups open; with both creatures retired the dice open too, and anyone can recompute the battle.",
+        ]}
+      />
 
       <h2>Reading your nature</h2>
       <NatureGuide />

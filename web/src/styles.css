@@ -438,12 +438,21 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .rm .st-world, .rm .st-shake, .rm .st-pop, .rm .st-pop-in, .rm .st-sticker, .rm .st-end, .rm .st-plaque, .rm .st-callout, .rm .st-first, .rm .st-flash.on .st-sprite { animation: none !important; }
 .rm .st-fill.ghost, .rm .st-fighter, .rm .st-shadow { transition: none !important; }
 .playback-controls { justify-content: space-between; }
-.battle-log { margin: 0.5rem 0; padding-left: 1.6rem; font-size: 0.92rem; max-height: 220px; overflow: auto; }
-.battle-log li { margin: 0.1rem 0; }
-.battle-log .log-round { font-family: var(--font-display); color: var(--ink); margin-top: 0.3rem; list-style: none; margin-left: -1.6rem; }
-.battle-log .log-attuned, .battle-log .log-faint { font-weight: 700; color: #0e6f73; }
-.battle-log .above { color: var(--ok); }
-.battle-log .below { color: var(--err); }
+/* the battle log: short rows, a small drawn icon each, the signs as chips (a drawn `log-row` strip lies under each
+   row once it exists: art/ui.ts) */
+.battle-log { list-style: none; margin: 0.4rem 0; padding: 0; max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.log-row { flex-shrink: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.4rem; min-height: 34px; padding: 0.1rem 0.5rem 0.1rem 0.25rem; border-radius: 10px; background: rgba(74, 46, 30, 0.06); font-size: 0.92rem; }
+.log-row.me { background: rgba(255, 214, 92, 0.16); }
+.log-row.log-round { background: none; min-height: 28px; padding-top: 0.3rem; }
+.log-heading { font-family: var(--font-display); font-size: 1.02rem; color: var(--ink); }
+.log-icon { flex: 0 0 26px; width: 26px; height: 26px; display: inline-flex; }
+.log-icon img { width: 100%; height: 100%; object-fit: contain; }
+.log-text { font-weight: 600; color: var(--fg); }
+.log-chip { font-size: 0.76rem; padding: 0.05rem 0.5rem; }
+.log-chip.above { color: var(--ok); }
+.log-chip.below { color: var(--err); }
+.log-chip.sign { color: #0e6f73; }
+.log-attuned .log-text, .log-faint .log-text { color: #0e6f73; }
 .result-block { border-top: 2px dashed var(--line); margin-top: 0.5rem; padding-top: 0.4rem; }
 .result-block h2 { margin: 0.2rem 0; font-size: 1.6rem; }
 .result-reason { font-size: 1.05rem; margin: 0.2rem 0 0.4rem; }
@@ -500,6 +509,8 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .verification h2 { margin-top: 0.2rem; }
 .publish-box { margin: 0.6rem 0; }
 .watch-card { width: 190px; flex: 0 0 auto; }
+/* the showcase career stands out by size, not by a different frame */
+.watch-card.showcase { width: 280px; }
 .watch-story .setup-head > div:last-child { flex: 1 1 260px; }
 .watch-story h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; color: var(--ink); margin-top: 0.8rem; }
 .watch-battles { padding-left: 0; list-style: none; }
@@ -591,6 +602,7 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
   .game-nav { position: relative; top: 0; }
   .game-nav-where { order: 3; width: 100%; }
   .watch-card { width: 150px; }
+  .watch-card.showcase { width: min(260px, 80vw); }
   .how-loop { grid-template-columns: 1fr; }
 }
 /* panels inside panels drop their frame on phones, so the stage keeps its width */
@@ -609,3 +621,33 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
   .wallet-btn .icon { width: 26px; height: 26px; }
 }
 .intro-actions .link { min-height: 40px; display: inline-flex; align-items: center; }
+
+/* ---- second round: drawn steps strip, verdict marks, toggle, rule cards ---- */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.steps-strip { position: relative; list-style: none; margin: 0.4rem 0 2.4rem; padding: 0; width: 100%; max-width: 440px; overflow: visible; }
+.steps-strip-img { position: absolute; left: 0; top: 0; height: 100%; max-width: none; pointer-events: none; object-fit: fill; object-position: left; }
+.steps-strip { clip-path: inset(0 0 -2.6rem 0); }
+.strip-step { position: absolute; translate: -50% -50%; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; }
+.step-dot { width: 100%; height: auto; display: block; }
+.strip-label { position: absolute; top: calc(100% + 1.1rem); white-space: nowrap; font-size: 0.75rem; font-weight: 600; color: var(--muted); line-height: 1.1; text-align: center; }
+.strip-label small { display: block; font-weight: 400; font-size: 0.68rem; }
+.strip-step.active .strip-label, .strip-step.failed .strip-label { color: var(--ink); }
+.strip-step.done .strip-label { color: var(--ok); }
+.strip-step.failed .step-dot { filter: hue-rotate(-40deg) saturate(1.6); }
+.verdict-mark { display: inline-flex; align-items: center; vertical-align: middle; }
+.verdict-mark .mark { width: 28px; height: 28px; }
+.verdict-cell { display: flex; align-items: center; gap: 0.35rem; }
+.verdict-cell small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+table.kv.rows { border-collapse: separate; border-spacing: 0 4px; }
+table.kv.rows td, table.kv.rows th { border-bottom: none; padding: 0.3rem 0.55rem; vertical-align: middle; }
+.verdict-line { display: flex; align-items: center; gap: 0.35rem; }
+.toggle-pair { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.3rem 0; }
+.toggle-btn { min-height: 44px; font-family: var(--font-display); font-weight: 400; letter-spacing: 0.02em; color: var(--ink); }
+.toggle-btn.chosen { color: var(--cream); -webkit-text-stroke: 0.14em var(--ink); paint-order: stroke fill; }
+.drawn-switch { gap: 0.5rem; font-weight: 700; color: var(--ink); padding: 0.2rem 0.4rem; }
+.drawn-switch img { height: 44px; width: auto; }
+.rule-card ul { margin: 0.1rem 0 0.2rem; padding-left: 1.1rem; }
+.rule-card li { margin: 0.18rem 0; }
+.rule-card li::marker { color: #c88a2c; }
+.rule-card h3 { font-size: 1.1rem; display: flex; align-items: center; gap: 0.35rem; }
+.wrong-network-badge { height: 22px; width: auto; vertical-align: middle; }

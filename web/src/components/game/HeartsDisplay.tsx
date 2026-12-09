@@ -6,6 +6,7 @@
 // battle just shown, while that result is not on-chain yet.
 import { uiUrl, useUi } from "../../art/ui";
 import { heartIcons, type HeartsView } from "../../game/model/career";
+import { heartsTerm } from "../../game/model/terms";
 import { Term } from "./Term";
 
 export function HeartsDisplay({ view, compact = false }: { view: HeartsView; compact?: boolean }) {
@@ -26,7 +27,7 @@ export function HeartsDisplay({ view, compact = false }: { view: HeartsView; com
         })}
       </span>{" "}
       <span className="hearts-caption">
-        <Term k="hearts">
+        <Term k={heartsTerm(view.mode)}>
           {hearts}/{max} hearts
         </Term>{" "}
         {view.source === "after" ? (

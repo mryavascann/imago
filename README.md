@@ -2,7 +2,7 @@
 
 **Imago: guess your hatchling's hidden nature right and it evolves Radiant; misread its element and it's Scarred. Even you can't see it.**
 
-![Three frames from the app. 1: a colourless hunchling labelled "Element: encrypted · Affinity: encrypted · Even its owner can't see them". 2: a published battle replayed on the stage, with "Attuned!" and "You hit 14–15 (expected 6–11: above)" in the battle log. 3: two evolution stamps from real cards, "Guessed right → Radiant" and "Misread element → Scarred".](docs/three-frames.png)
+![Three frames from the app. 1: a colourless hunchling with two "encrypted" tags, Element and Affinity: "Even its owner can't see them". 2: a published battle replayed on the stage, the hit "12–13" marked "expected 8–11 · above", with "Attuned!" in the battle log. 3: two real cards in their drawn frames, a Radiant Thornspring and a Scarred Shellwhale, each sealed "6/6 verified": "Guessed right → Radiant", "Misread element → Scarred".](docs/three-frames.png)
 
 You hatch a hunchling. Its element (Fire, Grass, Earth, Water) and affinity (Power, Armor, Speed, HP) are drawn onchain and encrypted with Zama FHEVM: the contract computes every battle on them without decrypting. No single party can decrypt them, no address (the owner's included) is ever granted them, and the contract has no admin or upgrade keys. Your first game pits you against two training rivals, then four sealed rivals reserved for you; after it you battle other players' registered creatures, whose setups stay sealed too. Before each battle you set 16 points and pick a focus: if the focus matches your creature's hidden affinity, it gets stronger, and now and then your screen says "Attuned!". You see the battle's hits only as 2-point ranges next to what you'd expect, and you read your nature from those signs. Evolve when you're sure: both right → Radiant (stronger for the rest of its career, and the earlier, the more the card is worth), element right → Plain, element wrong → Scarred. *Imago* is the biologist's word for a creature's final form.
 
@@ -93,7 +93,7 @@ pnpm --filter @imago/web dev
 
 The dev server opens at http://localhost:5173 and plays against the contract named in `deployments/sepolia.json`. On Windows PowerShell with script execution disabled, use `pnpm.cmd` in place of `pnpm`. Contract tests alone: `cd contracts && npx hardhat test`. Deployment: [docs/deploy.md](docs/deploy.md).
 
-Tests today: rules 51, contracts 144, web 125. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
+Tests today: rules 51, contracts 144, web 136. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
 
 ## Art
 

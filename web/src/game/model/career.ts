@@ -164,6 +164,8 @@ export type HeartsView = {
   nextBattle: number | null;
   nextProtected: boolean;
   protectedBattles: number;
+  /** The career's mode: the hearts hint differs (a first game never flees). */
+  mode: Mode;
 };
 
 export function heartsView(c: Pick<Creature, "hearts" | "battlesPlayed" | "lastBattleSettled"> & Partial<Pick<Creature, "mode">>, projected: Career | null): HeartsView {
@@ -180,6 +182,7 @@ export function heartsView(c: Pick<Creature, "hearts" | "battlesPlayed" | "lastB
     nextBattle: next,
     nextProtected: next !== null && isProtected(mode, next),
     protectedBattles: MODES[mode].protectedBattles,
+    mode,
   };
 }
 
@@ -224,8 +227,20 @@ export function artOf(c: Pick<Creature, "evolvedAt" | "evoClass" | "element" | "
 }
 
 /** The one sentence for a hunchling that ran out of hearts (Arena, Nest and Card say the same). */
+/** Only free play can end this way (a first game never flees): shown for a creature that did. */
 export const FLED_TEXT = "Your hunchling fled: it ran out of hearts before evolving.";
+/** Free play only: the warning before the battle that can make an unevolved hunchling flee. */
 export const LAST_HEART_TEXT = "Last heart: lose this one unevolved and it flees.";
+
+/**
+ * The warning before a battle on the last heart, by mode. A first game never flees (the hunchling evolves at the end
+ * of its life whatever its hearts), so it gets no warning at all; free play gets LAST_HEART_TEXT, plus the way out
+ * when evolving in this battle is possible but not chosen.
+ */
+export function lastHeartWarning(mode: Mode, canEvolveNow: boolean): string | null {
+  if (mode === "firstGame") return null;
+  return canEvolveNow ? `${LAST_HEART_TEXT} Evolving in this battle would save it: an evolved creature never flees.` : LAST_HEART_TEXT;
+}
 
 /**
  * What the player should do next with a creature that has a battle fought but not written on-chain (the contract's

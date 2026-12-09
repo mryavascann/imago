@@ -11,7 +11,7 @@ import { BattlePlayback } from "../components/game/arena/BattlePlayback";
 import { EvolutionReveal } from "../components/game/arena/EvolutionReveal";
 import { ErrorBox, Waiting, useArtName } from "../components/game/bits";
 import { CardFrame } from "../components/game/CardFrame";
-import { ClassStamp, DrawnIcon, DrawnPart, Lock } from "../components/game/drawn";
+import { ClassStamp, DrawnIcon, DrawnPart, Lock, VerdictMark } from "../components/game/drawn";
 import { useManifest } from "../components/Sprite";
 import { addressUrl, txUrl } from "../config";
 import { GAME } from "../game/deployment";
@@ -118,7 +118,7 @@ const classText = (c: WatchCareer) => (c.creature.evoClass !== "none" ? CLASS_LA
 
 function CareerList({ careers, selected, onSelect }: { careers: WatchCareer[]; selected: number | null; onSelect: (id: number) => void }) {
   return (
-    <table className="kv watch-list stack">
+    <table className="kv watch-list stack rows">
       <thead>
         <tr>
           <th>Creature</th>
@@ -140,7 +140,9 @@ function CareerList({ careers, selected, onSelect }: { careers: WatchCareer[]; s
               {c.wins}–{c.battles.length - c.wins}
             </td>
             <td data-label="Score">{formatX2(c.creature.retired?.scoreX2 ?? 0)}</td>
-            <td data-label="Verified" className={c.fullyVerified ? "ok-text" : "muted"}>{c.published ? `${c.verified}/${c.total}` : "not published"}</td>
+            <td data-label="Verified" className={c.fullyVerified ? "ok-text" : "muted"}>
+              {c.published && <VerdictMark status={c.fullyVerified ? "verified" : "pending"} />} {c.published ? `${c.verified}/${c.total}` : "not published"}
+            </td>
             <td>
               {c.published && (
                 <button onClick={() => onSelect(c.creature.id)}>
@@ -173,7 +175,7 @@ function CareerStory({ career, isShowcase, link }: { career: WatchCareer; isShow
       <p className="eyebrow">{isShowcase ? "Showcase career" : "Career"}</p>
       <div className="setup-head">
         <CardFrame
-          kind={isShowcase ? "ranked" : (evoCls ?? "plain")}
+          cls={evoCls ?? "none"}
           creature={finalRef}
           look={evoCls ?? "plain"}
           name={
@@ -181,7 +183,7 @@ function CareerStory({ career, isShowcase, link }: { career: WatchCareer; isShow
               {finalName} <small>#{c.id}</small>
             </>
           }
-          className="watch-card"
+          className={`watch-card ${isShowcase ? "showcase" : ""}`}
           overlays={
             <>
               {evoCls && <ClassStamp cls={evoCls} className="card-stamp" />}
@@ -341,8 +343,8 @@ function WatchBattleRow({
           </>
         )}
       </p>
-      <p className={row.verdict.status === "verified" ? "ok-text small" : "error-text small"}>
-        <strong>{row.verdict.status}</strong> · {row.verdict.reason}
+      <p className={`verdict-line ${row.verdict.status === "verified" ? "ok-text small" : "error-text small"}`}>
+        <VerdictMark status={row.verdict.status} /> {row.verdict.reason}
       </p>
       {res && s.challenger && s.defender && (
         <button className={open ? "" : "primary"} onClick={onToggle}>

@@ -5,11 +5,11 @@
 //
 // Only the drawn frames move the creatures. prefers-reduced-motion (or `reducedMotion`) turns the shakes, flashes and
 // bounces off and holds the idle frame; the drawn attack and hit frames still play.
-import type { BarLevel } from "@imago/rules";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { actionFrames } from "../../../art/manifest";
 import { STAGE_PARTS, uiUrl, useUi } from "../../../art/ui";
 import { attunedNote, type Outcome } from "../../../game/model/outcome";
+import { logRow } from "../../../game/model/logRows";
 import { timeline, type Pace } from "../../../game/model/playback";
 import type { Step } from "../../../game/model/script";
 import { useManifest } from "../../Sprite";
@@ -128,80 +128,29 @@ export function BattlePlayback({
   );
 }
 
-const COMPARE_WORD = { above: "above", inside: "inside", below: "below" } as const;
-
-const BAR_WORDS: Record<BarLevel, string> = { aboveHalf: "above half", halfToQuarter: "half to a quarter", belowQuarter: "below a quarter", fainted: "fainted" };
-
-function StepLine({ s, rivalName }: { s: Step; rivalName: string }) {
-  switch (s.kind) {
-    case "first":
-      return (
-        <>
-          {s.who === "me" ? "You are faster: you strike first." : "The rival is faster and strikes first."}
-          {s.surge && (
-            <>
-              {" "}
-              The lead is big enough for <Term k="surge" />.
-            </>
-          )}
-        </>
-      );
-    case "attuned":
-      return (
-        <>
-          <Term k="attuned">Attuned!</Term> Your focus matched your hidden affinity.
-        </>
-      );
-    case "round":
-      return <>Round {s.round}/3</>;
-    case "strike": {
-      const extras = (
-        <>
-          {s.surge && (
-            <>
-              {" "}
-              <Term k="surge">Surge!</Term>
-            </>
-          )}
-          {s.crit && (
-            <>
-              {" "}
-              <Term k="crit">Critical!</Term>
-            </>
-          )}
-          {s.effectiveness && (
-            <>
-              {" "}
-              <Term k="effectiveness">{s.effectiveness}</Term>
-            </>
-          )}
-        </>
-      );
-      if (s.by === "rival")
+/** One short log row: a small drawn icon (the planned `icon-log-*` once drawn, else an existing icon), a few words and chips. */
+function LogLine({ s, rivalName }: { s: Step; rivalName: string }) {
+  const ui = useUi();
+  const r = logRow(s, rivalName);
+  const iconUrl = r.icon ? (uiUrl(ui, r.icon.planned) ?? (r.icon.fallback ? uiUrl(ui, r.icon.fallback) : null)) : null;
+  if (r.heading) return <span className="log-heading">{r.text}</span>;
+  return (
+    <>
+      <span className="log-icon" aria-hidden="true">
+        {iconUrl && <img src={iconUrl} alt="" draggable={false} />}
+      </span>
+      <span className="log-text">{r.text}</span>
+      {r.chips.map((c, i) => {
+        const chipIcon = c.icon ? uiUrl(ui, c.icon) : null;
         return (
-          <>
-            The rival hits you for {s.label}.{extras}
-          </>
+          <span key={i} className={`tag log-chip ${c.tone ?? ""}`}>
+            {chipIcon && <img className="icon" src={chipIcon} alt="" draggable={false} />}
+            {c.term ? <Term k={c.term}>{c.text}</Term> : c.text}
+          </span>
         );
-      return (
-        <>
-          You hit {s.label}.{extras}
-          {s.expected && (
-            <span className={`hit ${s.expected.compare}`}>
-              {" "}
-              (<Term k="expected">expected</Term> {s.expected.label}: {COMPARE_WORD[s.expected.compare]})
-            </span>
-          )}
-        </>
-      );
-    }
-    case "noStrike":
-      return <>{s.by === "me" ? "You cannot strike: fainted." : `${rivalName} cannot strike: fainted.`}</>;
-    case "bar":
-      return <>Your HP: {BAR_WORDS[s.level]}.</>;
-    case "faint":
-      return <>{s.who === "me" ? "Your creature fainted." : `${rivalName} fainted!`}</>;
-  }
+      })}
+    </>
+  );
 }
 
 function BattleLog({ steps, count, rivalName }: { steps: Step[]; count: number; rivalName: string }) {
@@ -212,8 +161,8 @@ function BattleLog({ steps, count, rivalName }: { steps: Step[]; count: number; 
   return (
     <ol className="battle-log" ref={ref} aria-live="polite" aria-label="Battle log">
       {steps.slice(0, count).map((s, i) => (
-        <li key={i} className={`log-${s.kind} ${"by" in s ? s.by : ""}`}>
-          <StepLine s={s} rivalName={rivalName} />
+        <li key={i} className={`log-row log-${s.kind} ${"by" in s ? s.by : "who" in s ? s.who : ""}`}>
+          <LogLine s={s} rivalName={rivalName} />
         </li>
       ))}
     </ol>

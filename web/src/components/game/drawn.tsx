@@ -58,3 +58,14 @@ export function Egg({ stage, size = 200, className = "" }: { stage: 1 | 2 | 3; s
     </span>
   );
 }
+
+/** The drawn mark of a verdict (mark-verified / mark-pending), with the word for screen readers and as a tooltip. */
+export function VerdictMark({ status }: { status: string }) {
+  const name = status === "verified" ? "mark-verified" : status === "pending" ? "mark-pending" : null;
+  return (
+    <span className={`verdict-mark ${status}`} title={status}>
+      {name && <DrawnPart name={name} alt={status} className="mark" />}
+      <strong className={name ? "visually-hidden" : ""}>{status}</strong>
+    </span>
+  );
+}
