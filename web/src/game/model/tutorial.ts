@@ -130,6 +130,23 @@ export function lessonFor(battleNo: number): Lesson | null {
   return LESSONS.find((l) => l.battle === battleNo) ?? null;
 }
 
+/**
+ * Whether the "before the battle" lesson opens as a sheet on Setup: once per creature and battle (`seen` is the
+ * persisted dismissal), for the owner, and never over a transaction in progress (`busy`: a battle or permit being
+ * signed or sent).
+ */
+export function lessonSheetOpen(o: { lesson: Lesson | null; careerOver: boolean; isOwner: boolean; seen: boolean; busy: boolean }): boolean {
+  return !!o.lesson && !o.careerOver && o.isOwner && !o.seen && !o.busy;
+}
+
+/**
+ * Whether a control on Setup is ringed: the lesson's own control, and the one the previous lesson pointed at after its
+ * battle. Independent of the sheet: the ring stays after the sheet is closed, so the player finds what it talked about.
+ */
+export function lessonRings(lesson: Lesson | null, prev: Lesson | null, k: TutorialControl): boolean {
+  return lesson?.highlight === k || prev?.afterHighlight === k;
+}
+
 /** The intro: three frames, skippable, shown while the encryption library loads. */
 export const INTRO_FRAMES: { title: string; text: string; art: "silhouette" | "hatchling" | "sealed" }[] = [
   { title: "You found an egg", text: "Something inside is moving.", art: "silhouette" },

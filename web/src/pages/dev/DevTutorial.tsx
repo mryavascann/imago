@@ -3,6 +3,7 @@
 // first-game flow will use. Nothing touches the chain.
 import { applyBattle, expectedRange, MODES, newCareer, PATH_OF_AFFINITY, type Career } from "@imago/rules";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { type CreatureRef, type Element } from "../../art/manifest";
 import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
 import { EvolutionOutcomes, EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
@@ -12,7 +13,8 @@ import { NotEntitledNotice } from "../../components/game/NatureButton";
 import { FocusFeedback } from "../../components/game/NatureGuide";
 import { SignsStrip } from "../../components/game/SignsStrip";
 import { Term } from "../../components/game/Term";
-import { Highlight, LessonCard, TutorialIntro } from "../../components/game/tutorial/Tutorial";
+import { Highlight, LessonCard, LessonParchment, TutorialIntro } from "../../components/game/tutorial/Tutorial";
+import { forgetLessonSeen, markLessonSeen, useLessonSeen } from "../../game/localState";
 import { useManifest } from "../../components/Sprite";
 import { gateFor } from "../../game/model/career";
 import { outcomeOf } from "../../game/model/outcome";
@@ -23,7 +25,7 @@ import { IconPicker } from "../../components/game/IconPicker";
 import { MiniStage } from "../../components/game/MiniStage";
 import { StatRail, TokenTray } from "../../components/game/StatRail";
 import { ANY_SCENARIO, replayWithSetup, simulate } from "../../game/model/sim";
-import { LESSONS } from "../../game/model/tutorial";
+import { LESSONS, lessonSheetOpen, type Lesson } from "../../game/model/tutorial";
 import { ELEMENT_NAMES, LIFESPAN, STAT_NAMES } from "../../game/types";
 
 type Phase = "before" | "battle" | "after";
@@ -35,8 +37,59 @@ function careerAfter(n: number): Career {
   return c;
 }
 
+/** Every lesson text a sheet can carry, longest first (title and sentences), to review the parchment at its extremes. */
+type SheetPick = { lesson: Lesson; phase: "before" | "after" };
+const SHEETS = LESSONS.flatMap((lesson) =>
+  (["before", "after"] as const).map((phase) => ({ lesson, phase, length: [lesson.title, ...(phase === "before" ? lesson.before : lesson.after)].join(" ").length })),
+).sort((a, b) => b.length - a.length);
+const LONGEST = SHEETS[0]!;
+const SHORTEST = SHEETS[SHEETS.length - 1]!;
+/** A creature id no game uses: the "like Setup" sheet stores its dismissal exactly as Setup does (markLessonSeen). */
+const DEV_CREATURE = 990001;
+
+function sheetFromParam(v: string | null): SheetPick | null {
+  return v === "longest" ? LONGEST : v === "shortest" ? SHORTEST : null;
+}
+
+/** The parchment sheet on demand: the longest and the shortest lesson, and one that behaves like Setup's (persisted). */
+function ParchmentDev({ initial, persisted }: { initial: SheetPick | null; persisted: boolean }) {
+  const [sheet, setSheet] = useState<SheetPick | null>(initial);
+  const [likeSetup, setLikeSetup] = useState(persisted);
+  const seen = useLessonSeen(DEV_CREATURE, LONGEST.lesson.battle);
+  const setupOpen = likeSetup && lessonSheetOpen({ lesson: LONGEST.lesson, careerOver: false, isOwner: true, seen, busy: false });
+  return (
+    <div className="row lesson-steps" aria-label="Parchment">
+      <span className="muted small">Parchment:</span>
+      <button onClick={() => setSheet(LONGEST)}>
+        Longest (battle {LONGEST.lesson.battle}, {LONGEST.phase})
+      </button>
+      <button onClick={() => setSheet(SHORTEST)}>
+        Shortest (battle {SHORTEST.lesson.battle}, {SHORTEST.phase})
+      </button>
+      <button onClick={() => setLikeSetup(true)}>Like Setup (once)</button>
+      <button onClick={() => forgetLessonSeen(DEV_CREATURE)}>Forget it was read</button>
+      <span className="muted small" data-testid="parchment-seen">
+        {seen ? "read" : "not read"}
+      </span>
+      {sheet && <LessonParchment key={`${sheet.lesson.battle}-${sheet.phase}`} lesson={sheet.lesson} phase={sheet.phase} onClose={() => setSheet(null)} />}
+      {!sheet && setupOpen && (
+        <LessonParchment
+          lesson={LONGEST.lesson}
+          phase="before"
+          onClose={() => {
+            markLessonSeen(DEV_CREATURE, LONGEST.lesson.battle);
+            setLikeSetup(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 export function DevTutorial() {
-  const [intro, setIntro] = useState(true);
+  const [params] = useSearchParams();
+  const sheetParam = params.get("sheet");
+  const [intro, setIntro] = useState(!sheetParam);
   const [n, setN] = useState(0);
   const [phase, setPhase] = useState<Phase>("before");
   const [stats, setStats] = useState<Stats>([6, 3, 4, 3]);
@@ -117,6 +170,7 @@ export function DevTutorial() {
   return (
     <section className="page dev-page tutorial-page">
       <p className="dev-badge">Dev playground · first-game tutorial · engine battles in this browser · nothing is sent to the chain</p>
+      <ParchmentDev initial={sheetFromParam(sheetParam)} persisted={sheetParam === "setup"} />
       <div className="row lesson-steps" role="tablist" aria-label="Lessons">
         <button onClick={() => setIntro(true)}>Intro</button>
         {LESSONS.map((l, i) => (

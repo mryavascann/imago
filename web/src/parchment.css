@@ -1,0 +1,83 @@
+/* The parchment sheet (components/game/Parchment.tsx): in-between information on an aged sheet that flies in.
+   The drawn sheet (ui.json `parchment` / `parchment-portrait`) replaces the stand-in paper as soon as it exists; the
+   writing area is placed from its `safe` box (art/parchment.ts). Motion is transform/opacity only; with reduced motion
+   (html.rm: the system setting or the header switch) the sheet only fades. */
+.parchment-root {
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+.parchment-dim { position: absolute; inset: 0; background: rgba(24, 14, 6, 0.6); animation: parchment-dim-in 260ms ease-out both; }
+.parchment-root.leaving .parchment-dim { animation: parchment-dim-out 240ms ease-in both; }
+.parchment-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* the sheet: as large as the screen allows at its own proportions (--aspect = width / height) */
+.parchment-sheet {
+  position: relative; z-index: 1; width: min(94vw, 880px, calc(86vh * var(--aspect))); width: min(94vw, 880px, calc(86dvh * var(--aspect)));
+  aspect-ratio: var(--aspect); rotate: -0.8deg;
+  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.45)) drop-shadow(0 2px 3px rgba(40, 20, 5, 0.5));
+  animation: parchment-fly-in 520ms cubic-bezier(0.22, 0.75, 0.3, 1) both;
+  transform-origin: 50% 40%;
+}
+.parchment-sheet.portrait { width: min(94vw, 560px, calc(88vh * var(--aspect))); width: min(94vw, 560px, calc(88dvh * var(--aspect))); }
+.parchment-root.leaving .parchment-sheet { animation: parchment-fly-out 250ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+
+/* in from off-screen at the upper right, turned and small; lands with a small settle */
+@keyframes parchment-fly-in {
+  0% { opacity: 0; transform: translate(62vw, -70vh) rotate(26deg) scale(0.32); }
+  18% { opacity: 1; }
+  68% { transform: translate(0, 0) rotate(-3.2deg) scale(1.035); }
+  86% { transform: rotate(1deg) scale(0.992); }
+  100% { opacity: 1; transform: none; }
+}
+/* off again: rolls up and flies away to the upper left */
+@keyframes parchment-fly-out {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translate(-14vw, -58vh) rotate(-16deg) scale(0.55, 0.12); }
+}
+@keyframes parchment-dim-in { from { opacity: 0; } }
+@keyframes parchment-dim-out { to { opacity: 0; } }
+@keyframes parchment-fade-in { from { opacity: 0; } }
+@keyframes parchment-fade-out { to { opacity: 0; } }
+
+/* reduced motion: a plain fade (these beat html.rm's global 1 ms, which would make it a cut) */
+html.rm .parchment-root .parchment-sheet, .parchment-root.calm .parchment-sheet { animation: parchment-fade-in 200ms ease-out both !important; }
+html.rm .parchment-root.leaving .parchment-sheet, .parchment-root.calm.leaving .parchment-sheet { animation: parchment-fade-out 160ms ease-in both !important; }
+html.rm .parchment-root .parchment-dim, .parchment-root.calm .parchment-dim { animation: parchment-fade-in 200ms ease-out both !important; }
+html.rm .parchment-root.leaving .parchment-dim, .parchment-root.calm.leaving .parchment-dim { animation: parchment-fade-out 160ms ease-in both !important; }
+
+/* the drawn sheet */
+.parchment-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; user-select: none; }
+.parchment-seal { position: absolute; right: 3%; bottom: 2%; width: 15%; height: auto; pointer-events: none; rotate: 8deg; }
+
+/* the stand-in until the sheet is drawn: warm aged paper, a darker worn edge, an uneven outline (rough filter) */
+.parchment-paper {
+  position: absolute; inset: 1.2%; border-radius: 2.2% / 3%;
+  background:
+    radial-gradient(circle at 16% 20%, rgba(150, 98, 38, 0.16), transparent 18%),
+    radial-gradient(ellipse at 84% 78%, rgba(140, 88, 30, 0.15), transparent 24%),
+    radial-gradient(circle at 70% 14%, rgba(160, 110, 50, 0.1), transparent 12%),
+    radial-gradient(circle at 30% 86%, rgba(120, 78, 28, 0.1), transparent 15%),
+    repeating-linear-gradient(97deg, rgba(120, 80, 30, 0.035) 0 2px, transparent 2px 7px),
+    radial-gradient(ellipse 78% 74% at 50% 46%, #f4e5c2 0%, #ecd9ae 52%, #dcbf89 84%, #c49a5e 100%);
+  box-shadow: inset 0 0 0 2px rgba(110, 68, 26, 0.55), inset 0 0 26px 6px rgba(128, 80, 28, 0.5), inset 0 0 70px rgba(150, 100, 45, 0.28);
+  filter: url(#parchment-rough);
+}
+
+/* the writing area (placed by its insets) and the text, sized by the fit in Parchment.tsx */
+.parchment-safe { position: absolute; overflow: hidden; }
+.parchment-safe.tight { overflow: auto; }
+.parchment-text {
+  min-height: 100%; display: flex; flex-direction: column; font-size: 18px; line-height: 1.36; text-align: left;
+  font-family: var(--font-body); font-weight: 500; color: #3a2414;
+}
+.parchment-eyebrow { margin: 0 0 0.25em; font-size: 0.72em; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #7d5630; }
+.parchment-sheet .parchment-title {
+  margin: 0 0 0.35em; font-family: var(--font-display); font-weight: 400; font-size: 1.62em; line-height: 1.08; letter-spacing: 0.01em;
+  color: #4a2a14; -webkit-text-stroke: 0; text-shadow: 0 1px 0 rgba(255, 248, 225, 0.55);
+}
+.parchment-body p { margin: 0 0 0.5em; }
+.parchment-body p:last-child { margin-bottom: 0; }
+.parchment-body .lesson-look { margin-top: 0.7em; font-weight: 600; color: #7a3d12; }
+.parchment-actions { margin-top: auto; padding-top: 0.7em; display: flex; align-items: center; justify-content: flex-end; gap: 0.9rem; flex-wrap: wrap; }
+.parchment-actions button.link { color: #6b3f1a; min-height: 40px; display: inline-flex; align-items: center; }
+.parchment-actions button.primary { min-width: 8.5rem; }

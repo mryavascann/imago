@@ -7,6 +7,7 @@ import { LIFESPAN } from "../../../game/types";
 import { DrawnPart, Encrypted } from "../drawn";
 import { MiniStage } from "../MiniStage";
 import { FheStatus } from "../FheStatus";
+import { Parchment } from "../Parchment";
 
 const CONTROL_NAME: Record<TutorialControl, string> = {
   stats: "the four stat rails",
@@ -39,6 +40,30 @@ export function LessonCard({ lesson, phase, onNext, nextLabel }: { lesson: Lesso
         </button>
       )}
     </aside>
+  );
+}
+
+/** A lesson on the parchment sheet: the same words as the card, read once and closed (`onClose` runs after it left). */
+export function LessonParchment({ lesson, phase, onClose, closeLabel = "Got it" }: { lesson: Lesson; phase: "before" | "after"; onClose: () => void; closeLabel?: string }) {
+  const lines = phase === "before" ? lesson.before : lesson.after;
+  const control = phase === "before" ? lesson.highlight : lesson.afterHighlight;
+  return (
+    <Parchment
+      className="lesson-parchment"
+      eyebrow={
+        <>
+          Battle {lesson.battle} of {LIFESPAN} · {phase === "before" ? "before the battle" : "after the battle"}
+        </>
+      }
+      title={lesson.title}
+      closeLabel={closeLabel}
+      onClose={onClose}
+    >
+      {lines.map((l) => (
+        <p key={l}>{l}</p>
+      ))}
+      {control && <p className="lesson-look">Look at {CONTROL_NAME[control]}.</p>}
+    </Parchment>
   );
 }
 

@@ -54,6 +54,14 @@ export const markCardSeen = (creatureId: number) => saveSeen((s) => (s.cards.inc
 export const lessonSeen = (s: Seen, creatureId: number, battleNo: number): boolean => (s.lessons?.[creatureId] ?? 0) >= battleNo;
 export const markLessonSeen = (creatureId: number, battleNo: number) =>
   saveSeen((s) => (lessonSeen(s, creatureId, battleNo) ? s : { ...s, lessons: { ...s.lessons, [creatureId]: battleNo } }));
+/** Forgets a creature's dismissed lessons, so they open again (the dev pages' "reset"). */
+export const forgetLessonSeen = (creatureId: number) =>
+  saveSeen((s) => {
+    if (!s.lessons || !(creatureId in s.lessons)) return s;
+    const lessons = { ...s.lessons };
+    delete lessons[creatureId];
+    return { ...s, lessons };
+  });
 export const useLessonSeen = (creatureId: number, battleNo: number): boolean => lessonSeen(useStore(seenStore), creatureId, battleNo);
 
 /**

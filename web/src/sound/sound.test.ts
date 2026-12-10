@@ -6,7 +6,7 @@ import { sceneFor, type SceneId } from "../game/model/scene";
 import type { Step } from "../game/model/script";
 import { ANY_SCENARIO, simulate } from "../game/model/sim";
 import { HEART_DELAY_MS, RIVAL_RATE, soundsForBeat, type BeatMode, type Cue } from "./beats";
-import { CLICK_WAIT_MS, ClickGate, clickKind, routeSound, ROUTE_WAIT_MS, type ClickTarget } from "./clicks";
+import { CLICK_WAIT_MS, ClickGate, clickKind, DOES_NOT_CLAIM, PAPER_CLOSE, PAPER_OPEN, routeSound, ROUTE_WAIT_MS, type ClickTarget } from "./clicks";
 import { DEFAULT_LEVEL, DEFAULT_SETTINGS, effectiveGain, parseSettings, varied } from "./levels";
 import { allFiles, EMPTY_MANIFEST, parseManifest, pickFile, resolveEvent, resolveFirst } from "./manifest";
 import { musicFor, musicSceneFor, trackFor, MUSIC_EVENTS } from "./scene";
@@ -269,6 +269,22 @@ describe("clicks", () => {
     gate.click(ROUTE_WAIT_MS); // a double click is one sound
     queue.splice(0).forEach((f) => f());
     expect(played).toEqual(["ui-click", "ui-click"]);
+  });
+
+  it("the parchment sheet: paper-open / paper-close when the sound author adds them, ui-open / ui-back until then", () => {
+    expect(PAPER_OPEN).toEqual(["paper-open", "ui-open"]);
+    expect(PAPER_CLOSE).toEqual(["paper-close", "ui-back"]);
+    const m = parseManifest(real);
+    // today's sounds.json has no paper sounds: the existing panel sounds play
+    expect(resolveFirst(m, [...PAPER_OPEN])!.name).toBe(m.sfx["paper-open"] ? "paper-open" : "ui-open");
+    expect(resolveFirst(m, [...PAPER_CLOSE])!.name).toBe(m.sfx["paper-close"] ? "paper-close" : "ui-back");
+    const withPaper = parseManifest({ sfx: { "paper-open": { file: "sfx/p-o.mp3" }, "paper-close": { file: "sfx/p-c.mp3" }, "ui-open": { file: "a.mp3" }, "ui-back": { file: "b.mp3" } } });
+    expect(resolveFirst(withPaper, [...PAPER_OPEN])!.name).toBe("paper-open");
+    expect(resolveFirst(withPaper, [...PAPER_CLOSE])!.name).toBe("paper-close");
+    // both are events the game emits, and they are "the" sound of their click (they replace it)
+    for (const e of [...PAPER_OPEN, ...PAPER_CLOSE]) expect(EMITTED_EVENTS).toContain(e);
+    expect(DOES_NOT_CLAIM.has(PAPER_OPEN[0])).toBe(false);
+    expect(DOES_NOT_CLAIM.has(PAPER_CLOSE[0])).toBe(false);
   });
 
   it("page changes: back to the village, into a place, a step inside one", () => {

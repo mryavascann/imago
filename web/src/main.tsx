@@ -28,6 +28,7 @@ import "@fontsource/fredoka/latin-600.css";
 import "./styles.css";
 import "./shell.css";
 import "./setup.css";
+import "./parchment.css";
 
 const router = createBrowserRouter([
   {

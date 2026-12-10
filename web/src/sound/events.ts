@@ -21,6 +21,8 @@ export const EMITTED_EVENTS = [
   "ui-close",
   "ui-back",
   "ui-toggle",
+  "paper-open",
+  "paper-close",
   "error",
   "token-place",
   "token-remove",

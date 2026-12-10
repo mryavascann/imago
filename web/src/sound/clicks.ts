@@ -79,5 +79,12 @@ export function routeSound(from: SceneId, to: SceneId): "ui-back" | "ui-open" | 
   return "ui-click";
 }
 
+/**
+ * The parchment sheet (components/game/Parchment.tsx): its own paper sounds once the sound author adds them to
+ * sounds.json, the panel sounds until then (playSound plays the first one the manifest has).
+ */
+export const PAPER_OPEN = ["paper-open", "ui-open"] as const;
+export const PAPER_CLOSE = ["paper-close", "ui-back"] as const;
+
 /** Sounds that never replace a click (they are not "the" sound of an interaction). */
 export const DOES_NOT_CLAIM = new Set(["ui-hover", "ui-click"]);

@@ -13,7 +13,7 @@ import { disarmEvolution, draftStore, markLessonSeen, useArmed, useLessonSeen } 
 import { RuleCard } from "../../components/game/RuleCard";
 import { MiniStage } from "../../components/game/MiniStage";
 import { StatRail, TokenTray } from "../../components/game/StatRail";
-import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
+import { Highlight, LessonCard, LessonParchment } from "../../components/game/tutorial/Tutorial";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { FocusFeedback, NatureGuide } from "../../components/game/NatureGuide";
 import { SignsStrip } from "../../components/game/SignsStrip";
@@ -41,7 +41,7 @@ import {
 } from "../../game/model/career";
 import { BUDGET, DEFAULT_STATS, MAX_STAT, maxFor, pointsLeft, setStat, setupProblems, type Stats } from "../../game/model/setup";
 import type { Settlement } from "../../game/model/settlement";
-import { lessonFor, type TutorialControl } from "../../game/model/tutorial";
+import { lessonFor, lessonRings, lessonSheetOpen, type TutorialControl } from "../../game/model/tutorial";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature } from "../../game/types";
 import { loadSigns } from "../../game/signs";
 import { useStore } from "../../lib/store";
@@ -121,9 +121,10 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   // dismissed once per creature and battle, kept in this browser (leaving for the Lab or the Nest and coming back
   // does not reopen it)
   const lessonSeen = useLessonSeen(c.id, nextNo);
-  // the lesson's control, and the control the previous lesson pointed at after its battle (notes, gate)
+  // the lesson's control, and the control the previous lesson pointed at after its battle (notes, gate); the ring
+  // stays after the lesson's sheet is closed, so the player finds what it talked about
   const prevLesson = firstGame ? lessonFor(nextNo - 1) : null;
-  const ring = (k: TutorialControl) => isOwner && !lessonSeen && (lesson?.highlight === k || prevLesson?.afterHighlight === k);
+  const ring = (k: TutorialControl) => isOwner && lessonRings(lesson, prevLesson, k);
   // a failed attempt keeps what was sealed: the draft starts from it, so "Try again" sends the same inputs
   const failedDraft = flow.record && flow.record.creatureId === c.id && flow.record.action.phase === "failed" && !flow.record.battleId ? flow.record : null;
 
@@ -243,7 +244,8 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
         : `Battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`;
   const playing = !careerOver && !rivalGone && !!rival;
   const sealLabel = evolve && gate.open ? "Seal, evolve and battle" : "Seal and battle";
-  const lessonOpen = !!lesson && !careerOver && isOwner && !lessonSeen;
+  // the lesson flies in on a parchment once; never over a battle or permit being signed or sent
+  const lessonOpen = lessonSheetOpen({ lesson, careerOver, isOwner, seen: lessonSeen, busy: flow.busy || !!inFlight || permitBusy });
   // the one line under the primary action: what still blocks it, else what the battle carries
   const blocker = !isOwner
     ? null
@@ -440,11 +442,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
         </div>
       )}
 
-      {lessonOpen && lesson && (
-        <div className="sg-overlay" role="presentation">
-          <LessonCard lesson={lesson} phase="before" onNext={() => markLessonSeen(c.id, nextNo)} nextLabel="Got it" />
-        </div>
-      )}
+      {lessonOpen && lesson && <LessonParchment key={`${c.id}-${nextNo}`} lesson={lesson} phase="before" onClose={() => markLessonSeen(c.id, nextNo)} closeLabel="Got it" />}
 
       {help && (
         <SetupHelp
