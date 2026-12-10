@@ -1,5 +1,5 @@
 {
- "note": "event -> file (relative to cikti/audio), volume 0-1, loop. Music: the A tracks are final (Bugra, 10 Dec). Jingles: Google Lyria 3.5, one per moment, cut at their own endings (10 Dec set; sting-evolve is the fallback and equals sting-evolve-plain). Effects: Kenney CC0 packs (see sfx/_kaynak.json).",
+ "note": "event -> file (relative to cikti/audio), volume 0-1, loop. Music: the A tracks are final (Bugra, 10 Dec). Jingles: Google Lyria 3.5, one per moment, cut at their own endings (10 Dec set; sting-evolve is the fallback and equals sting-evolve-plain). Effects: three Kenney CC0 packs (Interface Sounds, Impact Sounds, RPG Audio) (see sfx/_kaynak.json).",
  "music": {
   "music-battle": {
    "file": "music/music-battle-a.mp3",
@@ -107,6 +107,14 @@
   "ko": {
    "file": "sfx/ko.mp3",
    "volume": 0.85
+  },
+  "paper-close": {
+   "file": "sfx/paper-close.mp3",
+   "volume": 0.7
+  },
+  "paper-open": {
+   "file": "sfx/paper-open.mp3",
+   "volume": 0.7
   },
   "round-start": {
    "file": "sfx/round-start.mp3",

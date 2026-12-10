@@ -103,4 +103,4 @@ Tests today: rules 51, contracts 144, web 254. Contract tests run on the FHEVM m
 
 The drawings and UI parts are AI-assisted originals prepared with `tools/art` (see [docs/art-pipeline.md](docs/art-pipeline.md)). Fonts: Lilita One and Fredoka, under the SIL Open Font License.
 
-Music and jingles are AI-generated originals; sound effects are from Kenney's Interface Sounds and Impact Sounds packs (CC0). Every sound is named in `assets/audio/sounds.json`, so a file can be swapped without touching code; sound starts after your first click and has its own switch and levels in the header.
+Music and jingles are AI-generated originals; sound effects are from Kenney's Interface Sounds, Impact Sounds and RPG Audio packs (CC0). Every sound is named in `assets/audio/sounds.json`, so a file can be swapped without touching code; sound starts after your first click and has its own switch and levels in the header.
