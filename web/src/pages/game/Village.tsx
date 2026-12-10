@@ -17,6 +17,7 @@ import { Sprite, useManifest } from "../../components/Sprite";
 import { battleFlow } from "../../game/battleFlow";
 import { armedFor } from "../../game/model/armed";
 import { artOf, isFirstGame } from "../../game/model/career";
+import { DISCLAIMER } from "../../game/model/disclaimer";
 import { placeHref, type Place } from "../../game/model/scene";
 import { villageView, type VillageCreature } from "../../game/model/village";
 import { armedStore, seenStore } from "../../game/localState";
@@ -157,9 +158,7 @@ export function Village() {
       <div className="village-fhe">
         <FheStatus />
       </div>
-      <p className="village-foot">
-        Sepolia testnet · not audited, endorsed or operated by Zama
-      </p>
+      <p className="village-foot">{DISCLAIMER}</p>
     </div>
   );
 }

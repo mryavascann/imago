@@ -4,6 +4,8 @@
 // Then the button. Everything is in screen pixels of the entry screen (introLayout), so the motion and the layout
 // (name, egg, button, disclaimer) share one source; EntryScreen.tsx writes each frame's transforms to the DOM.
 
+import { disclaimerLines } from "./disclaimer";
+
 /** The beats (ms from the start of the intro). */
 export const BEAT = {
   /** The flyer starts coming in. */
@@ -57,8 +59,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export function introLayout(w: number, h: number): IntroLayout {
   const portrait = h > w;
   const pad = Math.max(10, h * 0.02);
-  // the disclaimer (12 px text, 1.25 line height) is one line from 350 px up (about 325 px wide), two below
-  const footH = w < 350 ? 30 : 16;
+  // the disclaimer (12 px text, 1.25 line height): as many lines as it takes at 92 % of the width
+  const footH = disclaimerLines(w) * 15;
   const foot = { top: h - pad - footH, h: footH };
   const button = { h: 58, w: Math.min(330, w - 48), y: foot.top - Math.max(14, h * 0.045) - 29 };
   const size = clamp(portrait ? Math.min(w * 0.2, h * 0.11) : Math.min(w * 0.11, h * 0.15), 44, 132);

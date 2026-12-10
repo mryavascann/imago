@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { disclaimerLines } from "./disclaimer";
 import { BEAT, eggStageAt, introFrame, introLayout, type IntroLayout } from "./introMotion";
 
 const SIZES = [
@@ -43,7 +44,9 @@ describe("the in-engine intro: layout", () => {
       expect(L.title.top).toBeGreaterThan(0);
       expect(L.title.bottom).toBeLessThan(eggTop);
       expect(L.egg.foot).toBeLessThan(btnTop);
-      expect(btnBottom).toBeLessThan(L.foot.top);
+      // the button at least 8 px above the disclaimer, which takes its real number of lines
+      expect(btnBottom).toBeLessThanOrEqual(L.foot.top - 8);
+      expect(L.foot.h).toBe(disclaimerLines(w) * 15);
       expect(L.foot.top + L.foot.h).toBeLessThanOrEqual(h);
       // the button fits the width with a margin
       expect(L.button.w).toBeLessThanOrEqual(w - 24);

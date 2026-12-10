@@ -12,6 +12,7 @@ import { EvolutionOutcomes } from "../components/game/arena/EvolutionReveal";
 import { ClassStamp, DrawnIcon, DrawnPart, Encrypted, StatIcon } from "../components/game/drawn";
 import { NatureGuide } from "../components/game/NatureGuide";
 import { FIRST_GAME_HEARTS_LINE } from "../game/model/terms";
+import { DISCLAIMER } from "../game/model/disclaimer";
 import { RuleCard } from "../components/game/RuleCard";
 import { Term } from "../components/game/Term";
 import { Sprite, Still, useManifest } from "../components/Sprite";
@@ -306,7 +307,7 @@ export function HowToPlay() {
             </Link>
           </p>
           <footer className="how-foot muted small">
-            <p>This project is not audited, endorsed or operated by Zama. Sepolia testnet.</p>
+            <p>{DISCLAIMER}</p>
             <p>
               Updates:{" "}
               <a href="https://x.com/play_imago" target="_blank" rel="noreferrer">

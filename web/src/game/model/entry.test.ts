@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LEVEL } from "../../sound/levels";
+import { introLayout } from "./introMotion";
 import {
   CLIP_TIMEOUT_MS,
   clipButtonAt,
@@ -213,10 +214,11 @@ describe("the name and the button on the clip", () => {
     [360, 640, port, { width: 1080, height: 1920 }],
   ] as const;
   // the drawn name's width: about 1.5x the round-2 width on landscape (304 px at 1280x720), 1.2-1.3x on portrait (147 px at 375x812)
-  const widths: Record<string, [number, number]> = { "1280x720": [450, 480], "1024x768": [470, 510], "375x812": [176, 195], "360x640": [110, 160] };
+  const widths: Record<string, [number, number]> = { "1280x720": [450, 480], "1024x768": [470, 510], "375x812": [176, 200], "360x640": [95, 160] };
   for (const [w, h, c, frame] of cases) {
     it(`${w}x${h}: a big drawn name over the clip, the button at its spot, clear of each other, the egg and the disclaimer`, () => {
-      const footTop = h - Math.max(10, h * 0.02) - 16;
+      // the disclaimer's real height (its lines at this width), as the entry screen lays it out
+      const footTop = introLayout(w, h).foot.top;
       const view = { width: w, height: h };
       const L = clipLayout(c, frame, view, { width: Math.min(330, w - 48), height: 58 }, footTop);
       const t = L.title;

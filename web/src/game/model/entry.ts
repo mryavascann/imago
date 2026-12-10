@@ -207,7 +207,8 @@ const NAME_EM = 1.3;
  * stand right above it, so only their feet.
  */
 export function nameReach(frame: Size): number {
-  return frame.height > frame.width ? 0.03 : 0.07;
+  // portrait: 4 % (the two-line disclaimer lifts the button; the name keeps its size by reaching over the feet)
+  return frame.height > frame.width ? 0.04 : 0.07;
 }
 
 /**

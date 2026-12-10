@@ -46,9 +46,8 @@ import { ENTER_SOUND } from "../../sound/clicks";
 import { useManifest } from "../Sprite";
 import { usePrefersReducedMotion } from "./motion";
 import { Wordmark } from "./Wordmark";
+import { DISCLAIMER } from "../../game/model/disclaimer";
 
-/** The disclaimer line of the village footer, word for word. */
-const DISCLAIMER = "Sepolia testnet · not audited, endorsed or operated by Zama";
 /** The intro starts when its drawings are loaded, or after this long whatever is missing (it never waits longer). */
 const ART_WAIT_MS = 1200;
 

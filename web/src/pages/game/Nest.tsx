@@ -212,7 +212,7 @@ export function Nest() {
           <div className="nest-pop panel slim pop-in" role="dialog" aria-label="The pool">
             <p className="small">
               <strong>{pool.data[0].players}</strong> player creatures and <strong>{pool.data[0].seeds}</strong> seed creatures are waiting to be challenged (
-              {pool.data[0].unevolved} unevolved, {pool.data[0].evolved} evolved). <strong>{pool.data[2].count}</strong> sealed hatchlings are waiting to be
+              {pool.data[0].unevolved} unevolved, {pool.data[0].evolved} evolved). <strong>{pool.data[2].count}</strong> sealed hunchlings are waiting to be
               reserved by a first game. {pool.data[1].creatures} hatched so far, {pool.data[1].battles} battles fought, {pool.data[1].radiant} Radiant evolutions.
             </p>
             <button onClick={() => setPoolOpen(false)}>Close</button>
