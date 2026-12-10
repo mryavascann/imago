@@ -35,7 +35,6 @@ import {
   formatX2,
   gateFor,
   isFirstGame,
-  heartsView,
   lastHeartWarning,
   lossesOf,
   projectCareer,
@@ -48,6 +47,7 @@ import { loadSigns } from "../../game/signs";
 import { useStore } from "../../lib/store";
 import { usePanelSound } from "../../sound";
 import { invalidateMine } from "../../game/useMine";
+import { useOwnView } from "../../game/useOwnView";
 import { isTerminal } from "../../tx/status";
 
 const PERMIT_REASON = "lets your browser decrypt only your own battle signs";
@@ -103,12 +103,15 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 
   const projected = useMemo(() => projectCareer(c, pending ? (settlement?.values ?? null) : null), [c, pending, settlement]);
   const careerNow = projected;
-  const hearts = heartsView(c, pending && settlement ? projected : null);
   const gate = gateFor(projected);
   const ownClass: EvolutionClass = projected.evolution?.class ?? "none";
   const radiant = ownClass === "radiant";
-  const ruledOut = ownClass === "plain" ? c.guessAffinity : null;
-  const ownElementKnown = c.evoClass !== "none" ? c.element : settlement?.values.evolution?.element;
+  // what the player may see: the last battle's result (and an evolution it carried) stays hidden until it is watched
+  const view = useOwnView(c, pending, settlement?.values ?? null, isOwner);
+  const masked = view.masked;
+  const shownClass: EvolutionClass = view.career.evolution?.class ?? "none";
+  const ruledOut = shownClass === "plain" ? c.guessAffinity : null;
+  const ownElementKnown = c.evoClass !== "none" ? c.element : masked ? undefined : settlement?.values.evolution?.element;
 
   // --- setup draft
   // --- first game: the lesson of the next battle (content in game/model/tutorial.ts)
@@ -161,11 +164,12 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const problems = setupProblems(stats, focusToSend);
   const rivalPublic = rival && rival.evoClass !== "none" ? rival.element : undefined;
   const expected = useMemo(
-    () => (pointsLeft(stats) === 0 ? expectedRange({ setup: stats, evolution: ownClass, ownElement: ownElementKnown, opponentElement: rivalPublic }) : null),
-    [stats, ownClass, ownElementKnown, rivalPublic],
+    () => (pointsLeft(stats) === 0 ? expectedRange({ setup: stats, evolution: shownClass, ownElement: ownElementKnown, opponentElement: rivalPublic }) : null),
+    [stats, shownClass, ownElementKnown, rivalPublic],
   );
 
-  const signs = useAsync(() => loadSigns(c), [c.id, c.battlesPlayed, settlement?.battleId]);
+  const hide = view.toWatch?.battleId ?? 0;
+  const signs = useAsync(() => loadSigns(c, hide), [c.id, c.battlesPlayed, settlement?.battleId, hide]);
 
   // --- permit
   const permit = useAsync(async () => (wallet && isOwner ? hasPermit(wallet.ethereum, [GAME]) : false), [wallet?.account, isOwner]);
@@ -223,7 +227,20 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 
   const fled = projected.status === "fled";
   // the rules engine says whether a loss would make it flee (never in a first game); the words depend on the mode
-  const lastHeartLine = !careerOver && fleesIfLost(careerNow, evolve && gate.open) ? lastHeartWarning(careerNow.mode, gate.open && !evolve) : null;
+  // (not while the last battle is unwatched: the warning would tell its result)
+  const lastHeartLine = !masked && !careerOver && fleesIfLost(careerNow, evolve && gate.open) ? lastHeartWarning(careerNow.mode, gate.open && !evolve) : null;
+  const toWatch = view.toWatch && view.marker ? { ...view.toWatch, marker: view.marker } : null;
+  // the career ended in the unwatched battle (its sixth, or a flee): the board only leads to that battle
+  const watchFirst = !!toWatch && careerOver;
+  const head = masked
+    ? c.battlesPlayed >= LIFESPAN
+      ? "Career over"
+      : `Battle ${c.battlesPlayed + 1} of ${LIFESPAN}`
+    : fled
+      ? "Fled"
+      : careerOver
+        ? "Career over"
+        : `Battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`;
   const playing = !careerOver && !rivalGone && !!rival;
   const sealLabel = evolve && gate.open ? "Seal, evolve and battle" : "Seal and battle";
   const lessonOpen = !!lesson && !careerOver && isOwner && !lessonSeen;
@@ -259,14 +276,26 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
               {name} <small>#{c.id}</small>
             </strong>
             <span className="sg-me-line">
-              {fled ? "Fled" : careerOver ? "Career over" : `Battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`} · {projected.wins} won,{" "}
-              {!pending || settlement ? projected.battlesPlayed - projected.wins : lossesOf(c)} lost
-              {ownClass !== "none" && <> · {CLASS_LABEL[ownClass as "radiant"]}</>}
+              <span className="sg-me-part">{head}</span> ·{" "}
+              <span className="sg-me-part">
+                {view.wins} won, {view.losses} lost
+              </span>
+              {shownClass !== "none" && (
+                <>
+                  {" · "}
+                  <span className="sg-me-part">{CLASS_LABEL[shownClass as "radiant"]}</span>
+                </>
+              )}
             </span>
-            <HeartsDisplay view={hearts} compact />
+            <HeartsDisplay view={view.hearts} compact />
+            {toWatch && (
+              <Link className="sg-me-watch to-watch" to={`/arena/${toWatch.battleId}`}>
+                {toWatch.marker}
+              </Link>
+            )}
           </div>
         </div>
-        {!careerOver && (
+        {!careerOver && !masked && (
           <Highlight on={ring("gate") || ring("evolve")}>
             <div className={`sg-gate tone-${gate.tone}`} role="status">
               <span className="sg-gate-head">
@@ -293,18 +322,26 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 
       <div className="sg-board panel">
         <div className="sg-board-head">
-          <h2>{fled ? "It fled" : careerOver ? "Career over" : rivalGone ? "New rival" : "Your setup"}</h2>
+          <h2>{watchFirst && toWatch ? `Battle ${toWatch.battleNo} is fought` : fled ? "It fled" : careerOver ? "Career over" : rivalGone ? "New rival" : "Your setup"}</h2>
           {playing && <TokenTray left={pointsLeft(stats)} total={BUDGET} />}
           <button type="button" className="sg-help-btn" onClick={() => setHelp(true)} aria-label="Help, rules and your notes" title="Help, rules and your notes">
             ?
           </button>
         </div>
 
-        {fled && <p className="notice fled">{FLED_TEXT}</p>}
+        {fled && !masked && <p className="notice fled">{FLED_TEXT}</p>}
+        {watchFirst && toWatch && (
+          <div className="card" id="seal">
+            <p>Watch it to see what comes next.</p>
+            <Link className="button primary big" to={`/arena/${toWatch.battleId}`} viewTransition>
+              Watch battle {toWatch.battleNo} →
+            </Link>
+          </div>
+        )}
         {wallet && !isOwner && <p className="notice">This creature belongs to {c.owner}. Connect that wallet to play it.</p>}
         {pending > 0 && settleErr ? <ErrorBox error={settleErr} onRetry={() => setSettleTry((t) => t + 1)} /> : null}
-        {careerOver && pending > 0 && settlement && <CareerEnd c={c} pending={pending} settlement={settlement} tx={tx} reload={reload} fled={fled} />}
-        {careerOver && pending > 0 && !settlement && !settleErr && <Waiting text={settleNote} since={settleStart} />}
+        {careerOver && !masked && pending > 0 && settlement && <CareerEnd c={c} pending={pending} settlement={settlement} tx={tx} reload={reload} fled={fled} />}
+        {careerOver && !masked && pending > 0 && !settlement && !settleErr && <Waiting text={settleNote} since={settleStart} />}
         {!careerOver && rivalGone && <Rematch c={c} tx={tx} reload={reload} />}
 
         {playing && (
@@ -326,7 +363,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
             </Highlight>
             <Highlight on={ring("focus")}>
               <div className="sg-focus">
-                {radiant ? (
+                {shownClass === "radiant" ? (
                   <p className="muted">Radiant: its attunement is permanent, so the focus no longer matters.</p>
                 ) : tutorialFocus !== null ? (
                   <p className="muted">
@@ -351,7 +388,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                   </p>
                 </Highlight>
               )}
-              {!radiant && <FocusFeedback focus={focusToSend} brief />}
+              {shownClass !== "radiant" && <FocusFeedback focus={focusToSend} brief />}
             </div>
           </>
         )}
@@ -362,7 +399,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
           <div className="sg-action-text">
             {lastHeartLine ? (
               <p className="warn-heart">{lastHeartLine}</p>
-            ) : hearts.nextProtected ? (
+            ) : view.hearts.nextProtected ? (
               <p className="sg-protected">
                 This battle is <Term k="protected">protected</Term>: losing it costs no heart.
               </p>
@@ -414,8 +451,8 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
           onClose={() => setHelp(false)}
           lesson={lesson && !careerOver ? lesson : null}
           rival={rival}
-          signs={<SignsStrip signs={signs.data ?? []} loading={signs.loading} />}
-          gate={gate}
+          signs={<SignsStrip signs={signs.data ?? []} loading={signs.loading} toWatch={toWatch} />}
+          gate={masked ? null : gate}
           suggested={!!lesson?.suggestedSetup && nextNo === 1}
         />
       )}
@@ -436,7 +473,8 @@ function SetupHelp({
   lesson: ReturnType<typeof lessonFor> | null;
   rival: Creature | null;
   signs: React.ReactNode;
-  gate: ReturnType<typeof gateFor>;
+  /** null while the last battle is unwatched (the gate would tell its result). */
+  gate: ReturnType<typeof gateFor> | null;
   suggested: boolean;
 }) {
   useEffect(() => {
@@ -466,14 +504,16 @@ function SetupHelp({
               "If the focus matches your creature's hidden affinity, that stat gets stronger for this battle.",
             ]}
           />
-          <RuleCard
-            title="Evolution"
-            items={[
-              <>
-                <strong>{gate.headline}.</strong> {gate.detail}
-              </>,
-            ]}
-          />
+          {gate && (
+            <RuleCard
+              title="Evolution"
+              items={[
+                <>
+                  <strong>{gate.headline}.</strong> {gate.detail}
+                </>,
+              ]}
+            />
+          )}
           {rival && <RivalFacts rival={rival} />}
           <NatureGuide />
           <details className="setup-notes" open>

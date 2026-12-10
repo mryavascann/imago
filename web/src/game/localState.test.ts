@@ -1,7 +1,7 @@
 // What the player already saw stays seen: a first-game lesson dismissed for a creature does not open again when the
 // player leaves the Arena setup (for the Lab, the Nest) and comes back.
 import { describe, expect, it } from "vitest";
-import { lessonSeen, markLessonSeen, seenStore } from "./localState";
+import { battleWatched, lessonSeen, markBattleWatched, markLessonSeen, seenStore } from "./localState";
 
 describe("lesson seen-state", () => {
   it("remembers a dismissed lesson per creature and battle", () => {
@@ -17,5 +17,16 @@ describe("lesson seen-state", () => {
 
   it("reads an older stored shape without lessons", () => {
     expect(lessonSeen({ notes: {}, cards: [] }, 1, 1)).toBe(false);
+  });
+});
+
+describe("watched battles", () => {
+  it("remembers a battle played to its end, per battle id", () => {
+    expect(battleWatched(seenStore.get(), 77)).toBe(false);
+    markBattleWatched(77);
+    expect(battleWatched(seenStore.get(), 77)).toBe(true);
+    expect(battleWatched(seenStore.get(), 78)).toBe(false);
+    expect(battleWatched(seenStore.get(), 0)).toBe(false);
+    expect(battleWatched({ notes: {}, cards: [] }, 77)).toBe(false);
   });
 });

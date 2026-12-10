@@ -7,8 +7,9 @@ import { classAtBattle } from "./model/career";
 import { ownerView, signsOf, type BattleSigns } from "./model/script";
 import type { Creature } from "./types";
 
-export async function loadSigns(c: Creature): Promise<BattleSigns[]> {
-  const ids = c.battles.slice(0, c.battlesPlayed).filter(Boolean);
+/** `hide`: a fought battle the player has not watched yet (its signs would tell its result): left out. */
+export async function loadSigns(c: Creature, hide = 0): Promise<BattleSigns[]> {
+  const ids = c.battles.slice(0, c.battlesPlayed).filter((id) => id && id !== hide);
   const out = await Promise.all(
     ids.map(async (id) => {
       const view = viewCache.get(id, "challenger");

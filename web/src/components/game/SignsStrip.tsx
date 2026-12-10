@@ -10,7 +10,8 @@ import { Term } from "./Term";
 
 const ARROW = { above: "↑", inside: "", below: "↓" } as const;
 
-export function SignsStrip({ signs, loading }: { signs: BattleSigns[]; loading: boolean }) {
+/** `toWatch`: a fought battle not watched yet; its row only says so (with the way to the replay), never its signs. */
+export function SignsStrip({ signs, loading, toWatch }: { signs: BattleSigns[]; loading: boolean; toWatch?: { battleId: number; battleNo: number; marker: string } | null }) {
   const { manifest } = useManifest();
   const arenaName = (a: number) => manifest?.arenas[String(a)]?.displayName ?? String(a);
   const summary = summarizeSigns(signs);
@@ -20,8 +21,8 @@ export function SignsStrip({ signs, loading }: { signs: BattleSigns[]; loading: 
         <DrawnIcon name="icon-nav-notes" /> Your notes
       </h2>
       {loading && signs.length === 0 && <Waiting text="Collecting the signs of your earlier battles…" />}
-      {!loading && signs.length === 0 && <p className="muted">No battles in this browser yet. After each battle its signs are noted here, side by side.</p>}
-      {signs.length > 0 && (
+      {!loading && signs.length === 0 && !toWatch && <p className="muted">No battles in this browser yet. After each battle its signs are noted here, side by side.</p>}
+      {(signs.length > 0 || !!toWatch) && (
         <div className="table-scroll">
           <table className="kv signs-table stack">
             <thead>
@@ -79,6 +80,16 @@ export function SignsStrip({ signs, loading }: { signs: BattleSigns[]; loading: 
                   </td>
                 </tr>
               ))}
+              {toWatch && (
+                <tr className="to-watch-row">
+                  <td data-label="Battle">{toWatch.battleNo}</td>
+                  <td colSpan={6}>
+                    <Link className="to-watch" to={`/arena/${toWatch.battleId}`}>
+                      {toWatch.marker}
+                    </Link>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

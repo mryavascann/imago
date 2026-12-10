@@ -31,6 +31,7 @@ import { LIFESPAN, SEED_KIND, type Battle, type Creature } from "../../game/type
 import { PATH_OF_AFFINITY } from "@imago/rules";
 import { useStore } from "../../lib/store";
 import { invalidateMine } from "../../game/useMine";
+import { markBattleWatched } from "../../game/localState";
 import { advance, isTerminal, startAction, type ActionStatus } from "../../tx/status";
 
 export function Arena() {
@@ -304,6 +305,8 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
           steps={script!}
           outcome={outcome}
           hearts={role === "challenger" && c.lastBattle === b.id ? stageHearts(heartsView(c, projected)) : undefined}
+          /* played to its end or skipped to it: the own screens may now show this battle's result */
+          onDone={role === "challenger" ? () => markBattleWatched(b.id) : undefined}
           extra={role !== "spectator" ? <NatureGuide /> : null}
         >
           {role === "challenger" ? (

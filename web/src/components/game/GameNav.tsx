@@ -12,7 +12,24 @@ import { SignsStrip } from "./SignsStrip";
 
 export type NextStep = { label: string; to?: string; onClick?: () => void; disabled?: boolean; title?: string };
 
-export function GameNav({ where, next, notes, home = false }: { where?: string; next?: NextStep | null; /** Creature whose battle notes the nav offers. */ notes?: Creature | null; /** On the Nest itself (no back link). */ home?: boolean }) {
+export type ToWatch = { battleId: number; battleNo: number; marker: string };
+
+export function GameNav({
+  where,
+  next,
+  notes,
+  toWatch = null,
+  home = false,
+}: {
+  where?: string;
+  next?: NextStep | null;
+  /** Creature whose battle notes the nav offers. */
+  notes?: Creature | null;
+  /** The player's fought battle not watched yet: its signs stay out of the notes. */
+  toWatch?: ToWatch | null;
+  /** On the Nest itself (no back link). */
+  home?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   usePanelSound(open);
   const showNotes = !!notes && notes.battlesPlayed > 0;
@@ -41,16 +58,17 @@ export function GameNav({ where, next, notes, home = false }: { where?: string; 
             </button>
           ))}
       </span>
-      {showNotes && open && <NotesPanel c={notes!} onClose={() => setOpen(false)} />}
+      {showNotes && open && <NotesPanel c={notes!} toWatch={toWatch} onClose={() => setOpen(false)} />}
     </nav>
   );
 }
 
-function NotesPanel({ c, onClose }: { c: Creature; onClose: () => void }) {
-  const signs = useAsync(() => loadSigns(c), [c.id, c.battlesPlayed]);
+function NotesPanel({ c, toWatch, onClose }: { c: Creature; toWatch: ToWatch | null; onClose: () => void }) {
+  const hide = toWatch?.battleId ?? 0;
+  const signs = useAsync(() => loadSigns(c, hide), [c.id, c.battlesPlayed, hide]);
   return (
     <div className="game-nav-panel" role="region" aria-label={`Battle notes of creature #${c.id}`}>
-      <SignsStrip signs={signs.data ?? []} loading={signs.loading} />
+      <SignsStrip signs={signs.data ?? []} loading={signs.loading} toWatch={toWatch} />
       <button type="button" className="link" onClick={onClose}>
         Close the notes
       </button>

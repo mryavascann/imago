@@ -31,7 +31,7 @@ import { noteCreatedId, readPoolCounts, readStock, readTotals } from "../../game
 import { rowState, type Row } from "../../game/myCreatures";
 import { invalidateMine, useFirstGameOpen, useMine } from "../../game/useMine";
 import { useAsync, useInterval, useTx } from "../../game/hooks";
-import { artOf, creatureLabel, FLED_TEXT, formatX2, freePlayHatchOpen, isFirstGame, lossesOf } from "../../game/model/career";
+import { artOf, creatureLabel, FLED_TEXT, formatX2, freePlayHatchOpen, isFirstGame } from "../../game/model/career";
 import { receiptEvents } from "../../game/tx";
 import { CLASS_LABEL, LIFESPAN, MODE_FIRST_GAME, MODE_FREE } from "../../game/types";
 import { useStore } from "../../lib/store";
@@ -332,9 +332,13 @@ function CreaturePlate({ row }: { row: Row }) {
       </p>
       <HeartsDisplay view={s.hearts} compact />
       <p className="nest-plate-line">
-        Battle {s.projected.battlesPlayed}/{LIFESPAN} · <DrawnIcon name="icon-trophy" /> {s.projected.wins} won
+        Battle {s.fought}/{LIFESPAN} · <DrawnIcon name="icon-trophy" /> {s.wins} won
       </p>
-      {s.pending.kind !== "none" ? (
+      {s.toWatch && s.marker ? (
+        <Link className="nest-plate-note strong to-watch" to={`/arena/${s.toWatch.battleId}`}>
+          {s.marker}
+        </Link>
+      ) : s.pending.kind !== "none" ? (
         <p className={`nest-plate-note ${s.pending.kind === "unread" ? "strong" : ""}`}>{s.pending.text}</p>
       ) : s.projected.status === "fled" ? (
         <p className="nest-plate-note fled-line">{FLED_TEXT}</p>
@@ -468,12 +472,20 @@ function CreatureRow({ row }: { row: Row }) {
         </h3>
         {!c.seed && (
           <p>
-            <HeartsDisplay view={s.hearts} compact /> · battle {c.battlesPlayed}/{LIFESPAN} · {c.wins} won, {lossesOf(c)} lost · {evo}
+            <HeartsDisplay view={s.hearts} compact /> · battle {c.battlesPlayed}/{LIFESPAN} · {s.wins} won, {s.losses} lost · {evo}
             {c.status === "retired" && <> · score {formatX2(c.scoreX2)}</>}
           </p>
         )}
         {c.endReason === "fled" && <p className="fled-line">{FLED_TEXT}</p>}
-        {s.pending.kind !== "none" && <p className="muted">{s.pending.text}</p>}
+        {s.toWatch && s.marker ? (
+          <p>
+            <Link className="to-watch" to={`/arena/${s.toWatch.battleId}`}>
+              {s.marker}
+            </Link>
+          </p>
+        ) : (
+          s.pending.kind !== "none" && <p className="muted">{s.pending.text}</p>
+        )}
         {c.seed && <p className="muted">Seed creature · {c.defenses} defences</p>}
         <div className="row">
           {action && (

@@ -32,6 +32,7 @@
 .sg-me-text strong { font: 400 1.15rem/1.1 var(--font-display); }
 .sg-me-text strong small { font-size: 0.75em; }
 .sg-me-line { font-size: 0.85rem; }
+.sg-me-watch { font-size: 0.8rem; line-height: 1.2; white-space: nowrap; }
 .sg-me-art { display: grid; place-items: center; padding: 0.6rem; }
 .sg-gate {
   display: grid; gap: 0.35rem; padding: 0.4rem 0.6rem; border-radius: 14px; color: var(--fg); background: var(--card); border: 3px solid var(--ink); font-size: 0.9rem;
@@ -198,4 +199,19 @@
   .sg-action-text { font-size: 0.76rem; }
   .sg-seal { width: 100%; min-height: 46px; }
   .sg-drawer { border-radius: 0; }
+}
+/* a short phone (360 x 640): the creature's line breaks between its parts instead of being cut, and the "?" clears the
+   first stat row's "+" */
+@container scene (max-width: 700px) and (max-height: 680px) {
+  .sg-me-text .sg-me-line { white-space: normal; overflow: visible; text-overflow: clip; font-size: 0.7rem; line-height: 1.05; }
+  .sg-me { padding-block: 0.1rem; }
+  .sg-gate { padding-block: 0.1rem; }
+  .sg-gate .armed-line { padding-block: 0.05rem; }
+  .sg-gate .armed-line .button, .sg-gate .armed-line button { min-height: 26px; height: 26px; }
+  .sg-me-part { white-space: nowrap; }
+  .sg-me-watch { font-size: 0.68rem; }
+  .sg-board-head .sg-help-btn { top: 1px; width: 30px; height: 30px; min-height: 30px; font-size: 1.05rem; }
+  /* the rival's stage keeps the height of the creature's panel beside it */
+  .sg-side .rival-preview, .sg-side .rival-preview .mini-stage { height: 100%; }
+  .sg-side .rival-preview .mini-stage { aspect-ratio: auto; }
 }

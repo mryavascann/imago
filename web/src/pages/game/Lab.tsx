@@ -20,7 +20,8 @@ import { getSettlement } from "../../game/decrypt";
 import { useAsync } from "../../game/hooks";
 import { armEvolution, disarmEvolution, useArmed } from "../../game/localState";
 import { armedFor, guessText, type ArmedEvolution } from "../../game/model/armed";
-import { artOf, formatX2, gateFor, heartsView, isFirstGame, projectCareer } from "../../game/model/career";
+import { artOf, formatX2, gateFor, isFirstGame, projectCareer } from "../../game/model/career";
+import { useOwnView } from "../../game/useOwnView";
 import type { Settlement } from "../../game/model/settlement";
 import { inPlay } from "../../game/myCreatures";
 import { useMine } from "../../game/useMine";
@@ -91,9 +92,12 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
   const { settlement, error, retry } = useSettlement(pending);
   const projected = projectCareer(c, pending ? (settlement?.values ?? null) : null);
   const gate = gateFor(projected);
+  // what the player may see: the last battle's result stays hidden until it is watched
+  const view = useOwnView(c, pending, settlement?.values ?? null, isOwner);
   const art = artOf(c);
   const name = useArtName(art.ref);
-  const signs = useAsync(() => loadSigns(c), [c.id, c.battlesPlayed]);
+  const hide = view.toWatch?.battleId ?? 0;
+  const signs = useAsync(() => loadSigns(c, hide), [c.id, c.battlesPlayed, hide]);
   const nextBattle = projected.battlesPlayed + 1;
   const first = isFirstGame(c);
   const endOfLife = first && nextBattle === LIFESPAN && !projected.evolution;
@@ -106,8 +110,10 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
 
   if (c.seed) return <Navigate to={`/card/${c.id}`} replace />;
   const decided = !pending || !!settlement;
-  const canArm = isOwner && decided && gate.open && projected.status === "active";
-  const evolved = projected.evolution && projected.evolution.class !== "none" ? projected.evolution.class : c.evoClass !== "none" ? c.evoClass : null;
+  const canArm = isOwner && decided && !view.masked && gate.open && projected.status === "active";
+  const shown = view.career;
+  const evolved = shown.evolution && shown.evolution.class !== "none" ? shown.evolution.class : c.evoClass !== "none" ? c.evoClass : null;
+  const toWatch = view.toWatch && view.marker ? { ...view.toWatch, marker: view.marker } : null;
 
   return (
     <section className="page lab">
@@ -118,8 +124,17 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
             {name} #{c.id}
           </h2>
           <p className="small">
-            <HeartsDisplay view={heartsView(c, settlement ? projected : null)} compact /> ·&nbsp;{projected.wins} won of {projected.battlesPlayed}
-            {projected.battlesPlayed < LIFESPAN && ` · next: battle ${nextBattle} of ${LIFESPAN}`}
+            <HeartsDisplay view={view.hearts} compact /> ·&nbsp;{view.wins} won of {shown.battlesPlayed}
+            {toWatch ? (
+              <>
+                {" · "}
+                <Link className="to-watch" to={`/arena/${toWatch.battleId}`}>
+                  {toWatch.marker}
+                </Link>
+              </>
+            ) : (
+              projected.battlesPlayed < LIFESPAN && ` · next: battle ${nextBattle} of ${LIFESPAN}`
+            )}
           </p>
         </div>
         {isOwner && c.status === "active" && projected.battlesPlayed < LIFESPAN && (
@@ -131,7 +146,7 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
 
       {pending > 0 && !settlement && (error ? <ErrorBox error={error} onRetry={retry} /> : <Waiting text="Reading the result of your last battle (public decryption with proof)…" />)}
       {c.status !== "active" && <p className="notice">This career is over. {evolved ? `It evolved: ${CLASS_LABEL[evolved]}.` : "It never evolved."}</p>}
-      {c.status === "active" && !evolved && <GateBanner gate={gate} />}
+      {c.status === "active" && !evolved && !toWatch && <GateBanner gate={gate} />}
 
       {evolved ? (
         <div className="panel lab-evolved">
@@ -145,7 +160,7 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
         c.status === "active" && (
           <div className="lab-desk">
             <div className="lab-evidence">
-              <SignsStrip signs={signs.data ?? []} loading={signs.loading} />
+              <SignsStrip signs={signs.data ?? []} loading={signs.loading} toWatch={toWatch} />
               <NatureGuide open />
             </div>
             <div className="lab-guess panel">
@@ -210,7 +225,17 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
                   {endOfLife && when === "endOfLife" ? `Set the guesses: ${ELEMENT_NAMES[el]} / ${STAT_NAMES[aff]}` : `Arm evolution for battle ${nextBattle}`}
                 </button>
               )}
-              {!gate.open && <p className="muted small">The guesses open with the gate: {gate.headline.toLowerCase()}.</p>}
+              {toWatch ? (
+                <p className="muted small">
+                  The guesses open once you have watched battle {toWatch.battleNo}:{" "}
+                  <Link className="to-watch" to={`/arena/${toWatch.battleId}`}>
+                    {toWatch.marker}
+                  </Link>
+                  .
+                </p>
+              ) : (
+                !gate.open && <p className="muted small">The guesses open with the gate: {gate.headline.toLowerCase()}.</p>
+              )}
               {!isOwner && <p className="muted small">Connect the wallet that owns this creature to choose its guesses.</p>}
             </div>
           </div>

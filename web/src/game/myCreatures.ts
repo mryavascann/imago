@@ -1,8 +1,9 @@
 // The connected wallet's creatures, read from the chain (shared by the village, the Nest and the Lab), and what this
 // browser knows about each one's last battle. Reads only; moved here from the Nest unchanged.
-import { settlementCache, viewCache } from "./cache";
+import { settlementCache } from "./cache";
 import { findOwnedCreatures, readCreature, readPendingBattle } from "./chain";
-import { gateFor, heartsView, pendingState, projectCareer, type PendingState } from "./model/career";
+import { battleWatched, seenStore } from "./localState";
+import { ownView } from "./model/ownView";
 import { LIFESPAN, type Creature } from "./types";
 
 export type Row = { c: Creature; pending: number; rivalActive?: boolean };
@@ -21,13 +22,14 @@ export async function loadMine(account: string): Promise<Row[]> {
   return rows.reverse();
 }
 
-/** What this browser knows about a creature's last fought battle: read or not, and its decided result. */
+/**
+ * The wallet's own creature as its player may see it now (game/model/ownView.ts): the last fought battle watched in
+ * this browser or not, and its decided result only once watched. `projected` is the career as shown.
+ */
 export function rowState(r: Row) {
   const settlement = r.pending ? settlementCache.get(r.pending) : null;
-  const read = !!settlement || (!!r.pending && !!viewCache.get(r.pending, "challenger"));
-  const pending: PendingState = pendingState(r.c, r.pending, read);
-  const projected = projectCareer(r.c, settlement?.values ?? null);
-  return { pending, projected, hearts: heartsView(r.c, settlement ? projected : null), gate: gateFor(projected), decided: !r.pending || !!settlement };
+  const v = ownView({ c: r.c, pendingBattleId: r.pending, settlement: settlement?.values ?? null, watched: battleWatched(seenStore.get(), r.pending), own: true });
+  return { ...v, projected: v.career };
 }
 
 export const inPlay = (rows: Row[]) => rows.filter((r) => r.c.status === "active" && !r.c.seed);

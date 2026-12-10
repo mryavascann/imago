@@ -323,9 +323,10 @@ function CreatureChip({ row }: { row: Row }) {
         {name} <small>#{row.c.id}</small>
       </span>
       <span className="chip-line">
-        Battle {Math.min(s.projected.battlesPlayed + (s.projected.battlesPlayed < LIFESPAN ? 1 : 0), LIFESPAN)}/{LIFESPAN} · {s.projected.wins} won
+        Battle {Math.min(s.projected.battlesPlayed + (s.projected.battlesPlayed < LIFESPAN ? 1 : 0), LIFESPAN)}/{LIFESPAN} · {s.wins} won
       </span>
       <HeartsDisplay view={s.hearts} compact />
+      {s.marker && <span className="chip-watch to-watch">{s.marker}</span>}
     </Link>
   );
 }

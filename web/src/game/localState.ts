@@ -38,7 +38,7 @@ export const draftStore = {
  * What the player has seen: settled battles whose notes were opened, finished cards that were opened, and (first game)
  * the last battle whose "before the battle" lesson was dismissed, per creature.
  */
-type Seen = { notes: Record<number, number>; cards: number[]; lessons?: Record<number, number> };
+type Seen = { notes: Record<number, number>; cards: number[]; lessons?: Record<number, number>; watched?: number[] };
 export const seenStore = createStore<Seen>(load<Seen>("seen") ?? { notes: {}, cards: [] });
 const saveSeen = (fn: (s: Seen) => Seen) =>
   seenStore.set((s) => {
@@ -55,3 +55,12 @@ export const lessonSeen = (s: Seen, creatureId: number, battleNo: number): boole
 export const markLessonSeen = (creatureId: number, battleNo: number) =>
   saveSeen((s) => (lessonSeen(s, creatureId, battleNo) ? s : { ...s, lessons: { ...s.lessons, [creatureId]: battleNo } }));
 export const useLessonSeen = (creatureId: number, battleNo: number): boolean => lessonSeen(useStore(seenStore), creatureId, battleNo);
+
+/**
+ * Own battles this browser played to their end (or skipped to the end) in the Arena. Until then the player's own
+ * screens keep that battle's result hidden (game/model/ownView.ts). Only the last few are kept: only the pending one matters.
+ */
+export const battleWatched = (s: Seen, battleId: number): boolean => !!battleId && (s.watched ?? []).includes(battleId);
+export const markBattleWatched = (battleId: number) =>
+  saveSeen((s) => (battleWatched(s, battleId) ? s : { ...s, watched: [...(s.watched ?? []), battleId].slice(-24) }));
+export const useBattleWatched = (battleId: number): boolean => battleWatched(useStore(seenStore), battleId);

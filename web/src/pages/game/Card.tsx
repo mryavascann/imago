@@ -11,8 +11,10 @@ import { ClassStamp, DrawnIcon, DrawnPart, ElementIcon, Encrypted, Lock, Verdict
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { addressUrl, txUrl } from "../../config";
-import { verifiedCache } from "../../game/cache";
-import { findRetired, readCreature } from "../../game/chain";
+import { settlementCache, verifiedCache } from "../../game/cache";
+import type { OwnView } from "../../game/model/ownView";
+import { useOwnView } from "../../game/useOwnView";
+import { findRetired, readCreature, readPendingBattle } from "../../game/chain";
 import { GAME } from "../../game/deployment";
 import { useAsync, useTx } from "../../game/hooks";
 import { PATH_OF_AFFINITY } from "@imago/rules";
@@ -42,7 +44,8 @@ export function Card() {
   const data = useAsync(async () => {
     const c = await readCreature(id);
     const retired = c.status === "retired" ? await findRetired(id) : null;
-    return { c, retired };
+    const pending = c.status === "active" && !c.seed ? await readPendingBattle(id) : 0;
+    return { c, retired, pending };
   }, [id]);
   if (!Number.isInteger(id) || id <= 0) return <ErrorBox error={new Error("This is not a creature number.")} />;
   if (data.error && !data.data)
@@ -59,11 +62,11 @@ export function Card() {
         <Waiting reading text={`Reading creature #${id} from Sepolia…`} />
       </section>
     );
-  const { c, retired } = data.data;
-  return <CardLoaded c={c} retired={retired} />;
+  const { c, retired, pending } = data.data;
+  return <CardLoaded c={c} retired={retired} pending={pending} />;
 }
 
-function CardLoaded({ c, retired }: { c: Creature; retired: Awaited<ReturnType<typeof findRetired>> }) {
+function CardLoaded({ c, retired, pending }: { c: Creature; retired: Awaited<ReturnType<typeof findRetired>>; pending: number }) {
   const { wallet } = useWalletReady();
   const own = !!wallet && wallet.account.toLowerCase() === c.owner.toLowerCase();
   useEffect(() => {
@@ -71,7 +74,7 @@ function CardLoaded({ c, retired }: { c: Creature; retired: Awaited<ReturnType<t
   }, [own, c.id, c.status]);
   // a finished career opens on its reveal: nature, class stamp, score, then the verification, step by step
   if (c.status === "retired" && !c.seed) return <CareerReveal c={c} retired={retired} own={own} />;
-  return <CardPlain c={c} retired={retired} />;
+  return <CardPlain c={c} retired={retired} pending={pending} own={own} />;
 }
 
 /** Counts a number up from 0 (reduced motion: shows it at once). */
@@ -381,16 +384,20 @@ function Evidence({ data, onPublished, onChanged }: { data: Verification; onPubl
   );
 }
 
-function CardPlain({ c, retired }: { c: Creature; retired: Awaited<ReturnType<typeof findRetired>> }) {
+function CardPlain({ c, retired, pending, own }: { c: Creature; retired: Awaited<ReturnType<typeof findRetired>>; pending: number; own: boolean }) {
   // the verification result, once the panel below has it: 6/6 puts the drawn seal on the card
   const [verified, setVerified] = useState<{ verified: number; total: number } | null>(null);
+  // the owner's creature in play: its last battle's result shows only once watched; anyone else sees the chain
+  const ownActive = own && c.status === "active" && !c.seed;
+  const view = useOwnView(c, ownActive ? pending : 0, ownActive && pending ? (settlementCache.get(pending)?.values ?? null) : null, ownActive);
+  const toWatch = view.toWatch && view.marker ? { ...view.toWatch, marker: view.marker } : null;
   const next: NextStep | null =
     c.status === "active" && !c.seed
       ? { label: c.battlesPlayed >= LIFESPAN ? (isFirstGame(c) ? "Finish" : "Retire") : "Continue the career", to: `/setup/${c.id}` }
       : null;
   return (
     <section className="page card-page">
-      <GameNav where={`Card of creature #${c.id}`} next={next} notes={c} />
+      <GameNav where={`Card of creature #${c.id}`} next={next} notes={c} toWatch={toWatch} />
       {c.status === "retired" && c.endReason === "fled" && <p className="notice fled">{FLED_TEXT}</p>}
       {c.status === "retired" && isFirstGame(c) && c.evoClass !== "none" && (
         <EvolutionReveal
@@ -402,7 +409,7 @@ function CardPlain({ c, retired }: { c: Creature; retired: Awaited<ReturnType<ty
           note={c.evolvedAt > LIFESPAN ? "It evolved at the end of its life, with the guesses of its last battle. Retired: its whole nature is public now." : "Retired: its whole nature is public now."}
         />
       )}
-      <CreatureCard c={c} verified={verified}>
+      <CreatureCard c={c} verified={verified} view={ownActive ? view : null}>
         {retired && (
           <p className="muted">
             {retired.reason !== "fled" && END_TEXT[retired.reason]}{" "}
@@ -445,7 +452,23 @@ function CardPlain({ c, retired }: { c: Creature; retired: Awaited<ReturnType<ty
   );
 }
 
-function CreatureCard({ c, verified, children }: { c: Creature; verified: { verified: number; total: number } | null; /** More lines at the foot of the card's panel. */ children?: ReactNode }) {
+function CreatureCard({
+  c,
+  verified,
+  view = null,
+  children,
+}: {
+  c: Creature;
+  verified: { verified: number; total: number } | null;
+  /** The owner's creature in play, as its player may see it now (else the chain as it is). */
+  view?: OwnView | null;
+  /** More lines at the foot of the card's panel. */
+  children?: ReactNode;
+}) {
+  const wins = view ? view.wins : c.wins;
+  const losses = view ? view.losses : lossesOf(c);
+  const played = view ? view.career.battlesPlayed : c.battlesPlayed;
+  const marker = view?.toWatch && view.marker ? { ...view.toWatch, text: view.marker } : null;
   const art = artOf(c);
   const name = useArtName(art.ref);
   const sixOfSix = !!verified && verified.total > 0 && verified.verified === verified.total;
@@ -496,7 +519,7 @@ function CreatureCard({ c, verified, children }: { c: Creature; verified: { veri
         <p>{kindLine}</p>
         {!c.seed && (
           <p>
-            <DrawnIcon name="icon-trophy" /> {c.wins}–{lossesOf(c)} · score <strong>{formatX2(c.scoreX2)}</strong>
+            <DrawnIcon name="icon-trophy" /> {wins}–{losses} · score <strong>{formatX2(c.scoreX2)}</strong>
           </p>
         )}
       </CardFrame>
@@ -516,13 +539,21 @@ function CreatureCard({ c, verified, children }: { c: Creature; verified: { veri
               <tr>
                 <th>Record</th>
                 <td>
-                  {c.wins}–{lossesOf(c)} in {c.battlesPlayed} of {LIFESPAN} battles
+                  {wins}–{losses} in {played} of {LIFESPAN} battles
+                  {marker && (
+                    <>
+                      {" · "}
+                      <Link className="to-watch" to={`/arena/${marker.battleId}`}>
+                        {marker.text}
+                      </Link>
+                    </>
+                  )}
                 </td>
               </tr>
               <tr>
                 <th>Hearts</th>
                 <td>
-                  <HeartsDisplay view={heartsView(c, null)} compact />
+                  <HeartsDisplay view={view ? view.hearts : heartsView(c, null)} compact />
                 </td>
               </tr>
               <tr>

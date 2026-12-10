@@ -7,9 +7,10 @@ import { CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletRead
 import { ClassStamp } from "../components/game/drawn";
 import { SignsStrip } from "../components/game/SignsStrip";
 import { useAsync } from "../game/hooks";
-import { markNotesSeen } from "../game/localState";
+import { markNotesSeen, seenStore } from "../game/localState";
 import { artOf, formatX2, isFirstGame, lossesOf } from "../game/model/career";
-import { finished, inPlay } from "../game/myCreatures";
+import { finished, inPlay, rowState, type Row } from "../game/myCreatures";
+import { useStore } from "../lib/store";
 import { loadSigns } from "../game/signs";
 import { useMine } from "../game/useMine";
 import type { Creature } from "../game/types";
@@ -19,7 +20,7 @@ export function Notes() {
   const { wallet } = useWalletReady();
   const mine = useMine(wallet?.account);
   const rows = mine.data ?? [];
-  const active = inPlay(rows).map((r) => r.c);
+  const active = inPlay(rows);
   const past = finished(rows).map((r) => r.c);
   return (
     <section className="page notes">
@@ -34,8 +35,8 @@ export function Notes() {
           </Link>
         </div>
       )}
-      {active.map((c) => (
-        <CreatureNotes key={c.id} c={c} />
+      {active.map((r) => (
+        <CreatureNotes key={r.c.id} row={r} />
       ))}
       {past.length > 0 && (
         <>
@@ -51,10 +52,16 @@ export function Notes() {
   );
 }
 
-function CreatureNotes({ c }: { c: Creature }) {
+function CreatureNotes({ row }: { row: Row }) {
+  const { c } = row;
   const art = artOf(c);
   const name = useArtName(art.ref);
-  const signs = useAsync(() => loadSigns(c), [c.id, c.battlesPlayed]);
+  // a fought battle not watched yet keeps its signs out of the notes (they would tell its result)
+  useStore(seenStore);
+  const v = rowState(row);
+  const toWatch = v.toWatch && v.marker ? { ...v.toWatch, marker: v.marker } : null;
+  const hide = toWatch?.battleId ?? 0;
+  const signs = useAsync(() => loadSigns(c, hide), [c.id, c.battlesPlayed, hide]);
   useEffect(() => {
     if (signs.data) markNotesSeen(c.id, c.battlesPlayed);
   }, [signs.data, c.id, c.battlesPlayed]);
@@ -69,7 +76,7 @@ function CreatureNotes({ c }: { c: Creature }) {
           Read them in the Lab
         </Link>
       </div>
-      {c.battlesPlayed === 0 ? <p className="muted">No battle yet.</p> : <SignsStrip signs={signs.data ?? []} loading={signs.loading} />}
+      {c.battlesPlayed === 0 ? <p className="muted">No battle yet.</p> : <SignsStrip signs={signs.data ?? []} loading={signs.loading} toWatch={toWatch} />}
     </article>
   );
 }
