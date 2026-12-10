@@ -9,7 +9,9 @@ import { skinCss, useUi } from "../art/ui";
 import { ART_BASE, FAUCET_URL, addressUrl } from "../config";
 import { sceneFor, type Scene } from "../game/model/scene";
 import { useStore } from "../lib/store";
-import { connect, disconnect, isSepolia, switchToSepolia, walletStore } from "../wallet/wallet";
+import { connect, disconnect, isGuest, isSepolia, switchToSepolia, walletStore } from "../wallet/wallet";
+import { guestBusy, guestStore, startGuest, useGuestGate } from "../wallet/guest";
+import { GuestClosed, GuestWaiting } from "./game/GuestChoice";
 import { DrawnIcon, DrawnPart } from "./game/drawn";
 import { motionToggle, setReducedMotion, usePrefersReducedMotion, useSystemReducedMotion } from "./game/motion";
 import { useManifest } from "./Sprite";
@@ -223,8 +225,11 @@ export function NetworkBadge() {
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
+const guestShort = (a: string) => `${a.slice(0, 4)}…${a.slice(-2)}`;
+
 export function WalletButton() {
   const w = useStore(walletStore);
+  const gate = useGuestGate();
   const [open, setOpen] = useState(false);
   usePanelSound(open);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -239,17 +244,20 @@ export function WalletButton() {
   }, [open]);
 
   if (w.account) {
+    const guest = isGuest(w);
+    const name = guest ? `Guest ${guestShort(w.account)}` : short(w.account);
     return (
       <div className="wallet" ref={ref}>
-        <button className="wallet-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={w.account} aria-label={`Wallet ${short(w.account)}`}>
+        <button className={`wallet-btn ${guest ? "guest" : ""}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} title={w.account} aria-label={guest ? `Guest wallet ${short(w.account)}` : `Wallet ${short(w.account)}`}>
           <DrawnIcon name="icon-wallet" />
           <span className="wallet-text addr">
-            <span className="mono">{short(w.account)}</span>
+            <span className={guest ? "guest-name" : "mono"}>{name}</span>
             <small>{isSepolia(w) ? "Sepolia" : "Wrong network"}</small>
           </span>
         </button>
         {open && (
           <div className="menu panel slim pop-in" role="menu">
+            {guest && <p className="small guest-note">Your guest wallet lives in this browser (test network). Clearing site data loses it.</p>}
             <p className="small">
               <a href={addressUrl(w.account)} target="_blank" rel="noreferrer" className="mono">
                 {short(w.account)}
@@ -280,6 +288,17 @@ export function WalletButton() {
       </button>
       {open && (
         <div className="menu panel slim pop-in" role="menu">
+          {gate?.open && (
+            <button
+              className="menu-item guest-item"
+              onClick={() => {
+                setOpen(false);
+                void startGuest();
+              }}
+            >
+              Play as guest
+            </button>
+          )}
           {w.wallets.length === 0 && (
             <p className="muted">No wallet found in this browser. On a phone, open this page in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet).</p>
           )}
@@ -305,6 +324,9 @@ export function WalletButton() {
 /** Wallet messages float over the scene (they never push it down). */
 function WalletNotices() {
   const w = useStore(walletStore);
+  const g = useStore(guestStore);
+  const { pathname } = useLocation();
+  const guest = isGuest(w);
   useEffect(() => {
     if (w.error) playError();
   }, [w.error]);
@@ -324,7 +346,12 @@ function WalletNotices() {
         Your wallet is on chain {w.chainId}. <NetworkBadge />
       </div>,
     );
-  if (w.account && isSepolia(w) && w.balance === 0n)
+  // guest play: the gas line where the screen itself does not show it (the village and the Nest do), and the one
+  // sentence when it is closed
+  if (guestBusy(g.phase) && pathname !== "/" && pathname !== "/nest")
+    items.push(<GuestWaiting key="guest" />);
+  if (g.phase === "closed") items.push(<GuestClosed key="guest-closed" />);
+  if (w.account && isSepolia(w) && w.balance === 0n && !guest)
     items.push(
       <div key="eth" className="notice toast">
         You need Sepolia ETH to send transactions.{" "}

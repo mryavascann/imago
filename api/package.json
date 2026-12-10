@@ -1,0 +1,16 @@
+{
+  "name": "@imago/api",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Imago serverless functions on Vercel (/api/drip: test gas for guest players).",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run --dir _test"
+  },
+  "dependencies": {
+    "ethers": "6.17.0"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

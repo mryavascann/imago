@@ -1,12 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npx --yes pnpm@11.22.0 install --frozen-lockfile --filter @imago/web...",
+  "installCommand": "npx --yes pnpm@11.22.0 install --frozen-lockfile --filter @imago/web... --filter @imago/api...",
   "buildCommand": "npx --yes pnpm@11.22.0 --filter @imago/web build",
   "outputDirectory": "web/dist",
+  "functions": {
+    "api/drip.js": {
+      "includeFiles": "api/config.json",
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
     {
-      "source": "/((?!art/|assets/|licenses/|fhe/).*)",
+      "source": "/((?!api/|art/|assets/|licenses/|fhe/).*)",
       "destination": "/index.html"
     }
   ],

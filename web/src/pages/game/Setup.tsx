@@ -49,6 +49,8 @@ import { usePanelSound } from "../../sound";
 import { invalidateMine } from "../../game/useMine";
 import { useOwnView } from "../../game/useOwnView";
 import { isTerminal } from "../../tx/status";
+import { useIsGuest } from "../../wallet/guest";
+import { walletWords } from "../../wallet/guestFlow";
 
 const PERMIT_REASON = "lets your browser decrypt only your own battle signs";
 
@@ -79,6 +81,8 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const isOwner = !!wallet && wallet.account.toLowerCase() === c.owner.toLowerCase();
   const art = artOf(c);
   const name = useArtName(art.ref);
+  // a guest's wallet signs the permit silently with the battle: nothing to ask for up front
+  const words = walletWords(useIsGuest());
 
   // --- the previous battle's settlement (decided, not yet on-chain): needed for the projection and the proof
   const [settlement, setSettlement] = useState<Settlement | null>(null);
@@ -407,12 +411,12 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
               </p>
             ) : null}
             {pending > 0 && !settlement && !settleErr && <Waiting text={settleNote} since={settleStart} />}
-            {permitBusy && <Waiting text="Sign the decrypt permit in your wallet (gasless)…" />}
+            {permitBusy && <Waiting text={words.permitBusy} />}
             {blocker && <p className="sg-blocker">{blocker}</p>}
             {!blocker && isOwner && !(pending > 0 && !settlement) && (
               <p className="seal-summary" data-testid="seal-summary">
                 <span className="sg-armed-sum">{armedSummary(armed, gate.open, endOfLife)}.</span>{" "}
-                {permit.data ? null : (
+                {permit.data || !words.permitAsk ? null : (
                   <span className="muted">
                     <span className="sg-permit-why">Your wallet also asks once for a gasless permit: it {PERMIT_REASON}.</span>{" "}
                     <button type="button" className="link" disabled={!ready} onClick={() => void askPermit()}>

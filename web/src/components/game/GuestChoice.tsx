@@ -1,0 +1,46 @@
+// The first-game choice for a visitor with no wallet connected, while guest play is open: the primary button starts
+// as a guest (a key made in this browser, test gas from the game, no wallet window); "Connect wallet" stays beside it.
+// While the guest's gas is on its way, a drawn line says so.
+import { useStore } from "../../lib/store";
+import { GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT } from "../../wallet/guestFlow";
+import { dismissGuestClosed, guestStore, startGuest } from "../../wallet/guest";
+import { ConnectButton } from "./ConnectButton";
+import { Waiting } from "./bits";
+
+export function GuestChoice({ label, primaryClass, onReady, onConnect }: { label: string; primaryClass: string; onReady: () => void; onConnect?: () => void }) {
+  return (
+    <span className="guest-choice">
+      <button
+        className={primaryClass}
+        onClick={async () => {
+          if ((await startGuest()) === "ready") onReady();
+        }}
+      >
+        {label}
+      </button>
+      <ConnectButton label="Connect wallet" className="guest-alt" onChoose={onConnect} />
+    </span>
+  );
+}
+
+/** The drawn line while the guest wallet is made and its test gas arrives. */
+export function GuestWaiting() {
+  const g = useStore(guestStore);
+  return (
+    <div className="guest-wait panel slim pop-in" data-testid="guest-wait">
+      <Waiting text={g.phase === "funding" ? GUEST_FUNDING_TEXT : "Getting your guest wallet ready…"} />
+    </div>
+  );
+}
+
+/** The one plain sentence when guest play is closed (after a guest start that got no gas). */
+export function GuestClosed() {
+  return (
+    <p className="guest-closed panel slim pop-in" role="status">
+      {GUEST_CLOSED_TEXT}{" "}
+      <button className="link" onClick={dismissGuestClosed}>
+        OK
+      </button>
+    </p>
+  );
+}

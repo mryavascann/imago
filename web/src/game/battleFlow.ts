@@ -8,7 +8,8 @@ import { withRead } from "../chain/rpc";
 import { createStore } from "../lib/store";
 import { playSound } from "../sound/engine";
 import { advance, fail, isTerminal, pendingSlot, startAction, type ActionStatus } from "../tx/status";
-import type { ConnectedWallet } from "../wallet/wallet";
+import { isGuest, playingAsGuest, type ConnectedWallet } from "../wallet/wallet";
+import { walletWords } from "../wallet/guestFlow";
 import { setupCache } from "./cache";
 import { findBattlesOf, noteCreatedId, noteOwnReceipt, parseBattleHandles, rememberBattleHandles } from "./chain";
 import { GAME } from "./deployment";
@@ -101,7 +102,7 @@ export async function startBattle(
         ethereum: w.ethereum,
       }));
     patch((r) => ({ ...r, sealed: { handles: [...enc.handles], inputProof: enc.inputProof }, action: advance(r.action, "awaiting-signature") }));
-    note(true, "Checking the transaction, then opening your wallet…");
+    note(true, walletWords(isGuest()).battleChecking);
     await ensureSepolia(w);
     const evo = [input.evolve.evolve, input.evolve.guessElement, input.evolve.guessAffinity];
     const prepared = await prepareGameTx(w, "battle", [
@@ -112,7 +113,7 @@ export async function startBattle(
       input.settlement?.cleartexts ?? "0x",
       input.settlement?.proof ?? "0x",
     ]);
-    note(true, "Confirm the battle in your wallet…");
+    note(true, walletWords(isGuest()).battleConfirm);
     const hash = await sendPrepared(w, prepared);
     patch((r) => ({ ...r, action: advance(r.action, "sent", { txHash: hash }) }));
     playSound("tx-sent");
@@ -194,7 +195,7 @@ export async function resumeBattle(): Promise<void> {
       else {
         patch((x) => ({
           ...x,
-          action: fail(x.action, "The page was reloaded before the battle was sent. If you still confirm it in the wallet, it will appear on the Nest; otherwise start again.", "interrupted"),
+          action: fail(x.action, walletWords(playingAsGuest()).reloadedBeforeSent, "interrupted"),
         }));
         return;
       }

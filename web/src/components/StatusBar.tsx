@@ -2,6 +2,8 @@ import { uiPart, uiUrl, useUi } from "../art/ui";
 import { txUrl } from "../config";
 import { stepSockets } from "../game/model/steps";
 import { PHASE_LABEL, visiblePhases, type ActionPhase, type ActionStatus } from "../tx/status";
+import { useIsGuest } from "../wallet/guest";
+import { walletWords } from "../wallet/guestFlow";
 
 type Props = {
   title: string;
@@ -22,7 +24,9 @@ const fmt = (ms: number | undefined) => (ms === undefined ? "" : ms < 1000 ? `${
 export function StatusBar({ title, status, first = "encrypting", withDecrypt = true, detail }: Props) {
   const ui = useUi();
   const phases = visiblePhases(first, withDecrypt);
-  const sockets = stepSockets(phases, status);
+  // a guest's wallet signs at once in the browser: its signing step says so (a real wallet's reads "Sign")
+  const words = walletWords(useIsGuest());
+  const sockets = stepSockets(phases, status).map((x) => (x.phase === "awaiting-signature" ? { ...x, label: words.stepSign } : x));
   const strip = uiPart(ui, "steps-strip");
   const stripUrl = uiUrl(ui, "steps-strip");
   const centres = (strip?.sockets as [number, number][] | undefined) ?? null;
@@ -46,7 +50,7 @@ export function StatusBar({ title, status, first = "encrypting", withDecrypt = t
         <ol className="steps">
           {sockets.map((x) => (
             <li key={x.phase} className={`step ${x.state}`}>
-              <span>{PHASE_LABEL[x.phase]}</span>
+              <span>{x.phase === "awaiting-signature" ? words.phaseSign : PHASE_LABEL[x.phase]}</span>
               <small>{fmt(status?.durations[x.phase])}</small>
             </li>
           ))}

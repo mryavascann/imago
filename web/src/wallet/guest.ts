@@ -1,0 +1,95 @@
+// Guest play in the app: whether the gas endpoint is open, the start flow's phase (for the drawn waiting line), and
+// the watch that asks for gas again when a returning guest's balance is empty (only if the endpoint allows it).
+import { useEffect } from "react";
+import { withRead } from "../chain/rpc";
+import { createStore, useStore } from "../lib/store";
+import { sleep } from "../lib/time";
+import { askDrip, readGate, runGuestStart, type Gate, type GuestPhase } from "./guestFlow";
+import { guestAccount } from "./guestWallet";
+import { connectGuest, disconnect, isGuest, refreshBalance, walletStore } from "./wallet";
+
+export type GuestState = { gate?: Gate; phase: GuestPhase };
+export const guestStore = createStore<GuestState>({ phase: "idle" });
+
+let gateP: Promise<Gate> | null = null;
+/** Reads the endpoint's open/closed answer (once per page load unless `fresh`). */
+export function checkGuestGate(fresh = false): Promise<Gate> {
+  if (!gateP || fresh) {
+    gateP = readGate().then((gate) => {
+      guestStore.set((s) => ({ ...s, gate }));
+      return gate;
+    });
+  }
+  return gateP;
+}
+
+/** The endpoint's answer (undefined until known); asks for it on first use. */
+export function useGuestGate(): Gate | undefined {
+  const s = useStore(guestStore);
+  useEffect(() => {
+    if (!gateP) void checkGuestGate();
+  }, []);
+  return s.gate;
+}
+
+export function useIsGuest(): boolean {
+  return isGuest(useStore(walletStore));
+}
+
+/** 0.00005 ETH: a guest holding this much goes straight on. */
+export const GUEST_MIN_BALANCE = 50_000_000_000_000n;
+
+export const guestBusy =(p: GuestPhase) => p === "checking" || p === "funding";
+
+let running: Promise<"ready" | "closed"> | null = null;
+/**
+ * Plays as a guest: a returning guest with gas goes straight on; otherwise (endpoint open) the key is made and
+ * connected, test gas is asked for and the balance watched until it arrives. A fresh guest that got no gas is
+ * disconnected again (its key stays), so the screen is back on the "Connect wallet" path.
+ */
+export function startGuest(): Promise<"ready" | "closed"> {
+  if (running) return running;
+  const existing = guestAccount();
+  running = runGuestStart({
+    existing,
+    gate: () => checkGuestGate(true),
+    connect: connectGuest,
+    balance: (a) => withRead((p) => p.getBalance(a)),
+    drip: (a) => askDrip(a),
+    sleep,
+    now: () => Date.now(),
+    onPhase: (phase) => guestStore.set((s) => ({ ...s, phase })),
+    fundTimeoutMs: 120_000,
+    pollMs: 3_000,
+    // below the contract's smallest drip (0.0003 ETH), so a guest that got one never reads as "not enough"
+    minBalance: GUEST_MIN_BALANCE,
+  })
+    .then(async (r) => {
+      if (r === "ready") void refreshBalance();
+      else if (!existing && isGuest()) await disconnect();
+      return r;
+    })
+    .finally(() => {
+      running = null;
+    });
+  return running;
+}
+
+/** After a "closed" answer: back to idle (the sentence is dismissed). */
+export function dismissGuestClosed() {
+  guestStore.set((s) => (s.phase === "closed" ? { ...s, phase: "idle" } : s));
+}
+
+let watching = false;
+/** A connected guest whose balance reads 0 asks for gas again once per page load (if the endpoint allows it). */
+export function installGuest() {
+  if (watching) return;
+  watching = true;
+  let asked = false;
+  walletStore.subscribe(() => {
+    const w = walletStore.get();
+    if (asked || !isGuest(w) || w.balance !== 0n || guestStore.get().phase !== "idle") return;
+    asked = true;
+    void startGuest();
+  });
+}

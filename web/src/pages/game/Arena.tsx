@@ -33,6 +33,9 @@ import { useStore } from "../../lib/store";
 import { invalidateMine } from "../../game/useMine";
 import { markBattleWatched } from "../../game/localState";
 import { advance, isTerminal, startAction, type ActionStatus } from "../../tx/status";
+import { useIsGuest } from "../../wallet/guest";
+import { walletWords } from "../../wallet/guestFlow";
+import { isGuest } from "../../wallet/wallet";
 
 export function Arena() {
   const param = useParams().battleId;
@@ -53,6 +56,7 @@ function PendingArena() {
   const flow = useStore(battleFlow);
   const navigate = useNavigate();
   const r = flow.record;
+  const words = walletWords(useIsGuest());
   useEffect(() => {
     void resumeBattle();
   }, [r?.id, r?.action.phase, flow.busy]);
@@ -76,7 +80,7 @@ function PendingArena() {
             <StatusBar title="Battle" status={r.action} />
             {r.action.phase === "sent" && <Waiting text="Waiting for Sepolia to include your battle transaction (about 12 s)…" since={r.action.enteredAt} />}
             {r.action.phase === "encrypting" && <Waiting text="Encrypting your setup in this browser (this can take 10–20 s on a phone)…" since={r.action.enteredAt} />}
-            {r.action.phase === "awaiting-signature" && <Waiting text="Waiting for you to confirm the battle in your wallet…" since={r.action.enteredAt} />}
+            {r.action.phase === "awaiting-signature" && <Waiting text={words.arenaAwaiting} since={r.action.enteredAt} />}
             {r.action.phase === "failed" && (
               <Link className="button primary" to={`/setup/${r.creatureId}`}>
                 Back to the setup
@@ -158,7 +162,7 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
     if (role === "spectator" || !wallet || !handles.data) return;
     let live = true;
     setPrivErr(null);
-    setPrivNote("Decrypting your battle signs (your wallet may ask for the decrypt permit once)…");
+    setPrivNote(walletWords(isGuest()).arenaDecrypt);
     getOwnView(wallet, handles.data, role, {
       onAttempt: (a) => live && setPrivNote(`Your signs: the relayer is not ready yet (attempt ${a.attempt}, ${(a.atMs / 1000).toFixed(0)} s)…`),
     }).then(

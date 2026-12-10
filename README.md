@@ -7,7 +7,7 @@ Runs on Sepolia, Ethereum's test network: test ETH only, no real money.
 
 ![Three frames from the app: an encrypted hunchling, a battle with "Attuned!", a Radiant and a Scarred card sealed "6/6 verified".](docs/three-frames.png)
 
-Live on Sepolia (block 12311172, 2026-12-10): 15 eggs hatched by 13 wallets · 66 battles settled · 9 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 173, web 307. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
+Live on Sepolia (block 12311172, 2026-12-10): 15 eggs hatched by 13 wallets · 66 battles settled · 9 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 173, web 337. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
 
 ## How it plays
 
@@ -103,7 +103,7 @@ pnpm --filter @imago/web dev
 
 The dev server opens at http://localhost:5173 and plays against the contract named in `deployments/sepolia.json`. On Windows PowerShell with script execution disabled, use `pnpm.cmd` in place of `pnpm`. Contract tests alone: `cd contracts && npx hardhat test`. Deployment: [docs/deploy.md](docs/deploy.md).
 
-Tests today: rules 51, contracts 173, web 307. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
+Tests today: rules 51, contracts 173, web 337. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
 
 ## Art and sound
 

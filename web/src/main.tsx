@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { Layout } from "./components/Layout";
 import { preloadFhe } from "./fhe/sdk";
 import { startDiscovery } from "./wallet/wallet";
+import { installGuest } from "./wallet/guest";
 import { NotFound } from "./pages/placeholders";
 import { Hall } from "./pages/Hall";
 import { Village } from "./pages/game/Village";
@@ -62,6 +63,7 @@ const router = createBrowserRouter([
 // DEV ONLY: the test wallet of the dev server (devWallet.server.ts). A production build drops this branch entirely.
 if (import.meta.env.DEV) void import("./wallet/devWallet").then((m) => m.installDevWallet());
 startDiscovery();
+installGuest();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -592,6 +592,18 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
 .connect-list { top: auto; bottom: calc(100% + 0.4rem); min-width: 240px; max-height: 60cqh; overflow: auto; }
 .connect-list .menu-item { white-space: nowrap; justify-content: flex-start; }
 
+/* ---- guest play: the first game starts as a guest, "Connect wallet" under it; a drawn line while its gas comes ---- */
+.guest-choice { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+.village.portrait .guest-choice, .nest-actions .guest-choice { align-items: center; }
+.nest-actions > .guest-choice { min-height: 0; font-size: inherit; padding: 0; }
+.guest-choice .connect-start { display: block; }
+.guest-alt { min-height: 40px; padding: 0.2rem 1.1rem; font-size: 0.95rem; box-shadow: 0 6px 16px rgba(20, 10, 0, 0.4); }
+.guest-wait { display: block; width: max-content; padding: 0.4rem 0.95rem; max-width: min(420px, 92cqw); }
+.guest-wait .waiting { margin: 0; }
+.guest-closed { margin: 0; padding: 0.45rem 0.95rem; }
+.wallet-btn .guest-name { white-space: nowrap; }
+.menu .guest-note { max-width: 250px; margin: 0 0 0.35rem; }
+
 /* ---- the Nest: a place (Nest.tsx). The painted clearing covers the frame like the village (cropped at the sides or
    the top and bottom); the creature or the egg stands at the layout's foot point, the album is the painted shelf. The
    HUD keeps to the calm bands the painting leaves free; panels open over the scene and scroll inside. ---- */

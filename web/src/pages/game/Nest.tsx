@@ -8,7 +8,7 @@
 // (mode 0: six tutorial-guided battles; the intro plays while the encryption library loads), everyone else hatches for
 // free play (mode 1).
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { mirrorFor } from "../../art/manifest";
 import { fitPortraitFoot, useNestArt } from "../../art/nestScene";
 import { usePortrait } from "../../art/village";
@@ -37,6 +37,10 @@ import { CLASS_LABEL, LIFESPAN, MODE_FIRST_GAME, MODE_FREE } from "../../game/ty
 import { useStore } from "../../lib/store";
 import { usePanelSound } from "../../sound";
 import { isTerminal } from "../../tx/status";
+import { GuestChoice, GuestWaiting } from "../../components/game/GuestChoice";
+import { guestBusy, guestStore, useGuestGate } from "../../wallet/guest";
+import { walletWords } from "../../wallet/guestFlow";
+import { isGuest } from "../../wallet/wallet";
 
 /** The one thing to do next with a creature in play. */
 function primaryAction(r: Row, s: ReturnType<typeof rowState>): { label: string; to: string } | null {
@@ -68,7 +72,11 @@ export function Nest() {
   useEffect(preloadFhe, []);
   const [lastMode, setLastMode] = useState<number>(MODE_FREE);
   // "Connect wallet to start": once connected and its first game is known to be open, the intro opens by itself
-  const [startAfterConnect, setStartAfterConnect] = useState(false);
+  // (the village sends a guest, or a wallet just chosen there, with `startFirstGame`)
+  const location = useLocation();
+  const [startAfterConnect, setStartAfterConnect] = useState(() => !!(location.state as { startFirstGame?: boolean } | null)?.startFirstGame);
+  const gate = useGuestGate();
+  const guest = useStore(guestStore);
   useEffect(() => {
     if (!startAfterConnect || !wallet || firstOpen.data === undefined) return;
     setStartAfterConnect(false);
@@ -112,7 +120,11 @@ export function Nest() {
   const action = current && s ? primaryAction(current, s) : null;
 
   const hatchButton = (primary: boolean) =>
-    !wallet ? (
+    primary && guestBusy(guest.phase) ? (
+      <GuestWaiting />
+    ) : !wallet && gate?.open ? (
+      <GuestChoice label="Start your first game" primaryClass={primary ? "primary big" : ""} onReady={() => setStartAfterConnect(true)} onConnect={() => setStartAfterConnect(true)} />
+    ) : !wallet ? (
       <ConnectButton label="Connect wallet to start" className={primary ? "primary big" : ""} onChoose={() => setStartAfterConnect(true)} />
     ) : firstGame ? (
       <button className={primary ? "primary big" : ""} disabled={!ready || hatch.busy} onClick={() => setIntro(true)}>
@@ -222,7 +234,7 @@ export function Nest() {
 
       {inFlight ? (
         <div className="nest-banner panel slim pop-in">
-          A battle of creature #{inFlight.creatureId} is on its way ({inFlight.action.phase.replace("-", " ")}).{" "}
+          A battle of creature #{inFlight.creatureId} is on its way ({walletWords(isGuest()).inFlightPhase(inFlight.action.phase)}).{" "}
           <Link className="button primary" to="/arena/pending">
             Follow it in the Arena →
           </Link>

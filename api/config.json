@@ -1,0 +1,8 @@
+{
+  "guestGas": null,
+  "rpcUrls": [
+    "https://ethereum-sepolia-rpc.publicnode.com",
+    "https://1rpc.io/sepolia",
+    "https://sepolia.gateway.tenderly.co"
+  ]
+}

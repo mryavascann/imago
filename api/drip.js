@@ -1,0 +1,105 @@
+// Vercel function: /api/drip. Guest players get a small amount of Sepolia test gas, once per fresh address, from the
+// GuestGas contract (its limits live on-chain). GET says whether guest play is open; POST { "address": "0x…" } sends
+// the drip. The function takes only the address. The drip key comes only from the DRIP_PRIVATE_KEY environment
+// variable; the contract address from ./config.json. Without either it answers "not configured" (never a 500).
+import { readFileSync } from "node:fs";
+import { Contract, Interface, JsonRpcProvider, Wallet, getAddress, hexlify, randomBytes } from "ethers";
+import { ABI, handleGet, handlePost } from "./_lib/drip.js";
+
+const SEPOLIA = 11155111;
+const DEFAULT_RPCS = ["https://ethereum-sepolia-rpc.publicnode.com", "https://1rpc.io/sepolia", "https://sepolia.gateway.tenderly.co"];
+
+function readConfig() {
+  try {
+    return JSON.parse(readFileSync(new URL("./config.json", import.meta.url), "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+const NETWORK_RE = /timeout|failed to fetch|network|ECONN|ENOTFOUND|502|503|504|429|rate limit|missing response|server response/i;
+
+/** The real dependencies, or null when the key variable or the contract address is missing. */
+export function makeDeps(env = process.env, config = readConfig()) {
+  const raw = typeof env.DRIP_PRIVATE_KEY === "string" ? env.DRIP_PRIVATE_KEY.trim() : "";
+  const address = config?.guestGas;
+  if (!/^(0x)?[0-9a-fA-F]{64}$/.test(raw) || typeof address !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(address)) return null;
+  let signer;
+  try {
+    signer = new Wallet(raw.startsWith("0x") ? raw : `0x${raw}`);
+  } catch {
+    return null;
+  }
+  const urls = Array.isArray(config.rpcUrls) && config.rpcUrls.length ? config.rpcUrls : DEFAULT_RPCS;
+  const providers = urls.map((u) => new JsonRpcProvider(u, SEPOLIA, { staticNetwork: true, batchMaxCount: 1 }));
+  // a read or a send goes to the first RPC that answers; only network-type failures move on to the next
+  const withRpc = async (fn) => {
+    let last;
+    for (const p of providers) {
+      try {
+        return await fn(p);
+      } catch (err) {
+        last = err;
+        if (!NETWORK_RE.test(String(err?.shortMessage ?? err?.message ?? ""))) throw err;
+      }
+    }
+    throw last;
+  };
+  const iface = new Interface(ABI);
+  const latestBaseFee = () =>
+    withRpc(async (p) => {
+      const block = await p.getBlock("latest");
+      if (!block || block.baseFeePerGas == null) throw new Error("no base fee");
+      return block.baseFeePerGas;
+    });
+  // a view read with explicit fee fields (from = the drip key): the node then runs it at the real base fee
+  const feeFields = async () => {
+    const base = await latestBaseFee();
+    return { from: signer.address, maxFeePerGas: base * 2n + 1_000_000_000n, maxPriorityFeePerGas: 1_000_000_000n };
+  };
+  return {
+    baseFee: latestBaseFee,
+    canDrip: async (to) => {
+      const fees = await feeFields();
+      return withRpc((p) => new Contract(address, ABI, p).canDrip(to, fees));
+    },
+    estimateDrip: async (to) => {
+      const fees = await feeFields();
+      try {
+        const gas = await withRpc((p) => p.estimateGas({ to: address, data: iface.encodeFunctionData("drip", [to]), ...fees }));
+        return { ok: true, gas: (gas * 12n) / 10n };
+      } catch (err) {
+        const data = err?.data ?? err?.info?.error?.data ?? err?.error?.data;
+        let name = null;
+        try {
+          name = typeof data === "string" ? (iface.parseError(data)?.name ?? null) : null;
+        } catch {
+          name = null;
+        }
+        if (!name && NETWORK_RE.test(String(err?.shortMessage ?? err?.message ?? ""))) throw new Error("rpc unavailable");
+        return { ok: false, error: name };
+      }
+    },
+    pendingNonce: () => withRpc((p) => p.getTransactionCount(signer.address, "pending")),
+    drip: (to, nonce, gasLimit) => withRpc((p) => new Contract(address, ABI, signer.connect(p)).drip(to, { nonce, gasLimit })),
+    randomAddress: () => getAddress(hexlify(randomBytes(20))),
+    normalize: (a) => getAddress(a),
+    log: (line) => console.log(line),
+  };
+}
+
+let deps;
+const getDeps = () => (deps === undefined ? (deps = makeDeps()) : deps);
+
+const respond = ({ status, body }) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+export async function GET() {
+  return respond(await handleGet(getDeps()));
+}
+
+export async function POST(request) {
+  const length = Number(request.headers.get("content-length") ?? 0);
+  const text = length > 1024 ? "" : await request.text().catch(() => "");
+  return respond(await handlePost(text, getDeps()));
+}

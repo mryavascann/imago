@@ -27,6 +27,8 @@ import { LIFESPAN } from "../../game/types";
 import { useStore } from "../../lib/store";
 import { playHover, playSound, usePanelSound } from "../../sound";
 import { isTerminal } from "../../tx/status";
+import { GuestChoice, GuestWaiting } from "../../components/game/GuestChoice";
+import { guestBusy, guestStore, useGuestGate } from "../../wallet/guest";
 
 const NAMES: Record<Place, string> = { nest: "Nest", arena: "Arena", lab: "Lab", notes: "Notes", hall: "Hall", rankedGate: "Ranked" };
 const PLACES: Place[] = ["nest", "arena", "lab", "notes", "hall", "rankedGate"];
@@ -74,6 +76,12 @@ export function Village() {
     newCards,
   });
   const loading = !!wallet && !mine.data;
+  // no wallet and guest play open: the first game starts as a guest ("Connect wallet" beside it)
+  const gate = useGuestGate();
+  const guest = useStore(guestStore);
+  const offerGuest = !wallet && !!gate?.open && view.cta.place === "nest";
+  // the Nest opens the first game's intro once the wallet (guest or connected) is ready
+  const toFirstGame = () => navigate("/nest", { state: { startFirstGame: true }, viewTransition: true });
 
   const go = (place: Place) => {
     if (place === "rankedGate") return setRanked((r) => !r);
@@ -147,7 +155,11 @@ export function Village() {
       )}
       {current && <CreatureChip row={current} />}
       <div className="village-cta">
-        {loading ? (
+        {guestBusy(guest.phase) ? (
+          <GuestWaiting />
+        ) : offerGuest ? (
+          <GuestChoice label={`${view.cta.label} →`} primaryClass="button primary big cta-btn" onReady={toFirstGame} onConnect={toFirstGame} />
+        ) : loading ? (
           <span className="village-loading">Looking up your creatures…</span>
         ) : (
           <Link to={view.cta.to} className="button primary big cta-btn" viewTransition>

@@ -1,10 +1,13 @@
 // Injected wallets (EIP-1193) found through EIP-6963 discovery. MetaMask and Rabby are the targets; any compliant
 // wallet works. Reads (balance) go through the public RPC, never through the wallet.
+// The guest wallet (guestWallet.ts: a key kept in this browser) is one more EIP-1193 provider, connected through the
+// same path; it is not in the discovered list, so the "Connect wallet" choices stay as they are.
 import { getAddress, type Eip1193Provider } from "ethers";
 import { RPC_URLS, EXPLORER_URL, SEPOLIA_CHAIN_ID, SEPOLIA_CHAIN_ID_HEX } from "../config";
 import { withRead } from "../chain/rpc";
 import { createStore } from "../lib/store";
 import { describeError } from "../lib/time";
+import { createGuestProvider, hasGuestKey } from "./guestWallet";
 
 export type Hex = `0x${string}`;
 
@@ -33,11 +36,56 @@ const LEGACY_RDNS = "legacy.injected";
 
 export const isSepolia = (s: Pick<WalletState, "chainId">) => s.chainId === SEPOLIA_CHAIN_ID;
 
+/** The guest wallet's id in the wallet layer (remembered like any wallet's rdns). */
+export const GUEST_RDNS = "imago.guest";
+export const isGuest = (s: Pick<WalletState, "selected"> = walletStore.get()) => s.selected?.info.rdns === GUEST_RDNS;
+
+/** The guest is connected, or is the remembered wallet still reconnecting after a reload. */
+export const playingAsGuest = () =>
+  isGuest() || (!walletStore.get().selected && typeof localStorage !== "undefined" && localStorage.getItem(REMEMBER_KEY) === GUEST_RDNS);
+
+let guest: DetectedWallet | null = null;
+/** The guest wallet (its key is created on first use and kept in this browser). */
+export function guestWallet(): DetectedWallet {
+  if (!guest)
+    guest = {
+      info: { uuid: GUEST_RDNS, name: "Guest", icon: "", rdns: GUEST_RDNS },
+      provider: createGuestProvider({ storage: localStorage, send: (method, params) => withRead((p) => p.send(method, params)) }),
+    };
+  return guest;
+}
+
+/** Connects the guest wallet (creating its key if needed); returns its address, or throws. */
+export async function connectGuest(): Promise<Hex> {
+  const w = guestWallet();
+  if (walletStore.get().selected === w && walletStore.get().account) return walletStore.get().account!;
+  await connect(w);
+  const s = walletStore.get();
+  if (s.selected !== w || !s.account) throw new Error(s.error ?? "The guest wallet did not connect.");
+  return s.account;
+}
+
 /** Starts EIP-6963 discovery (idempotent). Falls back to window.ethereum when no wallet announces itself. */
 let discovering = false;
 export function startDiscovery() {
   if (discovering || typeof window === "undefined") return;
   discovering = true;
+  // the guest was the last wallet: back at once, silently (its key is in this browser)
+  if (localStorage.getItem(REMEMBER_KEY) === GUEST_RDNS && hasGuestKey()) {
+    reconnectTried = true;
+    void (async () => {
+      try {
+        const wallet = guestWallet();
+        const { account, chainId } = await readState(wallet, "eth_accounts");
+        if (!account || walletStore.get().selected) return;
+        attach(wallet);
+        walletStore.set((s) => ({ ...s, selected: wallet, account, chainId }));
+        void refreshBalance();
+      } catch (err) {
+        console.warn("[wallet] guest reconnect failed:", describeError(err));
+      }
+    })();
+  }
   window.addEventListener("eip6963:announceProvider", ((event: CustomEvent<DetectedWallet>) => {
     const { info, provider } = event.detail ?? ({} as DetectedWallet);
     if (!info?.uuid || !provider) return;
