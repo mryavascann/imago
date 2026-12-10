@@ -21,8 +21,11 @@ function readConfig() {
 
 const NETWORK_RE = /timeout|failed to fetch|network|ECONN|ENOTFOUND|502|503|504|429|rate limit|missing response|server response/i;
 
-/** The real dependencies, or null when the key variable or the contract address is missing. */
-export function makeDeps(env = process.env, config = readConfig()) {
+/**
+ * The real dependencies, or null when the key variable or the contract address is missing. `abi`: the dev server
+ * passes the ABI of the handlers it loaded (Node caches this file's own import of them).
+ */
+export function makeDeps(env = process.env, config = readConfig(), abi = ABI) {
   const raw = typeof env.DRIP_PRIVATE_KEY === "string" ? env.DRIP_PRIVATE_KEY.trim() : "";
   const address = config?.guestGas;
   if (!/^(0x)?[0-9a-fA-F]{64}$/.test(raw) || typeof address !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(address)) return null;
@@ -47,7 +50,7 @@ export function makeDeps(env = process.env, config = readConfig()) {
     }
     throw last;
   };
-  const iface = new Interface(ABI);
+  const iface = new Interface(abi);
   const latestBaseFee = () =>
     withRpc(async (p) => {
       const block = await p.getBlock("latest");
@@ -63,17 +66,19 @@ export function makeDeps(env = process.env, config = readConfig()) {
   };
   let dripperOk; // read once per instance: the contract's dripper never changes
   return {
-    isDripper: async () => (dripperOk ??= (await withRpc((p) => new Contract(address, ABI, p).dripper())) === signer.address),
+    isDripper: async () => (dripperOk ??= (await withRpc((p) => new Contract(address, abi, p).dripper())) === signer.address),
     baseFee: latestBaseFee,
     canDrip: async (to) => {
       const fees = await feeFields();
-      return withRpc((p) => new Contract(address, ABI, p).canDrip(to, fees));
+      return withRpc((p) => new Contract(address, abi, p).canDrip(to, fees));
     },
-    estimateDrip: async (to) => {
+    // a fee-carrying call of drip(to) from the drip key: maps a revert to its reason before anything is sent (an
+    // estimate would run at base fee 0, where the amount is the minimum and a top-up can look like NotLow)
+    checkDrip: async (to) => {
       const fees = await feeFields();
       try {
-        const gas = await withRpc((p) => p.estimateGas({ to: address, data: iface.encodeFunctionData("drip", [to]), ...fees }));
-        return { ok: true, gas: (gas * 12n) / 10n };
+        await withRpc((p) => p.call({ to: address, data: iface.encodeFunctionData("drip", [to]), ...fees }));
+        return { ok: true };
       } catch (err) {
         const data = err?.data ?? err?.info?.error?.data ?? err?.error?.data;
         let name = null;
@@ -87,7 +92,7 @@ export function makeDeps(env = process.env, config = readConfig()) {
       }
     },
     pendingNonce: () => withRpc((p) => p.getTransactionCount(signer.address, "pending")),
-    drip: (to, nonce, gasLimit) => withRpc((p) => new Contract(address, ABI, signer.connect(p)).drip(to, { nonce, gasLimit })),
+    drip: (to, nonce, gasLimit) => withRpc((p) => new Contract(address, abi, signer.connect(p)).drip(to, { nonce, gasLimit })),
     randomAddress: () => getAddress(hexlify(randomBytes(20))),
     normalize: (a) => getAddress(a),
     log: (line) => console.log(line),

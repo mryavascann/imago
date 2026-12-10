@@ -2,8 +2,15 @@
 // nonce, a logger). The entry (api/drip.js) wires the real ones. Every answer is a fixed short string; no error text
 // from a library, no environment value and no key ever reaches a response or a log line.
 
-/** GuestGas.canDrip reasons, as the app reads them. */
-export const REASONS = { 0: "ok", 1: "gas price too high", 2: "daily cap reached", 3: "empty", 4: "already dripped", 5: "address not fresh" };
+/** GuestGasV2.canDrip reasons, as the app reads them. */
+export const REASONS = { 0: "ok", 1: "gas price too high", 2: "daily cap reached", 3: "empty", 4: "no more drips for this address", 5: "address has enough" };
+
+/**
+ * Fixed gas limit of the `drip` transaction. An estimate cannot be trusted for it: estimation runs at base fee 0, where
+ * the drip amount is the minimum and a top-up can be refused as NotLow. GuestGas v1's first drip used 435k on Sepolia
+ * (new storage); V2 writes the same kind of slots plus a counter.
+ */
+export const DRIP_GAS = 600_000n;
 
 export const TEXT = {
   notConfigured: "not configured",
@@ -16,15 +23,16 @@ export const TEXT = {
 
 export const ABI = [
   "function dripper() view returns (address)",
-  "function canDrip(address to) view returns (bool ok, uint8 reason, uint256 amount)",
+  "function canDrip(address to) view returns (bool ok, uint8 reason, uint256 send)",
+  "function drips(address) view returns (uint256)",
   "function drip(address to)",
-  "event Dripped(address indexed to, uint256 amount)",
+  "event Dripped(address indexed to, uint256 sent, uint256 count)",
   "error NotDripper()",
   "error GasPriceTooHigh(uint256 baseFee)",
   "error DailyCapReached(uint256 day)",
-  "error Underfunded(uint256 balance, uint256 amount)",
-  "error AlreadyGiven(address to)",
-  "error NotFresh(address to)",
+  "error Underfunded(uint256 balance, uint256 send)",
+  "error DripsUsed(address to)",
+  "error NotLow(address to, uint256 balance)",
   "error SendFailed(address to)",
 ];
 
@@ -52,8 +60,8 @@ export const REVERTS = {
   GasPriceTooHigh: REASONS[1],
   DailyCapReached: REASONS[2],
   Underfunded: REASONS[3],
-  AlreadyGiven: REASONS[4],
-  NotFresh: REASONS[5],
+  DripsUsed: REASONS[4],
+  NotLow: REASONS[5],
   NotDripper: "not configured",
 };
 
@@ -72,7 +80,7 @@ const reply = (status, body) => ({ status, body });
  *   isDripper?: () => Promise<boolean>,
  *   canDrip: (to: string) => Promise<[boolean, bigint, bigint] | { ok: boolean; reason: bigint; amount: bigint }>,
  *   baseFee: () => Promise<bigint>,
- *   estimateDrip: (to: string) => Promise<{ ok: true; gas: bigint } | { ok: false; error: string | null }>,
+ *   checkDrip: (to: string) => Promise<{ ok: true } | { ok: false; error: string | null }>,
  *   pendingNonce: () => Promise<number>,
  *   drip: (to: string, nonce: number, gas: bigint) => Promise<{ hash: string }>,
  *   randomAddress: () => string,
@@ -137,25 +145,26 @@ export async function handlePost(text, /** @type {DripDeps | null} */ deps) {
     return reply(503, { ok: false, reason: TEXT.unavailable });
   }
   if (!check.ok || Number(check.reason) !== 0) return reply(200, { ok: false, reason: reasonText(check.reason) });
-  // the transaction is estimated first: a revert (a limit reached meanwhile) is answered with its reason, not sent
-  let gas;
+  // the drip is first called (with real fee fields): a revert (a limit reached meanwhile) is answered with its
+  // reason, not sent. The transaction itself carries the fixed DRIP_GAS limit.
   try {
-    const est = await deps.estimateDrip(to);
-    if (!est.ok) {
-      deps.log(`drip: estimate refused (${est.error && REVERTS[est.error] ? est.error : "unknown"})`);
-      return est.error && REVERTS[est.error] ? reply(200, { ok: false, reason: REVERTS[est.error] }) : reply(502, { ok: false, reason: TEXT.failed });
+    const check = await deps.checkDrip(to);
+    if (!check.ok) {
+      deps.log(`drip: check refused (${check.error && REVERTS[check.error] ? check.error : "unknown"})`);
+      return check.error && REVERTS[check.error] ? reply(200, { ok: false, reason: REVERTS[check.error] }) : reply(502, { ok: false, reason: TEXT.failed });
     }
-    gas = est.gas;
   } catch {
-    deps.log("drip: estimate failed");
+    deps.log("drip: check failed");
     return reply(503, { ok: false, reason: TEXT.unavailable });
   }
+  // what the address receives: up to one full drip (all of it for an empty address, the rest for a low one)
+  const amount = BigInt(check.amount ?? rule.amount);
   for (let attempt = 1; ; attempt++) {
     try {
       const nonce = await deps.pendingNonce();
-      const tx = await deps.drip(to, nonce, gas);
+      const tx = await deps.drip(to, nonce, DRIP_GAS);
       deps.log(`drip: sent to ${to} (tx ${tx.hash})`);
-      return reply(200, { ok: true, tx: tx.hash, amount: rule.amount.toString() });
+      return reply(200, { ok: true, tx: tx.hash, amount: amount.toString() });
     } catch (err) {
       if (isNonceError(err) && attempt < NONCE_ATTEMPTS) {
         deps.log(`drip: nonce taken, retrying (${attempt})`);

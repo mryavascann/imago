@@ -80,6 +80,14 @@ export function guestFees(baseFee: bigint, rpcTip: bigint): { maxFeePerGas: bigi
   return { maxPriorityFeePerGas: tip, maxFeePerGas: baseFee * 2n + tip };
 }
 
+/** What a guest transaction may cost at most, checked before it is signed (a low guest is topped up first). */
+export type BeforeSend = (x: { address: string; need: bigint; baseFee: bigint | null }) => Promise<void>;
+let beforeSend: BeforeSend | null = null;
+/** Installed once by the app (wallet/guest.ts): the provider itself knows nothing of the gas endpoint. */
+export function setGuestBeforeSend(fn: BeforeSend | null): void {
+  beforeSend = fn;
+}
+
 const NONCE_RE = /nonce too low|nonce has already been used|replacement transaction underpriced|nonce.*(expired|too small)/i;
 const KNOWN_RE = /already known|known transaction|already imported/i;
 const message = (err: unknown) => String((err as { shortMessage?: string })?.shortMessage ?? (err as Error)?.message ?? err);
@@ -108,13 +116,17 @@ export function createGuestProvider({ storage, send }: { storage: KV; send: RpcS
   // The guest pays from a small drip, so it sets its own fee instead of the app's wallet suggestion (whose 0.01 gwei
   // tip floor is ten times Sepolia's base fee and would spend a drip in four battles): twice the base fee plus the
   // network's going tip, kept between GUEST_TIP.min and GUEST_TIP.max. The app's fields are the fallback only.
+  let lastBaseFee: bigint | null = null;
   async function fees(tx: TxIn): Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint }> {
     try {
       const [block, tipHex] = await Promise.all([
         send("eth_getBlockByNumber", ["latest", false]) as Promise<{ baseFeePerGas?: string } | null>,
         send("eth_maxPriorityFeePerGas", []) as Promise<string>,
       ]);
-      if (block?.baseFeePerGas) return guestFees(BigInt(block.baseFeePerGas), BigInt(tipHex));
+      if (block?.baseFeePerGas) {
+        lastBaseFee = BigInt(block.baseFeePerGas);
+        return guestFees(lastBaseFee, BigInt(tipHex));
+      }
     } catch {
       /* fall back to the app's suggestion below */
     }
@@ -132,6 +144,8 @@ export function createGuestProvider({ storage, send }: { storage: KV; send: RpcS
     const data = tx.data ?? "0x";
     const gasLimit = tx.gas ? BigInt(tx.gas) : GAS_MARGIN(BigInt((await send("eth_estimateGas", [{ from: self, to, data, value: "0x" + value.toString(16) }])) as string));
     const fee = await fees(tx);
+    // a low guest is topped up before it signs (wallet/guest.ts; at most one request per few minutes)
+    await beforeSend?.({ address: self, need: gasLimit * fee.maxFeePerGas + value, baseFee: lastBaseFee });
     for (let attempt = 0; ; attempt++) {
       const pending = Number(BigInt((await send("eth_getTransactionCount", [self, "pending"])) as string));
       const nonce = nextNonce === null ? pending : Math.max(pending, nextNonce);

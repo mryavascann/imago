@@ -11,8 +11,8 @@ import type { Plugin } from "vite";
 export const DEV_DRIP_PATH = "/api/drip";
 
 type Reply = { status: number; body: unknown };
-type DripModule = { makeDeps: (env: Record<string, string | undefined>) => unknown };
-type HandlerModule = { handleGet: (deps: unknown) => Promise<Reply>; handlePost: (text: string, deps: unknown) => Promise<Reply> };
+type DripModule = { makeDeps: (env: Record<string, string | undefined>, config?: unknown, abi?: unknown) => unknown };
+type HandlerModule = { ABI: unknown; handleGet: (deps: unknown) => Promise<Reply>; handlePost: (text: string, deps: unknown) => Promise<Reply> };
 
 function loopback(req: IncomingMessage): boolean {
   const a = req.socket.remoteAddress ?? "";
@@ -34,19 +34,22 @@ function readBody(req: IncomingMessage): Promise<string> {
 export function devDrip(envFile: string): Plugin {
   // the handlers and their dependencies, loaded once (null deps: "not configured", as in production)
   let loaded: Promise<{ h: HandlerModule; deps: unknown }> | null = null;
-  const load = () =>
-    (loaded ??= (async () => {
-      const apiDir = new URL("../api/", import.meta.url);
-      // the file's own version in the URL: a dev server restart picks up an edited function (Node caches modules)
-      const fresh = (rel: string) => {
-        const u = new URL(rel, apiDir);
-        return `${u.href}?v=${statSync(u).mtimeMs}`;
-      };
-      const h = (await import(/* @vite-ignore */ fresh("_lib/drip.js"))) as HandlerModule;
-      const m = (await import(/* @vite-ignore */ fresh("drip.js"))) as DripModule;
+  let loadedVersion = "";
+  const apiDir = new URL("../api/", import.meta.url);
+  // the files' own versions in the URLs: an edited function (or config) is picked up at the next request, although
+  // Node caches modules for the life of the process
+  const version = () => ["_lib/drip.js", "drip.js", "config.json"].map((rel) => statSync(new URL(rel, apiDir)).mtimeMs).join("-");
+  const load = () => {
+    const v = version();
+    if (loaded && v === loadedVersion) return loaded;
+    loadedVersion = v;
+    return (loaded = (async () => {
+      const h = (await import(/* @vite-ignore */ `${new URL("_lib/drip.js", apiDir).href}?v=${v}`)) as HandlerModule;
+      const m = (await import(/* @vite-ignore */ `${new URL("drip.js", apiDir).href}?v=${v}`)) as DripModule;
       const key = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")).DRIP_PRIVATE_KEY : undefined;
-      return { h, deps: m.makeDeps({ DRIP_PRIVATE_KEY: key }) };
+      return { h, deps: m.makeDeps({ DRIP_PRIVATE_KEY: key }, undefined, h.ABI) };
     })());
+  };
 
   return {
     name: "imago-dev-drip",

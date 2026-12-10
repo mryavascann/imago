@@ -3,7 +3,7 @@
 import { Wallet } from "ethers";
 import { describe, expect, it, vi } from "vitest";
 import { Interface } from "ethers";
-import { ABI, GAS_RULE, REASONS, REVERTS, TEXT, gasRule, handleGet, handlePost, isNonceError } from "../_lib/drip.js";
+import { ABI, DRIP_GAS, GAS_RULE, REASONS, REVERTS, TEXT, gasRule, handleGet, handlePost, isNonceError } from "../_lib/drip.js";
 import { GET, POST, makeDeps } from "../drip.js";
 
 const ADDR = "0x00000000000000000000000000000000000000Aa";
@@ -17,7 +17,7 @@ function fake(over = {}) {
   const d = {
     baseFee: vi.fn(async () => 10_000_000n), // 0.01 gwei
     canDrip: vi.fn(async () => [true, 0n, 300_000_000_000_000n]),
-    estimateDrip: vi.fn(async () => ({ ok: true, gas: 120_000n })),
+    checkDrip: vi.fn(async () => ({ ok: true })),
     pendingNonce: vi.fn(async () => nonce),
     drip: vi.fn(async (_to, n) => ({ hash: "0x" + String(n).padStart(64, "0") })),
     randomAddress: () => "0x2222222222222222222222222222222222222222",
@@ -119,17 +119,27 @@ describe("POST: the address and nothing else", () => {
       expect(await post({ address: ADDR }, d)).toEqual({ status: 200, body: { ok: false, reason: text } });
       expect(d.drip).not.toHaveBeenCalled();
     }
-    expect(REASONS).toEqual({ 0: "ok", 1: "gas price too high", 2: "daily cap reached", 3: "empty", 4: "already dripped", 5: "address not fresh" });
+    expect(REASONS).toEqual({ 0: "ok", 1: "gas price too high", 2: "daily cap reached", 3: "empty", 4: "no more drips for this address", 5: "address has enough" });
     const odd = fake({ canDrip: async () => [false, 9n, 0n] });
     expect((await post({ address: ADDR }, odd.d)).body).toEqual({ ok: false, reason: "closed" });
   });
 
-  it("success: sends drip(address) from the drip key at the pending nonce", async () => {
+  it("success: sends drip(address) from the drip key at the pending nonce, with the fixed gas limit", async () => {
     const { d, logs } = fake();
     const r = await post({ address: ADDR }, d);
-    expect(r).toEqual({ status: 200, body: { ok: true, tx: "0x" + "4".padStart(64, "0"), amount: "4500000000000000" } });
-    expect(d.drip).toHaveBeenCalledWith(ADDR, 4, 120_000n);
+    expect(r).toEqual({ status: 200, body: { ok: true, tx: "0x" + "4".padStart(64, "0"), amount: "300000000000000" } });
+    expect(d.drip).toHaveBeenCalledWith(ADDR, 4, DRIP_GAS);
+    expect(DRIP_GAS).toBe(600_000n);
     expect(logs.join("\n")).toContain("sent");
+  });
+
+  it("a top-up: an address that holds a little gets what is missing up to one full drip (the amount answered is that)", async () => {
+    // canDrip read with real fees: a full drip is 0.0003 ETH, the address holds 0.00006, so 0.00024 is sent
+    const { d } = fake({ canDrip: vi.fn(async () => [true, 0n, 240_000_000_000_000n]) });
+    const r = await post({ address: ADDR }, d);
+    expect(r.body).toEqual({ ok: true, tx: "0x" + "4".padStart(64, "0"), amount: "240000000000000" });
+    expect(d.checkDrip).toHaveBeenCalledWith(ADDR);
+    expect(d.drip).toHaveBeenCalledWith(ADDR, 4, DRIP_GAS);
   });
 
   it("nonce collisions between parallel invocations: retries with a fresh pending nonce", async () => {
@@ -181,28 +191,28 @@ describe("the gas-price rule and the estimate before sending", () => {
     expect((await post({ address: ADDR }, down.d)).body).toEqual({ ok: false, reason: "unavailable" });
   });
 
-  it("a reverting estimate is answered with the custom error's fixed reason and not sent", async () => {
+  it("a reverting check (a fee-carrying call of drip) is answered with the custom error's fixed reason and not sent", async () => {
     expect(REVERTS).toEqual({
       GasPriceTooHigh: "gas price too high",
       DailyCapReached: "daily cap reached",
       Underfunded: "empty",
-      AlreadyGiven: "already dripped",
-      NotFresh: "address not fresh",
+      DripsUsed: "no more drips for this address",
+      NotLow: "address has enough",
       NotDripper: "not configured",
     });
     for (const [name, text] of Object.entries(REVERTS)) {
-      const { d } = fake({ estimateDrip: vi.fn(async () => ({ ok: false, error: name })) });
+      const { d } = fake({ checkDrip: vi.fn(async () => ({ ok: false, error: name })) });
       expect(await post({ address: ADDR }, d)).toEqual({ status: 200, body: { ok: false, reason: text } });
       expect(d.drip).not.toHaveBeenCalled();
     }
-    const other = fake({ estimateDrip: vi.fn(async () => ({ ok: false, error: null })) });
+    const other = fake({ checkDrip: vi.fn(async () => ({ ok: false, error: null })) });
     expect(await post({ address: ADDR }, other.d)).toEqual({ status: 502, body: { ok: false, reason: "failed" } });
     expect(other.d.drip).not.toHaveBeenCalled();
   });
 
   it("the ABI decodes every GuestGas custom error the map knows", () => {
     const iface = new Interface(ABI);
-    const args = { NotDripper: [], GasPriceTooHigh: [1n], DailyCapReached: [2n], Underfunded: [3n, 4n], AlreadyGiven: [GG], NotFresh: [GG] };
+    const args = { NotDripper: [], GasPriceTooHigh: [1n], DailyCapReached: [2n], Underfunded: [3n, 4n], DripsUsed: [GG], NotLow: [GG, 5n] };
     for (const name of Object.keys(REVERTS)) {
       const data = iface.encodeErrorResult(name, args[name]);
       expect(iface.parseError(data)?.name).toBe(name);
@@ -211,9 +221,10 @@ describe("the gas-price rule and the estimate before sending", () => {
 });
 
 describe("the real reads carry a small explicit gas limit and real fee fields", () => {
-  it("canDrip and the drip estimate: from = drip key, gas = CALL_GAS, maxFeePerGas = 2 x base fee + 1, tip 1 wei", async () => {
+  it("canDrip and the drip check: from = drip key, gas = CALL_GAS, maxFeePerGas = 2 x base fee + 1, tip 1 wei", async () => {
     const { JsonRpcProvider, AbiCoder, Wallet: W } = await import("ethers");
     const { CALL_GAS } = await import("../drip.js");
+    const DRIP_SELECTOR = new Interface(ABI).getFunction("drip").selector;
     const seen = [];
     const base = 28_935n;
     const original = JsonRpcProvider.prototype.send;
@@ -226,8 +237,7 @@ describe("the real reads carry a small explicit gas limit and real fee fields", 
           difficulty: "0x0", gasLimit: "0x1c9c380", gasUsed: "0x0", miner: "0x" + "00".repeat(20), extraData: "0x",
           baseFeePerGas: "0x" + base.toString(16), transactions: [],
         };
-      if (method === "eth_call") return AbiCoder.defaultAbiCoder().encode(["bool", "uint8", "uint256"], [true, 0, 300_000_000_000_000n]);
-      if (method === "eth_estimateGas") return "0x6a1f8";
+      if (method === "eth_call") return params[0].data.startsWith(DRIP_SELECTOR) ? "0x" : AbiCoder.defaultAbiCoder().encode(["bool", "uint8", "uint256"], [true, 0, 300_000_000_000_000n]);
       throw new Error(`unexpected ${method}`);
     };
     try {
@@ -235,9 +245,9 @@ describe("the real reads carry a small explicit gas limit and real fee fields", 
       const deps = makeDeps({ DRIP_PRIVATE_KEY: key.privateKey }, { guestGas: GG, rpcUrls: ["http://127.0.0.1:1"] });
       const r = await deps.canDrip(ADDR.toLowerCase());
       expect(r[0]).toBe(true);
-      const est = await deps.estimateDrip(ADDR.toLowerCase());
-      expect(est).toEqual({ ok: true, gas: (0x6a1f8n * 12n) / 10n });
-      const calls = seen.filter((c) => c.method === "eth_call" || c.method === "eth_estimateGas").map((c) => c.params[0]);
+      expect(await deps.checkDrip(ADDR.toLowerCase())).toEqual({ ok: true });
+      expect(seen.some((c) => c.method === "eth_estimateGas")).toBe(false);
+      const calls = seen.filter((c) => c.method === "eth_call").map((c) => c.params[0]);
       expect(calls).toHaveLength(2);
       for (const tx of calls) {
         expect(tx.from.toLowerCase()).toBe(key.address.toLowerCase());
@@ -261,8 +271,8 @@ describe("the key never leaves the function", () => {
     const cases = [
       fake({ canDrip: leak }),
       fake({ baseFee: leak }),
-      fake({ estimateDrip: leak }),
-      fake({ estimateDrip: async () => ({ ok: false, error: THROWAWAY }) }),
+      fake({ checkDrip: leak }),
+      fake({ checkDrip: async () => ({ ok: false, error: THROWAWAY }) }),
       fake({ pendingNonce: leak }),
       fake({ drip: leak }),
       fake({ drip: async () => Promise.reject(Object.assign(new Error(`nonce too low ${THROWAWAY}`), { code: "NONCE_EXPIRED" })) }),

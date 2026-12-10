@@ -2,7 +2,7 @@
 // through its methods with the network stubbed; the key must never leave it (no request, no error text).
 import { Transaction, TypedDataEncoder, Wallet, getAddress, hexlify, toUtf8Bytes, verifyMessage, verifyTypedData } from "ethers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GUEST_STORAGE_KEY, GUEST_TIP, createGuestProvider, guestAccount, guestFees, hasGuestKey } from "./guestWallet";
+import { GUEST_STORAGE_KEY, GUEST_TIP, createGuestProvider, guestAccount, guestFees, hasGuestKey, setGuestBeforeSend } from "./guestWallet";
 
 const SEPOLIA_HEX = "0xaa36a7";
 const GWEI = 1_000_000_000n;
@@ -215,6 +215,35 @@ describe("guest provider: transactions", () => {
     });
     await provider.request({ method: "eth_sendTransaction", params: [{ from: address, to: TO, data: "0x" }] });
     expect(Transaction.from(rpc.sent.at(-1)!).nonce).toBe(5);
+  });
+
+  it("before signing, asks the app's hook with what the transaction may cost (a low guest is topped up first)", async () => {
+    const order: string[] = [];
+    const seen: { need: bigint; baseFee: bigint | null; address: string }[] = [];
+    setGuestBeforeSend(async (x) => {
+      order.push("hook");
+      seen.push(x);
+    });
+    try {
+      const { provider, address } = setup({
+        eth_sendRawTransaction: (p) => {
+          order.push("send");
+          return Transaction.from(p[0] as string).hash;
+        },
+      });
+      await provider.request({ method: "eth_sendTransaction", params: [{ from: address, to: TO, data: "0x", gas: "0x5208", value: "0x2" }] });
+      expect(order).toEqual(["hook", "send"]);
+      expect(seen[0]).toEqual({ address, need: 21_000n * (4n * GWEI + GWEI / 1000n) + 2n, baseFee: 2n * GWEI });
+      // a hook that fails stops the transaction before anything is signed or sent
+      setGuestBeforeSend(async () => {
+        throw new Error("insufficient funds for this transaction");
+      });
+      const again = setup({ eth_sendRawTransaction: () => order.push("send2") });
+      await expect(again.provider.request({ method: "eth_sendTransaction", params: [{ from: again.address, to: TO, data: "0x", gas: "0x5208" }] })).rejects.toThrow("insufficient funds");
+      expect(order).not.toContain("send2");
+    } finally {
+      setGuestBeforeSend(null);
+    }
   });
 
   it("'nonce too low' for a transaction that did go through (an earlier broadcast): its hash, never a second copy", async () => {

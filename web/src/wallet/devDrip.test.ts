@@ -16,9 +16,9 @@ describe("dev drip middleware", () => {
 
   it("uses the function's own handlers and never logs or answers with the key", () => {
     const server = read("../../devDrip.server.ts");
-    expect(server).toContain('"_lib/drip.js"');
+    expect(server).toContain('_lib/drip.js');
     expect(server).toContain('"drip.js"');
-    expect(server).toMatch(/makeDeps\(\{ DRIP_PRIVATE_KEY: key \}\)/);
+    expect(server).toMatch(/makeDeps\(\{ DRIP_PRIVATE_KEY: key \}, undefined, h\.ABI\)/);
     expect(server).not.toMatch(/console\./);
     // the key goes to makeDeps only: no reply is built from it
     const code = server.replace(/^\s*\/\/.*$/gm, "");

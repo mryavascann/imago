@@ -116,6 +116,71 @@ export async function runGuestStart(d: GuestStartDeps): Promise<"ready" | "close
   }
 }
 
+// ---- topping a low guest up (GuestGasV2) -------------------------------------------------------------------------
+
+/** GuestGasV2's constants: a full drip is GAMES_GAS x base fee, clamped to [MIN_DRIP, MAX_DRIP]. */
+export const GUEST_GAS = { GAMES_GAS: 450_000_000n, MIN_DRIP: 300_000_000_000_000n, MAX_DRIP: 5_000_000_000_000_000n } as const;
+/** At most one top-up request per this long (and never a loop). */
+export const TOP_UP_GAP_MS = 10 * 60_000;
+
+/** A full drip at this base fee (what the contract tops a low address up to). */
+export function dripAmount(baseFee: bigint): bigint {
+  const raw = GUEST_GAS.GAMES_GAS * baseFee;
+  return raw < GUEST_GAS.MIN_DRIP ? GUEST_GAS.MIN_DRIP : raw > GUEST_GAS.MAX_DRIP ? GUEST_GAS.MAX_DRIP : raw;
+}
+
+/** The contract's "low" rule: balance x 4 < a full drip (only then may it top the address up). */
+export const isLow = (balance: bigint, baseFee: bigint) => balance * 4n < dripAmount(baseFee);
+
+export type TopUpDeps = {
+  balance: () => Promise<bigint>;
+  gate: () => Promise<Gate>;
+  drip: () => Promise<Drip>;
+  sleep: (ms: number) => Promise<void>;
+  now: () => number;
+  /** When the last top-up was asked for in this page (null: never). */
+  lastAskAt: number | null;
+  onAsk: (at: number) => void;
+  onPhase: (p: GuestPhase) => void;
+  /** The balance rose (a funding: nodes that have not seen it yet are retried for a while). */
+  onFunded: () => void;
+  pollMs: number;
+  timeoutMs: number;
+};
+
+/**
+ * Before a guest's transaction that may cost up to `need`: when the guest is low (the contract's rule at `baseFee`) or
+ * cannot pay `need`, asks the endpoint once (at most one request per TOP_UP_GAP_MS) and waits until the balance rises.
+ * "enough": go on (also when the endpoint says the address has enough); "topped": the top-up arrived; "short": no
+ * top-up and not enough for this transaction (the caller shows the closed sentence).
+ */
+export async function topUpIfLow(need: bigint, baseFee: bigint, d: TopUpDeps): Promise<"enough" | "topped" | "short"> {
+  const before = await d.balance();
+  const pays = before >= need;
+  if (!isLow(before, baseFee) && pays) return "enough";
+  const fallback = pays ? "enough" : "short";
+  if (d.lastAskAt !== null && d.now() - d.lastAskAt < TOP_UP_GAP_MS) return fallback;
+  d.onAsk(d.now());
+  if (!(await d.gate().catch(() => ({ open: false, reason: "unavailable" }))).open) return fallback;
+  d.onPhase("funding");
+  try {
+    const r = await d.drip();
+    if (!r.ok) return r.reason === "address has enough" ? "enough" : fallback;
+    const t0 = d.now();
+    while (d.now() - t0 < d.timeoutMs) {
+      await d.sleep(d.pollMs);
+      const b = await d.balance().catch(() => before);
+      if (b > before) {
+        d.onFunded();
+        return "topped";
+      }
+    }
+    return fallback;
+  } finally {
+    d.onPhase("idle");
+  }
+}
+
 /**
  * The words of the places that ask a real wallet to confirm. A real wallet reads today's text unchanged; a guest's
  * wallet signs at once in the browser, so it reads what is happening instead.

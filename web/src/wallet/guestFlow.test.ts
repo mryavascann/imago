@@ -1,7 +1,87 @@
 // Guest play: the gas endpoint's answers, the start flow (gate -> key -> gas -> funded) and the words a guest reads
 // where a real wallet would be asked to confirm.
 import { describe, expect, it, vi } from "vitest";
-import { GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT, askDrip, readGate, runGuestStart, walletWords, type Gate } from "./guestFlow";
+import { GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT, TOP_UP_GAP_MS, askDrip, dripAmount, isLow, readGate, runGuestStart, topUpIfLow, walletWords, type Drip, type Gate } from "./guestFlow";
+
+describe("topping a low guest up (GuestGasV2)", () => {
+  const MIN = 300_000_000_000_000n;
+  it("mirrors the contract: a full drip follows the base fee within [0.0003, 0.005] ETH; low = balance x 4 < full drip", () => {
+    expect(dripAmount(0n)).toBe(MIN);
+    expect(dripAmount(1_950_000n)).toBe(877_500_000_000_000n); // 450M x 1.95M wei
+    expect(dripAmount(10n ** 9n)).toBe(5_000_000_000_000_000n);
+    expect(isLow(74_999_999_999_999n, 26_000n)).toBe(true); // 0.0003 / 4 = 0.000075
+    expect(isLow(75_000_000_000_000n, 26_000n)).toBe(false);
+    expect(isLow(200_000_000_000_000n, 1_950_000n)).toBe(true); // at the expensive base fee the threshold rises
+  });
+
+  function deps(over: Partial<Parameters<typeof topUpIfLow>[2]> & { balances?: bigint[] } = {}) {
+    let t = 0;
+    const balances = [...(over.balances ?? [10n ** 13n, 10n ** 13n, 3n * 10n ** 14n])];
+    const asked: number[] = [];
+    const phases: string[] = [];
+    let funded = 0;
+    const d = {
+      balance: vi.fn(async () => (balances.length > 1 ? balances.shift()! : balances[0]!)),
+      gate: vi.fn(async (): Promise<Gate> => ({ open: true, reason: "ok" })),
+      drip: vi.fn(async (): Promise<Drip> => ({ ok: true, tx: "0xt", amount: "1" })),
+      sleep: async (ms: number) => void (t += ms),
+      now: () => t,
+      lastAskAt: null as number | null,
+      onAsk: (at: number) => asked.push(at),
+      onPhase: (p: string) => phases.push(p),
+      onFunded: () => void funded++,
+      pollMs: 3_000,
+      timeoutMs: 90_000,
+      ...over,
+    };
+    return { d, asked, phases, funded: () => funded };
+  }
+
+  it("a low guest asks once, waits until the balance rises, opens the funding window, then goes on", async () => {
+    const h = deps();
+    expect(await topUpIfLow(10n ** 12n, 26_000n, h.d)).toBe("topped");
+    expect(h.d.drip).toHaveBeenCalledOnce();
+    expect(h.asked).toHaveLength(1);
+    expect(h.funded()).toBe(1);
+    expect(h.phases).toEqual(["funding", "idle"]);
+  });
+
+  it("a guest that is not low and can pay goes straight on (no request)", async () => {
+    const h = deps({ balances: [2n * 10n ** 14n] });
+    expect(await topUpIfLow(10n ** 12n, 26_000n, h.d)).toBe("enough");
+    expect(h.d.gate).not.toHaveBeenCalled();
+    expect(h.d.drip).not.toHaveBeenCalled();
+  });
+
+  it("'address has enough' from the endpoint: goes on quietly", async () => {
+    const h = deps({ drip: vi.fn(async (): Promise<Drip> => ({ ok: false, reason: "address has enough" })) });
+    expect(await topUpIfLow(10n ** 15n, 26_000n, h.d)).toBe("enough");
+  });
+
+  it("no more drips / cap / gas price / empty / closed endpoint: short only when the next transaction cannot be paid", async () => {
+    for (const reason of ["no more drips for this address", "daily cap reached", "gas price too high", "empty"]) {
+      const pays = deps({ drip: vi.fn(async (): Promise<Drip> => ({ ok: false, reason })) });
+      expect(await topUpIfLow(10n ** 12n, 26_000n, pays.d)).toBe("enough");
+      const cannot = deps({ drip: vi.fn(async (): Promise<Drip> => ({ ok: false, reason })) });
+      expect(await topUpIfLow(10n ** 15n, 26_000n, cannot.d)).toBe("short");
+    }
+    const closed = deps({ gate: vi.fn(async () => ({ open: false, reason: "not configured" })) });
+    expect(await topUpIfLow(10n ** 15n, 26_000n, closed.d)).toBe("short");
+    expect(closed.d.drip).not.toHaveBeenCalled();
+  });
+
+  it("at most one request per gap, never a loop; a top-up that never arrives ends after the timeout", async () => {
+    const recent = deps({ lastAskAt: 0 });
+    expect(await topUpIfLow(10n ** 12n, 26_000n, recent.d)).toBe("enough");
+    expect(recent.d.drip).not.toHaveBeenCalled();
+    const later = deps({ lastAskAt: -TOP_UP_GAP_MS });
+    expect(await topUpIfLow(10n ** 12n, 26_000n, later.d)).toBe("topped");
+    const never = deps({ balances: [10n ** 13n] });
+    expect(await topUpIfLow(10n ** 15n, 26_000n, never.d)).toBe("short");
+    expect(never.d.drip).toHaveBeenCalledOnce();
+    expect((never.d.balance as ReturnType<typeof vi.fn>).mock.calls.length).toBeLessThanOrEqual(32);
+  });
+});
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 

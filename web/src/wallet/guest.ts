@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import { noteAccountFunded, withRead } from "../chain/rpc";
 import { createStore, useStore } from "../lib/store";
 import { sleep } from "../lib/time";
-import { askDrip, readGate, runGuestStart, type Gate, type GuestPhase } from "./guestFlow";
-import { guestAccount } from "./guestWallet";
+import { askDrip, readGate, runGuestStart, topUpIfLow, type Gate, type GuestPhase } from "./guestFlow";
+import { guestAccount, setGuestBeforeSend } from "./guestWallet";
 import { connectGuest, disconnect, isGuest, refreshBalance, walletStore } from "./wallet";
 
 export type GuestState = { gate?: Gate; phase: GuestPhase };
@@ -87,11 +87,39 @@ export function dismissGuestClosed() {
   guestStore.set((s) => (s.phase === "closed" ? { ...s, phase: "idle" } : s));
 }
 
+let lastTopUpAt: number | null = null;
+/**
+ * Before each guest transaction (called by the guest provider): a guest that is LOW by the contract's rule, or that
+ * cannot pay this transaction, asks for a top-up once (at most one request per few minutes) and waits for it. If none
+ * comes and the transaction cannot be paid, the closed sentence shows (the transaction then fails as it would).
+ */
+async function topUpBeforeSend({ address, need, baseFee }: { address: string; need: bigint; baseFee: bigint | null }): Promise<void> {
+  if (baseFee === null || !isGuest()) return;
+  const r = await topUpIfLow(need, baseFee, {
+    balance: () => withRead((p) => p.getBalance(address)),
+    gate: () => checkGuestGate(true),
+    drip: () => askDrip(address),
+    sleep,
+    now: () => Date.now(),
+    lastAskAt: lastTopUpAt,
+    onAsk: (at) => void (lastTopUpAt = at),
+    onPhase: (phase) => guestStore.set((s) => ({ ...s, phase })),
+    onFunded: () => {
+      noteAccountFunded();
+      void refreshBalance();
+    },
+    pollMs: 3_000,
+    timeoutMs: 90_000,
+  });
+  if (r === "short") guestStore.set((s) => ({ ...s, phase: "closed" }));
+}
+
 let watching = false;
 /** A connected guest whose balance reads 0 asks for gas again once per page load (if the endpoint allows it). */
 export function installGuest() {
   if (watching) return;
   watching = true;
+  setGuestBeforeSend(topUpBeforeSend);
   let asked = false;
   walletStore.subscribe(() => {
     const w = walletStore.get();
