@@ -150,7 +150,7 @@ export function Village() {
         <FheStatus />
       </div>
       <p className="village-foot">
-        Sepolia testnet · not audited, endorsed or operated by Zama · <Link to="/how-to-play">How to play</Link> · <Link to="/hall">Hall</Link>
+        Sepolia testnet · not audited, endorsed or operated by Zama
       </p>
     </div>
   );

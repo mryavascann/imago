@@ -43,6 +43,33 @@ export function parseNestLayout(raw: unknown, fallback: NestLayout): NestLayout 
   return out;
 }
 
+/**
+ * Portrait phones: where the creature (or the egg) stands so the bottom actions never cover it. Everything in px of
+ * the same box (the stage's top and height, the lowest edge of the top HUD and the top edge of the bottom actions);
+ * the answer in percent of the stage, like the layout. The artist's foot point stays when the actions sit below it;
+ * otherwise it rises to `gap` above them, and the drawn heights shrink to the room left under the HUD (never below
+ * 60 %: a tiny creature is worse than touching the HUD's corner).
+ */
+export function fitPortraitFoot(
+  layout: NestLayout,
+  stage: { top: number; height: number },
+  clear: { top: number; bottom: number },
+  gap = 8,
+): { footY: number; creatureHeight: number; eggHeight: number } {
+  const keep = { footY: layout.foot.y, creatureHeight: layout.creatureHeight, eggHeight: layout.eggHeight };
+  const H = stage.height;
+  if (!(H > 0)) return keep;
+  const drawn = stage.top + (layout.foot.y / 100) * H;
+  const lifted = drawn > clear.bottom - gap;
+  const foot = lifted ? clear.bottom - gap : drawn;
+  const room = foot - (clear.top + gap);
+  const fit = (pct: number) => {
+    const px = (pct / 100) * H;
+    return (Math.min(px, Math.max(room, px * 0.6)) / H) * 100;
+  };
+  return { footY: lifted ? ((foot - stage.top) / H) * 100 : layout.foot.y, creatureHeight: fit(layout.creatureHeight), eggHeight: fit(layout.eggHeight) };
+}
+
 export type NestArt = { image: string; layout: NestLayout };
 
 const cache = new Map<string, Promise<NestArt>>();

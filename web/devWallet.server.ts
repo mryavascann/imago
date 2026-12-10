@@ -1,7 +1,7 @@
 // DEV ONLY. A Sepolia-only test wallet for end-to-end play in `vite dev`: the browser side (src/wallet/devWallet.ts,
 // imported only under import.meta.env.DEV) announces an EIP-1193 provider "Dev wallet" through EIP-6963 and sends
 // every request here. This middleware signs with a TEST key read on the server from the repo-root .env
-// (PLAYER6_PRIVATE_KEY, PLAYER7_PRIVATE_KEY, PLAYER8_PRIVATE_KEY). The key never reaches the browser bundle and is never logged.
+// (PLAYER6_PRIVATE_KEY … PLAYER9_PRIVATE_KEY). The key never reaches the browser bundle and is never logged.
 // It answers only loopback clients, implements only what the app needs and refuses any chain but Sepolia.
 // `apply: "serve"`: a production build never loads this plugin (and vite.config.ts fails the build if a trace of
 // the dev wallet ends up in the output).
@@ -15,7 +15,7 @@ export const DEV_WALLET_PATH = "/__dev-wallet/rpc";
 const SEPOLIA = 11155111;
 const SEPOLIA_HEX = "0xaa36a7";
 /** Wallet slots the browser may pick: slot n signs with PLAYER<n>_PRIVATE_KEY. */
-const SLOTS = [6, 7, 8] as const;
+const SLOTS = [6, 7, 8, 9] as const;
 /** Read-only methods forwarded to the public Sepolia RPC (some SDKs read through the wallet). */
 const FORWARD = new Set([
   "eth_call",

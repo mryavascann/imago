@@ -1,6 +1,6 @@
 // Card & verification (/card/:id): the creature's card (form still, look, class, record, card value and score)
 // and, after retirement, the browser's recomputation of each battle from the publicly revealed values.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { BackToNest, ErrorBox, Waiting, useArtName, useWalletReady } from "../../components/game/bits";
 import { GameNav, type NextStep } from "../../components/game/GameNav";
@@ -118,9 +118,10 @@ function CareerReveal({ c, retired }: { c: Creature; retired: Awaited<ReturnType
   const [afterPublish, setAfterPublish] = useState(0);
   const v = useAsync(() => verifyCareer(c, setProgress, { expectPublished: afterPublish > 0 }), [c.id, afterPublish]);
   const [evidence, setEvidence] = useState(false);
-  // the evidence opens below the reveal: bring it into view (inside the window's own scroll)
+  // the evidence takes the reveal's place in the window (one view at a time, no scroll inside a scroll): start at its top
+  const root = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (evidence) requestAnimationFrame(() => document.querySelector(".evidence-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    root.current?.closest(".scene-scroll")?.scrollTo({ top: 0 });
   }, [evidence]);
   // the card and its stamp come first, then the score, then the battles are checked off one by one
   const [phase, setPhase] = useState(reduced ? 3 : 0);
@@ -147,6 +148,12 @@ function CareerReveal({ c, retired }: { c: Creature; retired: Awaited<ReturnType
   const s = v.data ? summarize(rows.map((r) => r.verdict)) : null;
   const allChecked = !!s && checked >= rows.length;
   const sixOfSix = allChecked && s!.total > 0 && s!.verified === s!.total;
+  // the album (Nest) shows the drawn seal for careers this browser verified
+  const verifiedCount = allChecked ? s!.verified : null;
+  const totalCount = allChecked ? s!.total : null;
+  useEffect(() => {
+    if (verifiedCount !== null && totalCount !== null) verifiedCache.set(c.id, { verified: verifiedCount, total: totalCount });
+  }, [c.id, verifiedCount, totalCount]);
   const score = useCountUp(c.scoreX2 / 2, 900, phase >= 2);
   const cls = c.evoClass !== "none" ? c.evoClass : null;
   const evolvedLine = cls
@@ -159,138 +166,144 @@ function CareerReveal({ c, retired }: { c: Creature; retired: Awaited<ReturnType
   const nature = v.data?.nature;
   const opening = !v.data && !v.error;
   return (
-    <section className="page card-page reveal-page">
-      <div className="reveal">
-        <div className={`reveal-card ${phase >= 1 ? "flipped" : ""}`}>
-          <CardFrame
-            cls={c.evoClass}
-            creature={art.ref}
-            look={art.look}
-            name={
-              <>
-                {name} <small>#{c.id}</small>
-              </>
-            }
-            overlays={
-              <>
-                {cls && !c.popped && phase >= 1 && (
-                  <span className="stamp-holder">
-                    <ClassStamp cls={cls} className="card-stamp stamp-slam" />
-                    <Flipbook prefix="fx-stamp-dust" frames={3} className="stamp-dust" />
-                  </span>
-                )}
-                {c.popped && <PoppedStamp className="card-stamp" />}
-                {sixOfSix ? (
-                  <span className="seal-holder">
-                    <DrawnPart name="seal-verified" alt={`${s!.verified}/${s!.total} verified`} className="card-seal stamp-slam" />
-                    <Flipbook prefix="fx-confetti" frames={4} className="seal-confetti" />
-                  </span>
-                ) : (
-                  <DrawnPart name="badge-pending" alt="Verification in progress" className="card-seal pending" />
-                )}
-              </>
-            }
-          >
-            <p>{cls ? `${ELEMENT_NAMES[c.element]} imago` : "Hunchling"}</p>
-            <p>
-              <DrawnIcon name="icon-trophy" /> {c.wins}–{lossesOf(c)} · score <strong>{formatX2(c.scoreX2)}</strong>
-            </p>
-          </CardFrame>
-        </div>
-        <div className="reveal-side panel">
-          <p className="eyebrow">{isFirstGame(c) ? "Your first game is over" : "Career over"}</p>
-          <h2 className="reveal-title">
-            {name} #{c.id}
-            {cls ? ` · ${CLASS_LABEL[cls]}` : ""}
-          </h2>
-          <p className={`reveal-line ${phase >= 1 ? "in" : ""}`}>
-            {evolvedLine} {cls && classMeaning(cls)}
-          </p>
-          {nature && (
-            <p className="reveal-line in">
-              <Lock open /> Its nature, now public: <ElementIcon element={nature.element} /> <strong>{ELEMENT_NAMES[nature.element]}</strong>, affinity{" "}
-              <strong>{STAT_NAMES[nature.affinity]}</strong> (guessed {ELEMENT_NAMES[c.guessElement]} / {STAT_NAMES[c.guessAffinity]}).
-            </p>
-          )}
-          <div className={`reveal-score ${phase >= 2 ? "in" : ""}`} aria-label={`Career score ${formatX2(c.scoreX2)}`}>
-            <span className="score-num">{Number.isInteger(c.scoreX2 / 2) ? Math.round(score) : score.toFixed(1)}</span>
-            <span className="score-parts">
-              career score = {c.wins} {c.wins === 1 ? "win" : "wins"} + card {formatX2(c.cardX2)}
-            </span>
-          </div>
-          <ol className="verify-steps" aria-live="polite">
-            <li className={opening ? "active" : "done"}>
-              <span className="vs-dot" aria-hidden="true" />
-              {opening ? progress || "Opening the sealed values…" : "Sealed values opened"}
-            </li>
-            <li className={!v.data ? "todo" : allChecked ? "done" : "active"}>
-              <span className="vs-dot" aria-hidden="true" />
-              {!v.data
-                ? "Recomputing every battle in your browser"
-                : allChecked
-                  ? `Recomputed ${rows.length} battles in your browser`
-                  : `Recomputing battle ${Math.min(checked + 1, rows.length)} of ${rows.length}…`}
-              {v.data && (
-                <span className="vs-marks">
-                  {rows.map((r, i) => (
-                    <span key={r.battle.id} className={`vs-mark ${i < checked ? "on" : ""}`}>
-                      {i < checked && <VerdictMark status={r.verdict.status} />}
-                    </span>
-                  ))}
-                </span>
-              )}
-            </li>
-            <li className={!allChecked ? "todo" : sixOfSix ? "done big" : "warn"}>
-              <span className="vs-dot" aria-hidden="true" />
-              {s && allChecked ? (
-                <strong data-testid="verified-headline">
-                  {s.verified}/{s.total} verified
-                  {s.pending > 0 && ` · ${s.pending} pending`}
-                  {s.mismatch > 0 && ` · ${s.mismatch} mismatch`}
-                </strong>
-              ) : (
-                "Verified seal"
-              )}
-            </li>
-          </ol>
-          {v.error ? <ErrorBox error={v.error} onRetry={v.reload} /> : null}
-          {v.data && allChecked && !v.data.published && !evidence && (
-            <p className="publish-hint pop-in">
-              <strong>Put it in the Hall:</strong> publish the proof on-chain (one optional transaction), then anyone can verify this career from chain data
-              alone.{" "}
-              <button className="primary" onClick={() => setEvidence(true)}>
-                Publish…
-              </button>
-            </p>
-          )}
-          {v.data?.published && <p className="ok-text small">Published on-chain: it stands in the Hall of verified careers.</p>}
-          <div className="row reveal-actions">
-            <button className={allChecked ? "primary" : ""} disabled={!v.data} onClick={() => setEvidence((e) => !e)} aria-expanded={evidence}>
-              {evidence ? "Hide the evidence" : "See the evidence"}
-            </button>
-            <Link className="button" to={`/watch?creature=${c.id}`}>
-              Replays
-            </Link>
-            <Link className="button" to="/hall">
-              Hall
-            </Link>
-            <Link className="button" to="/" viewTransition>
-              Village
-            </Link>
-          </div>
-          {retired && (
-            <p className="muted small">
-              {retired.reason !== "fled" && END_TEXT[retired.reason]}{" "}
-              <a href={txUrl(retired.txHash)} target="_blank" rel="noreferrer">
-                Retirement on Etherscan
-              </a>
-            </p>
-          )}
-        </div>
-      </div>
-      {evidence && v.data && (
+    <section className={`page card-page reveal-page ${evidence && v.data ? "showing-evidence" : ""}`} ref={root}>
+      {evidence && v.data ? (
         <div className="panel verification evidence-panel pop-in">
+          <div className="evidence-head">
+            <button className="primary" onClick={() => setEvidence(false)} aria-expanded={evidence}>
+              Hide the evidence
+            </button>
+          </div>
           <Evidence data={v.data} onPublished={() => setAfterPublish((n) => n + 1)} onChanged={v.reload} />
+        </div>
+      ) : (
+        <div className="reveal">
+          <div className={`reveal-card ${phase >= 1 ? "flipped" : ""}`}>
+            <CardFrame
+              cls={c.evoClass}
+              creature={art.ref}
+              look={art.look}
+              name={
+                <>
+                  {name} <small>#{c.id}</small>
+                </>
+              }
+              overlays={
+                <>
+                  {cls && !c.popped && phase >= 1 && (
+                    <span className="stamp-holder">
+                      <ClassStamp cls={cls} className="card-stamp stamp-slam" />
+                      <Flipbook prefix="fx-stamp-dust" frames={3} className="stamp-dust" />
+                    </span>
+                  )}
+                  {c.popped && <PoppedStamp className="card-stamp" />}
+                  {sixOfSix ? (
+                    <span className="seal-holder">
+                      <DrawnPart name="seal-verified" alt={`${s!.verified}/${s!.total} verified`} className="card-seal stamp-slam" />
+                      <Flipbook prefix="fx-confetti" frames={4} className="seal-confetti" />
+                    </span>
+                  ) : (
+                    <DrawnPart name="badge-pending" alt="Verification in progress" className="card-seal pending" />
+                  )}
+                </>
+              }
+            >
+              <p>{cls ? `${ELEMENT_NAMES[c.element]} imago` : "Hunchling"}</p>
+              <p>
+                <DrawnIcon name="icon-trophy" /> {c.wins}–{lossesOf(c)} · score <strong>{formatX2(c.scoreX2)}</strong>
+              </p>
+            </CardFrame>
+          </div>
+          <div className="reveal-side panel">
+            <p className="eyebrow">{isFirstGame(c) ? "Your first game is over" : "Career over"}</p>
+            <h2 className="reveal-title">
+              {name} #{c.id}
+              {cls ? ` · ${CLASS_LABEL[cls]}` : ""}
+            </h2>
+            <p className={`reveal-line ${phase >= 1 ? "in" : ""}`}>
+              {evolvedLine} {cls && classMeaning(cls)}
+            </p>
+            {nature && (
+              <p className="reveal-line in">
+                <Lock open /> Its nature, now public: <ElementIcon element={nature.element} /> <strong>{ELEMENT_NAMES[nature.element]}</strong>, affinity{" "}
+                <strong>{STAT_NAMES[nature.affinity]}</strong> (guessed {ELEMENT_NAMES[c.guessElement]} / {STAT_NAMES[c.guessAffinity]}).
+              </p>
+            )}
+            <div className={`reveal-score ${phase >= 2 ? "in" : ""}`} aria-label={`Career score ${formatX2(c.scoreX2)}`}>
+              <span className="score-num">{Number.isInteger(c.scoreX2 / 2) ? Math.round(score) : score.toFixed(1)}</span>
+              <span className="score-parts">
+                career score = {c.wins} {c.wins === 1 ? "win" : "wins"} + card {formatX2(c.cardX2)}
+              </span>
+            </div>
+            <ol className="verify-steps" aria-live="polite">
+              <li className={opening ? "active" : "done"}>
+                <span className="vs-dot" aria-hidden="true" />
+                {opening ? progress || "Opening the sealed values…" : "Sealed values opened"}
+              </li>
+              <li className={!v.data ? "todo" : allChecked ? "done" : "active"}>
+                <span className="vs-dot" aria-hidden="true" />
+                {!v.data
+                  ? "Recomputing every battle in your browser"
+                  : allChecked
+                    ? `Recomputed ${rows.length} battles in your browser`
+                    : `Recomputing battle ${Math.min(checked + 1, rows.length)} of ${rows.length}…`}
+                {v.data && (
+                  <span className="vs-marks">
+                    {rows.map((r, i) => (
+                      <span key={r.battle.id} className={`vs-mark ${i < checked ? "on" : ""}`}>
+                        {i < checked && <VerdictMark status={r.verdict.status} />}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </li>
+              <li className={!allChecked ? "todo" : sixOfSix ? "done big" : "warn"}>
+                <span className="vs-dot" aria-hidden="true" />
+                {s && allChecked ? (
+                  <strong data-testid="verified-headline">
+                    {s.verified}/{s.total} verified
+                    {s.pending > 0 && ` · ${s.pending} pending`}
+                    {s.mismatch > 0 && ` · ${s.mismatch} mismatch`}
+                  </strong>
+                ) : (
+                  "Verified seal"
+                )}
+              </li>
+            </ol>
+            {v.error ? <ErrorBox error={v.error} onRetry={v.reload} /> : null}
+            {v.data && allChecked && !v.data.published && !evidence && (
+              <p className="publish-hint pop-in">
+                <strong>Put it in the Hall:</strong> publish the proof on-chain (one optional transaction), then anyone can verify this career from chain data
+                alone.{" "}
+                <button className="primary" onClick={() => setEvidence(true)}>
+                  Publish…
+                </button>
+              </p>
+            )}
+            {v.data?.published && <p className="ok-text small">Published on-chain: it stands in the Hall of verified careers.</p>}
+            <div className="row reveal-actions">
+              <button className={allChecked ? "primary" : ""} disabled={!v.data} onClick={() => setEvidence((e) => !e)} aria-expanded={evidence}>
+                {evidence ? "Hide the evidence" : "See the evidence"}
+              </button>
+              <Link className="button" to={`/watch?creature=${c.id}`}>
+                Replays
+              </Link>
+              <Link className="button" to="/hall">
+                Hall
+              </Link>
+              <Link className="button" to="/" viewTransition>
+                Village
+              </Link>
+            </div>
+            {retired && (
+              <p className="muted small">
+                {retired.reason !== "fled" && END_TEXT[retired.reason]}{" "}
+                <a href={txUrl(retired.txHash)} target="_blank" rel="noreferrer">
+                  Retirement on Etherscan
+                </a>
+              </p>
+            )}
+          </div>
         </div>
       )}
     </section>
@@ -361,16 +374,37 @@ function CardPlain({ c, retired }: { c: Creature; retired: Awaited<ReturnType<ty
           note={c.evolvedAt > LIFESPAN ? "It evolved at the end of its life, with the guesses of its last battle. Retired: its whole nature is public now." : "Retired: its whole nature is public now."}
         />
       )}
-      <CreatureCard c={c} verified={verified} />
-      {retired && (
-        <p className="muted">
-          {retired.reason !== "fled" && END_TEXT[retired.reason]}{" "}
-          <a href={txUrl(retired.txHash)} target="_blank" rel="noreferrer">
-            Retirement on Etherscan
+      <CreatureCard c={c} verified={verified}>
+        {retired && (
+          <p className="muted">
+            {retired.reason !== "fled" && END_TEXT[retired.reason]}{" "}
+            <a href={txUrl(retired.txHash)} target="_blank" rel="noreferrer">
+              Retirement on Etherscan
+            </a>
+          </p>
+        )}
+        {c.seed ? (
+          <p className="muted">
+            {c.status === "retired"
+              ? c.reservedFor
+                ? <>It only defended. Its nature and setup opened when it retired; the battle is verified on the card of <Link to={`/card/${c.reservedFor}`}>creature #{c.reservedFor}</Link>.</>
+                : "It only defended. Its nature and setup opened when it retired."
+              : "Seed creatures only defend; their setup opens when they retire."}
+          </p>
+        ) : c.status !== "retired" ? (
+          <p className="muted">
+            Verification opens when this creature retires: its nature and every setup become public, and this page recomputes all {LIFESPAN} battles.{" "}
+            {c.lastBattle ? <Link to={`/arena/${c.lastBattle}`}>Last battle</Link> : null}
+          </p>
+        ) : null}
+        <p className="muted small card-contract">
+          Contract:{" "}
+          <a href={addressUrl(GAME)} target="_blank" rel="noreferrer" className="mono">
+            {GAME}
           </a>
         </p>
-      )}
-      {c.status === "retired" && !c.seed ? (
+      </CreatureCard>
+      {c.status === "retired" && !c.seed && (
         <VerificationPanel
           c={c}
           onResult={(v) => {
@@ -378,31 +412,12 @@ function CardPlain({ c, retired }: { c: Creature; retired: Awaited<ReturnType<ty
             if (v) verifiedCache.set(c.id, v);
           }}
         />
-      ) : c.seed ? (
-        <p className="muted">
-          {c.status === "retired"
-            ? c.reservedFor
-              ? <>It only defended. Its nature and setup opened when it retired; the battle is verified on the card of <Link to={`/card/${c.reservedFor}`}>creature #{c.reservedFor}</Link>.</>
-              : "It only defended. Its nature and setup opened when it retired."
-            : "Seed creatures only defend; their setup opens when they retire."}
-        </p>
-      ) : (
-        <p className="muted">
-          Verification opens when this creature retires: its nature and every setup become public, and this page recomputes all {LIFESPAN} battles.{" "}
-          {c.lastBattle ? <Link to={`/arena/${c.lastBattle}`}>Last battle</Link> : null}
-        </p>
       )}
-      <p className="muted">
-        Contract:{" "}
-        <a href={addressUrl(GAME)} target="_blank" rel="noreferrer" className="mono">
-          {GAME}
-        </a>
-      </p>
     </section>
   );
 }
 
-function CreatureCard({ c, verified }: { c: Creature; verified: { verified: number; total: number } | null }) {
+function CreatureCard({ c, verified, children }: { c: Creature; verified: { verified: number; total: number } | null; /** More lines at the foot of the card's panel. */ children?: ReactNode }) {
   const art = artOf(c);
   const name = useArtName(art.ref);
   const sixOfSix = !!verified && verified.total > 0 && verified.verified === verified.total;
@@ -525,6 +540,7 @@ function CreatureCard({ c, verified }: { c: Creature; verified: { verified: numb
           </table>
         )}
         {c.seed && <p>{c.defenses} defences.</p>}
+        {children}
       </div>
     </article>
   );

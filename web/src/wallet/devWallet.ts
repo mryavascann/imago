@@ -34,7 +34,7 @@ function makeProvider(slot: number) {
 }
 
 export function installDevWallet() {
-  const wallets = [6, 7, 8].map((slot) => ({
+  const wallets = [6, 7, 8, 9].map((slot) => ({
     info: { uuid: `imago.devwallet.${slot}`, name: `Dev wallet ${slot}`, icon: ICON, rdns: `imago.devwallet.${slot}` },
     provider: makeProvider(slot),
   }));

@@ -7,10 +7,10 @@
 // Hatching is the primary action only when no creature is in play: a wallet that never hatched starts its FIRST GAME
 // (mode 0: six tutorial-guided battles; the intro plays while the encryption library loads), everyone else hatches for
 // free play (mode 1).
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import { mirrorFor } from "../../art/manifest";
-import { useNestArt } from "../../art/nestScene";
+import { fitPortraitFoot, useNestArt } from "../../art/nestScene";
 import { usePortrait } from "../../art/village";
 import { CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { CardFrame } from "../../components/game/CardFrame";
@@ -122,11 +122,31 @@ export function Nest() {
     );
 
   const L = art.layout;
+  // portrait phones: the creature (or the egg) stands clear above the bottom actions and below the HUD plate
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const hudRef = useRef<HTMLDivElement | null>(null);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [fit, setFit] = useState<ReturnType<typeof fitPortraitFoot> | null>(null);
+  useLayoutEffect(() => {
+    if (!portrait) return setFit(null);
+    const measure = () => {
+      const st = stageRef.current?.getBoundingClientRect();
+      const hud = hudRef.current?.getBoundingClientRect();
+      const bottom = bottomRef.current?.getBoundingClientRect();
+      if (!st || !hud || !bottom) return;
+      const next = fitPortraitFoot(L, { top: st.top, height: st.height }, { top: hud.bottom, bottom: bottom.top });
+      setFit((f) => (f && f.footY === next.footY && f.creatureHeight === next.creatureHeight && f.eggHeight === next.eggHeight ? f : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const el of [stageRef.current, hudRef.current, bottomRef.current]) if (el) ro.observe(el);
+    return () => ro.disconnect();
+  }, [portrait, L]);
   const stageVars = {
     "--foot-x": `${L.foot.x}%`,
-    "--foot-y": `${L.foot.y}%`,
-    "--ch": L.creatureHeight,
-    "--eh": L.eggHeight,
+    "--foot-y": `${fit?.footY ?? L.foot.y}%`,
+    "--ch": fit?.creatureHeight ?? L.creatureHeight,
+    "--eh": fit?.eggHeight ?? L.eggHeight,
     "--calm-top": `${L.calm.top}%`,
     "--calm-bottom": `${100 - L.calm.bottom}%`,
   } as CSSProperties;
@@ -148,7 +168,7 @@ export function Nest() {
     <div className={`nest-place ${portrait ? "portrait" : "landscape"}`} style={stageVars}>
       <h1 className="visually-hidden">Nest</h1>
       {/* the painted place, cover-fitted like the village; the creature, the egg and the shelf are placed in it */}
-      <div className="nest-stage">
+      <div className="nest-stage" ref={stageRef}>
         <img className="nest-bg" src={art.image} alt="" draggable={false} />
         <button type="button" className="icon-btn nest-shelf" style={shelf} onClick={() => setAlbumOpen(true)} aria-haspopup="dialog" aria-label={`Album: ${album.length} card${album.length === 1 ? "" : "s"}`}>
           <span className="nest-shelf-sign">
@@ -168,7 +188,7 @@ export function Nest() {
       </div>
 
       {/* top HUD: the way back, the creature's plate; small drawn buttons on the right */}
-      <div className="nest-hud-top">
+      <div className="nest-hud-top" ref={hudRef}>
         <Link to="/" className="icon-btn hud-chip nest-back" viewTransition>
           <DrawnIcon name={["icon-back", "icon-nav-nest"]} />
           <span>Village</span>
@@ -207,7 +227,7 @@ export function Nest() {
       ) : null}
 
       {/* bottom band: the words of the moment and ONE primary action */}
-      <div className="nest-bottom">
+      <div className="nest-bottom" ref={bottomRef}>
         {words && (
           <div className="nest-words">
             <h2 className="scene-title">{words.title}</h2>

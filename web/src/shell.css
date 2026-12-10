@@ -178,7 +178,6 @@ img.place-dot { position: absolute; right: -3%; top: 14%; width: 17cqw; height: 
 .creature-chip .hearts-caption { display: none; }
 .village-pop { position: absolute; right: 2%; top: 14%; z-index: 70; max-width: 320px; margin: 0; }
 .village-foot { position: absolute; left: 1%; bottom: 0.4%; margin: 0; z-index: 55; font-size: 0.7rem; color: rgba(255, 244, 220, 0.85); text-shadow: 0 1px 2px #000; }
-.village-foot a { color: #ffe2a6; }
 .village.portrait .village-foot { display: none; }
 .wallet-text .mono { word-break: normal; white-space: nowrap; }
 .village.portrait .creature-chip { max-width: 70%; }
@@ -591,7 +590,7 @@ img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--c
 .panel-close { flex: none; }
 .panel-close .icon { width: 36px; height: 36px; }
 /* portrait: the plate on top, the tools in a row under it; the action at the bottom, centred */
-.nest-place.portrait .nest-hud-top { max-width: 62%; }
+.nest-place.portrait .nest-hud-top { max-width: 60%; }
 .nest-place.portrait .nest-hud-tools { max-width: 36%; }
 .nest-place.portrait .nest-plate { max-height: 34cqh; }
 .nest-place.portrait .nest-words .scene-line { display: none; }
@@ -599,4 +598,105 @@ img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--c
 @container scene (max-height: 520px) {
   .nest-plate { max-height: 46cqh; }
   .nest-words .scene-line { display: none; }
+}
+
+/* ---- How to play: a paged panel (HowToPlay.tsx). Each page fits the window; the drawn pager sits at the bottom
+   (back / step dots / next, left and right arrow keys). Phones scroll the window's content once, the pager stays in
+   view at its foot. ---- */
+.scene-scroll > .page.how-paged { min-height: 100%; display: flex; flex-direction: column; }
+.how-page { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
+.how-page > h2:first-child { margin-top: 0; }
+.how-page .how-hero { margin-bottom: 0; }
+.how-page .how-loop { margin: 0.4rem 0 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.how-page > .muted { margin: 0; }
+.how-pager {
+  flex: none; position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+  margin: 0.5rem -0.2rem 0; padding: 0.35rem 0.2rem 0.1rem; background: linear-gradient(to bottom, rgba(40, 28, 20, 0), rgba(40, 28, 20, 0.95) 35%);
+}
+.how-pager > button { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 7.5rem; justify-content: center; }
+.how-pager > button .icon { width: 26px; height: 26px; vertical-align: 0; }
+.how-pager .icon.flip { scale: -1 1; }
+.how-steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 0.15rem; }
+.how-steps li { margin: 0; }
+.how-pager .how-step { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; min-height: 0; min-width: 0; position: relative; }
+.how-step::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; translate: -50% -50%; }
+.how-step img.drawn { width: 24px; height: 24px; }
+.how-step[aria-current] img.drawn { width: 30px; height: 30px; }
+.how-step:focus-visible { outline: 3px solid #ffd27a; outline-offset: 1px; border-radius: 50%; }
+.how-count { font: 400 1rem/1 var(--font-display); color: var(--on-table-muted); min-width: 2.4rem; text-align: center; }
+.how-evolve { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 1.2rem; align-items: center; }
+.how-evolve .outcomes { margin-top: 0; }
+.how-page .how-end { margin: 0 0 1.2rem; justify-content: center; }
+.how-page .how-foot { text-align: center; }
+.how-page .nature-guide { margin: 0; }
+.how-page .nature-guide-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); font-size: 0.86rem; line-height: 1.35; }
+.how-page .nature-guide-body li { margin: 0.1rem 0; }
+.how-page .how-foot p { margin: 0.2rem 0; }
+@media (max-width: 760px) {
+  .how-evolve { grid-template-columns: 1fr; }
+  .how-page .nature-guide-body { grid-template-columns: 1fr; }
+  .how-pager { gap: 0.3rem; }
+  .how-pager > button { min-width: 48px; padding-inline: 0.55rem; }
+  .how-pager > button > span { display: none; }
+  .how-count { display: none; }
+}
+@media (max-width: 480px) {
+  .how-steps { gap: 0; }
+  .how-pager .how-step { width: 23px; }
+  .how-step::after { width: 23px; }
+  .how-step img.drawn { width: 17px; height: 17px; }
+  .how-step[aria-current] img.drawn { width: 23px; height: 23px; }
+}
+
+/* ---- the card window (Card.tsx) as an in-game panel: on landscape screens the whole card view fits the window (the
+   drawn card is sized by the window's height, the details sit beside it); the evidence takes the reveal's place.
+   Portrait phones keep one natural scroll of the window. ---- */
+.evidence-head { float: right; margin: 0 0 0.4rem 0.6rem; }
+.card-contract { overflow-wrap: anywhere; }
+@media (orientation: landscape), (min-width: 901px) {
+  .scene-scroll > .page.card-page { height: 100%; display: flex; flex-direction: column; container: cardpage / size; }
+  .scene-scroll > .page.card-page.showing-evidence { height: auto; min-height: 100%; container-type: normal; }
+  .card-page > .game-nav { flex: none; margin-bottom: 0.5rem; }
+  .card-page .reveal, .card-page .creature-card { flex: 1 1 auto; min-height: 0; margin: 0; align-items: center; }
+  /* the drawn card (547 x 720) as tall as the window allows, at most its usual size */
+  .card-page .reveal { grid-template-columns: auto minmax(0, 1fr); }
+  .card-page .reveal-card { width: min(360px, 34cqw, calc(100cqh * 547 / 720 * 0.98)); max-width: none; }
+  .card-page .creature-card { grid-template-columns: auto minmax(0, 1fr); }
+  .card-page .creature-card > .card-frame { width: min(340px, calc((100cqh - 4.2rem) * 547 / 720)); }
+  .card-page .reveal-side { padding-block: 0.7rem; }
+  .card-page .reveal-title { margin-bottom: 0.2rem; }
+  .card-page .reveal-line { margin: 0.25rem 0; }
+  .card-page .reveal-score { margin: 0.2rem 0; }
+  .card-page .verify-steps { margin: 0.3rem 0; gap: 0.2rem; }
+  .card-page .reveal-actions { margin: 0.4rem 0 0.2rem; gap: 0.4rem; }
+  .card-page .reveal-actions > .button, .card-page .reveal-actions > button { min-height: 40px; padding-block: 0.15rem; padding-inline: 0.85rem; font-size: 0.95rem; }
+  .card-page .reveal-side > p.small { margin: 0.2rem 0 0; }
+  .card-page .publish-hint { display: block; margin: 0.3rem 0; font-size: 0.88rem; line-height: 1.35; }
+  .card-page .publish-hint button { min-height: 34px; padding: 0.05rem 0.8rem; margin-left: 0.2rem; font-size: 0.9rem; }
+  .card-page .card-body .kv th, .card-page .card-body .kv td { padding-block: 0.22rem; }
+  .card-page .card-body > p { margin: 0.35rem 0; }
+}
+/* the evidence beside nothing else: a compact table, one line per side, so six battles fit the window */
+@media (orientation: landscape) and (min-width: 761px) {
+  .card-page .evidence-panel { margin: 0; padding-block: 0.6rem; }
+  .card-page .evidence-panel h2 { margin: 0.1rem 0 0.3rem; }
+  .card-page .evidence-panel > p { margin: 0.3rem 0; font-size: 0.84rem; line-height: 1.3; }
+  .card-page .evidence-panel .publish-box, .card-page .evidence-panel .ok-text { margin: 0.3rem 0; font-size: 0.84rem; line-height: 1.3; }
+  .card-page .evidence-panel .publish-box { display: flex; align-items: center; gap: 0.4rem 0.8rem; flex-wrap: wrap; padding: 0.35rem 0.6rem; }
+  .card-page .evidence-panel .publish-box > p { margin: 0; flex: 1 1 26rem; }
+  .card-page .evidence-panel .publish-box > button { min-height: 36px; padding-block: 0.1rem; font-size: 0.9rem; }
+  .card-page table.verify-table.rows th, .card-page table.verify-table.rows td { font-size: 0.78rem; padding: 0.12rem 0.4rem; line-height: 1.2; }
+  .card-page table.verify-table.rows { border-spacing: 0 2px; }
+  .card-page .evidence-head button { min-height: 36px; padding-block: 0.1rem; font-size: 0.9rem; }
+  .card-page table.verify-table td[data-label="Setups"], .card-page table.verify-table td[data-label="Dice"] { white-space: nowrap; }
+  .card-page .verify-table .verdict-cell small { -webkit-line-clamp: 1; }
+  .card-page .verify-table .verdict-mark .mark { width: 22px; height: 22px; }
+}
+/* a short window: smaller words beside the card */
+@container cardpage (max-height: 560px) {
+  .reveal-side { font-size: 0.92rem; }
+  .reveal-title { font-size: 1.5rem; }
+  .score-num { font-size: 2.4rem; }
+  .verify-steps li.big strong { font-size: 1.3rem; }
+  .card-title { font-size: 1.4rem; }
 }
