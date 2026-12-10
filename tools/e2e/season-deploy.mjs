@@ -3,10 +3,12 @@
 //   --step deploy   Faucet(cUSDT) and SeasonVault(game, cUSDT, treasury = deployer, price 10 cUSDT, careers 3,
 //                   genesis = the latest block time at deployment, 1500 s seasons, 32 tickets); skipped if the record already has them
 //   --step fund --tokens <n>   deployer mints n USDTMock, approves cUSDT (USDT-style: 0 first), wrap(faucet, n)
-// Record: tools/e2e/deployments/sepolia-season-trial.json; measurements: docs/measurements/season-*.json
+// Record: tools/e2e/deployments/sepolia-season-trial.json (or sepolia-season.json with `--instance public`: 24 h first
+// season, 7-day seasons, the trial's faucet); measurements: docs/measurements/season-*.json
 // Keys: deployerWallet() from lib.mjs only; nothing here prints a key.
 import { connectProvider, deployerWallet, parseArgs, shortError, writeJson } from "./lib.mjs";
-import { assertSepolia, CUSDT, CUSDT_ABI, ethers, FAUCET_ART, GAME, link, loadRecord, measurementFile, PARAMS, saveRecord, send, USDT, USDT_ABI, VAULT_ART } from "./season-lib.mjs";
+import { existsSync, readFileSync } from "node:fs";
+import { assertSepolia, CUSDT, CUSDT_ABI, ethers, FAUCET_ART, GAME, INSTANCE, link, loadRecord, measurementFile, PARAMS, saveRecord, send, TRIAL_RECORD_FILE, USDT, USDT_ABI, VAULT_ART } from "./season-lib.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 const step = String(args.step ?? "");
@@ -17,7 +19,7 @@ const token = new ethers.Contract(CUSDT, CUSDT_ABI, deployer);
 const usdt = new ethers.Contract(USDT, USDT_ABI, deployer);
 const out = { kind: `season-deploy-${step}`, at: new Date().toISOString(), rpcUrl, txs: [] };
 const outFile = measurementFile(`season-deploy-${step}`);
-let rec = loadRecord() ?? { kind: "season-trial", chainId: 11155111, game: GAME, token: CUSDT, underlying: USDT, treasury: deployer.address, params: { ...PARAMS, price: PARAMS.price.toString() } };
+let rec = loadRecord() ?? { kind: `season-${INSTANCE}`, chainId: 11155111, game: GAME, token: CUSDT, underlying: USDT, treasury: deployer.address, params: { ...PARAMS, price: PARAMS.price.toString() } };
 
 async function deploy(art, label, ctorArgs) {
   const f = new ethers.ContractFactory(art.abi, art.bytecode, deployer);
@@ -52,6 +54,11 @@ try {
     out.record = rec;
     console.log(JSON.stringify(out, null, 2));
   } else if (step === "deploy") {
+    // the public season uses the faucet the trial already deployed and funded (one drip per wallet, any vault)
+    if (!rec.faucet && INSTANCE === "public" && existsSync(TRIAL_RECORD_FILE)) {
+      rec.faucet = JSON.parse(readFileSync(TRIAL_RECORD_FILE, "utf8")).faucet;
+      saveRecord(rec);
+    }
     if (!rec.faucet) {
       rec.faucet = await deploy(FAUCET_ART, "Faucet", [CUSDT]);
       saveRecord(rec);
@@ -59,7 +66,7 @@ try {
     if (!rec.vault) {
       const genesis = (await provider.getBlock("latest")).timestamp; // the moment of deployment
       const ctor = [GAME, CUSDT, deployer.address, PARAMS.price, PARAMS.careers, genesis, PARAMS.firstLength, PARAMS.length, PARAMS.maxTickets];
-      rec.vault = { ...(await deploy(VAULT_ART, "SeasonVault (trial)", ctor)), genesis };
+      rec.vault = { ...(await deploy(VAULT_ART, `SeasonVault (${INSTANCE})`, ctor)), genesis };
       saveRecord(rec);
     } else console.log(`  SeasonVault already at ${rec.vault.address}`);
     const v = new ethers.Contract(rec.vault.address, VAULT_ART.abi, provider);

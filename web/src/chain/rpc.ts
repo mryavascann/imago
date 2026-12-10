@@ -2,6 +2,7 @@
 import { JsonRpcProvider, type TransactionReceipt } from "ethers";
 import { RPC_URLS, SEPOLIA_CHAIN_ID } from "../config";
 import { sleep, withTimeout } from "../lib/time";
+import { createCatchUp, noteFunded, noteOwnBlock as noteCatchUpBlock, retryBehind } from "./catchUp";
 
 export type ReadRpc = { provider: JsonRpcProvider; url: string };
 
@@ -55,8 +56,29 @@ const isNetworkError = (err: unknown) =>
     String((err as Error)?.message ?? err),
   );
 
-/** Runs a read against the public RPC; on network-type errors switches RPC and retries (max `attempts`). */
-export async function withRead<T>(fn: (provider: JsonRpcProvider) => Promise<T>, attempts = 3): Promise<T> {
+// ---- a node behind right after the player's own transaction or funding (see catchUp.ts) ----------------------------
+const catchUp = createCatchUp();
+
+/** Call with the block of every own confirmed transaction: "behind" answers right after it are retried. */
+export function noteOwnBlock(block: number): void {
+  noteCatchUpBlock(catchUp, block, Date.now());
+}
+
+/** Call when the connected account's balance goes from 0 to positive (a guest's drip). */
+export function noteAccountFunded(): void {
+  noteFunded(catchUp, Date.now());
+}
+
+/**
+ * Runs a read (or a raw send) against the public RPC; on network-type errors switches RPC and retries (max
+ * `attempts`). Right after an own transaction or a funding, an answer from a node that is behind is retried quietly
+ * on the next node, the same request unchanged (catchUp.ts).
+ */
+export function withRead<T>(fn: (provider: JsonRpcProvider) => Promise<T>, attempts = 3): Promise<T> {
+  return retryBehind(() => withReadOnce(fn, attempts), { state: catchUp, rotate: () => rotateRpc(), sleep, now: () => Date.now() });
+}
+
+async function withReadOnce<T>(fn: (provider: JsonRpcProvider) => Promise<T>, attempts: number): Promise<T> {
   let last: unknown;
   for (let i = 0; i < attempts; i++) {
     const { provider } = await readRpc();

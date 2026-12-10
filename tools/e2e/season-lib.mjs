@@ -10,10 +10,16 @@ export { EXPLORER };
 export const GAME = "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db";
 export const CUSDT = "0x4E7B06D78965594eB5EF5414c357ca21E1554491";
 export const USDT = "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0";
-export const RECORD_FILE = join(HERE, "deployments", "sepolia-season-trial.json");
+// `--instance public` selects the public season (24 h first season, 7-day seasons; record sepolia-season.json);
+// the default is the trial (25-minute seasons; record sepolia-season-trial.json).
+const instanceAt = process.argv.indexOf("--instance");
+export const INSTANCE = instanceAt >= 0 ? String(process.argv[instanceAt + 1]) : "trial";
+if (INSTANCE !== "trial" && INSTANCE !== "public") throw new Error(`unknown --instance ${INSTANCE} (trial | public)`);
+export const TRIAL_RECORD_FILE = join(HERE, "deployments", "sepolia-season-trial.json");
+export const RECORD_FILE = INSTANCE === "public" ? join(HERE, "deployments", "sepolia-season.json") : TRIAL_RECORD_FILE;
 export const MAX_TX_GAS = 14_000_000n;
 
-export const PARAMS = { price: 10_000_000n, careers: 3, firstLength: 1500, length: 1500, maxTickets: 32 };
+export const PARAMS = { price: 10_000_000n, careers: 3, firstLength: INSTANCE === "public" ? 86_400 : 1500, length: INSTANCE === "public" ? 604_800 : 1500, maxTickets: 32 };
 
 const ART = (file, name) => JSON.parse(readFileSync(join(REPO_ROOT, "contracts", "artifacts", "contracts", "season", file, `${name}.json`), "utf8"));
 export const VAULT_ART = ART("SeasonVault.sol", "SeasonVault");

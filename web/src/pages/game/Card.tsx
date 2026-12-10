@@ -205,6 +205,8 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
               Hide the evidence
             </button>
           </div>
+          {/* re-reading after a publish (or failing to): said here too, not only in the card view */}
+          {v.error ? <ErrorBox error={v.error} onRetry={v.reload} /> : v.loading ? <Waiting reading text={progress} /> : null}
           <Evidence data={v.data} onPublished={() => setAfterPublish((n) => n + 1)} onChanged={v.reload} />
         </div>
       ) : (

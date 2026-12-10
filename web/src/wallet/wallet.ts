@@ -4,7 +4,7 @@
 // same path; it is not in the discovered list, so the "Connect wallet" choices stay as they are.
 import { getAddress, type Eip1193Provider } from "ethers";
 import { RPC_URLS, EXPLORER_URL, SEPOLIA_CHAIN_ID, SEPOLIA_CHAIN_ID_HEX } from "../config";
-import { withRead } from "../chain/rpc";
+import { noteAccountFunded, withRead } from "../chain/rpc";
 import { createStore } from "../lib/store";
 import { describeError } from "../lib/time";
 import { createGuestProvider, hasGuestKey } from "./guestWallet";
@@ -230,7 +230,10 @@ export async function refreshBalance() {
   if (!account) return;
   try {
     const balance = await withRead((p) => p.getBalance(account));
-    if (walletStore.get().account === account) walletStore.set((s) => ({ ...s, balance }));
+    if (walletStore.get().account !== account) return;
+    // just funded (0 -> positive): a node that has not seen the funding is retried for a while (chain/catchUp.ts)
+    if (walletStore.get().balance === 0n && balance > 0n) noteAccountFunded();
+    walletStore.set((s) => ({ ...s, balance }));
   } catch (err) {
     console.warn("[wallet] balance read failed:", describeError(err));
   }

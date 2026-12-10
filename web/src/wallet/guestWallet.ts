@@ -146,6 +146,13 @@ export function createGuestProvider({ storage, send }: { storage: KV; send: RpcS
           return hash;
         }
         if (NONCE_RE.test(text) && attempt < 2) {
+          // the nonce is taken: if by this very transaction (an earlier broadcast that did go through), it is done;
+          // only otherwise sign again at a fresh nonce (never a second copy of the same action)
+          const known = await send("eth_getTransactionByHash", [hash]).catch(() => null);
+          if (known) {
+            nextNonce = nonce + 1;
+            return hash;
+          }
           nextNonce = null;
           continue;
         }

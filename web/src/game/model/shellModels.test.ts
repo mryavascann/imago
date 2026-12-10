@@ -21,6 +21,7 @@ describe("sceneFor: every route resolves to its scene", () => {
     ["/card/7", "card", "window", "nest"],
     ["/card/7/", "card", "window", "nest"],
     ["/how-to-play", "help", "window", null],
+    ["/ranked", "ranked", "window", "rankedGate"],
     ["/dev/arena", "dev", "window", null],
     ["/nowhere", "missing", "window", null],
   ])("%s", (path, id, frame, place) => {
@@ -36,6 +37,9 @@ describe("sceneFor: every route resolves to its scene", () => {
     expect(placeHref("arena", null)).toBe("/nest");
     expect(placeHref("lab", 5)).toBe("/lab/5");
     expect(placeHref("rankedGate", 5)).toBeNull();
+    // with a season vault configured the gate opens the ranked season screen
+    expect(placeHref("rankedGate", 5, true)).toBe("/ranked");
+    expect(placeHref("nest", null, true)).toBe("/nest");
   });
 });
 

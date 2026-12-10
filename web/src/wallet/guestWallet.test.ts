@@ -217,6 +217,21 @@ describe("guest provider: transactions", () => {
     expect(Transaction.from(rpc.sent.at(-1)!).nonce).toBe(5);
   });
 
+  it("'nonce too low' for a transaction that did go through (an earlier broadcast): its hash, never a second copy", async () => {
+    const raws: string[] = [];
+    const { provider, address } = setup({
+      eth_getTransactionCount: () => "0x3",
+      eth_sendRawTransaction: (p) => {
+        raws.push(p[0] as string);
+        throw Object.assign(new Error("nonce too low: next nonce 4, tx nonce 3"), { code: -32000 });
+      },
+      eth_getTransactionByHash: (p) => ({ hash: p[0] }),
+    });
+    const hash = await provider.request({ method: "eth_sendTransaction", params: [{ from: address, to: TO, data: "0x" }] });
+    expect(raws).toHaveLength(1);
+    expect(hash).toBe(Transaction.from(raws[0]!).hash);
+  });
+
   it("an 'already known' answer still returns the transaction hash", async () => {
     const { provider, address } = setup({
       eth_sendRawTransaction: () => {

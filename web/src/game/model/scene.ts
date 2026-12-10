@@ -5,7 +5,7 @@
 /** The places of the village (each has a building and a sign). */
 export type Place = "nest" | "arena" | "lab" | "notes" | "hall" | "rankedGate";
 
-export type SceneId = "village" | "nest" | "setup" | "arena" | "lab" | "notes" | "hall" | "card" | "help" | "dev" | "missing";
+export type SceneId = "village" | "nest" | "setup" | "arena" | "lab" | "notes" | "hall" | "card" | "help" | "dev" | "ranked" | "missing";
 
 export type Scene = {
   id: SceneId;
@@ -40,6 +40,8 @@ export function sceneFor(pathname: string): Scene {
       return S("hall", "window", "Hall of verified careers", "hall");
     case "card":
       return S("card", "window", arg ? `Card of creature #${arg}` : "Card", "nest");
+    case "ranked":
+      return S("ranked", "window", "Ranked season", "rankedGate");
     case "how-to-play":
       return S("help", "window", "How to play", null);
     case "dev":
@@ -49,8 +51,11 @@ export function sceneFor(pathname: string): Scene {
   }
 }
 
-/** Where a place's sign leads. The Arena and the Lab need the creature in play; without one they open the Nest. */
-export function placeHref(place: Place, creatureId: number | null): string | null {
+/**
+ * Where a place's sign leads. The Arena and the Lab need the creature in play; without one they open the Nest. The
+ * Ranked gate opens the season screen only when a season vault is configured (`rankedOpen`); otherwise it leads nowhere.
+ */
+export function placeHref(place: Place, creatureId: number | null, rankedOpen = false): string | null {
   switch (place) {
     case "nest":
       return "/nest";
@@ -63,6 +68,6 @@ export function placeHref(place: Place, creatureId: number | null): string | nul
     case "hall":
       return "/hall";
     case "rankedGate":
-      return null;
+      return rankedOpen ? "/ranked" : null;
   }
 }

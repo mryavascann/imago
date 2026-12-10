@@ -91,7 +91,7 @@ describe("music per scene", () => {
 
   it("maps every scene of the app", () => {
     const expected: Record<SceneId, string> = {
-      village: "village", nest: "nest", hall: "hall", notes: "notes", lab: "lab", setup: "battle", arena: "battle", card: "village", help: "village", dev: "keep", missing: "keep",
+      village: "village", nest: "nest", hall: "hall", notes: "notes", lab: "lab", setup: "battle", arena: "battle", card: "village", help: "village", ranked: "hall", dev: "keep", missing: "keep",
     };
     for (const [id, s] of Object.entries(expected)) expect(musicSceneFor(id as SceneId), id).toBe(s);
   });

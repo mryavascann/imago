@@ -263,6 +263,48 @@
         "height": 702
       }
     },
+    "building-ranked": {
+      "file": "ui/building-ranked.webp",
+      "width": 696,
+      "height": 674,
+      "source": {
+        "file": "building-ranked.png",
+        "width": 696,
+        "height": 674
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 62,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAHwAAAAAAAAD/8AAAAAAAEf/4AAAAAAB///gAAAAAAH///gAAAAAH////kAAAAA/////cAAAAB/////gAAAAP/////AAAAA/////8AAAAD/////4AAAAP/////gAAAB/////+AAAAH/////4AAAAf/////wAAAD//////AAAAP/////8AAAA//////4AAAH//////gAAAf/////+AAAB//////4AAAH//////wAAAP//////AAAA//////8AAAD//////wAAAP//////AAAA//////4AAAD//////gAAAP/////+AAAD//////8AAAP//////4AAA///////gAAD//////4AAAH//////gAAAf//////AAAD//////8AADj//////gAAPf/////+AAA///////4QAA///////nAAH//////+4ACf//////7wAP///////+AA////////4AD////////4A/////////gD////////+Af////////8A/////////wB/////////AB////////+AH////////4AP////////AAA///////wAAB//////wAAAB/////+AAAAA/////gAAAAAAAfgAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "bounds": {
+        "x": 39,
+        "y": 28,
+        "width": 619,
+        "height": 618
+      }
+    },
+    "building-ranked-hover": {
+      "file": "ui/building-ranked-hover.webp",
+      "width": 696,
+      "height": 674,
+      "source": {
+        "file": "building-ranked-hover.png",
+        "width": 696,
+        "height": 674
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 62,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAA/+AAAAAAAAP/+AAAAAAAf//8AAAAAAD///4AAAAAA////4AAAAAP////+AAAAA/////8AAAAH/////wAAAAf/////AAAAB/////+AAAAH/////4AAAAf/////wAAAB//////AAAAP/////8AAAA//////wAAAD//////gAAAf/////+AAAB//////4AAAP//////gAAA///////AAAD//////8AAAP//////wAAAf//////gAAB//////+AAAH//////4AAAf//////AAAB//////8AAAH//////wAAA///////gAAH//////+AAAf//////4AAB///////gAAH//////+AAAP//////wAAA///////AAAD//////+AAD///////wAAP///////AAA///////9wAD////////AAP///////8AD////////wAP////////AB////////+AP////////4A/////////wH/////////Af////////8B/////////4D/////////gH////////+AP////////4Af////////gAf///////8AAD///////AAAH//////AAAAD/////4AAAAAAH/44AAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "bounds": {
+        "x": 35,
+        "y": 22,
+        "width": 627,
+        "height": 630
+      }
+    },
     "building-ranked-locked": {
       "file": "ui/building-ranked-locked.webp",
       "width": 696,
@@ -948,6 +990,16 @@
         "height": 128
       }
     },
+    "icon-coin": {
+      "file": "ui/icon-coin.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-coin.png",
+        "width": 128,
+        "height": 128
+      }
+    },
     "icon-element-earth": {
       "file": "ui/icon-element-earth.png",
       "width": 96,
@@ -1294,6 +1346,16 @@
       "height": 96,
       "source": {
         "file": "icon-stat-speed.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-ticket": {
+      "file": "ui/icon-ticket.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-ticket.png",
         "width": 128,
         "height": 128
       }

@@ -594,7 +594,23 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
 
 /* ---- guest play: the first game starts as a guest, "Connect wallet" under it; a drawn line while its gas comes ---- */
 .guest-choice { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
-.village.portrait .guest-choice, .nest-actions .guest-choice { align-items: center; }
+.nest-actions .guest-choice { align-items: center; }
+/* in the village the pair sits in ONE row along the bottom edge (primary on the right), clear of the signs; a
+   squarer landscape frame (about 4:3) stacks it low in the corner instead, where the arena sign would be in the way */
+.village .guest-choice { flex-direction: row-reverse; align-items: center; gap: 0.4rem; }
+.village .guest-choice .guest-alt { font-size: 0.85rem; padding-inline: 0.75rem; }
+.village.landscape .guest-choice .cta-btn { padding-inline: 1.2rem; }
+.village-cta:has(.guest-choice) { bottom: 1.2%; }
+@container scene (max-aspect-ratio: 8 / 5) {
+  .village.landscape .guest-choice { flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+  .village.landscape .village-cta:has(.guest-choice) { bottom: 0.4%; }
+  .village.landscape .guest-choice .guest-alt { min-height: 34px; padding-block: 0.1rem; }
+}
+/* phones: the row is compact; the primary stays the larger, brighter control */
+.village.portrait .village-cta:has(.guest-choice) { bottom: 0.8%; width: max-content; }
+.village.portrait .guest-choice { gap: 0.3rem; }
+.village.portrait .guest-choice .cta-btn { font-size: 0.95rem; min-height: 46px; padding: 0.25rem 0.7rem; }
+.village.portrait .guest-choice .guest-alt { font-size: 0.78rem; min-height: 36px; padding: 0.1rem 0.5rem; white-space: nowrap; }
 .nest-actions > .guest-choice { min-height: 0; font-size: inherit; padding: 0; }
 .guest-choice .connect-start { display: block; }
 .guest-alt { min-height: 40px; padding: 0.2rem 1.1rem; font-size: 0.95rem; box-shadow: 0 6px 16px rgba(20, 10, 0, 0.4); }

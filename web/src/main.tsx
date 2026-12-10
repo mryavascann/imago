@@ -18,6 +18,8 @@ import { Nest } from "./pages/game/Nest";
 import { Setup } from "./pages/game/Setup";
 import { Arena } from "./pages/game/Arena";
 import { Card } from "./pages/game/Card";
+import { Ranked } from "./pages/Ranked";
+import { SEASON } from "./game/season/config";
 import { Pipeline } from "./pages/dev/Pipeline";
 import { Diagnostics } from "./pages/dev/Diagnostics";
 import { ArtGallery } from "./pages/dev/ArtGallery";
@@ -48,6 +50,8 @@ const router = createBrowserRouter([
       { path: "/arena", element: <Navigate to="/arena/pending" replace /> },
       { path: "/watch", element: <DeploymentGate><Hall /></DeploymentGate> },
       { path: "/how-to-play", element: <HowToPlay /> },
+      // the ranked season exists only when a season vault is configured (deployments/sepolia.json)
+      ...(SEASON ? [{ path: "/ranked", element: <DeploymentGate><Ranked /></DeploymentGate> }] : []),
       { path: "/notes", element: <DeploymentGate><Notes /></DeploymentGate> },
       { path: "/dev/pipeline", element: <Pipeline /> },
       { path: "/dev/diagnostics", element: <Diagnostics /> },

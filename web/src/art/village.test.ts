@@ -61,6 +61,26 @@ describe("village layout (assets/scenes/village*.json)", () => {
     });
   }
 
+  it("the open Ranked gate (drawn when a season vault is configured) has the locked gate's canvas and stays inside its box", () => {
+    const open = ui.parts["building-ranked"] as unknown as BuildingArt;
+    const locked = ui.parts["building-ranked-locked"] as unknown as BuildingArt;
+    expect(open).toBeDefined();
+    expect(ui.parts["building-ranked-hover"]).toBeDefined();
+    expect([open.width, open.height]).toEqual([locked.width, locked.height]);
+    for (const [portrait, aspect] of [
+      [false, 16 / 9],
+      [true, 9 / 16],
+    ] as const) {
+      const l = layout(portrait);
+      const b = buildingBoxes(l, { ...art, rankedGate: open }, aspect).rankedGate!;
+      const box = l.rankedGate.box!;
+      const tol = 0.6;
+      expect(b.left).toBeGreaterThanOrEqual(box.left - tol);
+      expect(b.left + b.width).toBeLessThanOrEqual(box.right + tol);
+      expect(b.top).toBeGreaterThanOrEqual(box.top - (l.rankedGate.width * aspect * 28) / 696 - tol);
+    }
+  });
+
   it("the stand-in layout is the JSON's (nothing moves while it loads)", () => {
     for (const portrait of [false, true]) {
       const l = layout(portrait);

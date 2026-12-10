@@ -1,4 +1,5 @@
 // Turns any failure (contract revert, wallet, RPC, relayer) into one actionable message for the screen.
+import type { Interface } from "ethers";
 import { classifyError } from "../fhe/errors";
 import { describeError } from "../lib/time";
 import { gameInterface } from "./chain";
@@ -22,6 +23,17 @@ function revertData(err: unknown): string | null {
   }
   const m = /(0x[0-9a-fA-F]{8,})/.exec(describeError(err));
   return m ? m[1]! : null;
+}
+
+/** Name of a custom error of `iface` (another contract than the game), if the failure is one. */
+export function contractErrorName(err: unknown, iface: Interface): string | null {
+  const data = revertData(err);
+  if (!data) return null;
+  try {
+    return iface.parseError(data)?.name ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Name of the game contract's custom error, if the failure is one. */

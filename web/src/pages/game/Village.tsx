@@ -19,6 +19,7 @@ import { armedFor } from "../../game/model/armed";
 import { artOf, isFirstGame } from "../../game/model/career";
 import { DISCLAIMER } from "../../game/model/disclaimer";
 import { placeHref, type Place } from "../../game/model/scene";
+import { SEASON } from "../../game/season/config";
 import { villageView, type VillageCreature } from "../../game/model/village";
 import { armedStore, seenStore } from "../../game/localState";
 import { finished, inPlay, rowState, type Row } from "../../game/myCreatures";
@@ -84,8 +85,9 @@ export function Village() {
   const toFirstGame = () => navigate("/nest", { state: { startFirstGame: true }, viewTransition: true });
 
   const go = (place: Place) => {
-    if (place === "rankedGate") return setRanked((r) => !r);
-    const to = placeHref(place, current?.c.id ?? null);
+    // without a season vault the Ranked gate is chained: its small "coming next" note instead
+    if (place === "rankedGate" && !SEASON) return setRanked((r) => !r);
+    const to = placeHref(place, current?.c.id ?? null, !!SEASON);
     if (to) {
       playSound("ui-open");
       navigate(to, { viewTransition: true });
@@ -181,7 +183,8 @@ const BUILDING: Record<Place, string> = {
   lab: "building-lab",
   notes: "building-notes",
   hall: "building-hall",
-  rankedGate: "building-ranked-locked",
+  // the open gate (no chain, doors open) once a season vault is configured
+  rankedGate: SEASON ? "building-ranked" : "building-ranked-locked",
 };
 /** The lettered sign of each place (assets/ui); if one is missing, the plain board carries the name in code. */
 const SIGN: Record<Place, string> = { nest: "sign-nest", arena: "sign-arena", lab: "sign-lab", notes: "sign-notes", hall: "sign-hall", rankedGate: "sign-ranked" };
@@ -242,7 +245,7 @@ function PlaceButton({
   refs: PlaceRefs;
 }) {
   const ui = useUi();
-  const locked = place === "rankedGate";
+  const locked = place === "rankedGate" && !SEASON;
   const building = BUILDING[place];
   const drawn = uiUrl(ui, building);
   const hover = drawn && !locked ? uiUrl(ui, `${building}-hover`) : null;

@@ -12,6 +12,11 @@ export type Deployment = {
   deployBlock: number;
   deployedAt?: string;
   commit?: string;
+  /** Ranked seasons (optional; without `seasonVault` the app shows no season). See game/season/config.ts. */
+  seasonVault?: Hex;
+  seasonFaucet?: Hex;
+  seasonToken?: Hex;
+  seasonDeployBlock?: number;
 };
 
 function check(): { ok: true; value: Deployment } | { ok: false; error: string } {

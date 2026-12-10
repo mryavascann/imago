@@ -22,6 +22,10 @@ declare module "virtual:imago-deployment" {
     deployBlock: number;
     deployedAt?: string;
     commit?: string;
+    seasonVault?: string;
+    seasonFaucet?: string;
+    seasonToken?: string;
+    seasonDeployBlock?: number;
   } | null;
   export const deploymentError: string | null;
 }

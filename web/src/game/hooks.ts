@@ -5,7 +5,7 @@ import { advance, fail, startAction, type ActionStatus } from "../tx/status";
 import type { ConnectedWallet } from "../wallet/wallet";
 import { noteOwnReceipt } from "./chain";
 import { explainError, type Explained } from "./errors";
-import { confirm, prepareGameTx, sendPrepared } from "./tx";
+import { confirm, prepareGameTx, sendPrepared, type TxTarget } from "./tx";
 import { playSound } from "../sound/engine";
 
 export type Async<T> = { data: T | undefined; error: unknown; loading: boolean; reload: () => void };
@@ -52,7 +52,8 @@ export type TxRunner = {
   status: ActionStatus | undefined;
   error: Explained | null;
   busy: boolean;
-  run: (w: ConnectedWallet, fn: string, args: unknown[]) => Promise<TransactionReceipt | null>;
+  /** `target`: another contract than the game (the season vault, its faucet, the test token). */
+  run: (w: ConnectedWallet, fn: string, args: unknown[], target?: TxTarget) => Promise<TransactionReceipt | null>;
   reset: () => void;
 };
 
@@ -61,13 +62,13 @@ export function useTx(): TxRunner {
   const [status, setStatus] = useState<ActionStatus | undefined>();
   const [error, setError] = useState<Explained | null>(null);
   const [busy, setBusy] = useState(false);
-  const run = useCallback(async (w: ConnectedWallet, fn: string, args: unknown[]) => {
+  const run = useCallback(async (w: ConnectedWallet, fn: string, args: unknown[], target?: TxTarget) => {
     let s = startAction("awaiting-signature");
     setStatus(s);
     setError(null);
     setBusy(true);
     try {
-      const prepared = await prepareGameTx(w, fn, args);
+      const prepared = await prepareGameTx(w, fn, args, target);
       const hash = await sendPrepared(w, prepared);
       s = advance(s, "sent", { txHash: hash });
       setStatus(s);

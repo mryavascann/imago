@@ -1,0 +1,54 @@
+/* Ranked season (/ranked): panels on the table of the scene window, the drawn table rows for the standings (their
+   own scroll), the drawn ticket and coin icons. */
+.ranked .panel { margin: 0.6rem 0; }
+.ranked h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: var(--ink); margin: 0.1rem 0 0.4rem; }
+.ranked-head h2 { margin: 0.1rem 0 0.35rem; font-size: 1.6rem; }
+.ranked-stats { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; align-items: flex-end; }
+.ranked-stat { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 0.4rem; align-items: center; }
+.ranked-stat small { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 0.78rem; line-height: 1; }
+.ranked-stat strong { grid-column: 2; grid-row: 2; font: 400 1.35rem/1.15 var(--font-display); color: var(--ink); }
+.ranked-stat:first-child small, .ranked-stat:first-child strong { grid-column: 1 / span 2; }
+.ranked-stat .unit { font: 500 0.8rem var(--font-body); color: var(--muted); }
+.ranked-stat-icon.icon { grid-column: 1; grid-row: 1 / span 2; width: 2.3rem; height: 2.3rem; }
+.ranked-trial { margin: 0.3rem 0 0; }
+.ranked-rule { list-style: none; margin: 0.4rem 0; padding: 0 0.2rem; display: grid; gap: 0.1rem; color: var(--on-table); font-size: 0.95rem; }
+.ranked-rule li::before { content: "•"; color: #f0a23a; margin-right: 0.45rem; }
+.ranked-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0 0.8rem; align-items: start; }
+.ranked-grid > .panel { margin: 0.6rem 0; min-width: 0; }
+.ranked-table-scroll { max-height: 15.5rem; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-color: #8a6a4c transparent; }
+.ranked-table { width: 100%; table-layout: auto; }
+.ranked .ranked-table th { width: auto; font-size: 0.78rem; white-space: nowrap; text-align: left; }
+/* the drawn row and header strips have rounded end caps: the first and last cells keep clear of them */
+.ranked .ranked-table th:first-child, .ranked .ranked-table td:first-child { padding-left: 1.1rem; }
+.ranked .ranked-table th:last-child, .ranked .ranked-table td:last-child { padding-right: 1.1rem; }
+.ranked .ranked-table thead th:first-child { padding-left: 1.6rem; }
+.ranked-table td { font-size: 0.9rem; }
+.ranked-table .mono { word-break: normal; white-space: nowrap; }
+.ranked-table tr.mine td { font-weight: 600; }
+.ranked-rank, .ranked-score { font: 400 1.15rem/1 var(--font-display); color: var(--ink); }
+.ranked-card-link { margin-right: 0.3rem; font-size: 0.82rem; }
+.ranked-balance { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; }
+.ranked-balance strong { font: 400 1.2rem/1 var(--font-display); color: var(--ink); }
+.ranked-line-icon.icon { width: 1.8rem; height: 1.8rem; vertical-align: middle; }
+.ranked .btn-icon.icon { width: 1.5em; height: 1.5em; vertical-align: -0.4em; margin-right: 0.2rem; }
+.ranked-you .row { margin: 0.5rem 0; }
+.ranked-you .statusbar, .ranked-close .statusbar { margin: 0.5rem 0; }
+.ranked-ticket p { margin: 0.4rem 0; }
+.ranked-past-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.ranked-past-head { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; }
+.ranked-winners { list-style: none; margin: 0.15rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.1rem 1.2rem; font-size: 0.9rem; }
+.ranked .notice { margin: 0.5rem 0; }
+@media (max-width: 760px) {
+  .ranked-grid { grid-template-columns: minmax(0, 1fr); }
+  .ranked-head h2 { font-size: 1.35rem; }
+  .ranked-stats { gap: 0.3rem 1rem; }
+  .ranked-stat strong { font-size: 1.12rem; }
+  .ranked-table th:nth-child(5), .ranked-table td:nth-child(5) { white-space: nowrap; }
+  .ranked .ranked-table td, .ranked .ranked-table th { padding: 0.22rem 0.2rem; }
+  .ranked .ranked-table th:first-child, .ranked .ranked-table td:first-child { padding-left: 0.7rem; }
+  .ranked .ranked-table th:last-child, .ranked .ranked-table td:last-child { padding-right: 0.7rem; }
+  .ranked .ranked-table thead th:first-child { padding-left: 1.1rem; }
+  .ranked .ranked-table th { font-size: 0.7rem; }
+  .ranked-table .mono { font-size: 0.7rem; }
+  .ranked-rule { font-size: 0.88rem; }
+}

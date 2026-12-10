@@ -1,6 +1,6 @@
 // Game transactions: estimated over the public RPC (a revert is reported before the wallet opens), then sent
 // through the wallet. Receipts are read from the public RPC.
-import { toBeHex, type TransactionReceipt } from "ethers";
+import { toBeHex, type Interface, type TransactionReceipt } from "ethers";
 import { SEPOLIA_CHAIN_ID } from "../config";
 import { suggestedFeeFields } from "../chain/fees";
 import { waitForReceipt, withRead } from "../chain/rpc";
@@ -8,7 +8,7 @@ import { sleep } from "../lib/time";
 import { refreshBalance, type ConnectedWallet } from "../wallet/wallet";
 import { gameInterface } from "./chain";
 import { GAME } from "./deployment";
-import { gameErrorName } from "./errors";
+import { contractErrorName, gameErrorName } from "./errors";
 import { GameError } from "./gameError";
 
 export async function ensureSepolia(w: ConnectedWallet) {
@@ -16,14 +16,28 @@ export async function ensureSepolia(w: ConnectedWallet) {
   if (id !== SEPOLIA_CHAIN_ID) throw new GameError("WrongNetwork", "Your wallet is not on Sepolia.");
 }
 
-/** Encodes a call; estimates gas (retrying a lagging node); throws the game's custom error when it would revert. */
-export async function prepareGameTx(w: ConnectedWallet, fn: string, args: unknown[]): Promise<{ data: string; gas: bigint }> {
-  const data = gameInterface.encodeFunctionData(fn, args);
+/**
+ * Another contract than the game (the season vault, its faucet, the test token): its address, its interface, and the
+ * plain sentence for each of its custom errors.
+ */
+export type TxTarget = { to: string; iface: Interface; explain?: (errorName: string) => string | undefined };
+
+export type PreparedTx = { data: string; gas: bigint; to?: string };
+
+/** Encodes a call; estimates gas (retrying a lagging node); throws the contract's custom error when it would revert. */
+export async function prepareGameTx(w: ConnectedWallet, fn: string, args: unknown[], target?: TxTarget): Promise<PreparedTx> {
+  const iface = target?.iface ?? gameInterface;
+  const to = target?.to ?? GAME;
+  const data = iface.encodeFunctionData(fn, args);
   for (let k = 0; ; k++) {
     try {
-      const gas = await withRead((p) => p.estimateGas({ from: w.account, to: GAME, data }));
-      return { data, gas };
+      const gas = await withRead((p) => p.estimateGas({ from: w.account, to, data }));
+      return { data, gas, to };
     } catch (err) {
+      if (target) {
+        const own = contractErrorName(err, target.iface);
+        if (own) throw new GameError(own, target.explain?.(own));
+      }
       const name = gameErrorName(err);
       if (name) throw new GameError(name);
       if (k >= 4) throw err;
@@ -33,12 +47,12 @@ export async function prepareGameTx(w: ConnectedWallet, fn: string, args: unknow
 }
 
 /** Sends a prepared call through the wallet; returns the hash as soon as the wallet does. */
-export async function sendPrepared(w: ConnectedWallet, p: { data: string; gas: bigint }): Promise<string> {
+export async function sendPrepared(w: ConnectedWallet, p: PreparedTx): Promise<string> {
   await ensureSepolia(w);
   const fees = await suggestedFeeFields();
   return (await w.ethereum.request({
     method: "eth_sendTransaction",
-    params: [{ from: w.account, to: GAME, data: p.data, gas: toBeHex((p.gas * 13n) / 10n), ...fees }],
+    params: [{ from: w.account, to: p.to ?? GAME, data: p.data, gas: toBeHex((p.gas * 13n) / 10n), ...fees }],
   })) as string;
 }
 

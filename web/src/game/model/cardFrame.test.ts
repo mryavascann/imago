@@ -21,6 +21,8 @@ describe("card frame by outcome", () => {
     const src = fileURLToPath(new URL("../../", import.meta.url));
     const files = (d: string): string[] =>
       readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.tsx?$/.test(f) && !/\.(test|d)\.ts$/.test(f) ? [join(d, f)] : []));
-    for (const f of files(src)) expect(readFileSync(f, "utf8"), f).not.toMatch(/["'`]card-frame-ranked["'`]|"ranked"/);
+    // the route of the ranked season screen (/ranked) and its music are not a card frame
+    const route = new Set([join(src, "game", "model", "scene.ts"), join(src, "sound", "scene.ts")]);
+    for (const f of files(src)) expect(readFileSync(f, "utf8"), f).not.toMatch(route.has(f) ? /["'`]card-frame-ranked["'`]/ : /["'`]card-frame-ranked["'`]|"ranked"/);
   });
 });

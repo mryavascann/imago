@@ -92,9 +92,11 @@ describe("drawn UI parts", () => {
   // raised assets/ui from 4.5 MB; the Nest scene (landscape + portrait WebP, 0.52 MB) raised all of assets from 17 MB
   // the sounds (assets/audio) have their own budget (src/sound/sound.test.ts): this one counts the images
   // the entry screen's clip (assets/intro) has its own budget too (below)
-  it("stays within the size budget (about 4.8 MB for assets/ui, about 17.8 MB for all of assets but the sounds and the intro)", () => {
+  // fifth round: the ticket and coin icons of the ranked season screen and the open Ranked gate (+ hover, WebP) raised
+  // assets/ui from 4.8 MB (it was at 4.78 MB; 4.97 MB after)
+  it("stays within the size budget (about 5.0 MB for assets/ui, about 17.8 MB for all of assets but the sounds and the intro)", () => {
     const total = readdirSync(`${ASSETS}ui`).reduce((t, f) => t + statSync(`${ASSETS}ui/${f}`).size, 0);
-    expect(total).toBeLessThan(4_800_000);
+    expect(total).toBeLessThan(5_000_000);
     const root = ASSETS.replace(/[\\/]$/, "");
     const walk = (d: string): number =>
       readdirSync(d).reduce((t, f) => (d === root && (f === "audio" || f === "intro") ? t : t + (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : statSync(`${d}/${f}`).size)), 0);

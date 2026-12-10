@@ -22,6 +22,9 @@ export function musicSceneFor(id: SceneId): MusicScene | "keep" {
     case "card":
     case "help":
       return "village";
+    // the ranked season is a standings board, like the Hall
+    case "ranked":
+      return "hall";
     case "dev":
     case "missing":
       return "keep";

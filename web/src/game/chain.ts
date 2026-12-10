@@ -1,7 +1,7 @@
 // Chain reads of the game contract over the public RPC (never the wallet): views, block-pinned reads and events.
 import { Interface, type Log, type Result } from "ethers";
 import artifact from "../abi/ImagoGame.json";
-import { withRead } from "../chain/rpc";
+import { noteOwnBlock, withRead } from "../chain/rpc";
 import { createStore } from "../lib/store";
 import { sleep } from "../lib/time";
 import { createFreshness, justCreated, noteCreated, noteReceipt, pinFor, readFresh, type IdKind } from "./fresh";
@@ -21,6 +21,8 @@ export const chainCatchingUp = createStore(false);
 /** Call with the block of every own confirmed transaction: reads right after it are pinned to that block. */
 export function noteOwnReceipt(blockNumber: number): void {
   noteReceipt(freshness, blockNumber, Date.now());
+  // and reads or sends that reach a node behind it are retried quietly for a while (chain/catchUp.ts)
+  noteOwnBlock(blockNumber);
 }
 
 /** Call with an id our own transaction just created: a "no such creature / battle" answer for it is retried. */
@@ -60,6 +62,23 @@ async function call(fn: string, args: unknown[], blockTag?: BlockTag): Promise<R
       const kind = UNKNOWN_ID[revertName(err) ?? ""];
       return !!kind && id !== null && justCreated(freshness, kind, id, Date.now());
     },
+    onLag: (on) => chainCatchingUp.set(on),
+    sleep,
+  });
+}
+
+/**
+ * A view call on another contract (the season vault, its faucet, the token) with the same freshness rule as the
+ * game's reads: right after one of our own transactions the read is pinned to that block.
+ */
+export async function readContract(to: Hex, iface: Interface, fn: string, args: unknown[] = [], blockTag?: BlockTag): Promise<Result> {
+  const data = iface.encodeFunctionData(fn, args);
+  const once = async (tag: BlockTag) => iface.decodeFunctionResult(fn, await withRead((p) => p.call({ to, data, blockTag: tag })));
+  if (blockTag !== undefined) return once(blockTag);
+  return readFresh(once, {
+    pin: pinFor(freshness, Date.now()),
+    isRevert: (err) => (err as { code?: string })?.code === "CALL_EXCEPTION" || /revert/i.test(String((err as Error)?.message)),
+    isFreshNotFound: () => false,
     onLag: (on) => chainCatchingUp.set(on),
     sleep,
   });
@@ -263,20 +282,24 @@ export async function readWhen<T>(
 
 export type ParsedLog = { name: string; args: Result; txHash: string; blockNumber: number; logIndex: number };
 
-function parse(log: Log): ParsedLog | null {
-  try {
-    const p = gameInterface.parseLog({ topics: [...log.topics], data: log.data });
-    return p ? { name: p.name, args: p.args, txHash: log.transactionHash, blockNumber: log.blockNumber, logIndex: log.index } : null;
-  } catch {
-    return null;
-  }
-}
-
 /** getLogs over [fromBlock, latest] in windows (public RPCs cap the range); shrinks the window when refused. */
 export async function getGameLogs(event: string, args: unknown[], fromBlock = DEPLOYMENT.deployBlock): Promise<ParsedLog[]> {
-  const ev = gameInterface.getEvent(event);
+  return getContractLogs(GAME, gameInterface, event, args, Math.max(fromBlock, DEPLOYMENT.deployBlock));
+}
+
+/** The same windowed getLogs for any contract (e.g. the season vault from its deploy block). */
+export async function getContractLogs(address: Hex, iface: Interface, event: string, args: unknown[], fromBlock: number): Promise<ParsedLog[]> {
+  const ev = iface.getEvent(event);
   if (!ev) throw new Error(`Unknown event ${event}`);
-  const topics = gameInterface.encodeFilterTopics(ev, args);
+  const topics = iface.encodeFilterTopics(ev, args);
+  const parse = (log: Log): ParsedLog | null => {
+    try {
+      const p = iface.parseLog({ topics: [...log.topics], data: log.data });
+      return p ? { name: p.name, args: p.args, txHash: log.transactionHash, blockNumber: log.blockNumber, logIndex: log.index } : null;
+    } catch {
+      return null;
+    }
+  };
   let head = await withRead((p) => p.getBlockNumber());
   // right after one of our own transactions, wait until the node has its block (its events are in it)
   const pin = pinFor(freshness, Date.now());
@@ -291,12 +314,12 @@ export async function getGameLogs(event: string, args: unknown[], fromBlock = DE
   const out: ParsedLog[] = [];
   let step = 50_000;
   let hiccups = 0;
-  for (let from = Math.max(fromBlock, DEPLOYMENT.deployBlock); ; ) {
+  for (let from = fromBlock; ; ) {
     // the last window ends at "latest": a load-balanced RPC may answer from a node a block behind `head`
     const last = from + step - 1 >= head;
     const to: number | "latest" = last ? "latest" : from + step - 1;
     try {
-      const logs = await withRead((p) => p.getLogs({ address: GAME, topics, fromBlock: from, toBlock: to }));
+      const logs = await withRead((p) => p.getLogs({ address, topics, fromBlock: from, toBlock: to }));
       for (const l of logs) {
         const parsed = parse(l);
         if (parsed) out.push(parsed);

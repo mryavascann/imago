@@ -13,6 +13,7 @@ import { rankHall, type HallFilter } from "../game/model/hall";
 import { careersFromEvents, showcase, type WatchCareer, type WatchCreature } from "../game/model/watch";
 import { scanWatchEvents, type ScanProgress } from "../game/watchData";
 import { Watch } from "./Watch";
+import { SEASON } from "../game/season/config";
 
 export type WatchData = { careers: WatchCareer[]; best: WatchCareer | null; head: number };
 
@@ -154,7 +155,13 @@ function Ranking({ data }: { data: ReturnType<typeof useWatchData> }) {
         <button className="link" onClick={data.reload}>
           Read new blocks
         </button>{" "}
-        · Ranked seasons with tickets and a weekly pool: coming next, not open yet.
+        {SEASON ? (
+          <>
+            · Ranked seasons: <Link to="/ranked">open the current season</Link>.
+          </>
+        ) : (
+          "· Ranked seasons with tickets and a weekly pool: coming next, not open yet."
+        )}
       </p>
     </>
   );

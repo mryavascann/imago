@@ -1,7 +1,7 @@
 // Guest play in the app: whether the gas endpoint is open, the start flow's phase (for the drawn waiting line), and
 // the watch that asks for gas again when a returning guest's balance is empty (only if the endpoint allows it).
 import { useEffect } from "react";
-import { withRead } from "../chain/rpc";
+import { noteAccountFunded, withRead } from "../chain/rpc";
 import { createStore, useStore } from "../lib/store";
 import { sleep } from "../lib/time";
 import { askDrip, readGate, runGuestStart, type Gate, type GuestPhase } from "./guestFlow";
@@ -50,11 +50,18 @@ let running: Promise<"ready" | "closed"> | null = null;
 export function startGuest(): Promise<"ready" | "closed"> {
   if (running) return running;
   const existing = guestAccount();
+  let lastSeen: bigint | null = null;
   running = runGuestStart({
     existing,
     gate: () => checkGuestGate(true),
     connect: connectGuest,
-    balance: (a) => withRead((p) => p.getBalance(a)),
+    balance: async (a) => {
+      const b = await withRead((p) => p.getBalance(a));
+      // the drip arrived (0 -> positive): nodes that have not seen it yet are retried for a while (chain/catchUp.ts)
+      if (lastSeen === 0n && b > 0n) noteAccountFunded();
+      lastSeen = b;
+      return b;
+    },
     drip: (a) => askDrip(a),
     sleep,
     now: () => Date.now(),
