@@ -27,7 +27,7 @@ Every push to the production branch deploys again. To rebuild without a new comm
 ## Check the live site
 
 ```sh
-curl -sI https://imago-omega-two.vercel.app/watch
+curl -sI https://playimago.xyz/watch
 ```
 
-The answer must be `200` with both `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. Then open `https://imago-omega-two.vercel.app/dev/diagnostics`: `crossOriginIsolated` must read `true`, and `https://imago-omega-two.vercel.app/watch` must show a career "6/6 verified".
+The answer must be `200` with both `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. Then open `https://playimago.xyz/dev/diagnostics`: `crossOriginIsolated` must read `true`, and `https://playimago.xyz/watch` must show a career "6/6 verified".

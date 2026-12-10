@@ -308,7 +308,11 @@ export function HowToPlay() {
           <footer className="how-foot muted small">
             <p>This project is not audited, endorsed or operated by Zama. Sepolia testnet.</p>
             <p>
-              Fonts: Lilita One and Fredoka, SIL Open Font License 1.1 (<a href="/licenses/lilita-one-OFL.txt">Lilita One</a>,{" "}
+              Updates:{" "}
+              <a href="https://x.com/play_imago" target="_blank" rel="noreferrer">
+                @play_imago
+              </a>{" "}
+              · Fonts: Lilita One and Fredoka, SIL Open Font License 1.1 (<a href="/licenses/lilita-one-OFL.txt">Lilita One</a>,{" "}
               <a href="/licenses/fredoka-OFL.txt">Fredoka</a>).
             </p>
             {import.meta.env.DEV && (
