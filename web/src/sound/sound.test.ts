@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { isStartPress, START_PRESS_MS } from "./start";
 import { timeline, type Beat } from "../game/model/playback";
 import { sceneFor, type SceneId } from "../game/model/scene";
 import type { Step } from "../game/model/script";
@@ -302,5 +303,21 @@ describe("events", () => {
     const known = new Set<string>(EMITTED_EVENTS);
     const unreachable = [...Object.keys(m.music), ...Object.keys(m.sting), ...Object.keys(m.sfx)].filter((e) => !known.has(e));
     expect(unreachable).toEqual([]);
+  });
+});
+
+describe("the first press", () => {
+  it("a press on the sound button before the sound has started (or the very press that starts it) starts it instead of turning it off", () => {
+    // the sound is on but the browser holds it until the first press: that press must not switch it off
+    expect(isStartPress(true, null)).toBe(true);
+    // pointerdown started it a moment ago, the click of the same press follows
+    expect(isStartPress(true, 120)).toBe(true);
+    expect(isStartPress(true, START_PRESS_MS - 1)).toBe(true);
+    // later presses are the switch again
+    expect(isStartPress(true, START_PRESS_MS)).toBe(false);
+    expect(isStartPress(true, 60_000)).toBe(false);
+    // the sound is off: the press turns it on the usual way
+    expect(isStartPress(false, null)).toBe(false);
+    expect(isStartPress(false, 50)).toBe(false);
   });
 });

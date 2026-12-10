@@ -1,14 +1,18 @@
 // The header's sound control: one drawn button turns the sound on or off. Turning it on also opens a small panel with
 // the music switch and the two levels (music, effects); a tap outside or Escape closes it. The settings live in
 // localStorage (sound/settings.ts) and do not depend on the reduced-motion setting.
+// Browsers hold all sound until the first press on the page: until then the button shows that the sound is waiting
+// (with a short hint on desktop), and a press on it starts the sound instead of switching it off.
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { uiUrl, useUi } from "../art/ui";
 import { useStore } from "../lib/store";
-import { playSound, setSoundSettings, soundSettings } from "../sound";
+import { isStartPress, playSound, setSoundSettings, soundSettings, soundStarted, soundStartedAgo } from "../sound";
 import { DrawnIcon } from "./game/drawn";
 
 export function SoundButton() {
   const s = useStore(soundSettings);
+  const started = useStore(soundStarted);
+  const waiting = s.on && !started;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
@@ -36,17 +40,23 @@ export function SoundButton() {
   }, [open]);
 
   const toggle = () => {
+    // the press that starts the sound (the browser held it until now) is not a press to switch it off
+    if (isStartPress(s.on, soundStartedAgo())) {
+      playSound("ui-toggle");
+      return;
+    }
     const on = !s.on;
     setSoundSettings({ on });
     setOpen(on);
     if (on) playSound("ui-toggle");
   };
-  const label = s.on ? "Sound: on. Turn the sound off" : "Sound: off. Turn the sound on";
+  const label = waiting ? "Sound: on. It starts with your first click" : s.on ? "Sound: on. Turn the sound off" : "Sound: off. Turn the sound on";
   return (
     <div className="sound" ref={ref}>
+      <span className="sound-anchor">
       <button
         type="button"
-        className={`icon-btn hud-btn sound-btn ${s.on ? "" : "off"}`}
+        className={`icon-btn hud-btn sound-btn ${s.on ? "" : "off"} ${waiting ? "waiting" : ""}`}
         onClick={toggle}
         title={label}
         aria-label={label}
@@ -59,6 +69,12 @@ export function SoundButton() {
           {s.on ? "♪" : "×"}
         </span>
       </button>
+      {waiting && (
+        <span className="sound-hint" aria-hidden="true">
+          Click anywhere for sound
+        </span>
+      )}
+      </span>
       {open && (
         <div className="menu panel slim pop-in sound-menu" id={panelId} role="group" aria-label="Sound levels">
           <div className="sound-row">

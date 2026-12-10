@@ -52,6 +52,16 @@ img { -webkit-user-drag: none; }
 .hud-btn .icon + .sound-glyph { display: none; }
 .sound-glyph { font: 700 calc(var(--icon-h) * 0.8) / 1 var(--font-display); color: var(--ink); }
 .sound-btn.off .sound-glyph { opacity: 0.5; }
+/* the sound is on but the browser holds it until the first press: the icon breathes, a short hint hangs under it (desktop) */
+.sound-btn.waiting .icon, .sound-btn.waiting .sound-glyph { animation: sound-wait 1.6s ease-in-out infinite; }
+@keyframes sound-wait { 0%, 100% { opacity: 0.45; scale: 1; } 50% { opacity: 1; scale: 1.12; } }
+.sound-anchor { position: relative; display: flex; align-items: center; height: 100%; }
+.sound-hint { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  .sound-hint { display: block; position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; white-space: nowrap; pointer-events: none; padding: 0.28rem 0.7rem 0.32rem; border-radius: 999px; background: #fbeccb; border: 2px solid #5a3d28; box-shadow: 0 3px 0 rgba(40, 24, 12, 0.45); color: #3b2a20; font: 400 0.95rem / 1.1 var(--font-display); letter-spacing: 0.02em; animation: fade-in 400ms ease 600ms both; }
+}
+html.rm .sound-btn.waiting .icon, html.rm .sound-btn.waiting .sound-glyph { animation: none; opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .sound-btn.waiting .icon, .sound-btn.waiting .sound-glyph { animation: none; opacity: 0.6; } }
 .sound-menu { right: var(--hdr-gap); top: calc(100% - 2px); min-width: 0; width: min(280px, calc(100vw - 1rem)); display: grid; gap: 0.35rem; padding-block: 0.6rem; }
 .sound-row { display: flex; align-items: center; gap: 0.5rem; }
 .sound-music, .sound-row-gap { flex: none; width: 40px; height: 40px; }

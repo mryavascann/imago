@@ -7,6 +7,7 @@
 // it, music when its scene first needs it. A hidden tab suspends the context. Every failure (no Web Audio, a missing
 // or broken file) is swallowed: the game goes on silently.
 import { ART_BASE } from "../config";
+import { createStore } from "../lib/store";
 import type { SceneId } from "../game/model/scene";
 import { ClickGate, CLICK_SELECTOR, CLICK_WAIT_MS, clickKind, DOES_NOT_CLAIM, ROUTE_WAIT_MS, routeSound } from "./clicks";
 import { effectiveGain, varied } from "./levels";
@@ -60,6 +61,20 @@ let lastGestureAt = -1e9;
 let lastClickAt = -1e9;
 
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+/**
+ * False until the sound is really running. Browsers hold it until the player's first press on the page (or let it
+ * start at once where the player allowed that); the header button shows the wait (SoundButton).
+ */
+export const soundStarted = createStore(false);
+let startedAt: number | null = null;
+/** Milliseconds since the sound started, null while it has not. */
+export const soundStartedAgo = (): number | null => (startedAt === null ? null : now() - startedAt);
+function markStarted() {
+  if (startedAt !== null) return;
+  startedAt = now();
+  soundStarted.set(true);
+}
 const MAX_LOG = 400;
 function push<T>(list: T[], e: T) {
   list.push(e);
@@ -91,6 +106,12 @@ function graph(): Graph | null {
     master.gain.value = s.on ? 1 : 0;
     musicBus.gain.value = s.music ? 1 : 0;
     g = { ctx, master, music: musicBus, duck, effects, analyser };
+    // running = the browser lets the page sound: after the first press, or at once where the player allowed it
+    ctx.addEventListener("statechange", () => {
+      if (ctx.state !== "running") return;
+      begin();
+      markStarted();
+    });
     if (!s.on) void ctx.suspend().catch(() => undefined);
   } catch {
     failed = true;
@@ -168,17 +189,37 @@ function preload() {
 
 // ---- unlocking, visibility ----
 
-function unlock() {
-  lastGestureAt = now();
-  const gr = graph();
-  if (!gr) return;
-  if (soundSettings.get().on && gr.ctx.state !== "running" && document.visibilityState === "visible") void gr.ctx.resume().catch(() => undefined);
+/** The sound may play: read the manifest, start the scene's music, load the effects. Once. */
+function begin() {
   if (unlocked) return;
   unlocked = true;
   void loadManifest().then(() => {
     applyScene();
     preload();
   });
+}
+
+function unlock() {
+  lastGestureAt = now();
+  const gr = graph();
+  if (!gr) return;
+  if (soundSettings.get().on && gr.ctx.state !== "running" && document.visibilityState === "visible") void gr.ctx.resume().catch(() => undefined);
+  begin();
+  if (gr.ctx.state === "running") markStarted();
+}
+
+/**
+ * On page load, before any press: where the browser lets this page sound at once (the player allowed it, or came
+ * from a page of the game), the music starts right away. Elsewhere the context waits, and the first press starts it.
+ */
+function autostart() {
+  if (!soundSettings.get().on || document.visibilityState !== "visible") return;
+  const gr = graph();
+  if (!gr) return;
+  if (gr.ctx.state === "running") {
+    begin();
+    markStarted();
+  } else void gr.ctx.resume().catch(() => undefined);
 }
 
 function onVisibility() {
@@ -432,13 +473,15 @@ let installed = false;
 export function installSound() {
   if (installed || typeof window === "undefined") return;
   installed = true;
-  for (const type of ["pointerdown", "keydown", "touchend"] as const) window.addEventListener(type, unlock, { capture: true, passive: true });
+  // every event a browser counts as the player's press (mouse down, key down, the end of a touch)
+  for (const type of ["pointerdown", "mousedown", "keydown", "touchend", "pointerup"] as const) window.addEventListener(type, unlock, { capture: true, passive: true });
   // capture: the click is registered before React's handlers run, so a specific sound they start can replace it
   window.addEventListener("click", onClick, { capture: true, passive: true });
   window.addEventListener("pointerover", onPointerOver, { passive: true });
   document.addEventListener("visibilitychange", onVisibility);
   soundSettings.subscribe(applySettings);
   exposeDebug();
+  autostart();
 }
 
 let prevSettings = soundSettings.get();

@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import { playSound } from "./engine";
 
-export { fadeStings, installSound, playError, playHover, playSound, routeChanged, setMusicScene } from "./engine";
+export { fadeStings, installSound, playError, playHover, playSound, routeChanged, setMusicScene, soundStarted, soundStartedAgo } from "./engine";
+export { isStartPress } from "./start";
 export { setSoundSettings, soundSettings } from "./settings";
 
 /** ui-open / ui-close when a panel (album, drawer, menu) opens or closes; nothing on mount. */
