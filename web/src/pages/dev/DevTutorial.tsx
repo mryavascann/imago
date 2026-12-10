@@ -37,7 +37,6 @@ function careerAfter(n: number): Career {
 
 export function DevTutorial() {
   const [intro, setIntro] = useState(true);
-  const [ready, setReady] = useState(false);
   const [n, setN] = useState(0);
   const [phase, setPhase] = useState<Phase>("before");
   const [stats, setStats] = useState<Stats>([6, 3, 4, 3]);
@@ -46,14 +45,6 @@ export function DevTutorial() {
   const [notes, setNotes] = useState<Record<number, BattleSigns>>({});
   const lesson = LESSONS[n]!;
   const { manifest } = useManifest();
-
-  // the intro waits for "the encryption library": simulated here
-  useEffect(() => {
-    if (!intro) return;
-    setReady(false);
-    const t = setTimeout(() => setReady(true), 2500);
-    return () => clearTimeout(t);
-  }, [intro]);
 
   useEffect(() => {
     setPhase("before");
@@ -119,8 +110,7 @@ export function DevTutorial() {
     return (
       <section className="page dev-page">
         <p className="dev-badge">Dev playground · first-game tutorial · engine battles in this browser · nothing is sent to the chain</p>
-        <TutorialIntro ready={ready} onDone={() => setIntro(false)} />
-        <p className="muted small">Here the “encryption library” is simulated: it is ready after 2.5 s.</p>
+        <TutorialIntro onDone={() => setIntro(false)} />
       </section>
     );
 

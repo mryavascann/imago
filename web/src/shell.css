@@ -73,7 +73,7 @@ img { -webkit-user-drag: none; }
 .scene-scroll .page > h1:first-child { display: none; }
 /* the Lab and the Hall are painted rooms: the room shows (cocoon and shelves left, trophy left), the window stands right */
 .scene-backdrop.room { inset: 0; }
-.scene-backdrop.room img { filter: brightness(0.85); animation: village-in 600ms ease-out both; }
+.scene-backdrop.room img { filter: brightness(0.85); animation: village-in 380ms ease-out both; }
 @media (min-width: 1100px) and (orientation: landscape) {
   .scene-window.win-lab, .scene-window.win-hall { left: 27%; background: rgba(40, 28, 20, 0.88); }
 }
@@ -88,11 +88,11 @@ img { -webkit-user-drag: none; }
 /* ---- the village ---- */
 .village { position: absolute; inset: 0; overflow: hidden; }
 .village-bg { position: absolute; inset: 0; }
-.village-bg img { width: 100%; height: 100%; object-fit: cover; display: block; animation: village-in 600ms ease-out both; }
+.village-bg img { width: 100%; height: 100%; object-fit: cover; display: block; animation: village-in 380ms ease-out both; }
 .skin .village button.place {
   all: unset; box-sizing: border-box; position: absolute; cursor: pointer; display: block; border: none; border-image: none; background: none; min-height: 0; padding: 0;
   left: calc(var(--x) - var(--w) / 2); width: var(--w); bottom: calc(100% - var(--y)); z-index: calc(10 + var(--i));
-  animation: place-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; animation-delay: calc(var(--i) * 70ms + 150ms);
+  animation: place-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; animation-delay: calc(min(var(--i), 6) * 35ms + 60ms);
 }
 /* the signs are a second layer above every building (a back sign is never hidden by a front building) */
 .skin .village button.place.sign-layer { z-index: calc(40 + var(--i)); height: 0; overflow: visible; }
@@ -139,15 +139,15 @@ img.drawn.place-shadow { display: none; }
 .place.lab-dim .place-building { filter: saturate(0.7); }
 .place.lab-glow .place-building.hover { animation: halo 2.4s ease-in-out infinite; }
 .place.primary-place .place-sign { animation: sign-nudge 2.8s ease-in-out infinite; }
-.nest-creature { position: absolute; left: calc(var(--x) - var(--w) / 2); width: var(--w); bottom: calc(100% - var(--y)); z-index: 40; pointer-events: none; animation: place-in 600ms 500ms both; }
+.nest-creature { position: absolute; left: calc(var(--x) - var(--w) / 2); width: var(--w); bottom: calc(100% - var(--y)); z-index: 40; pointer-events: none; animation: place-in 360ms 220ms both; }
 .nest-creature-sprite { width: 100%; height: auto; display: block; }
 .nest-creature img.drawn.place-shadow { display: block; position: absolute; left: 20%; width: 60%; bottom: 2%; }
 .village-cta { position: absolute; right: 2.2%; bottom: 3%; z-index: 60; }
-.cta-btn { white-space: nowrap; box-shadow: 0 8px 22px rgba(20, 10, 0, 0.45); animation: cta-in 520ms 500ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.cta-btn { white-space: nowrap; box-shadow: 0 8px 22px rgba(20, 10, 0, 0.45); animation: cta-in 360ms 200ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
 .village-loading { color: var(--cream); background: rgba(40, 28, 20, 0.85); padding: 0.4rem 0.9rem; border-radius: 999px; }
 .creature-chip {
   position: absolute; left: 1.2%; top: 2%; z-index: 60; margin: 0; display: grid; gap: 0.05rem; text-decoration: none; color: var(--panel-text) !important;
-  max-width: min(300px, 46%); animation: chip-in 420ms 300ms ease-out both;
+  max-width: min(300px, 46%); animation: chip-in 300ms 120ms ease-out both;
 }
 .chip-name { font: 400 1.15rem/1.1 var(--font-display); }
 .chip-line { font-size: 0.85rem; }
@@ -175,7 +175,10 @@ img.drawn.place-shadow { display: none; }
 .tabs button.on { outline: none; background: #f0a23a; color: var(--ink); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2); }
 .filter-row button.on { outline: none; background: #f0a23a; }
 .hall-list { list-style: none; padding: 0; margin: 0.6rem 0; display: grid; gap: 0.35rem; }
-.hall-row { display: grid; grid-template-columns: 3rem 1fr auto auto auto; align-items: center; gap: 0.6rem; margin: 0; }
+.hall-row { display: grid; grid-template-columns: 3rem 52px 1fr auto auto auto; align-items: center; gap: 0.6rem; margin: 0; }
+.hall-portrait { width: 52px; height: 52px; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: radial-gradient(ellipse at 50% 60%, #fff8e6 0%, #e8d6b2 100%); box-shadow: inset 0 0 0 2px var(--ink); }
+.hall-portrait { position: relative; }
+.hall-portrait .creature-art { position: absolute; left: 50%; top: 50%; translate: -50% -48%; width: 96px !important; height: auto !important; max-width: none; }
 .hall-rank { font: 400 1.7rem/1 var(--font-display); text-align: center; color: var(--ink); }
 .rank-1 .hall-rank { color: #c98a10; }
 .hall-who { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
@@ -187,9 +190,16 @@ img.drawn.place-shadow { display: none; }
 .hall-row.mine { outline: 3px solid #f0a23a; outline-offset: 1px; }
 .you-tag { background: #f0a23a; }
 @media (max-width: 640px) {
-  .hall-row { grid-template-columns: 2.2rem 1fr auto; }
-  .hall-class { display: none; }
-  .hall-actions { grid-column: 1 / -1; justify-content: flex-end; }
+  .hall-row { grid-template-columns: 1.6rem 44px minmax(0, 1fr); gap: 0.15rem 0.45rem; }
+  .hall-rank { grid-column: 1; grid-row: 1 / span 3; font-size: 1.4rem; }
+  .hall-portrait { grid-column: 2; grid-row: 1 / span 3; width: 44px; height: 44px; align-self: start; }
+  .hall-portrait .creature-art { width: 82px !important; }
+  .hall-who { grid-column: 3; grid-row: 1; }
+  .hall-who .mono { display: none; }
+  .hall-class { grid-column: 3; grid-row: 2; justify-self: start; }
+  .hall-stamp { width: 76px; }
+  .hall-score { grid-column: 3; grid-row: 2; justify-self: end; font-size: 1.15rem; }
+  .hall-actions { grid-column: 3; grid-row: 3; justify-content: flex-end; }
 }
 
 /* ---- lab ---- */
@@ -373,7 +383,7 @@ img.drawn.place-shadow { display: none; }
 /* ---- motion primitives ---- */
 .scene-enter { animation: scene-in 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 .pop-in { animation: pop-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
-.stagger > * { animation: item-in 380ms cubic-bezier(0.2, 0.8, 0.3, 1.1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.stagger > * { animation: item-in 280ms cubic-bezier(0.2, 0.8, 0.3, 1.1) both; animation-delay: calc(min(var(--i, 0), 8) * 35ms); }
 .stamp-slam { animation: stamp-slam 520ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 button:not(.link):not(.icon-btn), a.button { transition: transform 110ms ease, box-shadow 110ms ease, filter 110ms ease; }
 button:not(.link):not(.icon-btn):active:not(:disabled), a.button:active { transform: translateY(2px) scale(0.97); translate: none; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
@@ -424,3 +434,61 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
   .brand { margin-right: 0; }
   .header { gap: 0.2rem; padding-inline: 0.3rem; }
 }
+
+/* ---- the encryption warm-up line (FheStatus) ---- */
+.fhe-status {
+  display: inline-grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 0.4rem; row-gap: 0.2rem;
+  padding: 0.3rem 0.75rem 0.35rem 0.4rem; border-radius: 14px; background: rgba(40, 28, 20, 0.86); color: var(--cream);
+  border: 2px solid rgba(255, 214, 120, 0.35); font-size: 0.85rem; line-height: 1.2; max-width: 100%;
+}
+.fhe-status .lock-icon { width: 22px; height: 22px; grid-row: span 2; }
+.fhe-status .fhe-text { min-width: 0; }
+.fhe-status .fhe-text .link { color: #ffe2a6; margin-left: 0.4rem; min-height: 0; padding: 0; }
+.fhe-status.ready { border-color: rgba(140, 220, 120, 0.55); }
+.fhe-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255, 244, 220, 0.18); overflow: hidden; }
+.fhe-bar > span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #f0a23a, #ffd27a); transition: width 300ms ease; }
+.fhe-bar.indeterminate > span { animation: fhe-slide 1.8s ease-in-out infinite; }
+@keyframes fhe-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.village-fhe { position: absolute; left: 1.2%; bottom: 4.2%; z-index: 58; max-width: min(380px, 44%); animation: chip-in 300ms 150ms ease-out both; }
+.village-fhe .fhe-status.ready { animation: fhe-fade 600ms 3.5s ease forwards; }
+@keyframes fhe-fade { to { opacity: 0; visibility: hidden; } }
+.village.portrait .village-fhe { left: 50%; translate: -50% 0; bottom: 11%; max-width: 92%; }
+@container scene (max-width: 760px) and (orientation: landscape) {
+  .village.landscape .village-fhe { bottom: 2%; font-size: 0.75rem; }
+}
+
+/* ---- nest album: past creatures as small cards in their drawn frames, newest first ---- */
+.album-grid { list-style: none; margin: 0.4rem 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 42%), 180px)); gap: 0.9rem 0.7rem; }
+.album-grid > li { margin: 0; }
+.album-card { display: grid; gap: 0.25rem; justify-items: center; text-decoration: none; color: var(--on-table) !important; transition: transform 140ms ease; }
+.album-card:hover { transform: translateY(-3px) rotate(-0.6deg); }
+.album-card:active { transform: scale(0.97); }
+.album-card:focus-visible { outline: 3px solid #ffd27a; outline-offset: 3px; border-radius: 10px; }
+.album-card .card-frame { filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35)); }
+.album-card .card-name { font-size: 8cqw; }
+.album-stamp { position: absolute; right: -8%; top: 2%; width: 62%; height: auto; rotate: 10deg; }
+.album-seal { position: absolute; left: -8%; bottom: 16%; width: 40%; height: auto; rotate: -10deg; filter: drop-shadow(0 2px 2px rgba(40, 20, 10, 0.4)); }
+.album-pending { position: absolute; left: -4%; bottom: 18%; width: 26%; aspect-ratio: 1; }
+.album-pending img { width: 100%; height: auto; }
+.album-popped { position: absolute; left: 4%; top: 30%; width: 92%; }
+.album-line { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: center; align-items: center; font-size: 0.82rem; text-align: center; }
+.album-line .tag { font-size: 0.7rem; }
+
+/* ---- connect-to-start ---- */
+.connect-start { position: relative; display: inline-block; }
+.connect-list { position: absolute; left: 50%; translate: -50% 0; top: calc(100% + 0.4rem); z-index: 20; display: grid; gap: 0.3rem; min-width: 220px; margin: 0; }
+
+/* ---- village fit: between 4:3 and 16:9 the scene covers the frame (cropped at the sides, every building sits within
+   x 0.27–0.73 of it); wider windows keep the 16:9 letterbox, narrower ones a 4:3 box. Places live in .village-stage,
+   so they follow the same transform as the picture. ---- */
+@media (orientation: landscape), (min-width: 901px) {
+  .scene-box.scene-village { width: min(100cqw, calc(100cqh * 16 / 9)); height: min(100cqh, calc(100cqw * 3 / 4)); }
+}
+.village-stage { position: absolute; inset: 0; }
+.village.landscape .village-stage { inset: 0 auto; left: 50%; height: 100%; width: auto; aspect-ratio: 16 / 9; translate: -50% 0; }
+
+/* the nest scene and its action fit the window: the stage shrinks with the window height, the action never falls below */
+.nest-scene .nest-egg-stage { width: min(100%, calc((100cqh - 210px) * 16 / 9)); margin-inline: auto; }
+.nest-scene .scene-actions { margin-top: 0.5rem; }
+.connect-list { top: auto; bottom: calc(100% + 0.4rem); min-width: 240px; max-height: 60cqh; overflow: auto; }
+.connect-list .menu-item { white-space: nowrap; justify-content: flex-start; }

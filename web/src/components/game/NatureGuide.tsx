@@ -4,13 +4,13 @@ import { ELEMENT_NAMES } from "../../game/types";
 import { DrawnIcon, ElementIcon } from "./drawn";
 import { Term } from "./Term";
 
-/** One sentence for the focus just picked (how its trace is read) and the constant "Attuned!" reminder. */
-export function FocusFeedback({ focus }: { focus: number }) {
+/** One sentence for the focus just picked (how its trace is read) and the constant "Attuned!" reminder (`brief`: the sentence only). */
+export function FocusFeedback({ focus, brief = false }: { focus: number; brief?: boolean }) {
   const line = FOCUS_FEEDBACK[focus];
   if (!line) return null;
   return (
     <p className="focus-feedback" aria-live="polite" data-testid="focus-feedback">
-      {line} <span className="muted">{ATTUNED_REMINDER}</span>
+      {line}{!brief && <> <span className="muted">{ATTUNED_REMINDER}</span></>}
     </p>
   );
 }

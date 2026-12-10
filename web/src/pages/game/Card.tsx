@@ -11,6 +11,7 @@ import { ClassStamp, DrawnIcon, DrawnPart, ElementIcon, Encrypted, Lock, Verdict
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { addressUrl, txUrl } from "../../config";
+import { verifiedCache } from "../../game/cache";
 import { findRetired, readCreature } from "../../game/chain";
 import { GAME } from "../../game/deployment";
 import { useAsync, useTx } from "../../game/hooks";
@@ -370,7 +371,13 @@ function CardPlain({ c, retired }: { c: Creature; retired: Awaited<ReturnType<ty
         </p>
       )}
       {c.status === "retired" && !c.seed ? (
-        <VerificationPanel c={c} onResult={setVerified} />
+        <VerificationPanel
+          c={c}
+          onResult={(v) => {
+            setVerified(v);
+            if (v) verifiedCache.set(c.id, v);
+          }}
+        />
       ) : c.seed ? (
         <p className="muted">
           {c.status === "retired"

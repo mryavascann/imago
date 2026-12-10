@@ -12,6 +12,7 @@ import { RELAYER_URL } from "../config";
 import { readRpc } from "../chain/rpc";
 import { describeError, now } from "../lib/time";
 import { createStore } from "../lib/store";
+import { fheParams, loadFheParams } from "./params";
 
 type Modules = {
   core: typeof import("@zama-fhe/sdk");
@@ -33,8 +34,10 @@ export type FheDiagnostics = {
   tfheThreads?: number;
   /** ms to download + evaluate the SDK modules. */
   loadMs?: number;
-  /** ms to fetch the FHE encryption key (warm-up). */
+  /** ms from the warm-up start until an encryption can start (parameters downloaded and checked on chain). */
   keyFetchMs?: number;
+  /** Where the encryption parameters came from: same-origin copy, the relayer's bucket, or the SDK's own download. */
+  paramsSource?: "bundled" | "relayer" | "sdk";
   rpcUrl?: string;
   error?: string;
   /** Last SDK log lines (logger passed to createConfig). */
@@ -157,17 +160,85 @@ export function getWalletSdk(ethereum: Eip1193Provider): Promise<ZamaSDK> {
   return p;
 }
 
+// ---- encryption: its own read-only instance, built with the pre-fetched public parameters (see params.ts) ----
+
+type EncryptHolder = { sdk: Promise<ZamaSDK>; withKey: boolean };
+let encryptHolder: EncryptHolder | null = null;
+
+function buildEncryptSdk(withKey: boolean): EncryptHolder {
+  const sdk = (async () => {
+    const key = withKey ? await loadFheParams() : undefined;
+    const m = await loadFheModules();
+    const chain = await chainConfig(m);
+    const { provider } = await readRpc();
+    const config = m.core.createConfig({
+      chains: [chain],
+      provider: new m.adapter.EthersProvider({ provider }),
+      storage: m.core.indexedDBStorage,
+      // `fheEncryptionKey` is a documented relayer option; the SDK checks it against KMSGeneration before use
+      relayers: { [chain.id]: m.web.web(key ? { fheEncryptionKey: key as never } : undefined) },
+      logger,
+    });
+    fheDiagnostics.set((d) => ({ ...d, paramsSource: key ? fheParams.get().source : "sdk" }));
+    return new m.core.ZamaSDK(config);
+  })();
+  const holder: EncryptHolder = { sdk, withKey };
+  sdk.catch(() => {
+    if (encryptHolder === holder) encryptHolder = null;
+  });
+  return holder;
+}
+
+/**
+ * Runs an operation on the SDK instance used for every encryption (no signer needed: the user address is only bound
+ * into the proof). Decryption keeps using the other instances, so it never waits for the parameter download. If the
+ * supplied parameters are refused (e.g. the on-chain check fails after a key rotation), the instance is rebuilt once
+ * without them: the SDK then downloads what the relayer announces.
+ */
+export async function withEncryptSdk<T>(op: (sdk: ZamaSDK) => Promise<T>): Promise<T> {
+  const holder = encryptHolder ?? (encryptHolder = buildEncryptSdk(true));
+  try {
+    return await op(await holder.sdk);
+  } catch (err) {
+    if (!holder.withKey || !isKeyProblem(err)) throw err;
+    console.warn("[fhe] supplied parameters refused, falling back to the SDK download:", describeError(err));
+    if (encryptHolder === holder || !encryptHolder) encryptHolder = buildEncryptSdk(false);
+    return op(await encryptHolder.sdk);
+  }
+}
+
+function isKeyProblem(err: unknown): boolean {
+  let e = err as { name?: string; message?: string; cause?: unknown } | undefined;
+  for (let i = 0; e && i < 6; i++) {
+    if (/FheEncryptionKey|digest mismatch|id mismatch|KMSGeneration|same relayer/i.test(`${e.name ?? ""} ${e.message ?? ""}`)) return true;
+    e = e.cause as typeof e;
+  }
+  return false;
+}
+
 let preloadStarted = false;
 
-/** Starts loading the SDK and fetching the FHE key in the background. Safe to call many times. */
+/** After a failed warm-up: start it again (the parameters already downloaded are kept). */
+export function retryFhe(): void {
+  if (fheDiagnostics.get().status !== "failed") return;
+  preloadStarted = false;
+  fheDiagnostics.set((d) => ({ ...d, status: "loading", error: undefined }));
+  preloadFhe();
+}
+
+/**
+ * Starts, in the background: the public-parameter download (with progress, see params.ts), the SDK modules and the
+ * SDK's on-chain check of the parameters. `fheDiagnostics.status` turns "ready" once an encryption can start at once.
+ * Safe to call many times.
+ */
 export function preloadFhe(): void {
   if (preloadStarted) return;
   preloadStarted = true;
+  const t0 = now();
+  void loadFheParams();
   void (async () => {
     try {
-      const sdk = await getReadOnlySdk();
-      const t0 = now();
-      await sdk.relayer.fetchFheEncryptionKeyBytes();
+      await withEncryptSdk((sdk) => sdk.relayer.fetchFheEncryptionKeyBytes());
       fheDiagnostics.set((d) => ({ ...d, status: "ready", keyFetchMs: Math.round(now() - t0) }));
     } catch (err) {
       fheDiagnostics.set((d) => ({ ...d, status: "failed", error: describeError(err) }));

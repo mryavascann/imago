@@ -4,13 +4,13 @@
 // verification and every battle replayed). Ranked seasons are "Coming next" and not shown here.
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { ErrorBox, Waiting, useWalletReady } from "../components/game/bits";
+import { CreatureStill, ErrorBox, Waiting, useArtName, useWalletReady } from "../components/game/bits";
 import { ClassStamp, DrawnIcon, DrawnPart } from "../components/game/drawn";
 import { uiUrl, useUi } from "../art/ui";
 import { useAsync, type Async } from "../game/hooks";
-import { formatX2 } from "../game/model/career";
+import { artOf, formatX2 } from "../game/model/career";
 import { rankHall, type HallFilter } from "../game/model/hall";
-import { careersFromEvents, showcase, type WatchCareer } from "../game/model/watch";
+import { careersFromEvents, showcase, type WatchCareer, type WatchCreature } from "../game/model/watch";
 import { scanWatchEvents, type ScanProgress } from "../game/watchData";
 import { Watch } from "./Watch";
 
@@ -66,6 +66,27 @@ const FILTERS: [HallFilter, string][] = [
   ["free", "Free play"],
 ];
 
+/** The creature as its card shows it: the still in its class look. */
+function HallPortrait({ creature }: { creature?: WatchCreature }) {
+  if (!creature) return <span className="hall-portrait" />;
+  const art = artOf(creature);
+  return (
+    <span className="hall-portrait" aria-hidden="true">
+      <CreatureStill refx={art.ref} look={art.look} size={52} />
+    </span>
+  );
+}
+
+/** "Thornspring #22", the name its card uses. */
+function HallName({ creature, id }: { creature?: WatchCreature; id: number }) {
+  const name = useArtName(creature ? artOf(creature).ref : { kind: "hatchling" });
+  return (
+    <strong>
+      {creature ? name : "Creature"} #{id}
+    </strong>
+  );
+}
+
 function Ranking({ data }: { data: ReturnType<typeof useWatchData> }) {
   const { wallet } = useWalletReady();
   const [filter, setFilter] = useState<HallFilter>("all");
@@ -81,6 +102,7 @@ function Ranking({ data }: { data: ReturnType<typeof useWatchData> }) {
       />
     );
   const rows = rankHall(data.data.careers, filter);
+  const byId = new Map(data.data.careers.map((c) => [c.creature.id, c.creature]));
   const me = wallet?.account.toLowerCase();
   return (
     <>
@@ -104,8 +126,9 @@ function Ranking({ data }: { data: ReturnType<typeof useWatchData> }) {
           {rows.map((r, i) => (
             <li key={r.creatureId} className={`hall-row panel slim rank-${r.rank} ${me && r.owner.toLowerCase() === me ? "mine" : ""}`} style={{ "--i": i } as React.CSSProperties}>
               <span className="hall-rank">{r.rank}</span>
+              <HallPortrait creature={byId.get(r.creatureId)} />
               <span className="hall-who">
-                <strong>Creature #{r.creatureId}</strong>
+                <HallName creature={byId.get(r.creatureId)} id={r.creatureId} />
                 {me && r.owner.toLowerCase() === me && <span className="tag you-tag">You</span>}
                 <ModeTag mode={r.mode} />
                 <span className="muted small mono">{r.owner.slice(0, 8)}…</span>

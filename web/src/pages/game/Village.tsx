@@ -8,6 +8,7 @@ import { uiUrl, useUi } from "../../art/ui";
 import { STANDIN_ICON, usePortrait, useVillageArt, type Spot } from "../../art/village";
 import { useArtName, useWalletReady } from "../../components/game/bits";
 import { DrawnPart } from "../../components/game/drawn";
+import { FheStatus } from "../../components/game/FheStatus";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { usePrefersReducedMotion } from "../../components/game/motion";
 import { Sprite, useManifest } from "../../components/Sprite";
@@ -77,6 +78,9 @@ export function Village() {
 
   return (
     <div className={`village ${portrait ? "portrait" : "landscape"}`}>
+      {/* the scene itself (16:9): it covers the frame between 4:3 and 16:9, cropped at the sides; places keep their
+          scene-relative positions because they are laid out inside it */}
+      <div className="village-stage">
       <div className="village-bg" aria-hidden="true">
         {art.image ? <img src={art.image} alt="" draggable={false} /> : manifest && <img src={arenaUrl(manifest, 1)} alt="" draggable={false} />}
       </div>
@@ -100,6 +104,7 @@ export function Village() {
           )),
       )}
       {current && <NestCreature row={current} spot={art.layout.nest} />}
+      </div>
       {ranked && (
         <div className="village-pop panel slim pop-in" role="dialog" aria-label="Ranked">
           <p>
@@ -117,6 +122,9 @@ export function Village() {
             {view.cta.label} →
           </Link>
         )}
+      </div>
+      <div className="village-fhe">
+        <FheStatus />
       </div>
       <p className="village-foot">
         Sepolia testnet · not audited, endorsed or operated by Zama · <Link to="/how-to-play">How to play</Link> · <Link to="/hall">Hall</Link>

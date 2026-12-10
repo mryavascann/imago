@@ -27,6 +27,7 @@ import "@fontsource/fredoka/latin-500.css";
 import "@fontsource/fredoka/latin-600.css";
 import "./styles.css";
 import "./shell.css";
+import "./setup.css";
 
 const router = createBrowserRouter([
   {

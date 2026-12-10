@@ -68,6 +68,8 @@ The heaviest player transaction used 12.27 M gas (evolution against a contract-m
 | Click → result | 24.34 |
 | A complete first game, hatch click → final receipt, publish and verification | 218 – 222 |
 
+The FHE public key and CRS are also served from this site for a fast first encryption; on every load the app checks that their ids match what Zama's relayer currently announces (`/v2/keyurl`) and otherwise downloads them from Zama's own address, and the SDK verifies the bytes against the on-chain KMSGeneration contract before encrypting.
+
 ## Repository map
 
 | Path | What it holds |
@@ -93,7 +95,7 @@ pnpm --filter @imago/web dev
 
 The dev server opens at http://localhost:5173 and plays against the contract named in `deployments/sepolia.json`. On Windows PowerShell with script execution disabled, use `pnpm.cmd` in place of `pnpm`. Contract tests alone: `cd contracts && npx hardhat test`. Deployment: [docs/deploy.md](docs/deploy.md).
 
-Tests today: rules 51, contracts 144, web 136. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
+Tests today: rules 51, contracts 144, web 177. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
 
 ## Art
 

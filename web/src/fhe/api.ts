@@ -2,7 +2,7 @@
 import type { Eip1193Provider } from "ethers";
 import { describeError } from "../lib/time";
 import { toFheError } from "./errors";
-import { getReadOnlySdk, getWalletSdk } from "./sdk";
+import { getReadOnlySdk, getWalletSdk, withEncryptSdk } from "./sdk";
 import { withDecryptRetry, type RetryOptions, type RetryResult } from "./retry";
 
 export type Hex = `0x${string}`;
@@ -22,15 +22,16 @@ export async function encryptValues(params: {
   ethereum?: Eip1193Provider;
 }): Promise<EncryptedInputs> {
   try {
-    const sdk = params.ethereum ? await getWalletSdk(params.ethereum) : await getReadOnlySdk();
-    const res = await sdk.encrypt({
-      values: params.values.map((v) => ({
-        type: v.type,
-        value: v.type === "ebool" ? Boolean(v.value) : BigInt(v.value as bigint | number),
-      })) as never,
-      contractAddress: params.contractAddress,
-      userAddress: params.userAddress,
-    });
+    const res = await withEncryptSdk((sdk) =>
+      sdk.encrypt({
+        values: params.values.map((v) => ({
+          type: v.type,
+          value: v.type === "ebool" ? Boolean(v.value) : BigInt(v.value as bigint | number),
+        })) as never,
+        contractAddress: params.contractAddress,
+        userAddress: params.userAddress,
+      }),
+    );
     return { handles: [...res.encryptedValues] as Hex[], inputProof: res.inputProof as Hex };
   } catch (err) {
     throw toFheError(err, "Encryption failed");

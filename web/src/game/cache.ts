@@ -42,3 +42,9 @@ export const settlementCache = {
   get: (battleId: number) => load<Settlement>(`settle:${battleId}`),
   set: (s: Settlement) => save(`settle:${s.battleId}`, s),
 };
+
+/** The last verification this browser ran for a finished career (the Nest album shows its seal from it). */
+export const verifiedCache = {
+  get: (creatureId: number) => load<{ verified: number; total: number }>(`verified:${creatureId}`),
+  set: (creatureId: number, v: { verified: number; total: number }) => save(`verified:${creatureId}`, v),
+};

@@ -6,7 +6,7 @@ import { INTRO_FRAMES, type Lesson, type TutorialControl } from "../../../game/m
 import { LIFESPAN } from "../../../game/types";
 import { DrawnPart, Encrypted } from "../drawn";
 import { MiniStage } from "../MiniStage";
-import { useElapsed } from "../../../game/hooks";
+import { FheStatus } from "../FheStatus";
 
 const CONTROL_NAME: Record<TutorialControl, string> = {
   stats: "the four stat rails",
@@ -53,15 +53,13 @@ export function Highlight({ on, children, label = "New" }: { on: boolean; childr
 }
 
 /**
- * The intro: three frames, skippable at any time. `ready` tells whether the encryption library has loaded; the last
- * frame waits for it (with a named wait), the skip button never does.
+ * The intro: three frames, skippable at any time. Hatching needs no encryption, so nothing here waits for it: the
+ * encryption warm-up is only shown (it must be ready by the first "Seal").
  */
-export function TutorialIntro({ ready, onDone }: { ready: boolean; onDone: () => void }) {
+export function TutorialIntro({ onDone }: { onDone: () => void }) {
   const [i, setI] = useState(0);
   // frame 2: the egg cracks step by step first, then the hunchling appears beside the broken shell
   const [hatched, setHatched] = useState(false);
-  const [since] = useState(() => Date.now());
-  const waited = useElapsed(ready ? undefined : since);
   const frame = INTRO_FRAMES[i]!;
   const last = i === INTRO_FRAMES.length - 1;
   const egg = frame.art === "silhouette" ? 1 : frame.art === "hatchling" && !hatched ? 4 : undefined;
@@ -99,16 +97,17 @@ export function TutorialIntro({ ready, onDone }: { ready: boolean; onDone: () =>
           </button>
         )}
         {last && (
-          <button className="primary" onClick={onDone} disabled={!ready}>
-            {ready ? "Hatch your egg" : "Preparing encryption…"}
+          <button className="primary" onClick={onDone}>
+            Hatch your egg
           </button>
         )}
         <button className="link" onClick={onDone}>
           Skip the intro
         </button>
         <span className="muted small">
-          {i + 1}/{INTRO_FRAMES.length} · {ready ? "Encryption ready in your browser." : `Preparing encryption in your browser (a one-time download)…${waited > 5 ? ` ${waited} s` : ""}`}
+          {i + 1}/{INTRO_FRAMES.length}
         </span>
+        <FheStatus className="intro-fhe" />
       </div>
     </div>
   );

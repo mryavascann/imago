@@ -3,10 +3,13 @@
 // banner. Hatching is the primary action only when no creature is in play: a wallet that never hatched starts its
 // FIRST GAME (mode 0: six tutorial-guided battles; the intro plays while the encryption library loads), everyone
 // else hatches for free play (mode 1).
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import { CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
-import { DrawnIcon } from "../../components/game/drawn";
+import { CardFrame } from "../../components/game/CardFrame";
+import { ConnectButton } from "../../components/game/ConnectButton";
+import { ClassStamp, DrawnIcon, DrawnPart } from "../../components/game/drawn";
+import { verifiedCache } from "../../game/cache";
 import { GameNav } from "../../components/game/GameNav";
 import { MiniStage } from "../../components/game/MiniStage";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
@@ -14,7 +17,7 @@ import { NatureButton } from "../../components/game/NatureButton";
 import { PoppedStamp } from "../../components/game/Popped";
 import { TutorialIntro } from "../../components/game/tutorial/Tutorial";
 import { StatusBar } from "../../components/StatusBar";
-import { fheDiagnostics, preloadFhe } from "../../fhe/sdk";
+import { preloadFhe } from "../../fhe/sdk";
 import { battleFlow } from "../../game/battleFlow";
 import { noteCreatedId, readPoolCounts, readStock, readTotals } from "../../game/chain";
 import { rowState, type Row } from "../../game/myCreatures";
@@ -41,7 +44,6 @@ export function Nest() {
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
   const flow = useStore(battleFlow);
-  const fhe = useStore(fheDiagnostics);
   const pool = useAsync(() => Promise.all([readPoolCounts(), readTotals(), readStock()]), []);
   useInterval(pool.reload, 30_000);
   const mine = useMine(wallet?.account);
@@ -50,6 +52,13 @@ export function Nest() {
   const [intro, setIntro] = useState(false);
   useEffect(preloadFhe, []);
   const [lastMode, setLastMode] = useState<number>(MODE_FREE);
+  // "Connect wallet to start": once connected and its first game is known to be open, the intro opens by itself
+  const [startAfterConnect, setStartAfterConnect] = useState(false);
+  useEffect(() => {
+    if (!startAfterConnect || !wallet || firstOpen.data === undefined) return;
+    setStartAfterConnect(false);
+    if (firstOpen.data === true) setIntro(true);
+  }, [startAfterConnect, wallet, firstOpen.data]);
 
   const inFlight = flow.record && !flow.record.battleId && !isTerminal(flow.record.action.phase) ? flow.record : null;
   const active = (mine.data ?? []).filter((r) => r.c.status === "active" && !r.c.seed);
@@ -81,7 +90,9 @@ export function Nest() {
   const eggStage: 1 | 2 | 3 | 4 = phase === "done" ? 4 : phase === "confirmed" ? 3 : phase === "sent" ? 2 : 1;
   const hatching = hatch.busy || phase === "done";
 
-  const hatchButton = firstGame ? (
+  const hatchButton = !wallet ? (
+    <ConnectButton label="Connect wallet to start" className={hatchIsPrimary ? "primary big" : ""} onChoose={() => setStartAfterConnect(true)} />
+  ) : firstGame ? (
     <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy} onClick={() => setIntro(true)}>
       {hatch.busy ? "Hatching…" : "Start your first game"}
     </button>
@@ -110,7 +121,7 @@ export function Nest() {
       {current && <CurrentCreature row={current} />}
 
       {intro && firstGame && !hatching ? (
-        <TutorialIntro ready={fhe.status === "ready" || fhe.status === "failed"} onDone={() => void onHatch(MODE_FIRST_GAME)} />
+        <TutorialIntro onDone={() => void onHatch(MODE_FIRST_GAME)} />
       ) : (
         <div className={`hatch-block ${hatchIsPrimary ? "nest-scene" : ""}`}>
           {hatchIsPrimary && (
@@ -142,7 +153,7 @@ export function Nest() {
               {hatchButton}
             </div>
           )}
-          <WalletHint action="hatch an egg" />
+          {wallet && <WalletHint action="hatch an egg" />}
           {hatch.status && !noRivals && <StatusBar title="Hatch" status={hatch.status} first="awaiting-signature" withDecrypt={false} />}
           {noRivals && (
             <div className="notice">
@@ -173,11 +184,13 @@ export function Nest() {
       {album.length > 0 && (
         <>
           <h2>Album</h2>
-          <div className="creature-list">
-            {album.map((r) => (
-              <CreatureRow key={r.c.id} row={r} />
-            ))}
-          </div>
+          <ul className="album-grid stagger">
+            {[...album]
+              .sort((a, b) => b.c.id - a.c.id)
+              .map((r, i) => (
+                <AlbumCard key={r.c.id} row={r} index={i} />
+              ))}
+          </ul>
         </>
       )}
 
@@ -256,6 +269,59 @@ function CurrentCreature({ row }: { row: Row }) {
         </div>
       </div>
     </article>
+  );
+}
+
+/** A past creature as a small card in its drawn frame: class stamp, and the 6/6 seal once this browser verified it. */
+function AlbumCard({ row, index }: { row: Row; index: number }) {
+  const { c } = row;
+  const art = artOf(c);
+  const name = useArtName(art.ref);
+  const v = verifiedCache.get(c.id);
+  const sealed = !!v && v.total > 0 && v.verified === v.total;
+  const cls = c.evoClass === "radiant" || c.evoClass === "plain" || c.evoClass === "scarred" ? c.evoClass : null;
+  const line = c.seed
+    ? `Seed · ${c.defenses} defences`
+    : c.endReason === "fled"
+      ? "Fled"
+      : c.status === "retired"
+        ? `${c.wins} won · score ${formatX2(c.scoreX2)}`
+        : `${c.wins} won`;
+  return (
+    <li style={{ "--i": index } as CSSProperties}>
+      <Link to={`/card/${c.id}`} className="album-card" viewTransition aria-label={`${name} #${c.id}: ${cls ? CLASS_LABEL[cls] + ", " : ""}${line}${sealed ? ", 6/6 verified" : ""}`}>
+        <CardFrame
+          cls={c.evoClass}
+          creature={art.ref}
+          look={art.look}
+          name={
+            <>
+              {name} <small>#{c.id}</small>
+            </>
+          }
+          overlays={
+            <>
+              {cls && <ClassStamp cls={cls} className="album-stamp" />}
+              {c.popped ? (
+                <PoppedStamp className="album-popped" />
+              ) : !c.seed && c.status !== "active" ? (
+                sealed ? (
+                  <DrawnPart name="seal-verified" alt={`${v!.verified}/${v!.total} verified`} className="album-seal" />
+                ) : (
+                  <span className="album-pending" title="Not verified in this browser yet: open its card">
+                    <DrawnPart name="mark-pending" alt="not verified here yet" />
+                  </span>
+                )
+              ) : null}
+            </>
+          }
+        />
+        <span className="album-line">
+          {line}
+          {isFirstGame(c) && <span className="tag">first game</span>}
+        </span>
+      </Link>
+    </li>
   );
 }
 

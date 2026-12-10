@@ -11,7 +11,6 @@ import { IconPicker } from "../../components/game/IconPicker";
 import { armedFor, armedSummary, evolveRequestFor, guessBlocker } from "../../game/model/armed";
 import { disarmEvolution, draftStore, useArmed } from "../../game/localState";
 import { RuleCard } from "../../components/game/RuleCard";
-import { GateBanner } from "../../components/game/GateBanner";
 import { MiniStage } from "../../components/game/MiniStage";
 import { StatRail, TokenTray } from "../../components/game/StatRail";
 import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
@@ -21,6 +20,7 @@ import { SignsStrip } from "../../components/game/SignsStrip";
 import { Term } from "../../components/game/Term";
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
+import { FheStatus, useFheView } from "../../components/game/FheStatus";
 import { grantPermit, hasPermit } from "../../fhe/api";
 import { battleFlow, startBattle } from "../../game/battleFlow";
 import { readCreature, readPendingBattle } from "../../game/chain";
@@ -168,9 +168,11 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   // --- permit
   const permit = useAsync(async () => (wallet && isOwner ? hasPermit(wallet.ethereum, [GAME]) : false), [wallet?.account, isOwner]);
   const [permitErr, setPermitErr] = useState<unknown>(null);
+  const [permitBusy, setPermitBusy] = useState(false);
   const askPermit = async () => {
     if (!wallet) return false;
     setPermitErr(null);
+    setPermitBusy(true);
     try {
       await grantPermit(wallet.ethereum, [GAME]);
       permit.reload();
@@ -178,11 +180,15 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
     } catch (err) {
       setPermitErr(err);
       return false;
+    } finally {
+      setPermitBusy(false);
     }
   };
 
   // --- other transactions: rematch, settle (+ retire)
   const tx = useTx();
+  const [help, setHelp] = useState(false);
+  const fhe = useFheView();
   const rivalGone = !rival || rival.status !== "active";
   const careerOver = projected.status !== "active" || projected.battlesPlayed >= LIFESPAN;
 
@@ -215,222 +221,267 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const fled = projected.status === "fled";
   // the rules engine says whether a loss would make it flee (never in a first game); the words depend on the mode
   const lastHeartLine = !careerOver && fleesIfLost(careerNow, evolve && gate.open) ? lastHeartWarning(careerNow.mode, gate.open && !evolve) : null;
-  const scrollToSeal = () => document.getElementById("seal")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  const next = !isOwner
+  const playing = !careerOver && !rivalGone && !!rival;
+  const sealLabel = evolve && gate.open ? "Seal, evolve and battle" : "Seal and battle";
+  const lessonOpen = !!lesson && !careerOver && isOwner && !lessonSeen;
+  // the one line under the primary action: what still blocks it, else what the battle carries
+  const blocker = !isOwner
     ? null
-    : fled || (careerOver && pending > 0 && settlement)
-      ? { label: firstGame && !fled ? "Finish" : "Retire", onClick: scrollToSeal }
-      : !careerOver && rivalGone
-        ? { label: "Pick a new rival", onClick: scrollToSeal }
-        : !careerOver
-          ? { label: evolve && gate.open ? "Seal, evolve and battle" : "Seal and battle", onClick: scrollToSeal }
-          : null;
+    : pending > 0 && !settlement
+      ? null
+      : problems.length > 0
+        ? problems.join(" ")
+        : guessMissing
+          ? guessMissing
+          : !fhe.ready && !fhe.failed
+            ? "Sealing opens as soon as encryption is ready."
+            : null;
 
   return (
-    <section className="page setup">
-      <GameNav where={`${name} #${c.id} · ${careerOver ? "career over" : `battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`}`} next={next} notes={c} />
-      <div className="panel setup-head">
-        <CreatureStill refx={art.ref} look={art.look} size={120} />
-        <div>
-          <h1>
-            {fled ? "Your hunchling fled" : careerOver ? "Career over" : `Battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`} · {name} #{c.id}
-          </h1>
-          <p className="setup-stats">
-            <HeartsDisplay view={hearts} /> · {projected.wins} won, {!pending || settlement ? projected.battlesPlayed - projected.wins : lossesOf(c)} lost
-            {ownClass !== "none" && <> · {CLASS_LABEL[ownClass as "radiant"]}</>}
-          </p>
-        </div>
-      </div>
-      {fled && <p className="notice fled">{FLED_TEXT} Its career is over; retire it below to write the result on-chain.</p>}
-      {lesson && !careerOver && isOwner && (
-        <LessonCard lesson={lesson} phase="before" onNext={lessonSeen ? undefined : () => setLessonSeen(true)} nextLabel="Got it" />
-      )}
-      {!careerOver && (
-        <Highlight on={ring("gate")}>
-          <GateBanner gate={gate} />
-        </Highlight>
-      )}
-      {!isOwner && <WalletHint action="play this creature" />}
-      {wallet && !isOwner && <p className="notice">This creature belongs to {c.owner}. Connect that wallet to play it.</p>}
-
-      {pending > 0 && !settlement && (
-        <div className="card">
-          {settleErr ? (
-            <ErrorBox error={settleErr} onRetry={() => setSettleTry((t) => t + 1)} />
-          ) : (
-            <Waiting text={settleNote} since={settleStart} />
-          )}
-        </div>
-      )}
-      {pending > 0 && settlement && (
-        <p className="muted">
-          Last battle (<Link to={`/arena/${pending}`}>#{pending}</Link>): {settlement.values.won ? "won" : "lost"}.{" "}
-          {careerOver
-            ? "Its decryption proof is ready."
-            : "Its decryption proof rides along with your next battle, so the result is written on-chain in the same transaction."}
-        </p>
-      )}
-
-      {careerOver && pending > 0 && settlement && <CareerEnd c={c} pending={pending} settlement={settlement} tx={tx} reload={reload} fled={fled} />}
-
-      {!careerOver && rivalGone && <Rematch c={c} tx={tx} reload={reload} />}
-
-      {!careerOver && !rivalGone && rival && (
-        <>
+    <section className={`page setup setup-game ${playing ? "playing" : "ended"}`}>
+      <div className="sg-side">
+        {rival && !rivalGone ? (
           <Highlight on={ring("arena")}>
             <RivalPreview rival={rival} arena={c.arena} />
           </Highlight>
-
-          <div className="panel setup-panel">
-            <h2>Your setup</h2>
-            <RuleCard
-              items={[
-                `Spread exactly ${BUDGET} points, at most ${MAX_STAT} per stat.`,
-                <>
-                  <Lock open={false} /> Sealed encrypted: your rival never sees it.
-                </>,
-                "While you are away, your last sealed setup defends for you.",
-              ]}
-            />
-            <Highlight on={ring("stats")}>
-            {lesson?.suggestedSetup && nextNo === 1 && <p className="muted">A suggested start is filled in; tap the sockets to change it if you like.</p>}
-            <div className="stat-rails">
-              {STAT_NAMES.map((label, i) => (
-                <StatRail
-                  key={label}
-                  stat={i}
-                  label={label}
-                  value={stats[i] ?? 0}
-                  max={maxFor(stats, i)}
-                  disabled={!isOwner}
-                  onChange={(v) => setStats((s) => setStat(s, i, v))}
-                />
-              ))}
-            </div>
-            <TokenTray left={pointsLeft(stats)} total={BUDGET} />
-            </Highlight>
-
-            <h3>
-              <Term k="focus">Focus</Term>
-            </h3>
-            <Highlight on={ring("focus")}>
-            {radiant ? (
-              <p className="muted">Radiant: its attunement is permanent, so the focus no longer matters.</p>
-            ) : tutorialFocus !== null ? (
-              <p className="muted">
-                This time the tutorial picks your focus: <strong>{STAT_NAMES[tutorialFocus]}</strong>, your highest stat. From the next battle on you choose it.
-              </p>
-            ) : (
-              <IconPicker
-                label="Focus"
-                options={STAT_NAMES.map((name, i) => ({ name, icon: <StatIcon stat={i} />, note: ruledOut === i ? "ruled out" : undefined }))}
-                value={focus}
-                disabled={!isOwner}
-                onChange={setFocus}
-              />
-            )}
-            {!radiant && (
-              <>
-                <p className="muted">
-                  If the focus matches your creature's hidden affinity, that stat gets stronger for this battle.
-                </p>
-                <FocusFeedback focus={focusToSend} />
-              </>
-            )}
-            </Highlight>
-
-            {expected && showExpected && (
-              <Highlight on={ring("expected")}><p className="expected">
-                <Term k="expected">Expected</Term> hit: <strong>{expected.label}</strong>{" "}
-                <small className="muted">(from your Power{expected.parts.effectKnown ? " and the element match-up" : ""}, against a typical Armor)</small>
-              </p></Highlight>
-            )}
-            <NatureGuide />
+        ) : (
+          <div className="sg-me-art panel slim">
+            <CreatureStill refx={art.ref} look={art.look} size={96} />
           </div>
+        )}
+        <div className="sg-me panel slim">
+          <CreatureStill refx={art.ref} look={art.look} size={52} />
+          <div className="sg-me-text">
+            <strong>
+              {name} <small>#{c.id}</small>
+            </strong>
+            <span className="sg-me-line">
+              {fled ? "Fled" : careerOver ? "Career over" : `Battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`} · {projected.wins} won,{" "}
+              {!pending || settlement ? projected.battlesPlayed - projected.wins : lossesOf(c)} lost
+              {ownClass !== "none" && <> · {CLASS_LABEL[ownClass as "radiant"]}</>}
+            </span>
+            <HeartsDisplay view={hearts} compact />
+          </div>
+        </div>
+        {!careerOver && (
+          <Highlight on={ring("gate") || ring("evolve")}>
+            <div className={`sg-gate tone-${gate.tone}`} role="status">
+              <span className="sg-gate-head">
+                <Lock open={gate.tone === "open" || gate.tone === "last"} title={gate.open ? "Gate open" : "Gate closed"} /> <strong>{/^evolution/i.test(gate.headline) ? gate.headline : `Evolution: ${gate.headline}`}.</strong>
+              </span>
+              {(gate.open || endOfLife) && (
+                <span className={`armed-line ${evolve || (endOfLife && armed) ? "" : guessMissing ? "missing" : "none"}`}>
+                  {(evolve || (endOfLife && armed)) && <DrawnPart name="icon-log-first" className="flag-img" />}
+                  <span>{armedSummary(armed, gate.open, endOfLife)}.</span>
+                  <Link className="button" to={`/lab/${c.id}`} viewTransition>
+                    {armed ? "Change" : "Lab"}
+                  </Link>
+                  {armed && !endOfLife && (
+                    <button type="button" onClick={() => disarmEvolution(c.id)}>
+                      Disarm
+                    </button>
+                  )}
+                </span>
+              )}
+            </div>
+          </Highlight>
+        )}
+      </div>
 
-          <Highlight on={ring("evolve")}>
-          <div className={`card evolve-card tone-${gate.tone}`}>
-            <h2>
-              <DrawnIcon name={["icon-lab", "icon-nav-watch"]} /> Evolution
-            </h2>
-            <p>
-              <strong>{gate.headline}.</strong> {gate.detail}
-            </p>
-            {(gate.open || endOfLife) && (
-              <div className={`armed-line ${evolve || (endOfLife && armed) ? "" : guessMissing ? "missing" : "none"}`} role="status">
-                {(evolve || (endOfLife && armed)) && <DrawnPart name="icon-log-first" className="flag-img" />}
-                <span>{armedSummary(armed, gate.open, endOfLife)}.</span>
-                <Link className="button" to={`/lab/${c.id}`} viewTransition>
-                  {armed ? "Change in the Lab" : "Choose in the Lab"}
-                </Link>
-                {armed && !endOfLife && (
-                  <button type="button" onClick={() => disarmEvolution(c.id)}>
-                    Disarm
-                  </button>
+      <div className="sg-board panel">
+        <div className="sg-board-head">
+          <h2>{fled ? "It fled" : careerOver ? "Career over" : rivalGone ? "New rival" : "Your setup"}</h2>
+          {playing && <TokenTray left={pointsLeft(stats)} total={BUDGET} />}
+          <button type="button" className="sg-help-btn" onClick={() => setHelp(true)} aria-label="Help, rules and your notes" title="Help, rules and your notes">
+            ?
+          </button>
+        </div>
+
+        {fled && <p className="notice fled">{FLED_TEXT}</p>}
+        {wallet && !isOwner && <p className="notice">This creature belongs to {c.owner}. Connect that wallet to play it.</p>}
+        {pending > 0 && settleErr ? <ErrorBox error={settleErr} onRetry={() => setSettleTry((t) => t + 1)} /> : null}
+        {careerOver && pending > 0 && settlement && <CareerEnd c={c} pending={pending} settlement={settlement} tx={tx} reload={reload} fled={fled} />}
+        {careerOver && pending > 0 && !settlement && !settleErr && <Waiting text={settleNote} since={settleStart} />}
+        {!careerOver && rivalGone && <Rematch c={c} tx={tx} reload={reload} />}
+
+        {playing && (
+          <>
+            <Highlight on={ring("stats")}>
+              <div className="stat-rails">
+                {STAT_NAMES.map((label, i) => (
+                  <StatRail
+                    key={label}
+                    stat={i}
+                    label={label}
+                    value={stats[i] ?? 0}
+                    max={maxFor(stats, i)}
+                    disabled={!isOwner}
+                    onChange={(v) => setStats((s) => setStat(s, i, v))}
+                  />
+                ))}
+              </div>
+            </Highlight>
+            <Highlight on={ring("focus")}>
+              <div className="sg-focus">
+                {radiant ? (
+                  <p className="muted">Radiant: its attunement is permanent, so the focus no longer matters.</p>
+                ) : tutorialFocus !== null ? (
+                  <p className="muted">
+                    This time the tutorial picks your <Term k="focus">focus</Term>: <strong>{STAT_NAMES[tutorialFocus]}</strong>, your highest stat.
+                  </p>
+                ) : (
+                  <IconPicker
+                    label="Focus"
+                    options={STAT_NAMES.map((name, i) => ({ name, icon: <StatIcon stat={i} />, note: ruledOut === i ? "ruled out" : undefined }))}
+                    value={focus}
+                    disabled={!isOwner}
+                    onChange={setFocus}
+                  />
                 )}
               </div>
-            )}
-          </div>
-          </Highlight>
-
-          <Highlight on={ring("signs")}>
-            <details className="setup-notes" open={ring("signs")}>
-              <summary>
-                <DrawnIcon name="icon-nav-notes" /> Your notes so far
-              </summary>
-              <SignsStrip signs={signs.data ?? []} loading={signs.loading} />
-            </details>
-          </Highlight>
-
-          {isOwner && (
-            <div className="card seal-card" id="seal">
-              <h2>Seal and battle</h2>
-              {lastHeartLine && <p className="notice warn-heart">{lastHeartLine}</p>}
-              {hearts.nextProtected && (
-                <p className="muted">
-                  This battle is <Term k="protected">protected</Term>: losing it costs no heart.
-                </p>
+            </Highlight>
+            <div className="sg-read">
+              {expected && showExpected && (
+                <Highlight on={ring("expected")}>
+                  <p className="expected">
+                    <Term k="expected">Expected</Term> hit: <strong>{expected.label}</strong>
+                  </p>
+                </Highlight>
               )}
-              {permit.data ? (
-                <p className="ok-text">Decrypt permit ready: it {PERMIT_REASON}.</p>
-              ) : (
-                <p>
-                  Your wallet will ask once for a gasless permit signature. It {PERMIT_REASON}.{" "}
-                  <button disabled={!ready} onClick={() => void askPermit()}>
-                    Sign the permit now
-                  </button>
-                </p>
-              )}
-              {permitErr ? <ErrorBox error={permitErr} onRetry={() => void askPermit()} /> : null}
-              {problems.length > 0 && <p className="muted">{problems.join(" ")}</p>}
-              {guessMissing && (
-                <p className="notice">
-                  {guessMissing}{" "}
-                  <Link className="button primary" to={`/lab/${c.id}`} viewTransition>
-                    Go to the Lab
-                  </Link>
-                </p>
-              )}
-              <p className="seal-summary" data-testid="seal-summary">
-                {armedSummary(armed, gate.open, endOfLife)}.
-              </p>
-              <button className="primary big" disabled={!canSubmit} onClick={() => void onSubmit()}>
-                {evolve && gate.open ? "Seal, evolve and battle" : "Seal setup and battle"}
-              </button>
-              <WalletHint action="battle" />
-              {(inFlight || recordFailed) && record && <StatusBar title="Battle" status={record.action} detail={flow.note} />}
-              {recordFailed && (
-                <ErrorBox
-                  error={explainError(new Error(recordFailed.action.error ?? "Failed."))}
-                  retryLabel={recordFailed.sealed ? "Try again (same sealed setup)" : "Try again"}
-                  onRetry={() => void onSubmit()}
-                />
-              )}
+              {!radiant && <FocusFeedback focus={focusToSend} brief />}
             </div>
+          </>
+        )}
+      </div>
+
+      {playing && (
+        <div className="sg-action" id="seal">
+          <div className="sg-action-text">
+            {lastHeartLine ? (
+              <p className="warn-heart">{lastHeartLine}</p>
+            ) : hearts.nextProtected ? (
+              <p className="sg-protected">
+                This battle is <Term k="protected">protected</Term>: losing it costs no heart.
+              </p>
+            ) : null}
+            {pending > 0 && !settlement && !settleErr && <Waiting text={settleNote} since={settleStart} />}
+            {permitBusy && <Waiting text="Sign the decrypt permit in your wallet (gasless)…" />}
+            {blocker && <p className="sg-blocker">{blocker}</p>}
+            {!blocker && isOwner && !(pending > 0 && !settlement) && (
+              <p className="seal-summary" data-testid="seal-summary">
+                <span className="sg-armed-sum">{armedSummary(armed, gate.open, endOfLife)}.</span>{" "}
+                {permit.data ? null : (
+                  <span className="muted">
+                    <span className="sg-permit-why">Your wallet also asks once for a gasless permit: it {PERMIT_REASON}.</span>{" "}
+                    <button type="button" className="link" disabled={!ready} onClick={() => void askPermit()}>
+                      Sign it now
+                    </button>
+                  </span>
+                )}
+              </p>
+            )}
+            {permitErr ? <ErrorBox error={permitErr} onRetry={() => void askPermit()} /> : null}
+            <WalletHint action="battle" />
+            {!fhe.ready && <FheStatus className="sg-fhe" />}
+          </div>
+          {isOwner && (
+            <button className="primary big sg-seal" disabled={!canSubmit || permitBusy || (!fhe.ready && !fhe.failed)} onClick={() => void onSubmit()}>
+              {sealLabel}
+            </button>
           )}
-        </>
+          {(inFlight || recordFailed) && record && <StatusBar title="Battle" status={record.action} detail={flow.note} />}
+          {recordFailed && (
+            <ErrorBox
+              error={explainError(new Error(recordFailed.action.error ?? "Failed."))}
+              retryLabel={recordFailed.sealed ? "Try again (same sealed setup)" : "Try again"}
+              onRetry={() => void onSubmit()}
+            />
+          )}
+        </div>
+      )}
+
+      {lessonOpen && lesson && (
+        <div className="sg-overlay" role="presentation">
+          <LessonCard lesson={lesson} phase="before" onNext={() => setLessonSeen(true)} nextLabel="Got it" />
+        </div>
+      )}
+
+      {help && (
+        <SetupHelp
+          onClose={() => setHelp(false)}
+          lesson={lesson && !careerOver ? lesson : null}
+          rival={rival}
+          signs={<SignsStrip signs={signs.data ?? []} loading={signs.loading} />}
+          gate={gate}
+          suggested={!!lesson?.suggestedSetup && nextNo === 1}
+        />
       )}
     </section>
+  );
+}
+
+/** The "?" drawer: rules, the lesson, the rival, the nature guide and the notes, instead of stacked paragraphs. */
+function SetupHelp({
+  onClose,
+  lesson,
+  rival,
+  signs,
+  gate,
+  suggested,
+}: {
+  onClose: () => void;
+  lesson: ReturnType<typeof lessonFor> | null;
+  rival: Creature | null;
+  signs: React.ReactNode;
+  gate: ReturnType<typeof gateFor>;
+  suggested: boolean;
+}) {
+  useEffect(() => {
+    const esc = (e: globalThis.KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+  return (
+    <div className="sg-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <aside className="sg-drawer panel" role="dialog" aria-label="Help, rules and your notes">
+        <div className="sg-drawer-head">
+          <h2>Help and notes</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <DrawnIcon name={["icon-close"]} />
+          </button>
+        </div>
+        <div className="sg-drawer-body">
+          {lesson && <LessonCard lesson={lesson} phase="before" />}
+          <RuleCard
+            title="Your setup"
+            items={[
+              `Spread exactly ${BUDGET} points, at most ${MAX_STAT} per stat.${suggested ? " A suggested start is filled in." : ""}`,
+              <>
+                <Lock open={false} /> Sealed encrypted: your rival never sees it.
+              </>,
+              "While you are away, your last sealed setup defends for you.",
+              "If the focus matches your creature's hidden affinity, that stat gets stronger for this battle.",
+            ]}
+          />
+          <RuleCard
+            title="Evolution"
+            items={[
+              <>
+                <strong>{gate.headline}.</strong> {gate.detail}
+              </>,
+            ]}
+          />
+          {rival && <RivalFacts rival={rival} />}
+          <NatureGuide />
+          <details className="setup-notes" open>
+            <summary>
+              <DrawnIcon name="icon-nav-notes" /> Your notes so far
+            </summary>
+            {signs}
+          </details>
+        </div>
+      </aside>
+    </div>
   );
 }
 
@@ -451,11 +502,9 @@ function RivalPreview({ rival, arena }: { rival: Creature; arena: number }) {
   const { manifest } = useManifest();
   const arenaName = manifest?.arenas[String(arena)]?.displayName ?? "…";
   const training = rival.seed && (rival.seedKind === SEED_KIND.tutorial1 || rival.seedKind === SEED_KIND.tutorial2);
-  // stock seeds and minted rivals are ordinary sealed hatchlings reserved for this career
-  const reserved = rival.seed && (rival.seedKind === SEED_KIND.stock || rival.seedKind === SEED_KIND.minted);
   const evolved = rival.evoClass !== "none";
   return (
-    <div className="panel rival-preview">
+    <div className="rival-preview">
       <MiniStage arena={arena} rival={{ ref: art.ref, look: art.look }} className="rival-stage" label={`Your rival ${name} #${rival.id} in the ${arenaName} arena`}>
         <span className="ms-name ms-name-rival">
           {name} <small>#{rival.id}</small>
@@ -467,25 +516,36 @@ function RivalPreview({ rival, arena }: { rival: Creature; arena: number }) {
           <Encrypted what="Setup" />
         </span>
       </MiniStage>
-      <RuleCard
-        items={[
-          training
-            ? "A weakened training hunchling for your first game."
-            : reserved
-              ? "A hunchling, reserved for your first game."
-              : evolved
-                ? `Evolved: ${ELEMENT_NAMES[rival.element]}, ${CLASS_LABEL[rival.evoClass as "plain"]}.`
-                : rival.evolvedAt
-                  ? "Evolved (its form is not settled yet)."
-                  : "A hunchling: its nature is hidden.",
-          `It defends with the setup it sealed last; its owner risks nothing.${!rival.seed && rival.battlesPlayed > 0 ? ` Record ${rival.wins}–${lossesOf(rival)}, score ${formatX2(rival.scoreX2)}.` : ""}`,
-          <>
-            The <Term k="arena">arena</Term> is drawn at random before each battle. It never hurts you: it only helps a creature whose element matches it.
-          </>,
-          "Nothing on screen says so: compare “expected” with what you hit.",
-        ]}
-      />
     </div>
+  );
+}
+
+/** What is known about the rival, in short points (in the help drawer). */
+function RivalFacts({ rival }: { rival: Creature }) {
+  const training = rival.seed && (rival.seedKind === SEED_KIND.tutorial1 || rival.seedKind === SEED_KIND.tutorial2);
+  // stock seeds and minted rivals are ordinary sealed hatchlings reserved for this career
+  const reserved = rival.seed && (rival.seedKind === SEED_KIND.stock || rival.seedKind === SEED_KIND.minted);
+  const evolved = rival.evoClass !== "none";
+  return (
+    <RuleCard
+      title="Your rival"
+      items={[
+        training
+          ? "A weakened training hunchling for your first game."
+          : reserved
+            ? "A hunchling, reserved for your first game."
+            : evolved
+              ? `Evolved: ${ELEMENT_NAMES[rival.element]}, ${CLASS_LABEL[rival.evoClass as "plain"]}.`
+              : rival.evolvedAt
+                ? "Evolved (its form is not settled yet)."
+                : "A hunchling: its nature is hidden.",
+        `It defends with the setup it sealed last; its owner risks nothing.${!rival.seed && rival.battlesPlayed > 0 ? ` Record ${rival.wins}–${lossesOf(rival)}, score ${formatX2(rival.scoreX2)}.` : ""}`,
+        <>
+          The <Term k="arena">arena</Term> is drawn at random before each battle. It never hurts you: it only helps a creature whose element matches it.
+        </>,
+        "Nothing on screen says so: compare “expected” with what you hit.",
+      ]}
+    />
   );
 }
 

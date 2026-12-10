@@ -1,7 +1,8 @@
 // One stat of the setup as a drawn rail of eight sockets with gold point tokens. Tap a socket to fill the rail up to
 // it, tap the last token to take it back, drag along the rail, or use the arrow keys (the rail is a slider). Every
 // change goes through `onChange` with the wanted value; the caller clamps it with setStat (budget and maximum), so the
-// rail can never produce an invalid setup.
+// rail can never produce an invalid setup. On narrow screens drawn − / + buttons beside the rail are the tap targets
+// (CSS shows them only where the eight sockets are too small to tap).
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { uiPart, uiUrl, useUi } from "../../art/ui";
 import { StatIcon } from "./drawn";
@@ -26,6 +27,7 @@ export function StatRail({
   const rail = uiPart(ui, "socket-rail");
   const railUrl = uiUrl(ui, "socket-rail");
   const token = uiUrl(ui, "point-token");
+  const plaque = uiUrl(ui, "round-plaque");
   const sockets = (rail?.sockets as [number, number][] | undefined) ?? Array.from({ length: 8 }, (_, k) => [((k + 0.5) / 8) * 900, 33] as [number, number]);
   const width = rail?.width ?? 900;
   const height = rail?.height ?? 67;
@@ -84,6 +86,17 @@ export function StatRail({
         <StatIcon stat={stat} />
         <span className="stat-name">{label}</span>
       </span>
+      <button
+        type="button"
+        className="rail-step minus"
+        tabIndex={-1}
+        aria-label={`Less ${label}`}
+        disabled={disabled || value <= 0}
+        onClick={() => onChange(Math.max(0, value - 1))}
+      >
+        {plaque && <img src={plaque} alt="" draggable={false} />}
+        <span aria-hidden="true">−</span>
+      </button>
       <div
         ref={ref}
         className="stat-rail"
@@ -115,6 +128,17 @@ export function StatRail({
           </span>
         ))}
       </div>
+      <button
+        type="button"
+        className="rail-step plus"
+        tabIndex={-1}
+        aria-label={`More ${label}`}
+        disabled={disabled || value >= max}
+        onClick={() => onChange(value + 1)}
+      >
+        {plaque && <img src={plaque} alt="" draggable={false} />}
+        <span aria-hidden="true">+</span>
+      </button>
       <span className="stat-value" aria-hidden="true">
         {value}
       </span>

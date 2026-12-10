@@ -1,0 +1,189 @@
+/* Setup (/setup/:id) as one composed game screen that fits the window without scrolling: the rival and arena on one
+   side (on top on phones), the setup board (four rails, token budget, focus, expected, one feedback sentence) and a
+   fixed action bar with "Seal and battle". Lessons and explanations open as an overlay or the "?" drawer.
+   Loaded after shell.css. */
+
+.scene-scroll:has(> .setup-game) { overflow: hidden; display: flex; padding: 0.5rem clamp(0.45rem, 1.3vw, 0.9rem); }
+.scene-scroll > .page.setup-game { max-width: none; margin: 0; flex: 1; min-width: 0; min-height: 0; }
+
+.setup-game {
+  position: relative; height: 100%; min-height: 0; display: grid; gap: 0.5rem 0.75rem;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "side board" "action action";
+}
+.setup-game.ended { grid-template-rows: minmax(0, 1fr); grid-template-areas: "side board"; }
+.setup-game .panel, .setup-game .card { margin: 0; }
+.setup-game h2 { margin: 0; }
+
+/* ---- side: rival on its stage, the creature, the evolution line ---- */
+.sg-side { grid-area: side; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.5rem; scrollbar-width: thin; }
+.sg-side .rival-preview .mini-stage { border-radius: 14px; }
+.sg-me { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; }
+.sg-me { overflow: hidden; }
+.sg-me .creature-art { flex: none; width: 116px !important; height: auto !important; margin: -26px -26px -22px -30px; }
+.sg-me-text { display: grid; gap: 0.05rem; min-width: 0; }
+.sg-me-text strong { font: 400 1.15rem/1.1 var(--font-display); }
+.sg-me-text strong small { font-size: 0.75em; }
+.sg-me-line { font-size: 0.85rem; }
+.sg-me-art { display: grid; place-items: center; padding: 0.6rem; }
+.sg-gate {
+  display: grid; gap: 0.35rem; padding: 0.4rem 0.6rem; border-radius: 14px; color: var(--fg); background: var(--card); border: 3px solid var(--ink); font-size: 0.9rem;
+}
+.sg-gate.tone-open, .sg-gate.tone-last { box-shadow: 0 0 0 3px #ffd27a, 0 0 14px rgba(255, 210, 122, 0.5); }
+.sg-gate-head { display: flex; align-items: center; gap: 0.35rem; }
+.sg-gate-head .lock-icon { width: 24px; height: 24px; flex: none; }
+.sg-gate .armed-line { margin: 0; padding: 0.25rem 0.45rem; font-size: 0.85rem; }
+.sg-gate .armed-line .button, .sg-gate .armed-line button { min-height: 36px; padding: 0.1rem 0.7rem; font-size: 0.85rem; }
+
+/* ---- board ---- */
+.sg-board { grid-area: board; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.45rem 0.8rem 0.5rem; container-type: inline-size; container-name: board; scrollbar-width: thin; }
+.sg-board-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.sg-board-head h2 { font-size: 1.25rem; }
+.sg-board-head .token-tray { margin: 0 auto 0 0; gap: 0.35rem; }
+.sg-board-head .token-tray-tokens img { width: 22px; height: 22px; }
+.sg-board-head .token-tray-text { font-size: 0.9rem; }
+.sg-help-btn {
+  margin-left: auto; width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; font: 400 1.4rem/1 var(--font-display);
+  display: grid; place-items: center; flex: none;
+}
+.sg-board .stat-rails { margin: 0; gap: 0.2rem; }
+.sg-board .stat-row { grid-template-columns: 7.2rem auto minmax(0, 1fr) auto 2rem; grid-template-areas: "label minus rail plus value"; }
+.sg-board .stat-row .stat-label { grid-area: label; }
+.sg-board .stat-row .stat-rail { grid-area: rail; }
+.sg-board .stat-row .stat-value { grid-area: value; }
+.sg-board .stat-row .rail-step.minus { grid-area: minus; }
+.sg-board .stat-row .rail-step.plus { grid-area: plus; }
+.rail-step { display: none; }
+.sg-focus .icon-picker { margin: 0; flex-wrap: nowrap; }
+.sg-focus .icon-picker-label { min-width: 7.2rem; }
+.sg-focus .icon-btn.pick { min-width: 64px; padding: 0.15rem 0.25rem; }
+.sg-focus .icon-btn.pick .icon { width: 36px; height: 36px; }
+.sg-focus > .muted, .sg-focus p { margin: 0.2rem 0; }
+.sg-read { display: grid; gap: 0.1rem; }
+.sg-read p { margin: 0; }
+.sg-read .expected { font-size: 1rem; }
+.sg-read .term-word, .sg-focus .term-word, .sg-action .term-word { min-height: 0; padding: 0; }
+.sg-read .focus-feedback { font-size: 0.9rem; color: var(--muted); }
+.sg-board .notice, .sg-board .card { margin: 0.2rem 0; }
+
+/* ---- the action bar: always visible ---- */
+.sg-action {
+  grid-area: action; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.35rem 0.9rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.8rem; border-radius: 16px; background: rgba(28, 18, 12, 0.78); border: 2px solid rgba(255, 214, 120, 0.3);
+}
+.sg-action-text { display: grid; gap: 0.2rem; min-width: 0; font-size: 0.88rem; color: var(--on-table); }
+.sg-action-text p { margin: 0; }
+.sg-action-text .muted { color: var(--on-table-muted); }
+.sg-action-text .link { color: #ffe2a6; min-height: 0; padding: 0; }
+.sg-action-text .notice { margin: 0; padding: 0.25rem 0.6rem; font-size: 0.85rem; }
+.sg-action .warn-heart { color: #ffb0b8; font-weight: 600; }
+.sg-blocker { color: #ffe2a6; font-weight: 600; }
+.sg-action .waiting { margin: 0; }
+.sg-action .fhe-status { justify-self: start; }
+.sg-seal { white-space: nowrap; }
+.sg-action > :not(.sg-action-text):not(.sg-seal) { grid-column: 1 / -1; margin: 0; }
+
+/* ---- lesson overlay and the "?" drawer ---- */
+.sg-overlay { position: absolute; inset: -0.2rem; z-index: 30; display: grid; place-items: center; padding: 0.6rem; background: rgba(20, 12, 6, 0.55); border-radius: 14px; animation: fade-in 180ms ease both; }
+.sg-overlay > .lesson-card { max-width: min(540px, 100%); max-height: 100%; overflow: auto; margin: 0; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); animation: pop-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.sg-drawer {
+  position: absolute; right: 0; top: 0; bottom: 0; width: min(500px, 100%); margin: 0; display: flex; flex-direction: column; border-radius: 16px 0 0 16px;
+  animation: drawer-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.sg-drawer-head { display: flex; align-items: center; justify-content: space-between; }
+.sg-drawer-head .icon { width: 34px; height: 34px; }
+.sg-drawer-body { flex: 1; min-height: 0; overflow: auto; padding-right: 0.2rem; }
+.sg-drawer-body .lesson-card { margin: 0.4rem 0; }
+.sg-drawer .setup-notes > summary { color: var(--ink); }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* ---- a narrow board: drawn − / + steppers beside a compact rail (each a 40 px tap target) ---- */
+@container board (max-width: 520px) {
+  .sg-board .stat-row { grid-template-columns: 30px 40px minmax(0, 1fr) 40px 1.4rem; gap: 0.3rem; row-gap: 0; }
+  .sg-board .stat-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .skin .sg-board .rail-step { border: 0 !important; border-image: none !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
+  .sg-board .rail-step {
+    display: grid; place-items: center; position: relative; width: 40px; min-width: 40px; max-width: 40px; height: 40px; min-height: 40px; padding: 0; border: none; border-radius: 50%;
+    background: none; box-shadow: none; font: 400 1.5rem/1 var(--font-display); color: var(--ink);
+  }
+  .sg-board .rail-step img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .sg-board .rail-step span { position: relative; margin-top: -2px; }
+  .sg-board .rail-step:disabled { opacity: 0.4; }
+  .sg-board .stat-label { gap: 0.2rem; font-size: 0.85rem; }
+  .sg-board .stat-label .stat-icon { width: 26px; height: 26px; }
+  .sg-board .stat-rail { min-height: 34px; }
+  .sg-board .stat-rails { gap: 0.1rem; }
+  .sg-board .stat-value { font-size: 1.25rem; }
+  .sg-focus .icon-picker-label { display: none; }
+  .sg-focus .icon-picker-options { flex-wrap: nowrap; gap: 0.25rem; width: 100%; justify-content: space-between; }
+  .sg-focus .icon-btn.pick { min-width: 0; flex: 1; font-size: 0.75rem; }
+  .sg-focus .icon-btn.pick .icon { width: 30px; height: 30px; }
+}
+
+/* ---- phones (portrait): rival on top, board, the action bar at the bottom ---- */
+@container scene (max-width: 700px) {
+  .scene-scroll:has(> .setup-game) { padding: 0.35rem; }
+  .setup-game { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "side" "board" "action"; gap: 0.35rem; }
+  .setup-game.ended { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "side" "board"; }
+  .sg-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.3rem 0.4rem; overflow: visible; align-items: stretch; }
+  .sg-side > :nth-child(n + 3) { grid-column: 1 / -1; }
+  .sg-me { min-width: 0; }
+  .sg-me-text strong, .sg-me-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sg-me .hearts-caption { display: none; }
+  .sg-gate { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4rem; }
+  .sg-gate .armed-line { flex: 1 1 auto; }
+  .sg-gate .armed-line .button, .sg-gate .armed-line button { min-height: 30px; height: 30px; padding: 0 0.6rem; font-size: 0.75rem; }
+  .sg-armed-sum, .sg-permit-why, .sg-action .seal-summary, .sg-protected { display: none; }
+  .sg-gate .armed-line.none { flex: 0 0 auto; border: 0; background: none; padding: 0; }
+  .sg-gate .armed-line.none > span { display: none; }
+  .sg-board-head { gap: 0.4rem; }
+  .sg-board .stat-rails { gap: 0; }
+  .sg-focus .icon-btn.pick { padding: 0.05rem 0.2rem; }
+  .sg-side .rival-preview .mini-stage { aspect-ratio: 16 / 6.6; }
+  .scene-scroll:has(> .setup-game) { padding: 0.2rem 0.25rem; }
+  .setup-game { gap: 0.25rem; }
+  .sg-side { gap: 0.25rem; }
+  .sg-board-head h2 { font-size: 0.95rem; }
+  .sg-board .focus-feedback { margin-top: -1px; }
+  .sg-gate { flex-wrap: nowrap; padding: 0.1rem 0.15rem 0.1rem 0.4rem; }
+  .sg-gate-head { min-width: 0; flex: 1; }
+  .sg-gate-head strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .sg-gate .armed-line:not(.none) > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 9rem; }
+  .sg-action { gap: 0; padding: 0.15rem; border-width: 1px; }
+  .sg-gate { border-width: 2px; min-height: 0; }
+  .sg-board { position: relative; }
+  .sg-board-head { line-height: 1; padding-right: 34px; min-height: 26px; }
+  .sg-board-head .sg-help-btn { position: absolute; top: 3px; right: 4px; }
+  .sg-board-head .token-tray { min-height: 0; }
+  .skin .sg-action .sg-seal { min-height: 46px !important; height: 48px !important; padding-block: 0 !important; font-size: 1.15rem; }
+  .sg-focus .icon-btn.pick { flex-direction: row; gap: 1px; min-height: 40px; }
+  .sg-focus .icon-btn.pick .icon { width: 26px; height: 26px; }
+  .sg-read .focus-feedback { font-size: 0.74rem; line-height: 1.2; }
+  .sg-board { padding-top: 0.15rem; padding-bottom: 0.15rem; }
+  .sg-read .expected { line-height: 1.1; }
+  .sg-help-btn { width: 32px; height: 32px; min-height: 32px; }
+  .sg-side .ms-sealed .sealed-tag-img { width: max(44px, 15cqw); }
+  .sg-side .ms-sealed .sealed-tag-what, .sg-side .ms-arena-name { font-size: 11px; }
+  .sg-side .ms-name { font-size: 13px; }
+  .sg-side .ms-training-badge { width: 54px; }
+  .sg-me { padding: 0.2rem 0.4rem; gap: 0.3rem; }
+  .sg-me .creature-art { width: 80px !important; margin: -20px -18px -16px -20px; }
+  .sg-me-text strong { font-size: 0.95rem; }
+  .sg-me-line { font-size: 0.72rem; }
+  .sg-me .hearts-display.compact .heart-icon { height: 0.9rem; width: calc(0.9rem * 110 / 96); }
+  .sg-gate { padding: 0.2rem 0.4rem; font-size: 0.75rem; border-width: 2px; gap: 0.2rem; }
+  .sg-gate-head .lock-icon { width: 18px; height: 18px; }
+  .sg-gate .armed-line { font-size: 0.72rem; gap: 0.25rem; padding: 0.15rem 0.3rem; }
+  .sg-gate .armed-line .flag-img { width: 20px; }
+  .sg-board { padding: 0.3rem 0.45rem 0.35rem; gap: 0.25rem; }
+  .sg-board-head h2 { font-size: 1.05rem; }
+  .sg-board-head .token-tray-tokens img { width: 16px; height: 16px; }
+  .sg-board-head .token-tray-text { font-size: 0.8rem; }
+  .sg-help-btn { width: 36px; height: 36px; min-height: 36px; font-size: 1.2rem; }
+  .sg-read .expected { font-size: 0.88rem; }
+  .sg-read .focus-feedback { font-size: 0.78rem; line-height: 1.25; }
+  .sg-action { grid-template-columns: minmax(0, 1fr); padding: 0.3rem 0.4rem; gap: 0.25rem; }
+  .sg-action-text { font-size: 0.76rem; }
+  .sg-seal { width: 100%; min-height: 46px; }
+  .sg-drawer { border-radius: 0; }
+}
