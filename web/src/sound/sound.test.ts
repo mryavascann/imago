@@ -78,7 +78,8 @@ describe("sound manifest", () => {
     expect(resolveEvent(m, "music-lab")).toMatchObject({ group: "music", bus: "music" });
     expect(resolveEvent(m, "sting-hatch")).toMatchObject({ group: "sting", bus: "effects", duck: true });
     expect(resolveEvent(m, "hit-heavy")).toMatchObject({ group: "sfx", bus: "effects" });
-    expect(resolveFirst(m, ["sting-evolve-radiant", "sting-evolve"])!.name).toBe("sting-evolve");
+    expect(resolveFirst(m, ["sting-evolve-radiant", "sting-evolve"])!.name).toBe("sting-evolve-radiant");
+    expect(resolveFirst(m, ["sting-evolve-unknown", "sting-evolve"])!.name).toBe("sting-evolve");
     expect(resolveFirst(m, ["nope-1", "nope-2"])).toBeNull();
   });
 });

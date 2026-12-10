@@ -7,7 +7,7 @@ import { CLASS_LABEL, ELEMENT_NAMES, STAT_NAMES } from "../../../game/types";
 import { CreatureStill, useArtName } from "../bits";
 import { ClassStamp, ElementIcon, StatIcon } from "../drawn";
 import { usePrefersReducedMotion } from "../motion";
-import { playSound } from "../../../sound";
+import { fadeStings, playSound } from "../../../sound";
 
 type Cls = "radiant" | "plain" | "scarred";
 
@@ -90,6 +90,14 @@ export function EvolutionReveal({
       clearTimeout(t2);
     };
   }, [reduced, cls, element]);
+  // leaving the reveal before the jingle is over (straight to the battle): the jingle fades instead of running on
+  useEffect(
+    () => () => {
+      if (sound) fadeStings();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const name = useArtName(after);
   return (
     <div className={`card evolution ${reduced ? "rm" : ""}`}>

@@ -264,6 +264,9 @@ export function setMusicScene(id: SceneId) {
 
 // ---- one-shots ----
 
+/** The jingles playing now, so a scene that ends before its jingle can fade it out (fadeStings). */
+const stings = new Set<{ src: AudioBufferSourceNode; gain: GainNode }>();
+
 function duck(start: number, length: number) {
   if (!g) return;
   const p = g.duck.gain;
@@ -312,12 +315,46 @@ export function playSound(names: string | string[], opts: PlayOptions = {}) {
         gain.gain.value = level;
         src.connect(gain).connect(g.effects);
         src.start(at);
+        if (group === "sting") {
+          const shot = { src, gain };
+          stings.add(shot);
+          src.onended = () => stings.delete(shot);
+        }
         if (r.duck) duck(at, b.duration / rate);
         push(log, { event: r.name, file, bus: "effects", gain: level, rate, at });
       } catch {
         /* the game goes on silently */
       }
     });
+  } catch {
+    /* never break the game */
+  }
+}
+
+/**
+ * Fades out the jingles still playing and lets the music come back: for a scene that the player leaves before its
+ * jingle is over (the evolution reveal before the battle), so the jingle does not run on over the next scene.
+ */
+export function fadeStings(ms = 350) {
+  try {
+    if (!g || !stings.size) return;
+    const t = g.ctx.currentTime;
+    const end = t + ms / 1000;
+    for (const s of stings) {
+      s.gain.gain.cancelScheduledValues(t);
+      s.gain.gain.setValueAtTime(s.gain.gain.value, t);
+      s.gain.gain.linearRampToValueAtTime(0, end);
+      s.src.stop(end + 0.02);
+    }
+    stings.clear();
+    if (duckEnd > end) {
+      duckEnd = end;
+      const p = g.duck.gain;
+      p.cancelScheduledValues(t);
+      p.setValueAtTime(p.value, t);
+      p.linearRampToValueAtTime(1, end + DUCK_RETURN_S);
+    }
+    push(emits, { event: "fade-stings", played: true, at: t, wall: now() });
   } catch {
     /* never break the game */
   }
