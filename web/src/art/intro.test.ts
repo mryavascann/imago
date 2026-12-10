@@ -6,11 +6,12 @@ import { parseIntroManifest } from "../game/model/entry";
 const INTRO = fileURLToPath(new URL("../../../assets/intro/", import.meta.url));
 
 describe("the entry screen's clip (assets/intro)", () => {
-  it("stays within its own budget: about 4.4 MB for the folder, each clip under 1.6 MB", () => {
+  // second delivery: the clips carry their own sound (AAC) and the picture is the game's sharp scene: quality first
+  it("stays within its own budget: about 5.6 MB for the folder, each clip (picture and sound) under 2.3 MB", () => {
     const files = readdirSync(INTRO);
     const total = files.reduce((t, f) => t + statSync(INTRO + f).size, 0);
-    expect(total).toBeLessThan(4_400_000);
-    for (const f of files.filter((f) => f.endsWith(".mp4"))) expect(statSync(INTRO + f).size, f).toBeLessThan(1_600_000);
+    expect(total).toBeLessThan(5_600_000);
+    for (const f of files.filter((f) => f.endsWith(".mp4"))) expect(statSync(INTRO + f).size, f).toBeLessThan(2_300_000);
   });
 
   it("intro.json reads into both orientations with button, egg, title zone and frame size, and every file it names is there", () => {

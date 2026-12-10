@@ -14,7 +14,7 @@ import { DrawnIcon, DrawnPart } from "./game/drawn";
 import { motionToggle, setReducedMotion, usePrefersReducedMotion, useSystemReducedMotion } from "./game/motion";
 import { useManifest } from "./Sprite";
 import { arenaUrl } from "../art/manifest";
-import { installSound, playError, routeChanged, setMusicScene, usePanelSound } from "../sound";
+import { installSound, playError, routeChanged, setMusicHold, setMusicScene, usePanelSound } from "../sound";
 import { SoundButton } from "./SoundButton";
 import { EntryScreen } from "./game/EntryScreen";
 import { Wordmark } from "./game/Wordmark";
@@ -71,6 +71,9 @@ export function Layout() {
   useEffect(() => {
     document.documentElement.classList.toggle("rm", reduced);
   }, [reduced]);
+  // no scene music while the entry screen is up (its clip has its own sound): it starts as the player enters. Set
+  // before the sound is installed, so a browser that lets the page sound at once does not start it either.
+  useEffect(() => setMusicHold(entry), [entry]);
   // sound: the scene picks the music; a page change the player made sounds (back, open)
   useEffect(() => installSound(), []);
   const lastScene = useRef<Scene["id"] | null>(null);
@@ -115,7 +118,16 @@ export function Layout() {
         </div>
       </div>
     </div>
-    {entry && <EntryScreen onLeaving={setRevealed} onGone={entryGone} />}
+    {entry && (
+      <EntryScreen
+        onLeaving={(from) => {
+          setRevealed(from);
+          // the village music comes in under the reveal (its cross-fade)
+          setMusicHold(false);
+        }}
+        onGone={entryGone}
+      />
+    )}
     </>
   );
 }

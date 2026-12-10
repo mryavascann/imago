@@ -63,7 +63,8 @@ export function introLayout(w: number, h: number): IntroLayout {
   const button = { h: 58, w: Math.min(330, w - 48), y: foot.top - Math.max(14, h * 0.045) - 29 };
   const size = clamp(portrait ? Math.min(w * 0.2, h * 0.11) : Math.min(w * 0.11, h * 0.15), 44, 132);
   const top = pad + h * 0.03;
-  const title = { top, size, bottom: top + size * 1.12 };
+  // the drawn name is 1.3em tall (entry.css .entry-title .wordmark)
+  const title = { top, size, bottom: top + size * 1.3 };
   const gap = Math.max(12, h * 0.03);
   const buttonTop = button.y - button.h / 2;
   const room = buttonTop - gap - (title.bottom + gap);

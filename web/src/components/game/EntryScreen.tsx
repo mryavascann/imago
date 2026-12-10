@@ -1,7 +1,11 @@
-// The entry screen: a fresh load of the village opens on a short intro (silent: the browser holds all sound until the
-// first press), then "Enter the village". A press anywhere, Enter or Space enters at any moment: the global gesture
-// listeners start the sound, the entry jingle plays, the village (mounted underneath all along, inert until now) is
-// revealed. When it shows: game/model/entry.ts (`?nointro` skips it, `?intro` replays it).
+// The entry screen: a fresh load of the village opens on a short intro, then "Enter the village". A press anywhere,
+// Enter or Space enters at any moment: the global gesture listeners start the sound, the entry jingle plays, the
+// village (mounted underneath all along, inert until now) is revealed and its music starts (held until then). When
+// it shows: game/model/entry.ts (`?nointro` skips it, `?intro` replays it).
+//
+// The clip has its own sound. It starts with it where the browser allows; where the browser holds the sound until the
+// first press (a fresh visit), it plays muted with a "Click for sound" hint, and that first press turns the clip's
+// sound on instead of entering (pressAction). The game's sound switch off: always muted. The button always enters.
 //
 // It covers the whole window, the header included: it is the game's title screen, and the header's controls (the
 // sound button's "click anywhere" hint, the wallet) would only compete with the one thing to press.
@@ -19,7 +23,11 @@ import {
   CLIP_TIMEOUT_MS,
   clipDeadlineMs,
   clipLayout,
+  clipSoundStart,
+  clipVolume,
   coverRect,
+  pressAction,
+  type ClipSound,
   entryStep,
   initialEntry,
   introUrl,
@@ -33,7 +41,7 @@ import {
   type IntroPick,
 } from "../../game/model/entry";
 import { BEAT, introFrame, introLayout, type IntroLayout } from "../../game/model/introMotion";
-import { playSound, soundReady, warmSound } from "../../sound";
+import { playSound, soundReady, soundSettings, warmSound } from "../../sound";
 import { ENTER_SOUND } from "../../sound/clicks";
 import { useManifest } from "../Sprite";
 import { usePrefersReducedMotion } from "./motion";
@@ -62,7 +70,8 @@ export function EntryScreen({ onLeaving, onGone }: { onLeaving: (from: "clip" | 
   const reduced = usePrefersReducedMotion();
   const portrait = usePortrait();
   const view = useViewport();
-  const L = useMemo(() => introLayout(view.width, view.height), [view.width, view.height]);
+  const touch = useMemo(() => typeof window !== "undefined" && !!window.matchMedia?.("(hover: none)").matches, []);
+  const L =useMemo(() => introLayout(view.width, view.height), [view.width, view.height]);
   const [state, dispatch] = useReducer(entryStep, reduced, initialEntry);
   const phase = useRef(state.phase);
   phase.current = state.phase;
@@ -95,15 +104,41 @@ export function EntryScreen({ onLeaving, onGone }: { onLeaving: (from: "clip" | 
     void soundReady().then(() => playSound([...ENTER_SOUND]));
   }, []);
 
+  // the clip's own sound (see the top of the file)
+  const video = useRef<HTMLVideoElement | null>(null);
+  const [clipSound, setClipSoundState] = useState<ClipSound>("none");
+  const soundNow = useRef<ClipSound>("none");
+  const setClipSound = useCallback((s: ClipSound) => {
+    soundNow.current = s;
+    setClipSoundState(s);
+  }, []);
+  const press = useCallback(() => {
+    const act = pressAction(phase.current, soundNow.current);
+    if (act === "enter") return enter();
+    if (act !== "unmute") return;
+    // this press is the player's gesture: the browser lets the clip sound now
+    const v = video.current;
+    if (!v) return enter();
+    v.volume = clipVolume(soundSettings.get());
+    v.muted = false;
+    setClipSound("audible");
+    if (v.paused && !v.ended)
+      void v.play().catch(() => {
+        v.muted = true;
+        setClipSound("held");
+        void v.play().catch(() => undefined);
+      });
+  }, [enter, setClipSound]);
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
-      enter();
+      press();
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [enter]);
+  }, [press]);
 
   // the button takes the focus as it appears
   useEffect(() => {
@@ -140,6 +175,21 @@ export function EntryScreen({ onLeaving, onGone }: { onLeaving: (from: "clip" | 
       }
     }
     setReveal(how);
+    // entering mid-clip: its sound fades out over the reveal (it never runs on under the village)
+    const v = video.current;
+    if (v && !v.muted && !v.ended) {
+      const v0 = v.volume;
+      const t0 = performance.now();
+      const ms = calm ? LEAVE_CALM_MS : LEAVE_MS;
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / ms);
+        v.volume = v0 * (1 - k);
+        if (k < 1) requestAnimationFrame(step);
+        else v.pause();
+      };
+      requestAnimationFrame(step);
+    }
+    setClipSound("none");
     onLeaving(clip ? "clip" : "engine");
     const t = window.setTimeout(() => dispatch({ type: "left" }), calm ? LEAVE_CALM_MS : LEAVE_MS);
     return () => window.clearTimeout(t);
@@ -166,15 +216,20 @@ export function EntryScreen({ onLeaving, onGone }: { onLeaving: (from: "clip" | 
       data-sound-off
       data-entry={state.phase}
       data-intro={pick?.kind ?? "pending"}
-      onClick={enter}
+      onClick={press}
     >
       <div className="entry-scene" ref={sceneRef}>
         {clip ? (
           <ClipIntro
             clip={clip.clip}
             still={state.still || reduced}
+            videoRef={video}
+            onSound={setClipSound}
             onFrame={setFrame}
-            onEnded={() => dispatch({ type: "clipEnded" })}
+            onEnded={() => {
+              setClipSound("none");
+              dispatch({ type: "clipEnded" });
+            }}
             onFailed={() => dispatch({ type: "clipFailed" })}
             onTimeout={() => dispatch({ type: "timeout" })}
           />
@@ -191,9 +246,24 @@ export function EntryScreen({ onLeaving, onGone }: { onLeaving: (from: "clip" | 
       {/* not before the intro is known: its spot depends on it */}
       {pick && (state.phase === "ready" || (state.phase === "leaving" && hadButton.current)) && (
         <span className="entry-btn-spot" style={{ left: btn.x, top: btn.y }}>
-          <button ref={button} type="button" className="primary big entry-btn" style={{ maxWidth: L.button.w }}>
+          <button
+            ref={button}
+            type="button"
+            className="primary big entry-btn"
+            style={{ maxWidth: L.button.w }}
+            onClick={(e) => {
+              // the button always enters (a press elsewhere may first turn the clip's sound on)
+              e.stopPropagation();
+              enter();
+            }}
+          >
             Enter the village
           </button>
+        </span>
+      )}
+      {clipSound === "held" && state.phase === "playing" && (
+        <span className="entry-sound-hint" style={{ left: btn.x, top: btn.y }} aria-hidden="true">
+          {touch ? "Tap for sound" : "Click for sound"}
         </span>
       )}
       <p className="entry-foot" style={{ top: L.foot.top }}>
@@ -203,10 +273,16 @@ export function EntryScreen({ onLeaving, onGone }: { onLeaving: (from: "clip" | 
   );
 }
 
-/** The cinematic clip: muted, inline, once, no controls; its last frame holds. Fails over to its end still. */
+/**
+ * The cinematic clip: inline, once, no controls; its last frame holds. Fails over to its end still. It tries to start
+ * with its own sound; where the browser refuses (no press yet) it plays muted ("held"), and muted for good when the
+ * game's sound is off.
+ */
 function ClipIntro({
   clip,
   still,
+  videoRef,
+  onSound,
   onFrame,
   onEnded,
   onFailed,
@@ -214,20 +290,37 @@ function ClipIntro({
 }: {
   clip: IntroClip;
   still: boolean;
+  videoRef: React.MutableRefObject<HTMLVideoElement | null>;
+  onSound: (s: ClipSound) => void;
   onFrame: (size: { width: number; height: number }) => void;
   onEnded: () => void;
   onFailed: () => void;
   onTimeout: () => void;
 }) {
-  const video = useRef<HTMLVideoElement | null>(null);
+  const video = videoRef;
   useEffect(() => {
     if (still) return;
     const v = video.current;
     if (!v) return;
-    v.muted = true;
-    v.defaultMuted = true;
+    let live = true;
+    const settings = soundSettings.get();
+    v.volume = clipVolume(settings);
     // the browser may refuse to start it (data saver, autoplay blocked): the end still and the button then
-    void v.play()?.catch(() => onFailed());
+    const muted = (sound: ClipSound) => {
+      v.muted = true;
+      void v.play().then(
+        () => live && onSound(sound),
+        () => live && onFailed(),
+      );
+    };
+    if (clipSoundStart({ soundOn: settings.on, still }) === "try") {
+      v.muted = false;
+      void v.play().then(
+        () => live && onSound("audible"),
+        // refused with sound (no press yet): muted, exactly as before; the first press turns the sound on
+        () => live && muted("held"),
+      );
+    } else muted("off");
     // it must start within CLIP_TIMEOUT_MS (else the end still); once it plays, the button comes at its end, or at
     // its length plus a little (clipDeadlineMs) if it stalls
     let t = window.setTimeout(onFailed, CLIP_TIMEOUT_MS);
@@ -237,6 +330,7 @@ function ClipIntro({
     };
     v.addEventListener("playing", playing, { once: true });
     return () => {
+      live = false;
       window.clearTimeout(t);
       v.removeEventListener("playing", playing);
     };

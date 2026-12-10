@@ -4,7 +4,7 @@
 //   node prepare-intro.mjs --src "<raw folder>/cikti/intro" --out "<repo>/assets/intro"
 //
 // Reads `<src>/intro.json` (per orientation: `file`, `poster`, `end`, `button`, `egg`, `title_zone`, sizes and
-// timings), copies the two clips as they are (H.264, no audio track), writes the first frame (`poster`) and the last
+// timings), copies the two clips as they are (H.264 with the clip's own sound, AAC), writes the first frame (`poster`) and the last
 // frame (`end`) as WebP, and writes `assets/intro/intro.json` in the shape the app reads (game/model/entry.ts):
 // `video`, `poster`, `end`, `button` and `egg` as fractions of the frame, plus `size`, `seconds` and `title`
 // (the clean zone for the game's name, [left, top, right, bottom]). A file the source manifest names but that is
@@ -37,7 +37,7 @@ mkdirSync(OUT, { recursive: true });
 
 let total = 0;
 const out = {
-  note: "The entry screen's clip. Fractions of the frame: button and egg are [x, y] centres, title is [left, top, right, bottom]. The clips have no audio track and no lettering; the last frame is the village without its signs.",
+  note: "The entry screen's clip. Fractions of the frame: button and egg are [x, y] centres, title is [left, top, right, bottom]. The clips carry their own sound and no lettering; the picture is the game's own village scene without its signs, and the last frame is that scene with the cracked egg.",
 };
 for (const key of ["landscape", "portrait"]) {
   const e = raw[key];

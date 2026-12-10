@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_LEVEL } from "../../sound/levels";
 import {
   CLIP_TIMEOUT_MS,
   clipButtonAt,
   clipDeadlineMs,
   clipLayout,
+  clipSoundStart,
+  clipVolume,
   coverPoint,
+  EGG_HALF,
+  NAME_ASPECT,
+  NAME_BODY,
+  nameReach,
+  pressAction,
   coverRect,
   rectEdges,
   rectTransform,
@@ -204,10 +212,13 @@ describe("the name and the button on the clip", () => {
     [375, 812, port, { width: 1080, height: 1920 }],
     [360, 640, port, { width: 1080, height: 1920 }],
   ] as const;
+  // the drawn name's width: about 1.5x the round-2 width on landscape (304 px at 1280x720), 1.2-1.3x on portrait (147 px at 375x812)
+  const widths: Record<string, [number, number]> = { "1280x720": [450, 480], "1024x768": [470, 510], "375x812": [176, 195], "360x640": [110, 160] };
   for (const [w, h, c, frame] of cases) {
-    it(`${w}x${h}: name in the title zone, button at its spot, both clear of each other, the egg and the disclaimer`, () => {
+    it(`${w}x${h}: a big drawn name over the clip, the button at its spot, clear of each other, the egg and the disclaimer`, () => {
       const footTop = h - Math.max(10, h * 0.02) - 16;
-      const L = clipLayout(c, frame, { width: w, height: h }, { width: Math.min(330, w - 48), height: 58 }, footTop);
+      const view = { width: w, height: h };
+      const L = clipLayout(c, frame, view, { width: Math.min(330, w - 48), height: 58 }, footTop);
       const t = L.title;
       const bTop = L.button.y - 29;
       const bBottom = L.button.y + 29;
@@ -215,25 +226,67 @@ describe("the name and the button on the clip", () => {
       expect(t.left).toBeGreaterThanOrEqual(0);
       expect(t.left + t.width).toBeLessThanOrEqual(w);
       expect(t.top).toBeGreaterThanOrEqual(0);
-      // apart: name above the button, button above the disclaimer
-      expect(t.top + t.height).toBeLessThanOrEqual(bTop);
+      // apart: the whole drawing (the g's tail too) above the button, the button above the disclaimer
+      expect(t.top + t.height).toBeLessThanOrEqual(bTop - 4);
       expect(bBottom).toBeLessThanOrEqual(footTop - 4);
-      // the name fits its box and is a real title
-      expect(L.fontSize * 2.75).toBeLessThanOrEqual(t.width + 0.5);
-      expect(L.fontSize).toBeLessThanOrEqual(t.height);
-      expect(L.fontSize).toBeGreaterThanOrEqual(30);
-      // the egg is not under the name or the button
-      const egg = coverPoint(c.egg, frame, { width: w, height: h });
-      const inside = (x: number, y: number, r: { left: number; top: number; width: number; height: number }) => x >= r.left && x <= r.left + r.width && y >= r.top && y <= r.top + r.height;
-      expect(inside(egg.x, egg.y, t)).toBe(false);
+      // the drawing's own proportions, its height set through the font size (.wordmark is 1.3em tall)
+      expect(t.width / t.height).toBeCloseTo(NAME_ASPECT, 2);
+      expect(L.fontSize * 1.3).toBeCloseTo(t.height, 0);
+      const [lo, hi] = widths[`${w}x${h}`]!;
+      expect(t.width).toBeGreaterThanOrEqual(lo);
+      expect(t.width).toBeLessThanOrEqual(hi);
+      // the letters stay above the cracked egg (only the g's tail hangs lower, beside it)
+      const pic = coverRect(frame, { left: 0, top: 0, ...view });
+      const egg = coverPoint(c.egg, frame, view);
+      const eggTop = egg.y - EGG_HALF * pic.height;
+      if (egg.x > t.left && egg.x < t.left + t.width && egg.y > t.top) expect(t.top + NAME_BODY * t.height).toBeLessThanOrEqual(eggTop);
       expect(Math.abs(egg.y - L.button.y)).toBeGreaterThan(29);
+      // it reaches above its clean zone by at most the allowance (on portrait: the feet of the Notes and the Hall)
+      const zoneTop = pic.top + c.title[1] * pic.height;
+      expect(t.top).toBeGreaterThanOrEqual(zoneTop - nameReach(frame) * pic.height - 0.5);
     });
   }
 
-  it("keeps the clip's own spots when nothing is in the way", () => {
+  it("keeps the button at the clip's spot when nothing is in the way", () => {
     const L = clipLayout(land, { width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 330, height: 58 }, 689.6);
     expect(L.button).toEqual({ x: 640, y: 651.6 });
-    expect(L.title).toEqual({ left: 384, top: 309.6, width: 512, height: 108 });
+    // centred over the scene
+    expect(L.title.left + L.title.width / 2).toBeCloseTo(640, 0);
+  });
+
+  it("on a very short phone the name stays readable and off the button (it may then reach higher over the scene)", () => {
+    const L = clipLayout(port, { width: 1080, height: 1920 }, { width: 360, height: 560 }, { width: 312, height: 58 }, 560 - 11.2 - 16);
+    expect(L.title.top + L.title.height).toBeLessThanOrEqual(L.button.y - 29 - 4);
+    expect(L.title.height).toBeGreaterThanOrEqual(360 * 0.09 - 0.01);
+    expect(L.title.top).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe("the clip's own sound", () => {
+  it("a press while the clip plays muted only because the browser held the sound turns its sound on and does not enter", () => {
+    expect(pressAction("playing", "held")).toBe("unmute");
+  });
+
+  it("a press enters when the clip is audible, the sound is off, there is no clip sound, or the clip is over", () => {
+    for (const s of ["audible", "off", "none"] as const) expect(pressAction("playing", s), s).toBe("enter");
+    // the clip has ended (ready): enters, whatever its sound was
+    for (const s of ["held", "audible", "off", "none"] as const) expect(pressAction("ready", s), s).toBe("enter");
+    for (const p of ["leaving", "gone"] as const) expect(pressAction(p, "held"), p).toBe("ignore");
+  });
+
+  it("how the clip may sound: never with the game's sound off or on the still (reduced motion)", () => {
+    expect(clipSoundStart({ soundOn: false, still: false })).toBe("off");
+    expect(clipSoundStart({ soundOn: true, still: true })).toBe("none");
+    expect(clipSoundStart({ soundOn: false, still: true })).toBe("none");
+    expect(clipSoundStart({ soundOn: true, still: false })).toBe("try");
+  });
+
+  it("its volume: 0.7 at the default effects level, scaled by the effects slider, within 0..1", () => {
+    expect(clipVolume({ effectsLevel: DEFAULT_LEVEL.effects })).toBeCloseTo(0.7);
+    expect(clipVolume({ effectsLevel: DEFAULT_LEVEL.effects / 2 })).toBeCloseTo(0.35);
+    expect(clipVolume({ effectsLevel: 1 })).toBeCloseTo(1);
+    expect(clipVolume({ effectsLevel: 0 })).toBe(0);
+    expect(clipVolume({ effectsLevel: Number.NaN })).toBe(0);
   });
 });
 

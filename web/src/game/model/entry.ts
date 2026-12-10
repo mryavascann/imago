@@ -6,6 +6,7 @@
 //   ?nointro  skips the entry screen (recording scripts and tools use it)
 //   ?intro    forces it, even after it was passed in this page session (to replay it in development)
 import { ART_BASE } from "../../config";
+import { DEFAULT_LEVEL, effectiveGain } from "../../sound/levels";
 
 const flag = (search: string, name: string) => new URLSearchParams(search).has(name);
 
@@ -189,13 +190,35 @@ export function sameRect(a: Rect, b: Rect, px = 2): boolean {
   return Object.values(rectEdges(a, b)).every((d) => Math.abs(d) <= px);
 }
 
+/** The drawn name (ui.json `logo-imago`, 1024x401): its proportions, and the share of its height the letters fill
+ *  (the g's tail and the leaves hang in the rest). */
+export const NAME_ASPECT = 1024 / 401;
+export const NAME_BODY = 0.81;
+/** The cracked egg's half height around its `egg` point, as a share of the picture's height (with its glow). */
+export const EGG_HALF = 0.085;
+/** How much of the title zone's width the name takes. */
+const NAME_FILL = 0.92;
+/** The entry screen draws the name `1.3em` tall (entry.css `.entry-title .wordmark`). */
+const NAME_EM = 1.3;
+
 /**
- * The name and the button on the clip: the name fitted into the clip's title zone (mapped through object-fit: cover)
- * and the button at its clean zone, kept inside the screen. The button moves up if it would touch the disclaimer
- * (`footTop`); the name's box then ends above the button, or, if too little of it would be left, moves up whole.
+ * How far above the clip's title zone the name may reach, as a share of the picture's height: on landscape the
+ * ground above the zone is open (path, fence, stream, up to the Nest's roots); on portrait the Notes and the Hall
+ * stand right above it, so only their feet.
+ */
+export function nameReach(frame: Size): number {
+  return frame.height > frame.width ? 0.03 : 0.07;
+}
+
+/**
+ * The name and the button on the clip. The button sits at the clip's clean zone, kept inside the screen, and moves up
+ * if it would touch the disclaimer (`footTop`). The name is the drawing at its own proportions, as wide as most of
+ * the title zone (mapped through object-fit: cover), centred on it; it may reach a little above the zone
+ * (nameReach), its letters end above the cracked egg, and the whole drawing ends above the button. When that leaves
+ * too little room it is made smaller; on a very short screen it keeps a readable minimum and reaches higher.
  */
 export function clipLayout(
-  clip: { title: [number, number, number, number] | null; button: FramePoint },
+  clip: { title: [number, number, number, number] | null; button: FramePoint; egg?: FramePoint | null },
   frame: Size,
   view: Size,
   button: Size,
@@ -203,27 +226,61 @@ export function clipLayout(
 ): { title: Rect; fontSize: number; button: { x: number; y: number } } {
   const b = clipButtonAt(clip.button, frame, view, button, 12);
   const btn = { x: b.x, y: Math.min(b.y, r3(footTop - 8 - button.height / 2)) };
+  const pic = coverRect(frame, { left: 0, top: 0, ...view });
+  const m = 8;
   const [l, t, r, bt] = clip.title ?? [0.2, 0.06, 0.8, 0.2];
   const a = coverPoint([l, t], frame, view);
   const z = coverPoint([r, bt], frame, view);
-  const m = 8;
-  const left = Math.max(m, a.x);
-  const right = Math.min(view.width - m, z.x);
-  let top = Math.max(m, a.y);
-  let bottom = Math.min(view.height - m, z.y);
-  const height = bottom - top;
-  const limit = btn.y - button.height / 2 - 4;
-  if (bottom > limit) {
-    if (limit - top >= height * 0.8) bottom = limit;
-    else {
-      // short screens: the name moves up just above the button, a little smaller (so it stays off the buildings)
-      bottom = limit;
-      top = Math.max(m, limit - height * 0.8);
-    }
-  }
-  const title = { left: r3(left), top: r3(top), width: r3(right - left), height: r3(bottom - top) };
-  const fontSize = Math.floor(Math.min(title.height * 0.85, title.width / 2.75, 150) * 10) / 10;
-  return { title, fontSize, button: btn };
+  const zl = Math.max(m, a.x);
+  const zr = Math.min(view.width - m, z.x);
+  const lowest = Math.max(m, a.y - nameReach(frame) * pic.height);
+  const bottomMax = btn.y - button.height / 2 - 6;
+  // the tallest the name may be: its width, the room above the button, the room above the egg (letters only)
+  let h = (NAME_FILL * (zr - zl)) / NAME_ASPECT;
+  h = Math.min(h, (view.width - 2 * m) / NAME_ASPECT, bottomMax - lowest);
+  const egg = clip.egg ? coverPoint(clip.egg, frame, view) : null;
+  const eggTop = egg ? egg.y - EGG_HALF * pic.height - 4 : Infinity;
+  const underEgg = egg && egg.y > lowest && egg.x > zl && egg.x < zr;
+  if (underEgg) h = Math.min(h, (eggTop - lowest) / NAME_BODY);
+  // readable at least (then it reaches higher, over the scene, rather than touch the button)
+  h = Math.max(h, Math.min(view.width, view.height) * 0.09);
+  const w = h * NAME_ASPECT;
+  const cx = Math.min(view.width - m - w / 2, Math.max(m + w / 2, (zl + zr) / 2));
+  let top = (a.y + z.y) / 2 - h / 2;
+  top = Math.min(top, bottomMax - h, underEgg ? eggTop - NAME_BODY * h : Infinity);
+  top = Math.max(top, Math.min(lowest, bottomMax - h), m);
+  const title = { left: r3(cx - w / 2), top: r3(top), width: r3(w), height: r3(h) };
+  return { title, fontSize: Math.floor((h / NAME_EM) * 100) / 100, button: btn };
+}
+
+// ---- the clip's own sound ----
+
+/**
+ * The clip's sound right now. off: the game's sound is off (the clip stays muted) · held: it plays muted only because
+ * the browser holds the sound until the first press · audible: it plays with its sound · none: no clip sound (the
+ * end still, reduced motion, or it has ended).
+ */
+export type ClipSound = "off" | "held" | "audible" | "none";
+
+/** How the clip starts: muted for good, no sound at all (the still), or try with sound first (muted if refused). */
+export function clipSoundStart({ soundOn, still }: { soundOn: boolean; still: boolean }): "off" | "none" | "try" {
+  if (still) return "none";
+  return soundOn ? "try" : "off";
+}
+
+/**
+ * What a press (pointer, Enter or Space; not the button, which always enters) does: while the clip plays muted only
+ * because the browser held the sound, the first press turns the clip's sound on and does not enter; otherwise it
+ * enters. A returning player needs at most two presses to skip.
+ */
+export function pressAction(phase: EntryPhase, sound: ClipSound): "unmute" | "enter" | "ignore" {
+  if (phase !== "playing" && phase !== "ready") return "ignore";
+  return phase === "playing" && sound === "held" ? "unmute" : "enter";
+}
+
+/** The clip's volume: 0.7 at the default effects level, scaled by the effects slider like every effect. */
+export function clipVolume({ effectsLevel }: { effectsLevel: number }): number {
+  return effectiveGain(0.7, "effects", { effectsLevel, musicLevel: DEFAULT_LEVEL.music });
 }
 
 /** Where a point of the frame lands on screen when the frame is drawn with object-fit: cover, centred. */

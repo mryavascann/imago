@@ -12,7 +12,7 @@ import type { SceneId } from "../game/model/scene";
 import { ClickGate, CLICK_SELECTOR, CLICK_WAIT_MS, clickKind, DOES_NOT_CLAIM, ROUTE_WAIT_MS, routeSound } from "./clicks";
 import { effectiveGain, varied } from "./levels";
 import { allFiles, EMPTY_MANIFEST, parseManifest, pickFile, resolveFirst, type Bus, type SoundManifest } from "./manifest";
-import { musicFor } from "./scene";
+import { musicFor, musicTarget } from "./scene";
 import { soundSettings } from "./settings";
 
 const BASE = `${ART_BASE}/audio/`;
@@ -247,7 +247,7 @@ function stopVoice(v: Voice, fade: number) {
 function syncMusic() {
   if (!g || !unlocked || !manifestReady) return;
   const s = soundSettings.get();
-  const target = s.on && s.music ? wanted : null;
+  const target = musicTarget({ on: s.on, music: s.music, held: musicHeld, wanted });
   if ((music?.event ?? null) === target) {
     musicToken++; // a track still loading for an earlier scene must not start now
     return;
@@ -294,6 +294,14 @@ function applyScene() {
   if (!scene) return;
   const pick = musicFor(manifest, scene);
   if (pick !== "keep") wanted = pick;
+  syncMusic();
+}
+
+/** No scene music while the entry screen is up (its clip has its own sound); effects and jingles still play. */
+let musicHeld = false;
+export function setMusicHold(held: boolean) {
+  if (musicHeld === held) return;
+  musicHeld = held;
   syncMusic();
 }
 
@@ -557,6 +565,7 @@ function exposeDebug() {
       settings: soundSettings.get(),
       scene,
       wanted,
+      held: musicHeld,
       music: music ? { event: music.event, file: music.file, gain: music.gain.gain.value } : null,
       duck: g?.duck.gain.value ?? 1,
       master: g?.master.gain.value ?? 0,

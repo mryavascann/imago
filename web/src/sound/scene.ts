@@ -43,5 +43,13 @@ export function musicFor(m: SoundManifest, id: SceneId): string | null | "keep" 
   return s === "keep" ? "keep" : trackFor(m, s);
 }
 
+/**
+ * The track that should be playing now: the scene's (`wanted`), unless the sound or the music is off, or the music is
+ * held (the entry screen is up: its clip has its own sound, and the village music starts when the player enters).
+ */
+export function musicTarget({ on, music, held, wanted }: { on: boolean; music: boolean; held: boolean; wanted: string | null }): string | null {
+  return on && music && !held ? wanted : null;
+}
+
 /** The music events the game knows (the manifest decides which scenes each plays in). */
 export const MUSIC_EVENTS = ["music-village", "music-battle", "music-lab"] as const;

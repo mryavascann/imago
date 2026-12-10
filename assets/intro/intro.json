@@ -1,5 +1,5 @@
 {
-  "note": "The entry screen's clip. Fractions of the frame: button and egg are [x, y] centres, title is [left, top, right, bottom]. The clips have no audio track and no lettering; the last frame is the village without its signs.",
+  "note": "The entry screen's clip. Fractions of the frame: button and egg are [x, y] centres, title is [left, top, right, bottom]. The clips carry their own sound and no lettering; the picture is the game's own village scene without its signs, and the last frame is that scene with the cracked egg.",
   "landscape": {
     "video": "intro-landscape.mp4",
     "poster": "intro-landscape-poster.webp",

@@ -10,7 +10,7 @@ import { HEART_DELAY_MS, RIVAL_RATE, soundsForBeat, type BeatMode, type Cue } fr
 import { CLICK_WAIT_MS, ClickGate, clickKind, DOES_NOT_CLAIM, ENTER_SOUND, PAPER_CLOSE, PAPER_OPEN, routeSound, ROUTE_WAIT_MS, type ClickTarget } from "./clicks";
 import { DEFAULT_LEVEL, DEFAULT_SETTINGS, effectiveGain, parseSettings, varied } from "./levels";
 import { allFiles, EMPTY_MANIFEST, parseManifest, pickFile, resolveEvent, resolveFirst } from "./manifest";
-import { musicFor, musicSceneFor, trackFor, MUSIC_EVENTS } from "./scene";
+import { musicFor, musicSceneFor, musicTarget, trackFor, MUSIC_EVENTS } from "./scene";
 import { EMITTED_EVENTS } from "./events";
 
 const AUDIO = fileURLToPath(new URL("../../../assets/audio/", import.meta.url));
@@ -109,6 +109,15 @@ describe("music per scene", () => {
     expect(track("/arena/9")).toBe("music-battle");
     expect(track("/dev/arena")).toBe("keep");
     expect(track("/nowhere")).toBe("keep");
+  });
+
+  it("holds the music while the entry screen is up (the clip has its own sound); then the scene's track", () => {
+    const s = { on: true, music: true };
+    expect(musicTarget({ ...s, held: true, wanted: "music-village" })).toBeNull();
+    expect(musicTarget({ ...s, held: false, wanted: "music-village" })).toBe("music-village");
+    expect(musicTarget({ on: false, music: true, held: false, wanted: "music-village" })).toBeNull();
+    expect(musicTarget({ on: true, music: false, held: false, wanted: "music-village" })).toBeNull();
+    expect(musicTarget({ ...s, held: false, wanted: null })).toBeNull();
   });
 
   it("a scene no entry lists is silent", () => {
