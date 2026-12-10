@@ -1,5 +1,5 @@
 {
-  "guestGas": null,
+  "guestGas": "0x300613C6D08CdAbC7349f5AAE646Cd7c0E18D800",
   "rpcUrls": [
     "https://ethereum-sepolia-rpc.publicnode.com",
     "https://1rpc.io/sepolia",
