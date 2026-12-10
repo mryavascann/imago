@@ -9,7 +9,7 @@ import { NO_EVOLVE } from "../types";
 describe("sceneFor: every route resolves to its scene", () => {
   it.each([
     ["/", "village", "bare", null],
-    ["/nest", "nest", "window", "nest"],
+    ["/nest", "nest", "bare", "nest"],
     ["/setup/12", "setup", "window", "arena"],
     ["/arena/34", "arena", "bare", "arena"],
     ["/arena/pending", "arena", "bare", "arena"],

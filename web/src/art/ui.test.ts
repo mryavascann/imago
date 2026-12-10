@@ -88,11 +88,27 @@ describe("drawn UI parts", () => {
 
   // third round: the village (six buildings with hover halos as WebP, 1.1 MB; egg sequence, effect frames, icons) and its
   // four painted scenes (assets/scenes, WebP, 1.1 MB) raised the budget from 3 / 14.5 MB
-  it("stays within the size budget (about 4.5 MB for assets/ui, about 17 MB for all of assets)", () => {
+  // fourth round: lettered signs, the ribbon, album / plus / minus / motion icons and the notification dot (+0.26 MB)
+  // raised assets/ui from 4.5 MB; the Nest scene (landscape + portrait WebP, 0.52 MB) raised all of assets from 17 MB
+  it("stays within the size budget (about 4.8 MB for assets/ui, about 17.8 MB for all of assets)", () => {
     const total = readdirSync(`${ASSETS}ui`).reduce((t, f) => t + statSync(`${ASSETS}ui/${f}`).size, 0);
-    expect(total).toBeLessThan(4_500_000);
+    expect(total).toBeLessThan(4_800_000);
     const walk = (d: string): number => readdirSync(d).reduce((t, f) => t + (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : statSync(`${d}/${f}`).size), 0);
-    expect(walk(ASSETS.replace(/[\/]$/, ""))).toBeLessThan(17_000_000);
+    expect(walk(ASSETS.replace(/[\/]$/, ""))).toBeLessThan(17_800_000);
+  });
+
+  it("has the fourth round's parts: lettered signs on one canvas, the ribbon, the small icons, and the building hit masks", () => {
+    for (const n of ["sign-nest", "sign-arena", "sign-lab", "sign-notes", "sign-hall", "sign-ranked"]) expect([uiPart(ui, n)?.width, uiPart(ui, n)?.height], n).toEqual([360, 166]);
+    for (const n of ["ribbon-coming-next", "icon-album", "icon-plus", "icon-minus", "icon-motion-on", "icon-motion-off", "dot-notify"]) expect(uiPart(ui, n), n).not.toBeNull();
+    const sign = uiPart(ui, "sign-small")!;
+    const t = sign.text!;
+    expect(t.x).toBeGreaterThan(0);
+    expect(t.x + t.width).toBeLessThan(sign.width);
+    expect(t.y + t.height).toBeLessThan(sign.height);
+    for (const n of ["building-nest", "building-arena", "building-lab", "building-notes", "building-hall", "building-ranked-locked"]) {
+      expect(uiPart(ui, n)!.mask, n).toBeDefined();
+      expect(uiPart(ui, n)!.bounds, n).toBeDefined();
+    }
   });
 
   it("builds URLs and returns null for a part that is not drawn yet", () => {

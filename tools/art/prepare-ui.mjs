@@ -66,6 +66,10 @@ const SIZES = [
   // third round: the village
   ["building-", null], // 696 wide (28 px padding each side), shown at up to ~480 px on a 1920 px scene
   ["sign-small", null], // 360x126, stretched in the middle
+  // fourth round: lettered village signs (360x166 with their ropes, shown at up to ~180 px), the ribbon, the dot
+  ["sign-", null],
+  ["ribbon-", null],
+  ["dot-", null],
   ["badge-", null], // badge-training / badge-first-game ~300 wide, shown at up to ~120 px
 ];
 /** Mean colour error (0-255, alpha-weighted) above which a part keeps full colour instead of a palette. */
@@ -97,7 +101,9 @@ const DEFAULT_GEOMETRY = [
   ["highlight-ring", { slice: { top: 90, right: 90, bottom: 90, left: 90 } }],
   ["table-header", { caps: 48 }], // gold corner pieces at both ends
   ["table-row", { caps: 40 }],
-  ["sign-small", { caps: 72 }], // the rope loops and the gold corners stay; only the middle board stretches
+  // the rope loops and the gold corners stay; only the middle board stretches. text = the plain board between the gold
+  // corners, under the rope loops (measured on the alpha: board y 24-125, corners to x ~40 / ~320)
+  ["sign-small", { caps: 72, text: { x: 44, y: 32, width: 272, height: 84 } }],
   ["card-frame-hatchling", { window: { x: 53, y: 82, width: 377, height: 321 }, text: { x: 93, y: 410, width: 297, height: 62 }, body: { x: 43, y: 487, width: 397, height: 193 } }],
   // card frames: transparent picture window (alpha), the name strip between the wings, the cream body below
   ["card-frame-plain", { window: { x: 56, y: 57, width: 394, height: 337 }, text: { x: 96, y: 401, width: 313, height: 62 }, body: { x: 46, y: 478, width: 414, height: 202 } }],
@@ -121,6 +127,44 @@ const DEFAULT_GEOMETRY = [
     },
   ],
 ];
+/**
+ * Parts that get a hit mask: the village buildings are tapped by their visible pixels, not their box. The mask is a
+ * coarse grid of the part's alpha (MASK_COLS columns, rows in proportion), 1 where alpha >= MASK_ALPHA, row-major,
+ * packed 8 cells a byte (high bit first) as base64. `bounds` is the opaque bounding box in the part's own pixels.
+ * Both are written in fractions/pixels of the output image, so they need no scaling.
+ */
+const MASK_PARTS = ["building-"];
+const MASK_COLS = 64;
+const MASK_ALPHA = 128;
+
+function hitMask(raw, width, height) {
+  const cols = MASK_COLS;
+  const rows = Math.max(1, Math.round((MASK_COLS * height) / width));
+  const bits = new Uint8Array(Math.ceil((cols * rows) / 8));
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      // a cell is solid when any pixel near its centre is opaque (3x3 samples): thin parts are not lost
+      let on = false;
+      for (let dy = 0; dy < 3 && !on; dy++)
+        for (let dx = 0; dx < 3 && !on; dx++) {
+          const x = Math.min(width - 1, Math.floor(((c + (dx + 0.5) / 3) * width) / cols));
+          const y = Math.min(height - 1, Math.floor(((r + (dy + 0.5) / 3) * height) / rows));
+          on = raw[(y * width + x) * 4 + 3] >= MASK_ALPHA;
+        }
+      if (on) bits[(r * cols + c) >> 3] |= 0x80 >> ((r * cols + c) & 7);
+    }
+  let x0 = width, y0 = height, x1 = -1, y1 = -1;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      if (raw[(y * width + x) * 4 + 3] >= MASK_ALPHA) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  return { mask: { cols, rows, bits: Buffer.from(bits).toString("base64") }, bounds: { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 } };
+}
+
 /** Keys of a ui.json entry that hold pixel geometry (scaled with the image). */
 const GEOMETRY_KEYS = new Set(["slot", "slots", "slice", "insets", "caps", "anchor", "pivot", "text", "textBox", "sockets", "window", "body", "socket"]);
 
@@ -240,6 +284,7 @@ async function main() {
     const sy = size.height / meta.height;
     const extra = { ...(DEFAULT_GEOMETRY.find(([p]) => name.startsWith(p))?.[1] ?? {}), ...(geo[name] ?? {}) };
     parts[name] = { file: `ui/${name}.${ext}`, width: size.width, height: size.height, source: { file, width: meta.width, height: meta.height }, ...scaleGeometry(extra, sx, sy) };
+    if (MASK_PARTS.some((p) => name.startsWith(p))) Object.assign(parts[name], hitMask(raw, size.width, size.height));
     review.push({ name, png, ...size });
     console.log(
       `${name.padEnd(18)} ${file.padEnd(22)} ${meta.width}x${meta.height} -> ${size.width}x${size.height}  ${webp ? "webp   " : usePalette ? "palette" : "rgba   "}  ${(png.length / 1024).toFixed(0).padStart(4)} KB  err ${err.mean.toFixed(2)}/${Math.round(err.peak)}${older.length ? `  [not used: ${older.join(", ")}]` : ""}`,

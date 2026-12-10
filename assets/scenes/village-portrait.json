@@ -1,41 +1,119 @@
 {
-  "scene": "village-portrait.png",
+  "scene": "village-portrait-v2.png",
   "size": [
     1080,
     1920
   ],
   "buildings": {
     "hall": {
-      "x": 0.29,
-      "base": 0.325,
-      "width": 0.33
+      "x": 0.27,
+      "base": 0.262,
+      "width": 0.33,
+      "sign": {
+        "file": "sign-hall.png",
+        "x": 0.27,
+        "top": 0.2483,
+        "width": 0.24
+      },
+      "box": [
+        0.1183,
+        0.102,
+        0.4217,
+        0.3106
+      ]
     },
     "ranked-locked": {
-      "x": 0.712,
-      "base": 0.392,
-      "width": 0.27
+      "x": 0.73,
+      "base": 0.335,
+      "width": 0.33,
+      "sign": {
+        "file": "sign-ranked.png",
+        "x": 0.73,
+        "top": 0.3213,
+        "width": 0.24
+      },
+      "ribbon": {
+        "file": "ribbon-coming-next.png",
+        "x": 0.73,
+        "top": 0.3876,
+        "width": 0.2
+      },
+      "box": [
+        0.5783,
+        0.1702,
+        0.8817,
+        0.4135
+      ]
     },
     "notes": {
-      "x": 0.295,
-      "base": 0.492,
-      "width": 0.32
+      "x": 0.27,
+      "base": 0.527,
+      "width": 0.33,
+      "sign": {
+        "file": "sign-notes.png",
+        "x": 0.27,
+        "top": 0.5133,
+        "width": 0.24
+      },
+      "box": [
+        0.1183,
+        0.3416,
+        0.4217,
+        0.5756
+      ]
     },
     "lab": {
-      "x": 0.72,
-      "base": 0.588,
-      "width": 0.36
+      "x": 0.73,
+      "base": 0.592,
+      "width": 0.33,
+      "sign": {
+        "file": "sign-lab.png",
+        "x": 0.73,
+        "top": 0.5783,
+        "width": 0.24
+      },
+      "box": [
+        0.5783,
+        0.4346,
+        0.8817,
+        0.6406
+      ]
     },
     "arena": {
-      "x": 0.29,
-      "base": 0.705,
-      "width": 0.4
+      "x": 0.27,
+      "base": 0.782,
+      "width": 0.33,
+      "sign": {
+        "file": "sign-arena.png",
+        "x": 0.27,
+        "top": 0.7683,
+        "width": 0.24
+      },
+      "box": [
+        0.1183,
+        0.6583,
+        0.4217,
+        0.8306
+      ]
     },
     "nest": {
-      "x": 0.715,
-      "base": 0.835,
-      "width": 0.42
+      "x": 0.73,
+      "base": 0.83,
+      "width": 0.33,
+      "sign": {
+        "file": "sign-nest.png",
+        "x": 0.73,
+        "top": 0.8163,
+        "width": 0.24
+      },
+      "box": [
+        0.5783,
+        0.6638,
+        0.8817,
+        0.8786
+      ]
     }
   },
-  "note": "x = centre of the building, base = bottom of its grass patch, both as fractions of the scene; width = building width as a fraction of the scene width, measured on the padded part image (building-*.png and its -hover have the same size; 28 px of the 696 px width is padding on each side). Draw from small base to large base.",
+  "note": "Layout v2. x = centre of the building, base = bottom of its grass patch (fractions of the scene); width = width of the padded part image (building-*.png, 696 px wide with 28 px padding on every side) as a fraction of the scene width. sign / ribbon: centre x, top edge (fraction of the scene height) and width (fraction of the scene width); the lettering is part of the picture, do not print text over it. box = [left, top, right, bottom] of building + sign (+ ribbon); no two boxes come closer than 3% of the scene width, so the whole box can be the click area. Draw from small base to large base.",
   "image": "village-portrait.webp"
 }

@@ -1,11 +1,13 @@
-// The village (/): the game's home, a scene with places to tap. Each place has a drawn sign and a notification dot
-// when something waits there; the ONE primary call to action leads to the Arena (or to the Nest when there is no
-// creature in play). The creature in play stands by the Nest with its idle frames.
-import { useState, type CSSProperties } from "react";
+// The village (/): the game's home, a scene with places to tap. Each place has its lettered drawn sign (and the
+// notification dot when something waits there); taps and the pointer are resolved by visible pixels (art/hit.ts).
+// The ONE primary call to action leads to the Arena (or to the Nest when there is no creature in play). The creature
+// in play stands by the Nest with its idle frames.
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
+import { decodeMask, hitTest, type HitMask, type HitTarget } from "../../art/hit";
 import { arenaUrl, mirrorFor } from "../../art/manifest";
-import { uiUrl, useUi } from "../../art/ui";
-import { STANDIN_ICON, usePortrait, useVillageArt, type Spot } from "../../art/village";
+import { uiPart, uiUrl, useUi, type Rect } from "../../art/ui";
+import { defaultSign, STANDIN_ICON, usePortrait, useVillageArt, type Piece, type Spot } from "../../art/village";
 import { useArtName, useWalletReady } from "../../components/game/bits";
 import { DrawnPart } from "../../components/game/drawn";
 import { FheStatus } from "../../components/game/FheStatus";
@@ -76,32 +78,53 @@ export function Village() {
     if (to) navigate(to, { viewTransition: true });
   };
 
+  // back to front by the foot point: the DOM order, the tab order and the drawing order
+  const order = [...PLACES].sort((a, b) => art.layout[a].y - art.layout[b].y || art.layout[a].x - art.layout[b].x);
+  const hit = usePlaceHit(order);
+  const [hover, setHover] = useState<Place | null>(null);
+
   return (
     <div className={`village ${portrait ? "portrait" : "landscape"}`}>
       {/* the scene itself (16:9): it covers the frame between 4:3 and 16:9, cropped at the sides; places keep their
-          scene-relative positions because they are laid out inside it */}
-      <div className="village-stage">
+          scene-relative positions because they are laid out inside it. Pointer and touch land here and are resolved
+          by visible pixels (the building drawn in front wins where it is opaque; a sign always wins for its place);
+          the place buttons themselves are for the keyboard and screen readers. */}
+      <div
+        className={`village-stage ${hover ? "pointing" : ""}`}
+        onPointerMove={(e) => {
+          if (e.pointerType !== "mouse") return;
+          const p = hit.at(e.clientX, e.clientY);
+          if (p !== hover) setHover(p);
+        }}
+        onPointerLeave={() => setHover(null)}
+        onClick={(e) => {
+          if (e.detail === 0) return; // a keyboard click on a place button: the button handles it
+          const p = hit.at(e.clientX, e.clientY);
+          if (p) go(p);
+        }}
+      >
       <div className="village-bg" aria-hidden="true">
         {art.image ? <img src={art.image} alt="" draggable={false} /> : manifest && <img src={arenaUrl(manifest, 1)} alt="" draggable={false} />}
       </div>
       <h1 className="visually-hidden">Imago village</h1>
       {/* two layers: the buildings (back to front by their base), then every sign above all buildings */}
       {(["art", "sign"] as const).map((layer) =>
-        [...PLACES]
-          .sort((a, b) => art.layout[a].y - art.layout[b].y)
-          .map((p, i) => (
-            <PlaceButton
-              key={`${layer}-${p}`}
-              layer={layer}
-              place={p}
-              spot={art.layout[p]}
-              index={i}
-              dot={view.dots[p]}
-              primary={view.cta.place === p}
-              lab={p === "lab" ? view.lab : undefined}
-              onClick={() => go(p)}
-            />
-          )),
+        order.map((p, i) => (
+          <PlaceButton
+            key={`${layer}-${p}`}
+            layer={layer}
+            place={p}
+            spot={art.layout[p]}
+            index={i}
+            dot={view.dots[p]}
+            primary={view.cta.place === p}
+            hovered={hover === p}
+            portrait={portrait}
+            lab={p === "lab" ? view.lab : undefined}
+            onClick={() => go(p)}
+            refs={hit.refs}
+          />
+        )),
       )}
       {current && <NestCreature row={current} spot={art.layout.nest} />}
       </div>
@@ -133,6 +156,46 @@ export function Village() {
   );
 }
 
+const BUILDING: Record<Place, string> = {
+  nest: "building-nest",
+  arena: "building-arena",
+  lab: "building-lab",
+  notes: "building-notes",
+  hall: "building-hall",
+  rankedGate: "building-ranked-locked",
+};
+/** The lettered sign of each place (assets/ui); if one is missing, the plain board carries the name in code. */
+const SIGN: Record<Place, string> = { nest: "sign-nest", arena: "sign-arena", lab: "sign-lab", notes: "sign-notes", hall: "sign-hall", rankedGate: "sign-ranked" };
+
+type PlaceRefs = { art: Partial<Record<Place, HTMLElement | null>>; sign: Partial<Record<Place, HTMLElement | null>>; ribbon: Partial<Record<Place, HTMLElement | null>> };
+
+/**
+ * Pointer hit-testing for the places: measures where each building and sign is drawn right now and asks art/hit.ts
+ * which one has a visible pixel under the pointer. Signs are drawn above every building and always count for their place.
+ */
+function usePlaceHit(order: Place[]) {
+  const ui = useUi();
+  const refs = useRef<PlaceRefs>({ art: {}, sign: {}, ribbon: {} });
+  const masks = useMemo(() => {
+    const out: Partial<Record<Place, HitMask | null>> = {};
+    for (const p of PLACES) out[p] = decodeMask(ui?.parts[BUILDING[p]]?.mask);
+    return out;
+  }, [ui]);
+  const at = (x: number, y: number): Place | null => {
+    const targets: HitTarget<Place>[] = [];
+    order.forEach((p, i) => {
+      const a = refs.current.art[p];
+      const s = refs.current.sign[p];
+      if (a) targets.push({ id: p, rect: a.getBoundingClientRect(), mask: masks[p] ?? null, z: i });
+      if (s) targets.push({ id: p, rect: s.getBoundingClientRect(), mask: null, z: 100 + i });
+      const r = refs.current.ribbon[p];
+      if (r) targets.push({ id: p, rect: r.getBoundingClientRect(), mask: null, z: 100 + i });
+    });
+    return hitTest(x, y, targets);
+  };
+  return { refs: refs.current, at };
+}
+
 function PlaceButton({
   layer,
   place,
@@ -140,8 +203,11 @@ function PlaceButton({
   index,
   dot,
   primary,
+  hovered,
+  portrait,
   lab,
   onClick,
+  refs,
 }: {
   /** "art": the building (the place's button for keyboards and screen readers); "sign": its sign, drawn above every building. */
   layer: "art" | "sign";
@@ -150,37 +216,64 @@ function PlaceButton({
   index: number;
   dot: boolean;
   primary: boolean;
+  hovered: boolean;
+  portrait: boolean;
   lab?: "dim" | "glow" | "armed";
   onClick: () => void;
+  refs: PlaceRefs;
 }) {
   const ui = useUi();
   const locked = place === "rankedGate";
-  const building = locked ? "building-ranked-locked" : `building-${place}`;
+  const building = BUILDING[place];
   const drawn = uiUrl(ui, building);
   const hover = drawn && !locked ? uiUrl(ui, `${building}-hover`) : null;
   const style = { "--x": `${spot.x}%`, "--y": `${spot.y}%`, "--w": `${spot.width}%`, "--i": index } as CSSProperties;
   const label = locked ? "Ranked: coming next" : `${NAMES[place]}${dot ? " (something is waiting)" : ""}${lab === "armed" ? " (evolution armed)" : ""}`;
-  const cls = `icon-btn place place-${place} ${primary ? "primary-place" : ""} ${locked ? "locked" : ""} ${lab ? `lab-${lab}` : ""}`;
-  if (layer === "sign")
+  const cls = `icon-btn place place-${place} ${primary ? "primary-place" : ""} ${locked ? "locked" : ""} ${lab ? `lab-${lab}` : ""} ${hovered ? "hovered" : ""}`;
+  if (layer === "sign") {
+    const lettered = uiUrl(ui, SIGN[place]);
+    const ribbon = uiUrl(ui, "ribbon-coming-next");
+    const text = uiPart(ui, "sign-small")?.text as Rect | undefined;
+    const sign = uiPart(ui, "sign-small");
+    // the caption sits in the board's plain area between the gold corners (ui.json `text` of sign-small)
+    const box: CSSProperties | undefined =
+      text && sign ? { left: `${(text.x / sign.width) * 100}%`, top: `${(text.y / sign.height) * 100}%`, width: `${(text.width / sign.width) * 100}%`, height: `${(text.height / sign.height) * 100}%` } : undefined;
+    // the sign hangs where the layout says (its ropes over the building's grass base); the ribbon under the Ranked sign
+    const s = spot.sign ?? defaultSign(spot, portrait);
+    const at = (p: Piece) => ({ left: `${p.x - p.width / 2}%`, top: `${p.top}%`, width: `${p.width}%` }) as CSSProperties;
+    const r = spot.ribbon ?? { x: s.x, top: s.top + (portrait ? 6.6 : 8.2), width: s.width * 0.9 };
     return (
-      <button type="button" className={`${cls} sign-layer`} style={style} onClick={onClick} aria-hidden="true" tabIndex={-1}>
-        <span className="place-sign">
-          <DrawnPart name={["sign-small", "nameplate-narrow"]} className="place-sign-img" />
-          <span className="place-name">{NAMES[place]}</span>
-          {dot && <span className="place-dot" aria-hidden="true" />}
+      <span className={`${cls} sign-layer`} style={{ "--i": index } as CSSProperties} aria-hidden="true">
+        <span className={`place-sign ${lettered ? "lettered" : ""}`} style={at(s)} ref={(el) => void (refs.sign[place] = el)}>
+          {lettered ? (
+            <img className="place-sign-img" src={lettered} alt="" draggable={false} />
+          ) : (
+            <>
+              <DrawnPart name={["sign-small", "nameplate-narrow"]} className="place-sign-img" />
+              <span className="place-name" style={box}>
+                <span>{NAMES[place]}</span>
+              </span>
+            </>
+          )}
+          {dot && <DrawnPart name="dot-notify" className="place-dot" />}
+          {lab === "armed" && (
+            <span className="place-flag armed-flag">
+              <DrawnPart name="icon-log-first" className="flag-img" />
+              <span className="tag">Armed</span>
+            </span>
+          )}
         </span>
-        {lab === "armed" && (
-          <span className="place-flag armed-flag">
-            <DrawnPart name="icon-log-first" className="flag-img" />
-            <span className="tag">Armed</span>
+        {locked && (
+          <span className="coming-ribbon-spot" style={at(r)} ref={(el) => void (refs.ribbon[place] = el)}>
+            {ribbon ? <img className="coming-ribbon drawn-ribbon" src={ribbon} alt="" draggable={false} /> : <span className="coming-ribbon tag">Coming next</span>}
           </span>
         )}
-        {locked && <span className="place-flag tag muted-tag">Coming next</span>}
-      </button>
+      </span>
     );
+  }
   return (
     <button type="button" className={`${cls} art-layer`} style={style} onClick={onClick} aria-label={label}>
-      <span className="place-art">
+      <span className="place-art" ref={(el) => void (refs.art[place] = el)}>
         <DrawnPart name="ground-shadow" className="place-shadow" />
         {drawn ? (
           <>

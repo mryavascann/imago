@@ -15,23 +15,42 @@ button, .button, .icon-btn, .place, .stat-rail, .socket, .pick, .tabs, .nav-btn,
 .stat-rail { touch-action: none; }
 img { -webkit-user-drag: none; }
 
-/* ---- shell and header ---- */
-:root { --header-h: 54px; }
+/* ---- shell and header ----
+   The drawn band (header-band, 1200x119): its wooden body spans rows 31-113 (26%-96% of the image; the curl at the left
+   rises above it), so its centre line is at 61% of the image, not 50%. The header is the band's height and its
+   padding puts the content box exactly on the wood (--wood), so every control is centred on that line and none is
+   taller than the wood: icons 62% of it, the wallet pill 78%, one gap (30%) everywhere. Left, right after the curl:
+   the brand, then How to play; right, inset from the end: motion, full screen, wallet. */
+:root { --header-h: 64px; }
 .shell { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .shell:fullscreen { background: var(--table); }
-.header { position: relative; flex: none; min-height: var(--header-h); padding: 4px 0.5rem 2px; gap: 0.4rem; z-index: 30; }
-.brand { font-size: 1.6rem; }
-.nav-btn .icon { width: 32px; height: 32px; }
-.hud-btn { width: 44px; height: 44px; color: var(--ink); border-radius: 12px; transition: transform 120ms ease, background 120ms ease; }
-.hud-btn .icon { width: 34px; height: 34px; }
-.hud-btn:hover { background: rgba(74, 46, 30, 0.1); }
+.header {
+  position: relative; flex: none; z-index: 30; height: var(--header-h); min-height: 0; box-sizing: border-box;
+  --wood: calc(var(--header-h) * 82 / 119); --icon-h: calc(var(--wood) * 0.62); --pill-h: calc(var(--wood) * 0.78); --hdr-gap: calc(var(--wood) * 0.3);
+  display: flex; align-items: center; gap: var(--hdr-gap); padding: calc(var(--header-h) * 31 / 119) var(--hdr-gap) calc(var(--header-h) * 6 / 119) 0.2rem;
+}
+.header > * { height: var(--wood); display: flex; align-items: center; margin: 0; }
+.header > .header-right { margin-left: auto; gap: var(--hdr-gap); }
+.header .brand { font-size: calc(var(--wood) * 0.56); line-height: 1; padding-bottom: 0.08em; }
+.header .nav-btn, .header .hud-btn, .header .wallet-btn { position: relative; min-height: 0; min-width: 0; }
+/* touch targets reach past the drawn size (invisibly) to 44 px */
+.header .nav-btn::after, .header .hud-btn::after, .header .wallet-btn::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
+.header .nav-btn { height: var(--pill-h); padding: 0 0.4rem 0 0.2rem; gap: 0.3rem; border-radius: 12px; font-family: var(--font-display); font-weight: 400; font-size: calc(var(--wood) * 0.36); letter-spacing: 0.02em; }
+.header .nav-btn .icon { width: var(--icon-h); height: var(--icon-h); vertical-align: 0; }
+.hud-btn { width: var(--icon-h); height: var(--icon-h); color: var(--ink); border-radius: 10px; transition: transform 120ms ease, background 120ms ease; }
+.hud-btn .icon { width: var(--icon-h); height: var(--icon-h); vertical-align: 0; }
+.hud-btn:hover .icon, .header .nav-btn:hover .icon { transform: translateY(-2px) rotate(-4deg); }
 .hud-btn:active { transform: scale(0.9); }
 .hud-btn:disabled { opacity: 0.55; cursor: default; }
-.hud-btn .icon + .fs-glyph, .hud-btn .icon + .fs-glyph.on { display: none; }
+.hud-btn .icon + .fs-glyph, .hud-btn .icon + .fs-glyph.on, .hud-btn .icon + .motion-glyph { display: none; }
 .fs-glyph { width: 20px; height: 20px; border: 3px solid var(--ink); border-radius: 4px; }
-.motion-glyph { font: 700 1.5rem/1 var(--font-display); color: var(--ink); }
+.motion-glyph { font: 700 calc(var(--icon-h) * 0.9) / 1 var(--font-display); color: var(--ink); }
 .motion-btn.off .motion-glyph { opacity: 0.5; }
-.wallet-btn { min-height: 44px; }
+.header .wallet { height: var(--pill-h); }
+.header .wallet-btn { height: var(--pill-h); padding-block: 0; gap: 0.3rem; font-family: var(--font-display); font-weight: 400; font-size: calc(var(--wood) * 0.34); letter-spacing: 0.02em; }
+.header .wallet-btn .icon { width: calc(var(--pill-h) * 0.8); height: calc(var(--pill-h) * 0.8); vertical-align: 0; }
+.header .wallet-text { line-height: 1; }
+.header .wallet-text small { display: none; }
 
 /* ---- the game frame and the scene area ---- */
 .game-frame {
@@ -89,53 +108,58 @@ img { -webkit-user-drag: none; }
 .village { position: absolute; inset: 0; overflow: hidden; }
 .village-bg { position: absolute; inset: 0; }
 .village-bg img { width: 100%; height: 100%; object-fit: cover; display: block; animation: village-in 380ms ease-out both; }
-.skin .village button.place {
-  all: unset; box-sizing: border-box; position: absolute; cursor: pointer; display: block; border: none; border-image: none; background: none; min-height: 0; padding: 0;
+/* the places: pointer and touch are resolved by visible pixels on .village-stage (Village.tsx, art/hit.ts), so the
+   buttons take no pointer events; they are the keyboard's and screen readers' way in */
+.village-stage.pointing { cursor: pointer; }
+.skin .village .place {
+  all: unset; box-sizing: border-box; position: absolute; display: block; pointer-events: none; border: none; border-image: none; background: none; min-height: 0; padding: 0;
   left: calc(var(--x) - var(--w) / 2); width: var(--w); bottom: calc(100% - var(--y)); z-index: calc(10 + var(--i));
   animation: place-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; animation-delay: calc(min(var(--i), 6) * 35ms + 60ms);
 }
 /* the signs are a second layer above every building (a back sign is never hidden by a front building) */
-.skin .village button.place.sign-layer { z-index: calc(40 + var(--i)); height: 0; overflow: visible; }
-.sign-layer .place-flag { top: auto; bottom: 0; translate: -50% -55%; }
-.sign-layer.locked .place-flag { translate: -50% 190%; }
-.village:has(.sign-layer.place-nest:hover) .art-layer.place-nest .place-building.hover,
-.village:has(.sign-layer.place-arena:hover) .art-layer.place-arena .place-building.hover,
-.village:has(.sign-layer.place-lab:hover) .art-layer.place-lab .place-building.hover,
-.village:has(.sign-layer.place-notes:hover) .art-layer.place-notes .place-building.hover,
-.village:has(.sign-layer.place-hall:hover) .art-layer.place-hall .place-building.hover { opacity: 1; }
+.skin .village .place.sign-layer { z-index: calc(40 + var(--i)); inset: 0; width: auto; height: auto; left: 0; bottom: 0; }
+.sign-layer .place-flag { top: auto; bottom: 100%; translate: -50% 10%; }
 .village:has(.art-layer.place-nest:focus-visible) .sign-layer.place-nest .place-sign,
 .village:has(.art-layer.place-arena:focus-visible) .sign-layer.place-arena .place-sign,
 .village:has(.art-layer.place-lab:focus-visible) .sign-layer.place-lab .place-sign,
 .village:has(.art-layer.place-notes:focus-visible) .sign-layer.place-notes .place-sign,
 .village:has(.art-layer.place-hall:focus-visible) .sign-layer.place-hall .place-sign,
-.village:has(.art-layer.place-rankedGate:focus-visible) .sign-layer.place-rankedGate .place-sign { outline: 3px solid #ffd27a; outline-offset: 2px; border-radius: 10px; }
-.art-layer:focus-visible .place-building { filter: drop-shadow(0 0 6px #ffd27a); }
+.village:has(.art-layer.place-rankedGate:focus-visible) .sign-layer.place-rankedGate .place-sign { outline: 3px solid #ffd27a; outline-offset: 3px; border-radius: 12px; }
+/* the keyboard focus ring follows the building's own outline (a drop shadow of its alpha), and rings its sign */
+.art-layer:focus-visible .place-building:not(.hover) {
+  filter: drop-shadow(2px 0 0 #ffd27a) drop-shadow(-2px 0 0 #ffd27a) drop-shadow(0 2px 0 #ffd27a) drop-shadow(0 -2px 0 #ffd27a) drop-shadow(0 0 6px rgba(255, 210, 122, 0.9));
+}
 .place-art { position: relative; display: block; width: 100%; transition: transform 180ms ease; transform-origin: 50% 100%; }
 .place-building { display: block; width: 100%; height: auto; pointer-events: none; }
 .place-building.hover { position: absolute; inset: 0; opacity: 0; transition: opacity 220ms ease; }
-.place:hover .place-building.hover, .place:focus-visible .place-building.hover { opacity: 1; }
-.place:hover .place-art { transform: translateY(-1.5%) scale(1.02); }
-.place:active .place-art { transform: scale(0.97); transition-duration: 80ms; }
+.place.hovered .place-building.hover, .place:focus-visible .place-building.hover { opacity: 1; }
+.place.hovered .place-art { transform: translateY(-1.5%) scale(1.02); }
+.village-stage:active .place.hovered .place-art { transform: scale(0.97); transition-duration: 80ms; }
 .place:focus-visible { outline: none; }
-.place:focus-visible .place-sign { outline: 3px solid #ffd27a; outline-offset: 2px; border-radius: 10px; }
 .place-standin { display: block; width: 70%; height: auto; margin: 0 auto 6%; filter: drop-shadow(0 6px 4px rgba(30, 15, 5, 0.45)); }
 img.drawn.place-shadow { display: none; }
 .place-art:has(.place-standin) img.drawn.place-shadow { display: block; position: absolute; left: 10%; width: 80%; bottom: -4%; }
-.place-sign {
-  position: absolute; left: 50%; bottom: 0; translate: -50% 45%; width: clamp(84px, 64%, 190px); aspect-ratio: 360 / 126; display: grid; place-items: center;
-  transition: transform 160ms ease;
-}
+/* the signs: the lettered drawings (sign-<place>, 360x166 with their ropes), placed by the layout (centre x, top,
+   width in percent of the scene; the ropes overlap the building's grass base). If a lettered sign is missing, the plain
+   board carries the name in Lilita One, centred in its plain area (ui.json `text` of sign-small). */
+.village-stage { container-type: size; container-name: vstage; }
+.place-sign { position: absolute; aspect-ratio: 360 / 166; container-type: inline-size; transition: transform 160ms ease; transform-origin: 50% 10%; filter: drop-shadow(0 3px 3px rgba(30, 15, 5, 0.35)); }
+.place-sign:not(.lettered) { aspect-ratio: 360 / 126; }
 .place-sign-img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.place-name { position: relative; font: 400 clamp(0.85rem, 1.55cqw, 1.3rem) / 1 var(--font-display); color: var(--ink); padding-top: 12%; letter-spacing: 0.02em; }
-.place:hover .place-sign { transform: rotate(-2deg); }
-.place-dot {
-  position: absolute; right: 2%; top: 4%; width: clamp(12px, 1.3cqw, 20px); aspect-ratio: 1; border-radius: 50%; background: #e2462f; border: 2px solid var(--cream);
-  box-shadow: 0 0 0 2px var(--ink); animation: dot-pulse 1.6s ease-in-out infinite;
+.place-name {
+  position: absolute; inset: 25% 12% 8%; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  font: 400 17cqw / 1 var(--font-display); letter-spacing: 0.03em; color: #fff8e6;
+  -webkit-text-stroke: 0.17em var(--ink); paint-order: stroke fill; text-shadow: 0 0.08em 0 var(--ink), 0 0.14em 0.2em rgba(40, 20, 10, 0.3);
 }
+.place-name > span { translate: 0 -0.04em; }
+.place.hovered .place-sign { transform: rotate(-2deg); }
+/* "Coming next": the drawn ribbon under the Ranked sign (a drawn pill with the words if the ribbon is missing) */
+.coming-ribbon-spot { position: absolute; display: flex; justify-content: center; container-type: inline-size; filter: drop-shadow(0 2px 2px rgba(30, 15, 5, 0.35)); }
+img.coming-ribbon { display: block; width: 100%; height: auto; }
+.coming-ribbon.tag { white-space: nowrap; font: 400 11cqw / 1 var(--font-display) !important; letter-spacing: 0.04em; color: var(--ink) !important; padding: 0.3em 0.5em 0.34em !important; min-height: 0; rotate: -3deg; }
+img.place-dot { position: absolute; right: -3%; top: 14%; width: 17cqw; height: auto; animation: dot-pulse 1.6s ease-in-out infinite; }
 .place-flag { position: absolute; left: 50%; top: 2%; translate: -50% 0; display: flex; align-items: center; gap: 0.2rem; pointer-events: none; animation: pop-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
 .flag-img { width: clamp(26px, 2.6cqw, 44px); height: auto; }
-.muted-tag { opacity: 0.85; font-size: 0.72rem; }
-.place.locked .place-flag { top: auto; bottom: 0; translate: -50% 190%; }
 .place.lab-dim .place-building { filter: saturate(0.7); }
 .place.lab-glow .place-building.hover { animation: halo 2.4s ease-in-out infinite; }
 .place.primary-place .place-sign { animation: sign-nudge 2.8s ease-in-out infinite; }
@@ -155,18 +179,14 @@ img.drawn.place-shadow { display: none; }
 .village-pop { position: absolute; right: 2%; top: 14%; z-index: 70; max-width: 320px; margin: 0; }
 .village-foot { position: absolute; left: 1%; bottom: 0.4%; margin: 0; z-index: 55; font-size: 0.7rem; color: rgba(255, 244, 220, 0.85); text-shadow: 0 1px 2px #000; }
 .village-foot a { color: #ffe2a6; }
-.village.portrait .village-foot, .village.portrait .locked .place-flag { display: none; }
+.village.portrait .village-foot { display: none; }
 .wallet-text .mono { word-break: normal; white-space: nowrap; }
 .village.portrait .creature-chip { max-width: 70%; }
 .village.portrait .village-cta { right: auto; left: 50%; translate: -50% 0; bottom: 1.5%; }
-.village.portrait .place-name { font-size: clamp(0.8rem, 3.8cqw, 1.15rem); }
-.village.portrait .place-sign { width: clamp(84px, 70%, 170px); }
 
-/* a small landscape scene (phones on their side): smaller signs, no footer line, a smaller chip */
+/* a small landscape scene (phones on their side): no footer line, a smaller chip */
 @container scene (max-width: 760px) and (orientation: landscape) {
-  .village.landscape .place-sign { width: clamp(58px, 64%, 150px); }
-  .village.landscape .place-name { font-size: max(0.68rem, 1.6cqw); }
-  .village.landscape .village-foot, .village.landscape .locked .place-flag { display: none; }
+  .village.landscape .village-foot { display: none; }
   .village.landscape .creature-chip { scale: 0.78; transform-origin: 0 0; }
 }
 
@@ -270,13 +290,15 @@ img.drawn.place-shadow { display: none; }
 .result-panel h2 { margin: 0.1rem 0; font-size: clamp(1.3rem, 2.4cqw, 1.9rem); color: var(--ink); -webkit-text-stroke: 0; }
 .result-panel .result-reason { margin: 0.1rem 0 0.3rem; }
 .result-actions { justify-content: center; margin: 0.4rem 0 0; }
-.replay-link { color: var(--accent); }
+.replay-link { color: var(--ink); }
 .report-drawer {
   position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; width: min(460px, 92%); margin: 0; overflow: auto; border-radius: 0;
   animation: drawer-in 300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 .stage-card:not(.scene-mode) .report-drawer { position: relative; width: auto; animation: item-in 260ms ease-out both; }
-.report-head { display: flex; align-items: center; justify-content: space-between; }
+.report-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; position: sticky; top: 0; z-index: 2; background: #fbf1dc; padding: 0.2rem 0.1rem; }
+/* the close button keeps clear of the drawn corner pieces of the panel frame */
+.report-close { flex: none; margin: 0.35rem 0.35rem 0 0; }
 .report-head h2 { margin: 0.2rem 0; }
 .report-drawer .battle-log { max-height: none; }
 .close-x.dark { color: var(--ink); }
@@ -305,7 +327,14 @@ img.drawn.place-shadow { display: none; }
   .scene-mode.stage-card { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; justify-content: center; }
   .scene-mode.stage-card.is-done { justify-content: flex-start; }
   .scene-mode .stage-holder { position: relative; inset: auto; flex: none; margin-top: 52px; }
-  .scene-mode .st-wrap { position: relative; height: auto; aspect-ratio: 16 / 9; }
+  /* a square stage so a phone held upright is not two empty bands around a strip: the 16:9 action (st-cam) sits
+     35cqw down; the arena behind it covers the whole square, its ground row (80%) where the fighters stand */
+  .scene-mode .st-wrap { position: relative; height: auto; aspect-ratio: 1; }
+  .scene-mode .stage-holder { width: min(100%, calc(100cqh - 170px)); margin-inline: auto; }
+  /* the result panel takes the room under a smaller square once the battle is over */
+  .scene-mode.is-done .stage-holder { width: min(100%, calc(100cqh - 350px)); margin-top: 8px; }
+  .scene-mode .st-cam { top: 35cqw; bottom: auto; height: 56.25cqw; }
+  .scene-mode .st-arena { top: -37cqw; height: 104cqw; }
   .scene-mode .stage-skip { top: auto; bottom: -52px; right: 50%; translate: 50% 0; }
   .scene-mode .result-panel { position: relative; left: auto; bottom: auto; translate: none; width: auto; margin: 0.6rem; }
   .is-stage .battle-bar { top: 6px; bottom: auto; }
@@ -414,25 +443,20 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
   .scene-mode .result-panel { font-size: 0.82rem; padding: 0.3rem 0.6rem 0.4rem; width: 48%; }
   .result-panel h2 { font-size: 1.15rem; }
   button.big, a.button.big { font-size: 1.05rem; min-height: 46px; padding: 0.3rem 1.1rem; }
-  :root { --header-h: 44px; }
-  .brand { font-size: 1.25rem; }
+  :root { --header-h: 52px; }
   .nav-label, .wallet-text small { display: none; }
-  .header { padding-top: 2px; }
 }
-/* small phones: a connected wallet shows its icon only (the address is in its menu) */
-@media (max-width: 420px) {
-  .wallet-text.addr { display: none !important; }
-  .skin .header { border-left-width: 56px !important; }
+/* the header at narrower widths: the same band, slimmer; labels go before anything crowds (the buttons keep their
+   names for screen readers) */
+@media (max-width: 720px) {
+  :root { --header-h: 58px; }
+  .nav-label, .wallet-text small { display: none; }
 }
-@media (max-width: 560px) {
-  .wallet-text { display: flex; }
-  .wallet-text small { display: none; }
-  .wallet-btn { padding: 0.2rem 0.5rem 0.2rem 0.3rem; gap: 0.25rem; }
-  .nav-label { display: none; }
-  .brand { font-size: 1.35rem; }
-  .wallet-text { font-size: 0.78rem; }
-  .brand { margin-right: 0; }
-  .header { gap: 0.2rem; padding-inline: 0.3rem; }
+/* phones: the wallet button shows its icon only (the address and the network are in its menu) */
+@media (max-width: 480px) {
+  :root { --header-h: 56px; }
+  .header .wallet-text { display: none !important; }
+  .header .wallet-btn { padding-inline: 0.15rem; }
 }
 
 /* ---- the encryption warm-up line (FheStatus) ---- */
@@ -452,7 +476,7 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
 .village-fhe { position: absolute; left: 1.2%; bottom: 4.2%; z-index: 58; max-width: min(380px, 44%); animation: chip-in 300ms 150ms ease-out both; }
 .village-fhe .fhe-status.ready { animation: fhe-fade 600ms 3.5s ease forwards; }
 @keyframes fhe-fade { to { opacity: 0; visibility: hidden; } }
-.village.portrait .village-fhe { left: 50%; translate: -50% 0; bottom: 11%; max-width: 92%; }
+.village.portrait .village-fhe { left: 50%; translate: -50% 0; bottom: auto; top: 1.2%; max-width: 92%; }
 @container scene (max-width: 760px) and (orientation: landscape) {
   .village.landscape .village-fhe { bottom: 2%; font-size: 0.75rem; }
 }
@@ -482,13 +506,97 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
    x 0.27–0.73 of it); wider windows keep the 16:9 letterbox, narrower ones a 4:3 box. Places live in .village-stage,
    so they follow the same transform as the picture. ---- */
 @media (orientation: landscape), (min-width: 901px) {
-  .scene-box.scene-village { width: min(100cqw, calc(100cqh * 16 / 9)); height: min(100cqh, calc(100cqw * 3 / 4)); }
+  .scene-box.scene-village, .scene-box.scene-nest { width: min(100cqw, calc(100cqh * 16 / 9)); height: min(100cqh, calc(100cqw * 3 / 4)); }
 }
 .village-stage { position: absolute; inset: 0; }
+/* portrait: the 9:16 scene covers the frame (cropped at the sides or the top and bottom), places inside it */
+.village.portrait .village-stage { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: max(100cqw, 100cqh * 9 / 16); height: auto; aspect-ratio: 9 / 16; }
 .village.landscape .village-stage { inset: 0 auto; left: 50%; height: 100%; width: auto; aspect-ratio: 16 / 9; translate: -50% 0; }
 
-/* the nest scene and its action fit the window: the stage shrinks with the window height, the action never falls below */
-.nest-scene .nest-egg-stage { width: min(100%, calc((100cqh - 210px) * 16 / 9)); margin-inline: auto; }
-.nest-scene .scene-actions { margin-top: 0.5rem; }
 .connect-list { top: auto; bottom: calc(100% + 0.4rem); min-width: 240px; max-height: 60cqh; overflow: auto; }
 .connect-list .menu-item { white-space: nowrap; justify-content: flex-start; }
+
+/* ---- the Nest: a place (Nest.tsx). The painted clearing covers the frame like the village (cropped at the sides or
+   the top and bottom); the creature or the egg stands at the layout's foot point, the album is the painted shelf. The
+   HUD keeps to the calm bands the painting leaves free; panels open over the scene and scroll inside. ---- */
+.nest-place { position: absolute; inset: 0; overflow: hidden; }
+.nest-stage { position: absolute; container-type: size; container-name: nstage; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 16 / 9; width: max(100cqw, 100cqh * 16 / 9); }
+.nest-place.portrait .nest-stage { aspect-ratio: 9 / 16; width: max(100cqw, 100cqh * 9 / 16); }
+.nest-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; animation: village-in 380ms ease-out both; }
+/* the foot point: a zero-size anchor; the creature's 640x512 frames stand with their foot line (y 463) on it */
+.nest-foot { position: absolute; left: var(--foot-x); top: var(--foot-y); width: 0; height: 0; }
+.nest-hero { position: absolute; left: 0; top: 0; height: calc(var(--ch) * 1cqh / 0.62); aspect-ratio: 640 / 512; translate: -50% calc(-100% * 463 / 512); animation: hatch-appear 520ms 120ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.nest-hero-sprite { display: block; width: 100%; height: 100%; }
+img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--ch) * 1cqh * 0.95); height: auto; translate: -50% -55%; opacity: 0.9; }
+.egg-seq.nest-egg { position: absolute; left: 0; top: 0; height: calc(var(--eh) * 1cqh); aspect-ratio: 1; translate: -50% -100%; transform-origin: 50% 100%; }
+.nest-egg .egg-seq-img { width: 100%; height: 100%; }
+.nest-egg.hatching:not(.wobble) { animation: egg-shake 0.5s ease-in-out infinite; }
+/* the painted album shelf: its whole box is the button; the drawn album icon and the word sit on the shelf */
+.skin .nest-place button.nest-shelf { all: unset; position: absolute; cursor: pointer; display: flex; align-items: flex-start; justify-content: center; border-radius: 14px; }
+.nest-shelf-sign { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 0.1rem; margin-top: -18%; transition: transform 160ms ease; }
+.nest-shelf-sign .icon { width: clamp(40px, 5.5cqw, 76px); height: auto; filter: drop-shadow(0 3px 3px rgba(30, 15, 5, 0.45)); }
+.nest-shelf-sign > span:not(.nest-shelf-count) { font: 400 clamp(15px, 1.9cqw, 26px) / 1 var(--font-display); letter-spacing: 0.03em; color: #fff8e6; -webkit-text-stroke: 0.17em var(--ink); paint-order: stroke fill; text-shadow: 0 0.08em 0 var(--ink); }
+.nest-shelf-count { position: absolute; right: -0.6rem; top: -0.3rem; min-width: 1.5rem; height: 1.5rem; padding: 0 0.3rem; display: grid; place-items: center; border-radius: 999px; background: #f0a23a; color: var(--ink); font: 400 0.9rem/1 var(--font-display); border: 2px solid var(--ink); }
+.nest-shelf:hover .nest-shelf-sign, .nest-shelf:focus-visible .nest-shelf-sign { transform: translateY(-3px) rotate(-2deg); }
+.nest-shelf:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+/* HUD: top left the way back and the plate; top right small drawn buttons and the pool tag */
+.nest-hud-top { position: absolute; left: 1.2%; top: 1.6%; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; max-width: min(340px, 44%); max-height: 96%; }
+.nest-back { min-height: 40px; }
+.nest-plate { margin: 0; display: grid; gap: 0.1rem; max-height: 60cqh; overflow-y: auto; animation: chip-in 300ms 120ms ease-out both; }
+.nest-plate p { margin: 0; }
+.nest-plate-name { font: 400 1.2rem/1.1 var(--font-display); color: var(--ink); }
+.nest-plate-name small { font-size: 0.75em; opacity: 0.75; }
+.nest-plate-name .tag { font: 600 0.7rem var(--font-body); vertical-align: 0.15em; }
+.nest-plate-line { font-size: 0.88rem; font-weight: 600; }
+.nest-plate-line .icon { width: 1.2em; height: 1.2em; }
+.nest-plate-note { font-size: 0.82rem; line-height: 1.3; }
+.nest-plate .hearts-caption { font-size: 0.75rem; }
+.nest-plate .nature button { min-height: 34px; font-size: 0.8rem; padding: 0.1rem 0.7rem; }
+.nest-plate .nature-result { font-size: 0.78rem; }
+.nest-hud-tools { position: absolute; right: 1.2%; top: 1.6%; z-index: 20; display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; max-width: 52%; }
+.nest-tool.hud-btn { --icon-h: 34px; width: 44px; height: 44px; border-radius: 12px; background: rgba(255, 244, 220, 0.88); box-shadow: 0 0 0 2px var(--ink), 0 4px 10px rgba(20, 10, 0, 0.35); }
+.nest-tool.hud-btn .icon { width: 34px; height: 34px; vertical-align: 0; }
+.nest-tool.hud-btn:hover { background: #fff4dc; }
+.nest-hud-tools .pool-tag { font-size: 0.78rem; }
+.nest-pop { position: absolute; right: 0; top: calc(100% + 0.4rem); width: min(360px, 80cqw); margin: 0; }
+.nest-banner { position: absolute; left: 50%; top: 1.6%; translate: -50% 0; z-index: 25; margin: 0; max-width: min(520px, 60%); text-align: center; }
+/* bottom band: the words of the moment and ONE primary action */
+.nest-bottom { position: absolute; left: 50%; bottom: 3%; translate: -50% 0; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; width: min(720px, 94%); text-align: center; }
+.nest-place.landscape .nest-bottom { left: auto; right: 2%; translate: none; align-items: flex-end; text-align: right; width: min(560px, 60%); }
+.nest-words .scene-title { font-size: clamp(1.5rem, 3.4cqw, 2.6rem); }
+.nest-words .scene-line { font-size: clamp(0.95rem, 1.5cqw, 1.2rem); margin-top: 0.2em; }
+.nest-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: inherit; }
+.nest-place.landscape .nest-actions { justify-content: flex-end; }
+.nest-place.portrait .nest-actions { justify-content: center; }
+/* the secondary actions stay small beside the one primary action */
+.nest-actions > :not(.primary):not(.connect-start) { min-height: 36px; font-size: 0.82rem; padding-block: 0.15rem; }
+.nest-place.portrait .nest-actions > .primary { flex-basis: 100%; max-width: max-content; margin-inline: auto; }
+.nest-actions .cta-btn, .nest-actions .primary.big { box-shadow: 0 8px 22px rgba(20, 10, 0, 0.45); }
+.nest-actions .waiting { color: var(--cream); background: rgba(40, 28, 20, 0.85); padding: 0.4rem 0.9rem; border-radius: 999px; }
+/* the transaction, wallet notices and errors float over the scene (bottom left, clear of the action) */
+.nest-status { position: absolute; left: 1.2%; bottom: 3%; z-index: 30; width: min(460px, 44%); max-height: 50%; overflow-y: auto; }
+.nest-status > * { margin: 0.3rem 0 0; }
+.nest-place.portrait .nest-status { left: 2%; right: 2%; width: auto; bottom: auto; top: 12%; }
+/* panels over the scene: the intro, the album */
+.nest-overlay { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 2%; background: rgba(25, 16, 10, 0.5); animation: item-in 200ms ease-out both; }
+.nest-overlay .tutorial-intro { margin: 0; width: min(720px, 100%); max-height: 100%; overflow-y: auto; }
+.nest-album { margin: 0; width: min(900px, 100%); max-height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.nest-album-head { display: flex; align-items: center; gap: 0.5rem; flex: none; }
+.nest-album-head .icon { width: 40px; height: 40px; }
+.nest-album-head h2 { margin: 0; flex: 1; }
+.nest-album-scroll { overflow-y: auto; min-height: 0; overscroll-behavior: contain; padding: 0.2rem 0.2rem 0.6rem; }
+.nest-album-scroll h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; color: var(--ink); margin: 0.3rem 0; }
+.nest-album .album-card { color: var(--panel-text) !important; }
+.nest-album-empty { color: var(--muted); }
+.panel-close { flex: none; }
+.panel-close .icon { width: 36px; height: 36px; }
+/* portrait: the plate on top, the tools in a row under it; the action at the bottom, centred */
+.nest-place.portrait .nest-hud-top { max-width: 62%; }
+.nest-place.portrait .nest-hud-tools { max-width: 36%; }
+.nest-place.portrait .nest-plate { max-height: 34cqh; }
+.nest-place.portrait .nest-words .scene-line { display: none; }
+.nest-place.portrait .nest-words .scene-title { font-size: clamp(1.2rem, 6cqw, 1.8rem); }
+@container scene (max-height: 520px) {
+  .nest-plate { max-height: 46cqh; }
+  .nest-words .scene-line { display: none; }
+}

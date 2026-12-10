@@ -1,0 +1,35 @@
+{
+  "scene": "nest-portrait.png",
+  "size": [
+    1080,
+    1920
+  ],
+  "foot": {
+    "x": 0.59,
+    "y": 0.83
+  },
+  "creature_height": 0.25,
+  "egg_height": 0.16,
+  "album": {
+    "x": 0.34,
+    "y": 0.6,
+    "box": [
+      0.23,
+      0.525,
+      0.45,
+      0.655
+    ]
+  },
+  "calm": {
+    "top": 0.12,
+    "bottom": 0.88
+  },
+  "painted_nest": [
+    0.03,
+    0.27,
+    0.74,
+    0.61
+  ],
+  "note": "Fractions of the scene. foot = the point where the bottom edge of the creature (or of the egg-seq frames, which are bottom-aligned) stands; creature_height / egg_height = suggested drawn height as a fraction of the scene height; put ground-shadow.png under the feet. album = the small shelf painted at the foot of the stump: box is its click area [left, top, right, bottom], x/y its centre; show icon-album.png with the word Album above or beside it. calm = the top and bottom bands kept free for bars. painted_nest = the stump and nest painted into the scene (decor, not a layer).",
+  "image": "nest-portrait.webp"
+}

@@ -135,6 +135,7 @@ function MotionButton() {
   const label = system ? "Reduced motion (system setting)" : reduced ? "Motion: reduced. Turn effects on" : "Motion: on. Reduce effects";
   return (
     <button type="button" className={`icon-btn hud-btn motion-btn ${reduced ? "off" : ""}`} onClick={() => setReducedMotion(!own)} disabled={system} title={label} aria-label={label} aria-pressed={!reduced}>
+      <DrawnIcon name={reduced ? "icon-motion-off" : "icon-motion-on"} />
       <span className="motion-glyph" aria-hidden="true">
         {reduced ? "≡" : "≋"}
       </span>
@@ -172,7 +173,7 @@ export function WalletButton() {
   if (w.account) {
     return (
       <div className="wallet" ref={ref}>
-        <button className="wallet-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={w.account}>
+        <button className="wallet-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={w.account} aria-label={`Wallet ${short(w.account)}`}>
           <DrawnIcon name="icon-wallet" />
           <span className="wallet-text addr">
             <span className="mono">{short(w.account)}</span>
@@ -202,7 +203,7 @@ export function WalletButton() {
   }
   return (
     <div className="wallet" ref={ref}>
-      <button className="wallet-btn" onClick={() => setOpen((o) => !o)} disabled={w.connecting} aria-expanded={open}>
+      <button className="wallet-btn" onClick={() => setOpen((o) => !o)} disabled={w.connecting} aria-expanded={open} aria-label={w.connecting ? "Connecting wallet" : "Connect wallet"}>
         <DrawnIcon name="icon-wallet" />
         <span className="wallet-text">
           <span>{w.connecting ? "Connecting…" : "Connect wallet"}</span>

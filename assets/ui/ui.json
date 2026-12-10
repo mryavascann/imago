@@ -61,6 +61,17 @@
         "file": "building-arena.png",
         "width": 696,
         "height": 520
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 48,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAYAAgAAAAAAB8AHwAAAAAAH/APcAAAAAAf8A/wAAAAAB/AD/AAAAEAGAAJwIAAA+AYAAgA8AAB/hgACAD4AAH/GAAIAP8AAfg///4A/wABAP///wCfAAEH////8IAAAT/////8gAABf/////+AAAP//////8AAB///////4AAH///////gAA////////AAD///////8AAP///////wAA////////AAD///////8ABP///////+AH////////4Af////////gD/////////AP////////+B/////////4H/////////g/////////+D/////////8H/////////wf////////+B/////////4D/////////AB////////4AB////////AAH///////4AAf//////+AAA///////gAAAf/////wAAAAH////8AAAAAAP//gAAAAAAAD+AAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "bounds": {
+        "x": 28,
+        "y": 28,
+        "width": 639,
+        "height": 464
       }
     },
     "building-arena-hover": {
@@ -71,6 +82,17 @@
         "file": "building-arena-hover.png",
         "width": 696,
         "height": 520
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 48,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAeAB4AAAAAAD/gH4AAAAAAP/Af8AAAAAA/8B/4AAAAAD/gH/gAAAPgP4Af8OAAA/g4ABwB+AAD/jgAHAH/AAP/PP8+Af8AA/7///8B/wAD/////+H/AAO//////cwAA///////wAAD///////AAAf//////+AAD///////8AAP///////wAA////////AAH///////+AAf///////4AB////////gAP////////AB/////////AP////////8A/////////wH/////////gf////////+D/////////8P/////////w//////////D/////////8P/////////w//////////B/////////4H/////////gH////////8AH////////gAP///////8AA////////gAB///////4AAB//////8AAAB//////AAAAAA////gAAAAAAf/wAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "bounds": {
+        "x": 23,
+        "y": 26,
+        "width": 650,
+        "height": 472
       }
     },
     "building-hall": {
@@ -81,6 +103,17 @@
         "file": "building-hall.png",
         "width": 696,
         "height": 656
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 60,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAA8AAAAAAAAADwAAAAAAAAAfgAAAAAAAAD/AAAAAAAAAf+AAAAAAAAH/+AAAAAAAA//8AAAAAABP//9AAAAAAH////gAAAAD////8AAAAAP////8AAAAA/////wAAAAP/////yAAAB//////4AAAf//////gAAH///////gAA////////AAD///////8AAP///////wAAP//////+AAB///////8AAP///////wAAP//////+AAA/P///+PYAAG8v///w/gAAb3/4A/74AAAP/+fj//gAAA////v/+AAAD///+//wAAA////7//AAAB////v/8AAAH9////PwAAAfD///8PgAAA//////+AAAD///+//4AAAP7///9/AAAA/v////8AAAD//////wAAEP//////LAAd//////+4AD////////wAf////////QB/////////Af////////+B/////////4P/////////w//////////B/////////4D/////////ABf///////gAB///////8AAD///////AAAB//////gAAAAA///wAAAAAAAH/AAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "bounds": {
+        "x": 29,
+        "y": 28,
+        "width": 639,
+        "height": 599
       }
     },
     "building-hall-hover": {
@@ -91,6 +124,17 @@
         "file": "building-hall-hover.png",
         "width": 696,
         "height": 656
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 60,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAB+AAAAAAAAAH4AAAAAAAAA/wAAAAAAAAH/gAAAAAAAB//gAAAAAAAP//AAAAAAAD///AAAAAAD////wAAAAAf////gAAAAD/////AAAAAf////8AAAAD/////4AAAAf/////+AAAH//////8AAA///////4AAP///////wAB////////gAH///////+AAP///////4AA////////AAD///////8AAP///////wAA////////AAB///////8AAH///////gAAf//////8AAAf//////wAAB//////+AAAP//////4AAA///////gAAD//////+AAAP//////4AAA///////wAAB///////AAAH//////8AAAf//////gAAB//////+AAAH//////4AAH////////AA////////8AH////////4A/////////4H/////////g//////////D/////////8P/////////w//////////D/////////8H/////////gH////////4AD////////AAH///////wAAH//////8AAAD/////8AAAAAB//4AAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "bounds": {
+        "x": 23,
+        "y": 23,
+        "width": 650,
+        "height": 611
       }
     },
     "building-lab": {
@@ -101,6 +145,17 @@
         "file": "building-lab.png",
         "width": 696,
         "height": 646
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 59,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAcAAAAAAAAABwAAAAAAAAA/4AAAAAAAA//8AAAAAAAP//+AAAAAAD///8AAAAAAf///8AAAAAD////4AAAAA/////wAAAAD/////gAAAAf/////AAAAD/////+AAAAf/////4AAAB//////wAAAP//////AAAA//////+AAAD//////4AAAf//////gAAD///////AAAP//////8AAA///////wAAD///////AAAP//////8AAAf//////wAAB//////+AAAH//////4AAAf//////gAAB//////+AAAH//////4AAAf//////ngAB//////+cAAX//////7wAD///////vAAP///////8AH////////gAf////////wA/////////gH////////4A/////////wD/////////gf////////+B/////////8P/////////w/////////+B/////////4D/////////AB////////wAH////////AAf///////4AAH///////AAAH//////gAAAH////9gAAAAAY//+AAAAAAAAf/AAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "bounds": {
+        "x": 29,
+        "y": 28,
+        "width": 639,
+        "height": 589
       }
     },
     "building-lab-hover": {
@@ -111,6 +166,17 @@
         "file": "building-lab-hover.png",
         "width": 696,
         "height": 646
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 59,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAA+AAAAAAAAAH8AAAAAAAAH//AAAAAAAD///AAAAAAAf///AAAAAAH///+AAAAAA////+AAAAAP////8AAAAB/////4AAAAH/////wAAAA//////gAAAH/////+AAAAf/////8AAAD//////wAAAP//////gAAB//////+AAAH//////8AAA///////wAAD///////gAAP//////+AAA///////4AAD///////gAAP//////+AAA///////4AAD///////AAAH//////8AAAf//////wAAB///////AAAH//////8wAAf///////gAD///////+AA////////4AH////////gA////////+AH////////8Af////////4D/////////gP////////+B/////////4H/////////g//////////D/////////8P/////////w//////////D/////////8H/////////gH////////4AP////////AAf///////8AA////////gAAf//////4AAAf/////8AAAAP////AAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "bounds": {
+        "x": 24,
+        "y": 23,
+        "width": 649,
+        "height": 601
       }
     },
     "building-nest": {
@@ -121,6 +187,17 @@
         "file": "building-nest.png",
         "width": 696,
         "height": 679
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 62,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAAAAAAAGAAAAAAAAAA/AAAAAAAAAD/AAAAAAAAAP/8AAAAAAAA//wAAAAAAAD/+AAAAAAAAf/wAAAAAAAD//AAAAAAAAP/+AAAAMx8Y4f4AAIA///zAAAAA4B///8AAAADn/////gAAAO/////+AAAB//////4AAAAf/////0AAAH//////0AABf//////wAAH//////+AAAf//////wAAB///////jAAH///////cAM3//////9wA5///////H8Dv//////+fwev//////7+A/f//////YAA9//////7EAA///////vwAB//////9/gDj//////+PAf///////4AD7///////AAAc//////gAADwf////wAAAOAf///+AAAAwA////4AAAAAB////GAAAAGH///74AAAANf////wAAAAf/////SAADX/////9YAAH///////AAA///////+AAP////////AB////////8AP////////4B/////////gH////////+AP////////4AP///////+AAP///////AAAH//////8AAAf/////+AAAAH////+AAAAAAB//4AAAAAAAA/gAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "bounds": {
+        "x": 28,
+        "y": 28,
+        "width": 640,
+        "height": 622
       }
     },
     "building-nest-hover": {
@@ -131,6 +208,17 @@
         "file": "building-nest-hover.png",
         "width": 696,
         "height": 679
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 62,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAPgAAAAAAAAA/wAAAAAAAAD/wAAAAAAAAf/8AAAAAAAB//wAAAAAAAH//AAAAAAAA//4AAAAAAAH//gAAAAMfAf//AAAAP//99/8AAMB////g/gAB4/////gAAAH//////gAAAf//////AAAB//////+AAAD//////+AAAP//////8AAB///////wAAP///////AAA///////8AAD///////3ADP///////8Ae////////8B/////////8H/////////wf////////+B/////////wD////////+AD////////4AH////////wH/////////A////////8cD////////gAH///////4AADz/////8AAAPB/////gAAA4B////8AAAAAD/////AAAAH/////8AAAAf/////wAAAB//////+AAD///////8AAP///////wAB////////wAf////////AD////////+Af////////4B/////////wH/////////Af////////4A/////////AA////////wAAf//////+AAA///////gAAA//////4AAAAf////AAAAAAAH//AAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "bounds": {
+        "x": 27,
+        "y": 24,
+        "width": 642,
+        "height": 633
       }
     },
     "building-notes": {
@@ -141,6 +229,17 @@
         "file": "building-notes.png",
         "width": 696,
         "height": 751
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 69,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAMAAAAAAAAAB4AAAAAAAAAfgA8AAAAAAD+AfwAAAAAAP8f/AAAAAAA///8AAAAAAD///4AAAAAD////gAAAf//////AAAB//////+AAAH//////8AAAf//////wAAD///////gAAf///////AAB///////8AAP///////wAB///////8AAP///////gAA///////8AAB///////gAAA//////+AAAP//////wAAB///////AAAHv/////8AAAO//////wAAB9//////IAAP//////9gAA///////2AAB///////8AAH3//////wAAff/////4AAB9//////gAAH3/////8AAAEf/////wAAAB//////AAAAH//////AAAAf/////8AAAB//////wAAAH//////AAAAf/////wAAAB//////AAAAH////z8AAAAf///gPwAAAD///AA/cAAAf//gAD/wAAB//gAcv/AAAH/gAD//8AAAP8IL///9gAAfzz////8AAR///////4ABv///////wAD////////gG/////////Af////////8D/////////gf////////8D/////////gP////////wAf///////gAA///////+AAAH//////gAAAH/////4AAAAP/+P/wAAAAAB/gAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "bounds": {
+        "x": 29,
+        "y": 28,
+        "width": 638,
+        "height": 694
       }
     },
     "building-notes-hover": {
@@ -151,6 +250,17 @@
         "file": "building-notes-hover.png",
         "width": 696,
         "height": 751
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 69,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAeAAAAAAAAAD8AGAAAAAAA/wD+AAAAAAD/D/4AAAAAAf///gAAAAAB///+AAAAAAf///8AAAAP/////wAAAf//////gAAD///////AAAP//////8AAA///////4AAH///////wAA////////gAD///////+AAf///////4AD////////AAP///////wAB///////+AAD///////wAAH//////+AAAf//////4AAB///////gAAH//////+AAAf//////4AAD///////8AAP///////wAA////////AAD///////8AAP///////wAA///////+AAD///////wAAP//////+AAAf//////4AAAD//////gAAAP//////AAAAf/////8AAAB//////wAAAH//////AAAAf/////8AAAB//////gAAAP/////+AAAA////8f/AAAH///4A/+AAAf//4GH/4AAB//8B///gAAH/8B///+AAAf+cf////gAA///////+AAf///////8AD////////4AP////////wP/////////A/////////8H/////////w/////////+D/////////wP////////8A////////+AB////////AAB///////4AAAf/////+AAAAf////+AAAAAf/4f8AAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "bounds": {
+        "x": 24,
+        "y": 26,
+        "width": 648,
+        "height": 702
       }
     },
     "building-ranked-locked": {
@@ -161,6 +271,17 @@
         "file": "building-ranked-locked.png",
         "width": 696,
         "height": 674
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 62,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAHwAAAAAAAAD/8AAAAAAAE//4AAAAAABf//gAAAAAAP///wAAAAAH////kAAAAA/////8AAAAB/////wAAAAf/////AAAAB/////8AAAAD/////4AAAAf/////gAAAB//////AAAAH/////8AAAA//////wAAAD//////AAAAP/////+AAAB//////4AAAH//////gAAA///////AAAD//////8AAAP//////wAAA///////gAAB//////+AAAH//////4AAAf//////AAAB//////8AAAH//////wAAAf//////AAAH//////+AAAf//////4AAB///////wAAH//////8AAAH//////wAAA///////gAAD//////+AADH//////4AAcf//////AAB///////8IAD///////zgAP///////cAA///////94Af////////AB////////8AH////////8A/////////wH/////////A/////////+B/////////wD/////////gD/////////AP////////8Af////////gAB///////4AAB//////4AAAD//////AAAAA////vwAAAAAAAPgAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "bounds": {
+        "x": 29,
+        "y": 28,
+        "width": 638,
+        "height": 617
       }
     },
     "building-ranked-locked-hover": {
@@ -171,6 +292,17 @@
         "file": "building-ranked-locked-hover.png",
         "width": 696,
         "height": 674
+      },
+      "mask": {
+        "cols": 64,
+        "rows": 62,
+        "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAA/+AAAAAAAAP/+AAAAAAAf//8AAAAAAD///4AAAAAA////4AAAAAP/////AAAAB/////8AAAAH/////4AAAAf/////gAAAB/////+AAAAH/////8AAAAf/////wAAAD//////AAAAP/////+AAAB//////4AAAH//////gAAAf/////+AAAD//////8AAAP//////wAAA///////AAAD//////8AAAP//////4AAA///////gAAD//////+AAAP//////4AAA///////gAAD//////+AAAP//////4AAB///////gAAH///////AAAf//////8AAB///////wAAH///////AAAf//////4AAB///////gAAH//////+AAH///////4AAf///////gAB///////+4AH////////gAf///////+AH////////4Af////////gD////////+AP////////8B/////////wP/////////g/////////+D/////////4H/////////wH/////////AP////////8A/////////wA////////+AAH///////gAAH//////gAAAH/////4AAAAAAH/88AAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "bounds": {
+        "x": 25,
+        "y": 22,
+        "width": 647,
+        "height": 630
       }
     },
     "button": {
@@ -344,6 +476,16 @@
         "y": 482,
         "width": 409,
         "height": 198
+      }
+    },
+    "dot-notify": {
+      "file": "ui/dot-notify.png",
+      "width": 64,
+      "height": 64,
+      "source": {
+        "file": "dot-notify.png",
+        "width": 64,
+        "height": 64
       }
     },
     "egg-1": {
@@ -766,6 +908,16 @@
         "height": 40
       }
     },
+    "icon-album": {
+      "file": "ui/icon-album.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-album.png",
+        "width": 128,
+        "height": 128
+      }
+    },
     "icon-arena": {
       "file": "ui/icon-arena.png",
       "width": 96,
@@ -986,6 +1138,36 @@
         "height": 128
       }
     },
+    "icon-minus": {
+      "file": "ui/icon-minus.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-minus.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-motion-off": {
+      "file": "ui/icon-motion-off.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-motion-off.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-motion-on": {
+      "file": "ui/icon-motion-on.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-motion-on.png",
+        "width": 128,
+        "height": 128
+      }
+    },
     "icon-nav-help": {
       "file": "ui/icon-nav-help.png",
       "width": 96,
@@ -1022,6 +1204,16 @@
       "height": 96,
       "source": {
         "file": "icon-nav-watch.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-plus": {
+      "file": "ui/icon-plus.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-plus.png",
         "width": 128,
         "height": 128
       }
@@ -1208,6 +1400,16 @@
         "height": 64
       }
     },
+    "ribbon-coming-next": {
+      "file": "ui/ribbon-coming-next.png",
+      "width": 260,
+      "height": 60,
+      "source": {
+        "file": "ribbon-coming-next.png",
+        "width": 260,
+        "height": 60
+      }
+    },
     "round-plaque": {
       "file": "ui/round-plaque.png",
       "width": 256,
@@ -1234,6 +1436,66 @@
         "height": 301
       }
     },
+    "sign-arena": {
+      "file": "ui/sign-arena.png",
+      "width": 360,
+      "height": 166,
+      "source": {
+        "file": "sign-arena.png",
+        "width": 360,
+        "height": 166
+      }
+    },
+    "sign-hall": {
+      "file": "ui/sign-hall.png",
+      "width": 360,
+      "height": 166,
+      "source": {
+        "file": "sign-hall.png",
+        "width": 360,
+        "height": 166
+      }
+    },
+    "sign-lab": {
+      "file": "ui/sign-lab.png",
+      "width": 360,
+      "height": 166,
+      "source": {
+        "file": "sign-lab.png",
+        "width": 360,
+        "height": 166
+      }
+    },
+    "sign-nest": {
+      "file": "ui/sign-nest.png",
+      "width": 360,
+      "height": 166,
+      "source": {
+        "file": "sign-nest.png",
+        "width": 360,
+        "height": 166
+      }
+    },
+    "sign-notes": {
+      "file": "ui/sign-notes.png",
+      "width": 360,
+      "height": 166,
+      "source": {
+        "file": "sign-notes.png",
+        "width": 360,
+        "height": 166
+      }
+    },
+    "sign-ranked": {
+      "file": "ui/sign-ranked.png",
+      "width": 360,
+      "height": 166,
+      "source": {
+        "file": "sign-ranked.png",
+        "width": 360,
+        "height": 166
+      }
+    },
     "sign-small": {
       "file": "ui/sign-small.png",
       "width": 360,
@@ -1243,7 +1505,13 @@
         "width": 360,
         "height": 126
       },
-      "caps": 72
+      "caps": 72,
+      "text": {
+        "x": 44,
+        "y": 32,
+        "width": 272,
+        "height": 84
+      }
     },
     "slider-knob": {
       "file": "ui/slider-knob.png",

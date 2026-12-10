@@ -27,7 +27,9 @@ export function StatRail({
   const rail = uiPart(ui, "socket-rail");
   const railUrl = uiUrl(ui, "socket-rail");
   const token = uiUrl(ui, "point-token");
-  const plaque = uiUrl(ui, "round-plaque");
+  // the drawn − / + buttons (icon-minus / icon-plus); a glyph in Lilita stands in if one is missing
+  const minus = uiUrl(ui, "icon-minus");
+  const plus = uiUrl(ui, "icon-plus");
   const sockets = (rail?.sockets as [number, number][] | undefined) ?? Array.from({ length: 8 }, (_, k) => [((k + 0.5) / 8) * 900, 33] as [number, number]);
   const width = rail?.width ?? 900;
   const height = rail?.height ?? 67;
@@ -94,8 +96,7 @@ export function StatRail({
         disabled={disabled || value <= 0}
         onClick={() => onChange(Math.max(0, value - 1))}
       >
-        {plaque && <img src={plaque} alt="" draggable={false} />}
-        <span aria-hidden="true">−</span>
+        {minus ? <img src={minus} alt="" draggable={false} /> : <span aria-hidden="true">−</span>}
       </button>
       <div
         ref={ref}
@@ -136,8 +137,7 @@ export function StatRail({
         disabled={disabled || value >= max}
         onClick={() => onChange(value + 1)}
       >
-        {plaque && <img src={plaque} alt="" draggable={false} />}
-        <span aria-hidden="true">+</span>
+        {plus ? <img src={plus} alt="" draggable={false} /> : <span aria-hidden="true">+</span>}
       </button>
       <span className="stat-value" aria-hidden="true">
         {value}

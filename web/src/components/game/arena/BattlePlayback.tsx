@@ -134,7 +134,7 @@ export function BattlePlayback({
             <button type="button" onClick={() => setReport(true)} aria-expanded={report}>
               <DrawnIcon name={["icon-history", "icon-nav-notes"]} /> Battle report
             </button>
-            <button type="button" className="link replay-link" onClick={replay}>
+            <button type="button" className="replay-link" onClick={replay}>
               Replay
             </button>
           </div>

@@ -26,7 +26,7 @@ export function sceneFor(pathname: string): Scene {
   if (path === "/") return S("village", "bare", "Village", null);
   switch (head) {
     case "nest":
-      return S("nest", "window", "Nest", "nest");
+      return S("nest", "bare", "Nest", "nest");
     case "setup":
       return S("setup", "window", arg ? `Arena · prepare creature #${arg}` : "Arena", "arena");
     case "arena":

@@ -1,23 +1,31 @@
-// Nest (/): the game's home. The current creature comes first with ONE primary action (watch the last battle,
-// prepare the next one, or finish); then the other creatures, the album and the pool. A battle on its way gets a
-// banner. Hatching is the primary action only when no creature is in play: a wallet that never hatched starts its
-// FIRST GAME (mode 0: six tutorial-guided battles; the intro plays while the encryption library loads), everyone
-// else hatches for free play (mode 1).
+// The Nest (/nest): a PLACE, not a page. The painted nest clearing (assets/scenes/nest*.webp + nest*.json) fills the
+// frame; the creature in play stands at the scene's foot point with its drawn idle frames (or the egg stands there and
+// hatches in the scene). A small HUD plate carries the creature's hearts and record; ONE primary action sits in the calm
+// band at the bottom (connect, start the first game, hatch, or the next battle); the album is the painted shelf on the
+// left (icon + "Album") and opens a panel inside the scene. Nothing scrolls the page: panels scroll inside.
+//
+// Hatching is the primary action only when no creature is in play: a wallet that never hatched starts its FIRST GAME
+// (mode 0: six tutorial-guided battles; the intro plays while the encryption library loads), everyone else hatches for
+// free play (mode 1).
 import { useEffect, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
+import { mirrorFor } from "../../art/manifest";
+import { useNestArt } from "../../art/nestScene";
+import { usePortrait } from "../../art/village";
 import { CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { CardFrame } from "../../components/game/CardFrame";
 import { ConnectButton } from "../../components/game/ConnectButton";
 import { ClassStamp, DrawnIcon, DrawnPart } from "../../components/game/drawn";
-import { verifiedCache } from "../../game/cache";
-import { GameNav } from "../../components/game/GameNav";
-import { MiniStage } from "../../components/game/MiniStage";
+import { EggSequence } from "../../components/game/EggSequence";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
+import { usePrefersReducedMotion } from "../../components/game/motion";
 import { NatureButton } from "../../components/game/NatureButton";
 import { PoppedStamp } from "../../components/game/Popped";
 import { TutorialIntro } from "../../components/game/tutorial/Tutorial";
+import { Sprite, Still, useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { preloadFhe } from "../../fhe/sdk";
+import { verifiedCache } from "../../game/cache";
 import { battleFlow } from "../../game/battleFlow";
 import { noteCreatedId, readPoolCounts, readStock, readTotals } from "../../game/chain";
 import { rowState, type Row } from "../../game/myCreatures";
@@ -37,12 +45,14 @@ function primaryAction(r: Row, s: ReturnType<typeof rowState>): { label: string;
   if (s.projected.status === "fled") return { label: "Retire (it fled)", to: `/setup/${c.id}` };
   if (s.projected.battlesPlayed >= LIFESPAN) return { label: isFirstGame(c) ? "Finish the first game" : "Retire", to: `/setup/${c.id}` };
   if (r.rivalActive === false && c.lastBattleSettled) return { label: "Pick a new rival", to: `/setup/${c.id}` };
-  return { label: `Prepare battle ${s.projected.battlesPlayed + 1}`, to: `/setup/${c.id}` };
+  return { label: `Battle ${s.projected.battlesPlayed + 1}`, to: `/setup/${c.id}` };
 }
 
 export function Nest() {
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
+  const portrait = usePortrait();
+  const art = useNestArt(portrait);
   const flow = useStore(battleFlow);
   const pool = useAsync(() => Promise.all([readPoolCounts(), readTotals(), readStock()]), []);
   useInterval(pool.reload, 30_000);
@@ -50,6 +60,8 @@ export function Nest() {
   const firstOpen = useFirstGameOpen(wallet?.account);
   const hatch = useTx();
   const [intro, setIntro] = useState(false);
+  const [albumOpen, setAlbumOpen] = useState(false);
+  const [poolOpen, setPoolOpen] = useState(false);
   useEffect(preloadFhe, []);
   const [lastMode, setLastMode] = useState<number>(MODE_FREE);
   // "Connect wallet to start": once connected and its first game is known to be open, the intro opens by itself
@@ -84,76 +96,148 @@ export function Nest() {
     if (ev) setTimeout(() => navigate(`/setup/${Number(ev.id)}`, { viewTransition: true }), 2600);
   };
   const noRivals = hatch.error?.code === "NoRivals";
-  const hatchIsPrimary = !current && !inFlight;
   // the egg follows the hatch transaction: whole while signing, cracking once sent, broken when confirmed
   const phase = hatch.status?.phase;
   const eggStage: 1 | 2 | 3 | 4 = phase === "done" ? 4 : phase === "confirmed" ? 3 : phase === "sent" ? 2 : 1;
   const hatching = hatch.busy || phase === "done";
+  // the egg stands in the scene while no creature is in play, and while one hatches
+  const showEgg = !current || hatching;
+  const hatchIsPrimary = !current && !inFlight;
+  const loading = !!wallet && mine.loading && !mine.data;
 
-  const hatchButton = !wallet ? (
-    <ConnectButton label="Connect wallet to start" className={hatchIsPrimary ? "primary big" : ""} onChoose={() => setStartAfterConnect(true)} />
-  ) : firstGame ? (
-    <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy} onClick={() => setIntro(true)}>
-      {hatch.busy ? "Hatching…" : "Start your first game"}
-    </button>
-  ) : (
-    <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy || firstOpen.loading} onClick={() => void onHatch(MODE_FREE)}>
-      {hatch.busy ? "Hatching…" : hatchIsPrimary ? "Hatch an egg (free play)" : "Hatch another egg (free play)"}
-    </button>
-  );
+  const s = current ? rowState(current) : null;
+  const action = current && s ? primaryAction(current, s) : null;
+
+  const hatchButton = (primary: boolean) =>
+    !wallet ? (
+      <ConnectButton label="Connect wallet to start" className={primary ? "primary big" : ""} onChoose={() => setStartAfterConnect(true)} />
+    ) : firstGame ? (
+      <button className={primary ? "primary big" : ""} disabled={!ready || hatch.busy} onClick={() => setIntro(true)}>
+        {hatch.busy ? "Hatching…" : "Start your first game"}
+      </button>
+    ) : (
+      <button className={primary ? "primary big" : ""} disabled={!ready || hatch.busy || firstOpen.loading} onClick={() => void onHatch(MODE_FREE)}>
+        {hatch.busy ? "Hatching…" : primary ? "Hatch an egg" : "Hatch another egg (free play)"}
+      </button>
+    );
+
+  const L = art.layout;
+  const stageVars = {
+    "--foot-x": `${L.foot.x}%`,
+    "--foot-y": `${L.foot.y}%`,
+    "--ch": L.creatureHeight,
+    "--eh": L.eggHeight,
+    "--calm-top": `${L.calm.top}%`,
+    "--calm-bottom": `${100 - L.calm.bottom}%`,
+  } as CSSProperties;
+  const shelf = { left: `${L.album.box.left}%`, top: `${L.album.box.top}%`, width: `${L.album.box.right - L.album.box.left}%`, height: `${L.album.box.bottom - L.album.box.top}%` } as CSSProperties;
+  const words = hatchIsPrimary
+    ? {
+        title: firstGame ? "Your first game" : "Start a career",
+        line: hatching
+          ? eggStage === 4
+            ? "It hatched!"
+            : "Hatching…"
+          : firstGame
+            ? "Six battles, a short lesson before each."
+            : "Free play: one transaction hatches the egg; your first rival is picked at once.",
+      }
+    : null;
 
   return (
-    <section className="page nest">
-      {current && current.c.battlesPlayed > 0 && <GameNav home where={`Nest · creature #${current.c.id}`} notes={current.c} />}
+    <div className={`nest-place ${portrait ? "portrait" : "landscape"}`} style={stageVars}>
+      <h1 className="visually-hidden">Nest</h1>
+      {/* the painted place, cover-fitted like the village; the creature, the egg and the shelf are placed in it */}
+      <div className="nest-stage">
+        <img className="nest-bg" src={art.image} alt="" draggable={false} />
+        <button type="button" className="icon-btn nest-shelf" style={shelf} onClick={() => setAlbumOpen(true)} aria-haspopup="dialog" aria-label={`Album: ${album.length} card${album.length === 1 ? "" : "s"}`}>
+          <span className="nest-shelf-sign">
+            <DrawnIcon name={["icon-album", "icon-history"]} />
+            <span>Album</span>
+            {album.length > 0 && <span className="nest-shelf-count">{album.length}</span>}
+          </span>
+        </button>
+        <div className="nest-foot" aria-hidden={!showEgg && !current ? true : undefined}>
+          <DrawnPart name="ground-shadow" className="nest-shadow" />
+          {showEgg ? (
+            <EggSequence stage={hatching ? eggStage : 1} className={`nest-egg ${hatching ? "hatching" : ""}`} />
+          ) : (
+            current && <NestCreature row={current} />
+          )}
+        </div>
+      </div>
 
-      {inFlight && (
-        <div className="notice resume">
+      {/* top HUD: the way back, the creature's plate; small drawn buttons on the right */}
+      <div className="nest-hud-top">
+        <Link to="/" className="icon-btn hud-chip nest-back" viewTransition>
+          <DrawnIcon name={["icon-back", "icon-nav-nest"]} />
+          <span>Village</span>
+        </Link>
+        {current && s && <CreaturePlate row={current} />}
+      </div>
+      <div className="nest-hud-tools">
+        {current && current.c.battlesPlayed > 0 && <HudLink to="/notes" icon="icon-nav-notes" label="Battle notes" />}
+        {current && <HudLink to={`/card/${current.c.id}`} icon="icon-trophy" label={`Card of creature #${current.c.id}`} />}
+        <HudLink to="/how-to-play" icon="icon-nav-help" label="How to play" />
+        <HudLink to="/hall" icon={["icon-leaderboard", "icon-trophy"]} label="Hall of verified careers" />
+        {pool.data && (
+          <button type="button" className="tag pool-tag" data-testid="pool-counter" aria-expanded={poolOpen} onClick={() => setPoolOpen((o) => !o)}>
+            {pool.data[0].players + pool.data[0].seeds} in the pool
+          </button>
+        )}
+        {poolOpen && pool.data && (
+          <div className="nest-pop panel slim pop-in" role="dialog" aria-label="The pool">
+            <p className="small">
+              <strong>{pool.data[0].players}</strong> player creatures and <strong>{pool.data[0].seeds}</strong> seed creatures are waiting to be challenged (
+              {pool.data[0].unevolved} unevolved, {pool.data[0].evolved} evolved). <strong>{pool.data[2].count}</strong> sealed hatchlings are waiting to be
+              reserved by a first game. {pool.data[1].creatures} hatched so far, {pool.data[1].battles} battles fought, {pool.data[1].radiant} Radiant evolutions.
+            </p>
+            <button onClick={() => setPoolOpen(false)}>Close</button>
+          </div>
+        )}
+      </div>
+
+      {inFlight ? (
+        <div className="nest-banner panel slim pop-in">
           A battle of creature #{inFlight.creatureId} is on its way ({inFlight.action.phase.replace("-", " ")}).{" "}
           <Link className="button primary" to="/arena/pending">
             Follow it in the Arena →
           </Link>
         </div>
-      )}
+      ) : null}
 
-      {wallet && mine.loading && !mine.data && <Waiting text="Looking up the creatures this wallet hatched…" />}
-      {wallet && mine.error ? <ErrorBox error={mine.error} onRetry={mine.reload} /> : null}
-
-      {current && <CurrentCreature row={current} />}
-
-      {intro && firstGame && !hatching ? (
-        <TutorialIntro onDone={() => void onHatch(MODE_FIRST_GAME)} />
-      ) : (
-        <div className={`hatch-block ${hatchIsPrimary ? "nest-scene" : ""}`}>
-          {hatchIsPrimary && (
-            <>
-              <MiniStage arena={1} egg={hatching ? eggStage : 1} className={`nest-egg-stage ${hatching ? "hatching" : ""}`} label={hatching ? "Your egg is hatching" : "An egg in the nest"}>
-                <div className="ms-words">
-                  <h1 className="scene-title">{firstGame ? "Your first game" : "Start a career"}</h1>
-                  <p className="scene-line">
-                    {hatching
-                      ? eggStage === 4
-                        ? "It hatched!"
-                        : "Hatching…"
-                      : firstGame
-                        ? "Six battles, a short lesson before each."
-                        : "One transaction hatches the egg; your first rival is picked at once."}
-                  </p>
-                </div>
-              </MiniStage>
-              <div className="scene-actions">
-                {hatchButton}
-              </div>
-              <p className="scene-links">
-                <Link to="/how-to-play">How to play</Link> · <Link to="/watch">Watch a verified career</Link>
-              </p>
-            </>
+      {/* bottom band: the words of the moment and ONE primary action */}
+      <div className="nest-bottom">
+        {words && (
+          <div className="nest-words">
+            <h2 className="scene-title">{words.title}</h2>
+            <p className="scene-line">{words.line}</p>
+          </div>
+        )}
+        <div className="nest-actions">
+          {loading ? (
+            <Waiting text="Looking up the creatures this wallet hatched…" />
+          ) : hatchIsPrimary ? (
+            hatchButton(true)
+          ) : action ? (
+            <Link className="button primary big" to={action.to} viewTransition>
+              {action.label} →
+            </Link>
+          ) : null}
+          {!loading && current && s?.pending.kind === "read" && (
+            <Link className="button" to={`/arena/${s.pending.battleId}`}>
+              Replay battle {s.pending.battleNo}
+            </Link>
           )}
-          {!hatchIsPrimary && (
-            <div className="row hatch-row">
-              {hatchButton}
-            </div>
-          )}
+          {!loading && !hatchIsPrimary && wallet && !firstGame && hatchButton(false)}
+        </div>
+      </div>
+
+      {/* the transaction and its problems, over the scene */}
+      {!!(hatch.status || hatch.error || (wallet && !ready) || (wallet && mine.error)) && !intro && (
+        <div className="nest-status">
           {wallet && <WalletHint action="hatch an egg" />}
+          {wallet && mine.error ? <ErrorBox error={mine.error} onRetry={mine.reload} /> : null}
           {hatch.status && !noRivals && <StatusBar title="Hatch" status={hatch.status} first="awaiting-signature" withDecrypt={false} />}
           {noRivals && (
             <div className="notice">
@@ -166,109 +250,121 @@ export function Nest() {
               </button>
             </div>
           )}
-          {hatch.error && !noRivals && <ErrorBox error={hatch.error} onRetry={() => void onHatch(lastMode)} />}
+          {!!hatch.error && !noRivals && <ErrorBox error={hatch.error} onRetry={() => void onHatch(lastMode)} />}
+        </div>
+      )}
+      {!!pool.error && !pool.data ? (
+        <div className="nest-status">
+          <ErrorBox error={pool.error} onRetry={pool.reload} />
+        </div>
+      ) : null}
+
+      {intro && firstGame && !hatching && (
+        <div className="nest-overlay" role="presentation">
+          <TutorialIntro onDone={() => void onHatch(MODE_FIRST_GAME)} />
         </div>
       )}
 
-      {wallet && others.length > 0 && (
-        <>
-          <h2>Also in play</h2>
-          <div className="creature-list">
-            {others.map((r) => (
-              <CreatureRow key={r.c.id} row={r} />
-            ))}
-          </div>
-        </>
-      )}
-      {wallet && mine.data && mine.data.length === 0 && !firstGame && <p className="muted">No creatures yet. Hatch an egg to start a career.</p>}
-      {album.length > 0 && (
-        <>
-          <h2>Album</h2>
-          <ul className="album-grid stagger">
-            {[...album]
-              .sort((a, b) => b.c.id - a.c.id)
-              .map((r, i) => (
-                <AlbumCard key={r.c.id} row={r} index={i} />
-              ))}
-          </ul>
-        </>
-      )}
-
-      <div className="pool">
-        {pool.data ? (
-          <details className="pool-details">
-            <summary>
-              <span className="tag pool-tag" data-testid="pool-counter">
-                <DrawnIcon name="icon-trophy" /> {pool.data[0].players + pool.data[0].seeds} in the pool · {pool.data[1].battles} battles fought
-              </span>
-            </summary>
-            <p className="small">
-              <strong>{pool.data[0].players}</strong> player creatures and <strong>{pool.data[0].seeds}</strong> seed creatures are waiting to be challenged (
-              {pool.data[0].unevolved} unevolved, {pool.data[0].evolved} evolved). <strong>{pool.data[2].count}</strong> sealed hatchlings are waiting to be
-              reserved by a first game. {pool.data[1].creatures} hatched so far, {pool.data[1].radiant} Radiant evolutions.
-            </p>
-          </details>
-        ) : pool.error ? (
-          <ErrorBox error={pool.error} onRetry={pool.reload} />
-        ) : (
-          <Waiting text="Reading the pool from Sepolia…" />
-        )}
-      </div>
-    </section>
+      {albumOpen && <AlbumPanel album={album} others={wallet ? others : []} onClose={() => setAlbumOpen(false)} />}
+    </div>
   );
 }
 
-function CurrentCreature({ row }: { row: Row }) {
+function HudLink({ to, icon, label }: { to: string; icon: string | readonly string[]; label: string }) {
+  return (
+    <Link to={to} className="icon-btn hud-btn nest-tool" title={label} aria-label={label} viewTransition>
+      <DrawnIcon name={icon} />
+    </Link>
+  );
+}
+
+/** The creature in play, standing at the scene's foot point with its drawn idle frames. */
+function NestCreature({ row }: { row: Row }) {
+  const { manifest } = useManifest();
+  const reduced = usePrefersReducedMotion();
+  const art = artOf(row.c);
+  const name = useArtName(art.ref);
+  if (!manifest) return null;
+  return (
+    <div className="nest-hero" role="img" aria-label={`${name} #${row.c.id} in the ${isFirstGame(row.c) ? "first game" : "nest"}`}>
+      {art.look === "plain" ? (
+        <Sprite creature={art.ref} look="plain" action="idle" mirror={mirrorFor(manifest, art.ref, "left")} paused={reduced} className="nest-hero-sprite" />
+      ) : (
+        <Still creature={art.ref} look={art.look} mirror={mirrorFor(manifest, art.ref, "left")} className="nest-hero-sprite" />
+      )}
+    </div>
+  );
+}
+
+/** The small HUD plate: name, hearts, record, the one line that matters now, and the nature button. */
+function CreaturePlate({ row }: { row: Row }) {
   const { c } = row;
   const s = rowState(row);
   const art = artOf(c);
   const name = useArtName(art.ref);
-  const action = primaryAction(row, s);
   return (
-    <article className="panel current-creature">
-      <MiniStage
-        arena={c.arena}
-        me={{ ref: art.ref, look: art.look, animate: art.look === "plain" }}
-        className="current-stage"
-        label={`${name} #${c.id} in the ${isFirstGame(c) ? "first game" : "nest"}`}
-      >
-        <span className="ms-name">
-          {name} <small>#{c.id}</small>
-        </span>
-      </MiniStage>
-      <div className="creature-info">
-        <p className="eyebrow">{isFirstGame(c) ? "Your first game" : "Your current creature"}</p>
-        <p className="current-hearts">
-          <HeartsDisplay view={s.hearts} />
-        </p>
-        <p className="current-record">
-          <span className="tag">
-            Battle {s.projected.battlesPlayed}/{LIFESPAN}
-          </span>{" "}
-          <span className="tag">
-            <DrawnIcon name="icon-trophy" /> {s.projected.wins} won
-          </span>
-        </p>
-        {s.pending.kind !== "none" && <p className={s.pending.kind === "unread" ? "strong" : "muted"}>{s.pending.text}</p>}
-        {s.projected.status === "fled" ? <p className="notice fled">{FLED_TEXT}</p> : <p className={`gate-line tone-${s.gate.tone}`}>Evolution: {s.gate.headline}.</p>}
-        {action && (
-          <Link className="button primary big current-action" to={action.to}>
-            {action.label} →
-          </Link>
-        )}
-        <div className="row small-actions">
-          <Link className="button" to={`/card/${c.id}`}>
-            Card
-          </Link>
-          {s.pending.kind === "read" && (
-            <Link className="button" to={`/arena/${s.pending.battleId}`}>
-              Replay battle {s.pending.battleNo}
-            </Link>
+    <section className="nest-plate panel slim" aria-label={`${name} #${c.id}`}>
+      <p className="nest-plate-name">
+        {name} <small>#{c.id}</small> {isFirstGame(c) && <span className="tag">first game</span>}
+      </p>
+      <HeartsDisplay view={s.hearts} compact />
+      <p className="nest-plate-line">
+        Battle {s.projected.battlesPlayed}/{LIFESPAN} · <DrawnIcon name="icon-trophy" /> {s.projected.wins} won
+      </p>
+      {s.pending.kind !== "none" ? (
+        <p className={`nest-plate-note ${s.pending.kind === "unread" ? "strong" : ""}`}>{s.pending.text}</p>
+      ) : s.projected.status === "fled" ? (
+        <p className="nest-plate-note fled-line">{FLED_TEXT}</p>
+      ) : (
+        <p className={`nest-plate-note gate-line tone-${s.gate.tone}`}>Evolution: {s.gate.headline}.</p>
+      )}
+      <NatureButton creatureId={c.id} owner={c.owner} />
+    </section>
+  );
+}
+
+/** The album as a panel inside the scene: the other creatures in play, then past creatures as cards. Scrolls inside. */
+function AlbumPanel({ album, others, onClose }: { album: Row[]; others: Row[]; onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [onClose]);
+  return (
+    <div className="nest-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <section className="nest-album panel pop-in" role="dialog" aria-modal="true" aria-label="Album">
+        <header className="nest-album-head">
+          <DrawnIcon name={["icon-album", "icon-history"]} />
+          <h2>Album</h2>
+          <button type="button" className="icon-btn panel-close" aria-label="Close the album" onClick={onClose} autoFocus>
+            <DrawnIcon name="icon-close" />
+          </button>
+        </header>
+        <div className="nest-album-scroll">
+          {others.length > 0 && (
+            <>
+              <h3>Also in play</h3>
+              <div className="creature-list">
+                {others.map((r) => (
+                  <CreatureRow key={r.c.id} row={r} />
+                ))}
+              </div>
+            </>
           )}
-          <NatureButton creatureId={c.id} owner={c.owner} />
+          {album.length > 0 ? (
+            <ul className="album-grid stagger">
+              {[...album]
+                .sort((a, b) => b.c.id - a.c.id)
+                .map((r, i) => (
+                  <AlbumCard key={r.c.id} row={r} index={i} />
+                ))}
+            </ul>
+          ) : (
+            <p className="nest-album-empty">No cards yet. A creature's card lands here when its career ends.</p>
+          )}
         </div>
-      </div>
-    </article>
+      </section>
+    </div>
   );
 }
 

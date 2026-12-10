@@ -29,24 +29,40 @@ if (!existsSync(SRC)) throw new Error(`source folder not found: ${SRC}`);
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
-let total = 0;
-for (const f of readdirSync(SRC).sort()) {
+// A layout `<name>.json` names its picture in `scene` (e.g. village.json -> "village-v2.png"); the picture is written
+// as `<name>.webp`. Archived layouts (`<name>-v1.json`) and pictures no current layout uses are skipped; a picture
+// without a layout of its own name (hall.png, lab.png) is written under its own name.
+const files = readdirSync(SRC).sort();
+const jobs = new Map(); // out name -> { png, layout }
+for (const f of files) {
+  if (!f.endsWith(".json") || /-v\d+\.json$/.test(f)) continue;
+  const name = f.slice(0, -5);
+  const raw = JSON.parse(readFileSync(join(SRC, f), "utf8"));
+  const png = typeof raw.scene === "string" && existsSync(join(SRC, raw.scene)) ? raw.scene : `${name}.png`;
+  if (existsSync(join(SRC, png))) jobs.set(name, { png, layout: raw });
+}
+const used = new Set([...jobs.values()].map((j) => j.png));
+for (const f of files) {
   if (!f.endsWith(".png")) continue;
   const name = f.slice(0, -4);
-  const meta = await sharp(join(SRC, f)).metadata();
+  if (used.has(f) || jobs.has(name) || /-v\d+$/.test(name)) continue;
+  jobs.set(name, { png: f, layout: null });
+}
+
+let total = 0;
+for (const [name, { png, layout }] of [...jobs].sort(([a], [b]) => (a < b ? -1 : 1))) {
+  const meta = await sharp(join(SRC, png)).metadata();
   const size = meta.height > meta.width ? PORTRAIT : LANDSCAPE;
-  const buf = await sharp(join(SRC, f))
+  const buf = await sharp(join(SRC, png))
     .removeAlpha()
     .resize(size.width, size.height, { fit: "fill", kernel: "lanczos3" })
     .webp({ quality: QUALITY, effort: 6, smartSubsample: true })
     .toBuffer();
   writeFileSync(join(OUT, `${name}.webp`), buf);
   total += buf.length;
-  console.log(`${name}.webp ${size.width}x${size.height} ${(buf.length / 1024).toFixed(0)} KiB`);
-  const layout = join(SRC, `${name}.json`);
-  if (existsSync(layout)) {
-    const raw = JSON.parse(readFileSync(layout, "utf8"));
-    const out = { ...raw, image: `${name}.webp`, size: [size.width, size.height] };
+  console.log(`${name}.webp <- ${png} ${size.width}x${size.height} ${(buf.length / 1024).toFixed(0)} KiB`);
+  if (layout) {
+    const out = { ...layout, image: `${name}.webp`, size: [size.width, size.height] };
     writeFileSync(join(OUT, `${name}.json`), JSON.stringify(out, null, 2) + "\n");
   }
 }
