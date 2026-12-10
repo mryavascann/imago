@@ -1,16 +1,22 @@
 // Read-only access to Sepolia over public RPCs (never the wallet), with a fallback list.
-import { JsonRpcProvider, type TransactionReceipt } from "ethers";
+import { FetchRequest, JsonRpcProvider, type TransactionReceipt } from "ethers";
 import { RPC_URLS, SEPOLIA_CHAIN_ID } from "../config";
 import { sleep, withTimeout } from "../lib/time";
-import { createCatchUp, noteFunded, noteOwnBlock as noteCatchUpBlock, retryBehind } from "./catchUp";
+import { createCatchUp, createLimiter, isTransient, noteFunded, noteOwnBlock as noteCatchUpBlock, retryBehind, retryTransient } from "./catchUp";
 
 export type ReadRpc = { provider: JsonRpcProvider; url: string };
 
 let current: Promise<ReadRpc> | null = null;
+/** The URL of `current` once it has resolved. */
+let currentUrl: string | null = null;
 const failed = new Set<string>();
 
 function make(url: string) {
-  return new JsonRpcProvider(url, SEPOLIA_CHAIN_ID, { staticNetwork: true, batchMaxCount: 1 });
+  // a 429 comes back at once (ethers would otherwise wait and retry the same RPC up to 12 times): withRead moves on
+  // to the next RPC and backs off itself (catchUp.ts retryTransient)
+  const request = new FetchRequest(url);
+  request.setThrottleParams({ maxAttempts: 1 });
+  return new JsonRpcProvider(request, SEPOLIA_CHAIN_ID, { staticNetwork: true, batchMaxCount: 1 });
 }
 
 async function pick(): Promise<ReadRpc> {
@@ -35,26 +41,43 @@ async function pick(): Promise<ReadRpc> {
 /** The current read provider (first reachable RPC). */
 export function readRpc(): Promise<ReadRpc> {
   if (!current) {
-    current = pick();
-    current.catch(() => (current = null));
+    const p = pick();
+    current = p;
+    p.then(
+      (r) => {
+        if (current === p) currentUrl = r.url;
+      },
+      () => {
+        if (current === p) current = null;
+      },
+    );
   }
   return current;
 }
 
-/** Drops the current RPC and moves on to the next one in the list. */
-export function rotateRpc(reason?: unknown): void {
-  void current?.then((r) => {
-    failed.add(r.url);
-    r.provider.destroy();
-  });
-  current = null;
-  if (reason) console.warn("[rpc] switching RPC:", (reason as Error)?.message ?? reason);
+/**
+ * One request failed on `url` (rate limited, unreachable): that RPC goes to the back of the list, and the app moves
+ * on only if it is still the current one (several requests run at once: a late failure from an RPC already left
+ * must not push the app off the one that works).
+ */
+function leaveRpc(url: string): void {
+  failed.add(url);
+  if (currentUrl === url) {
+    current = null;
+    currentUrl = null;
+  }
 }
 
-const isNetworkError = (err: unknown) =>
-  /timeout|failed to fetch|network|ECONN|502|503|504|429|rate limit|missing response|server response/i.test(
-    String((err as Error)?.message ?? err),
-  );
+/** Drops the current RPC and moves on to the next one in the list. */
+export function rotateRpc(reason?: unknown): void {
+  // the provider is not destroyed: requests already on their way through it (several run at once) still finish
+  void current?.then((r) => {
+    failed.add(r.url);
+  });
+  current = null;
+  currentUrl = null;
+  if (reason) console.warn("[rpc] switching RPC:", (reason as Error)?.message ?? reason);
+}
 
 // ---- a node behind right after the player's own transaction or funding (see catchUp.ts) ----------------------------
 const catchUp = createCatchUp();
@@ -69,28 +92,35 @@ export function noteAccountFunded(): void {
   noteFunded(catchUp, Date.now());
 }
 
+/** At most this many requests to the public RPC are in flight at once (a card's verification fires dozens). */
+export const MAX_IN_FLIGHT = 4;
+const limit = createLimiter(MAX_IN_FLIGHT);
+
 /**
- * Runs a read (or a raw send) against the public RPC; on network-type errors switches RPC and retries (max
- * `attempts`). Right after an own transaction or a funding, an answer from a node that is behind is retried quietly
- * on the next node, the same request unchanged (catchUp.ts).
+ * Runs a read (or a raw send) against the public RPC (catchUp.ts):
+ * - a rate-limited, overloaded or unreachable RPC moves the request to the next one at once; when all of them are
+ *   limited it backs off (0.8 s, 1.6 s, …) for up to 20 s before the error is shown;
+ * - right after an own transaction or a funding, an answer from a node that is behind is retried quietly on the next
+ *   node, the same request unchanged;
+ * - at most MAX_IN_FLIGHT requests run at once.
  */
-export function withRead<T>(fn: (provider: JsonRpcProvider) => Promise<T>, attempts = 3): Promise<T> {
-  return retryBehind(() => withReadOnce(fn, attempts), { state: catchUp, rotate: () => rotateRpc(), sleep, now: () => Date.now() });
+export function withRead<T>(fn: (provider: JsonRpcProvider) => Promise<T>): Promise<T> {
+  // the failing RPC is left inside attempt() (it knows which one it was), so the rotation here does nothing more
+  const once = () => retryTransient(() => attempt(fn), { rotate: () => undefined, sleep, now: () => Date.now(), rpcCount: RPC_URLS.length });
+  return retryBehind(once, { state: catchUp, rotate: () => rotateRpc(), sleep, now: () => Date.now() });
 }
 
-async function withReadOnce<T>(fn: (provider: JsonRpcProvider) => Promise<T>, attempts: number): Promise<T> {
-  let last: unknown;
-  for (let i = 0; i < attempts; i++) {
-    const { provider } = await readRpc();
+async function attempt<T>(fn: (provider: JsonRpcProvider) => Promise<T>): Promise<T> {
+  // the RPC is chosen when the request's turn comes (it may have moved on while the request waited)
+  return limit(async () => {
+    const { provider, url } = await readRpc();
     try {
       return await withTimeout(fn(provider), 20_000);
     } catch (err) {
-      last = err;
-      if (!isNetworkError(err)) throw err;
-      rotateRpc(err);
+      if (isTransient(err)) leaveRpc(url);
+      throw err;
     }
-  }
-  throw last;
+  });
 }
 
 /** Polls the public RPC for a receipt until it appears (or `timeoutMs` passes). */

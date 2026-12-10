@@ -49,8 +49,78 @@ function hasRevertData(err: unknown): boolean {
   return false;
 }
 
+// ---- rate limiting and network trouble: always transient ----------------------------------------------------------
+
+/** How long one request keeps trying other RPCs and backing off before the error is shown. */
+export const TRANSIENT_BUDGET_MS = 20_000;
+const BACKOFF_START_MS = 800;
+
+/** Everything an error carries as text: its message, the inner JSON-RPC error, the HTTP status and body. */
+function allText(err: unknown): string {
+  const e = err as { info?: { error?: { message?: string; code?: unknown }; responseStatus?: string; responseBody?: string }; error?: { message?: string; code?: unknown } };
+  return `${text(err)} ${e?.info?.error?.message ?? ""} ${String(e?.info?.error?.code ?? "")} ${e?.error?.code ?? ""} ${e?.info?.responseStatus ?? ""} ${String(e?.info?.responseBody ?? "").slice(0, 300)}`;
+}
+
+/**
+ * A rate-limited, overloaded or unreachable RPC (never an answer about the chain). Shapes seen from the configured RPCs
+ * through ethers 6: HTTP 429 -> SERVER_ERROR "exceeded maximum retry limit" (status 599 … 429); a JSON-RPC limit error
+ * without an id -> BAD_DATA "missing response for request"; with an id -> UNKNOWN_ERROR "could not coalesce error", or
+ * CALL_EXCEPTION "missing revert data" for eth_call (the limit error is in info.error).
+ */
+export function isTransient(err: unknown): boolean {
+  const t = allText(err);
+  if (/rate.?limit|too many requests|\b429\b|usage limit|exceed(s|ed)? (the )?(capacity|quota|limit)|request exceeds capacity|-32005|-32029|missing response for request|provider destroyed/i.test(t)) return true;
+  if (/user rejected|ACTION_REJECTED/i.test(t)) return false;
+  return /timeout|timed out|failed to fetch|network|ECONN|ENOTFOUND|\b50[234]\b|server response|exceeded maximum retry limit|bad gateway|service unavailable/i.test(t);
+}
+
+/**
+ * Runs `op`; on a transient answer moves to the next RPC at once (one pass over the list), then backs off (0.8 s,
+ * 1.6 s, 3.2 s …, still moving on) until TRANSIENT_BUDGET_MS is spent; then the last error is thrown. Anything else
+ * throws at once.
+ */
+export async function retryTransient<T>(
+  op: () => Promise<T>,
+  o: { rotate: () => void; sleep: (ms: number) => Promise<void>; now: () => number; rpcCount: number; budgetMs?: number },
+): Promise<T> {
+  const budget = o.budgetMs ?? TRANSIENT_BUDGET_MS;
+  const start = o.now();
+  let failures = 0;
+  let wait = BACKOFF_START_MS;
+  for (;;) {
+    try {
+      return await op();
+    } catch (err) {
+      if (!isTransient(err)) throw err;
+      failures++;
+      o.rotate();
+      if (failures < o.rpcCount) continue;
+      if (o.now() - start + wait > budget) throw err;
+      await o.sleep(wait);
+      wait *= 2;
+    }
+  }
+}
+
+/** A concurrency cap: at most `n` operations run at once, the rest wait their turn (in order). */
+export function createLimiter(n: number) {
+  let active = 0;
+  const queue: (() => void)[] = [];
+  return async function run<T>(fn: () => Promise<T>): Promise<T> {
+    if (active >= n) await new Promise<void>((ok) => queue.push(ok));
+    active++;
+    try {
+      return await fn();
+    } finally {
+      active--;
+      queue.shift()?.();
+    }
+  };
+}
+
 /** The "behind" signature of an error, or null for anything else. */
 export function behindKind(err: unknown): BehindKind | null {
+  if (isTransient(err)) return null;
   const t = text(err);
   const code = (err as { code?: unknown })?.code;
   if (code === "INSUFFICIENT_FUNDS" || /insufficient funds/i.test(t)) return "funds";

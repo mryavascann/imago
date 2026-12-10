@@ -1,7 +1,21 @@
 // A node behind the chain, right after the player's own transaction or funding: the failure is retried quietly on the
 // next node for a bounded time; real errors and errors with no recent own transaction surface as before.
 import { describe, expect, it } from "vitest";
-import { BUDGET_MS, FUNDED_WINDOW_MS, OWN_TX_WINDOW_MS, behindKind, catchUpOpen, createCatchUp, noteFunded, noteOwnBlock, retryBehind } from "./catchUp";
+import {
+  BUDGET_MS,
+  FUNDED_WINDOW_MS,
+  OWN_TX_WINDOW_MS,
+  TRANSIENT_BUDGET_MS,
+  behindKind,
+  catchUpOpen,
+  createCatchUp,
+  createLimiter,
+  isTransient,
+  noteFunded,
+  noteOwnBlock,
+  retryBehind,
+  retryTransient,
+} from "./catchUp";
 
 const bareRevert = () => Object.assign(new Error('missing revert data (action="call", data=null, reason=null, ...)'), { code: "CALL_EXCEPTION", data: null });
 const emptyResult = () => Object.assign(new Error('could not decode result data (value="0x", ...)'), { code: "BAD_DATA", value: "0x" });
@@ -28,6 +42,105 @@ function rpcList(freshAt: number[], stale: () => Error, value = "ok") {
     elapsed: () => clock - start,
   };
 }
+
+// ---- rate limiting: the error shapes ethers 6.17 produced from the bodies the three configured RPCs returned in a
+// burst (2026-12-11): tenderly HTTP 429 {"error":{"code":-32005,"message":"rate limit exceeded"}}; 1rpc HTTP 200
+// {"error":{"code":-32001,"message":"You've reached the usage limit for your current plan…"},"id":null}; the same
+// error with a matching id; a bare 429.
+const limited = {
+  http429: () => Object.assign(new Error('exceeded maximum retry limit (request={ }, response={ }, error=null, info={ "requestUrl": "https://sepolia.gateway.tenderly.co" })'), { code: "SERVER_ERROR", shortMessage: "exceeded maximum retry limit", info: { responseStatus: "599 CLIENT ESCALATED SERVER ERROR (429 Too Many Requests; exceeded maximum retry limit)", responseBody: '{"id":1,"jsonrpc":"2.0","error":{"code":-32005,"message":"rate limit exceeded"}}' } }),
+  usageNoId: () => Object.assign(new Error('missing response for request (value=[ { "error": { "code": -32001, "message": "You\'ve reached the usage limit for your current plan." }, "id": null } ])'), { code: "BAD_DATA", shortMessage: "missing response for request" }),
+  coalesce: () => Object.assign(new Error('could not coalesce error (error={ "code": -32005, "message": "rate limit exceeded" }, payload={ "id": 1 })'), { code: "UNKNOWN_ERROR", shortMessage: "could not coalesce error", error: { code: -32005, message: "rate limit exceeded" } }),
+  callLimited: () => Object.assign(new Error('missing revert data (action="call", data=null, reason=null)'), { code: "CALL_EXCEPTION", shortMessage: "missing revert data", data: null, info: { error: { code: -32001, message: "You've reached the usage limit for your current plan." } } }),
+  capacity: () => Object.assign(new Error("could not coalesce error"), { code: "UNKNOWN_ERROR", error: { code: -32029, message: "request exceeds capacity" } }),
+};
+
+describe("rate limiting is always transient", () => {
+  it("recognises every captured shape, and nothing genuine", () => {
+    for (const make of Object.values(limited)) expect(isTransient(make())).toBe(true);
+    expect(isTransient(new Error("timeout"))).toBe(true);
+    // a request still on its way through an RPC the app has just left
+    expect(isTransient(Object.assign(new Error("provider destroyed; cancelled request"), { code: "UNSUPPORTED_OPERATION" }))).toBe(true);
+    expect(isTransient(Object.assign(new Error("server response 503"), { code: "SERVER_ERROR" }))).toBe(true);
+    expect(isTransient(customError())).toBe(false);
+    expect(isTransient(bareRevert())).toBe(false);
+    expect(isTransient(noFunds())).toBe(false);
+    expect(isTransient(Object.assign(new Error("user rejected"), { code: "ACTION_REJECTED" }))).toBe(false);
+    // a genuine require(false) answer, as the nodes return it
+    expect(isTransient(Object.assign(new Error("execution reverted (no data present; likely require(false) occurred"), { code: "CALL_EXCEPTION", info: { error: { code: 3, message: "execution reverted", data: "0x" } } }))).toBe(false);
+    // and a rate-limited call is never read as a node behind
+    expect(behindKind(limited.callLimited())).toBeNull();
+  });
+
+  /** A fake RPC list: node i answers `limited` until its clock reaches freeAt[i]. */
+  function limitedList(freeAt: number[], make: () => Error = limited.http429) {
+    let current = 0;
+    let clock = 0;
+    const asked: number[] = [];
+    return {
+      op: async () => {
+        asked.push(current);
+        if (clock < freeAt[current]!) throw make();
+        return `node ${current}`;
+      },
+      rotate: () => void (current = (current + 1) % freeAt.length),
+      sleep: async (ms: number) => void (clock += ms),
+      now: () => clock,
+      asked,
+      elapsed: () => clock,
+    };
+  }
+
+  it("limited first RPC, second answers: moves on at once (no wait)", async () => {
+    const r = limitedList([Infinity, 0, 0], limited.coalesce);
+    expect(await retryTransient(r.op, { rotate: r.rotate, sleep: r.sleep, now: r.now, rpcCount: 3 })).toBe("node 1");
+    expect(r.elapsed()).toBe(0);
+  });
+
+  it("all limited, free after a few seconds: backs off and succeeds within the budget", async () => {
+    const r = limitedList([5_000, 6_000, 7_000], limited.usageNoId);
+    expect(await retryTransient(r.op, { rotate: r.rotate, sleep: r.sleep, now: r.now, rpcCount: 3 })).toMatch(/^node /);
+    expect(r.elapsed()).toBeGreaterThanOrEqual(5_000);
+    expect(r.elapsed()).toBeLessThanOrEqual(TRANSIENT_BUDGET_MS);
+  });
+
+  it("limited forever: fails after the budget with the last error", async () => {
+    const r = limitedList([Infinity, Infinity, Infinity], limited.http429);
+    await expect(retryTransient(r.op, { rotate: r.rotate, sleep: r.sleep, now: r.now, rpcCount: 3 })).rejects.toThrow("exceeded maximum retry limit");
+    expect(r.elapsed()).toBeGreaterThan(TRANSIENT_BUDGET_MS / 2);
+    expect(r.elapsed()).toBeLessThanOrEqual(TRANSIENT_BUDGET_MS);
+  });
+
+  it("a genuine revert is not retried", async () => {
+    let calls = 0;
+    const op = async () => {
+      calls++;
+      throw customError();
+    };
+    await expect(retryTransient(op, { rotate: () => undefined, sleep: async () => undefined, now: () => 0, rpcCount: 3 })).rejects.toThrow("custom error");
+    expect(calls).toBe(1);
+  });
+
+  it("the concurrency cap holds (no more than 4 requests in flight)", async () => {
+    const run = createLimiter(4);
+    let active = 0;
+    let peak = 0;
+    const tasks = Array.from({ length: 42 }, (_, i) =>
+      run(async () => {
+        active++;
+        peak = Math.max(peak, active);
+        await new Promise((ok) => setTimeout(ok, 1 + (i % 3)));
+        active--;
+        return i;
+      }),
+    );
+    expect(await Promise.all(tasks)).toEqual(Array.from({ length: 42 }, (_, i) => i));
+    expect(peak).toBe(4);
+    // a failing task frees its slot
+    await expect(run(async () => Promise.reject(new Error("x")))).rejects.toThrow("x");
+    expect(await run(async () => "after")).toBe("after");
+  });
+});
 
 describe("what counts as 'behind'", () => {
   it("classifies the lag signatures and nothing else", () => {
