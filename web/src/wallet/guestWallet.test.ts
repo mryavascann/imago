@@ -2,7 +2,7 @@
 // through its methods with the network stubbed; the key must never leave it (no request, no error text).
 import { Transaction, TypedDataEncoder, Wallet, getAddress, hexlify, toUtf8Bytes, verifyMessage, verifyTypedData } from "ethers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GUEST_STORAGE_KEY, createGuestProvider, guestAccount, hasGuestKey } from "./guestWallet";
+import { GUEST_STORAGE_KEY, GUEST_TIP, createGuestProvider, guestAccount, guestFees, hasGuestKey } from "./guestWallet";
 
 const SEPOLIA_HEX = "0xaa36a7";
 const GWEI = 1_000_000_000n;
@@ -158,21 +158,41 @@ describe("guest provider: transactions", () => {
     expect(tx.type).toBe(2);
     expect(tx.nonce).toBe(7);
     expect(tx.gasLimit).toBe(130_000n);
-    // base fee 2 gwei: twice the base fee plus the tip (as the app suggests to wallets)
-    expect(tx.maxPriorityFeePerGas).toBe(GWEI / 100n);
-    expect(tx.maxFeePerGas).toBe(4n * GWEI + GWEI / 100n);
+    // base fee 2 gwei: twice the base fee plus the going tip (0.001 gwei here, inside the guest's bounds)
+    expect(tx.maxPriorityFeePerGas).toBe(GWEI / 1000n);
+    expect(tx.maxFeePerGas).toBe(4n * GWEI + GWEI / 1000n);
     expect(tx.data).toBe("0x1234");
   });
 
-  it("uses the gas and fees the app passes", async () => {
+  it("uses the gas the app passes but sets its own fees (the app's are the fallback when the network gives none)", async () => {
     const { provider, rpc, address } = setup();
-    await provider.request({ method: "eth_sendTransaction", params: [{ from: address, to: TO, data: "0x", gas: "0x5208", maxFeePerGas: "0x3b9aca00", maxPriorityFeePerGas: "0x989680", value: "0x1" }] });
+    const appTx = { from: address, to: TO, data: "0x", gas: "0x5208", maxFeePerGas: "0x3b9aca00", maxPriorityFeePerGas: "0x989680", value: "0x1" };
+    await provider.request({ method: "eth_sendTransaction", params: [appTx] });
     const tx = Transaction.from(rpc.sent[0]!);
     expect(tx.gasLimit).toBe(21_000n);
-    expect(tx.maxFeePerGas).toBe(GWEI);
-    expect(tx.maxPriorityFeePerGas).toBe(10_000_000n);
+    expect(tx.maxFeePerGas).toBe(4n * GWEI + GWEI / 1000n);
+    expect(tx.maxPriorityFeePerGas).toBe(GWEI / 1000n);
     expect(tx.value).toBe(1n);
     expect(rpc.calls.some((c) => c.method === "eth_estimateGas")).toBe(false);
+    const down = setup({ eth_getBlockByNumber: () => Promise.reject(new Error("timeout")) });
+    await down.provider.request({ method: "eth_sendTransaction", params: [{ ...appTx, from: down.address }] });
+    const fallback = Transaction.from(down.rpc.sent[0]!);
+    expect(fallback.maxFeePerGas).toBe(GWEI);
+    expect(fallback.maxPriorityFeePerGas).toBe(10_000_000n);
+  });
+
+  it("guest fees: the going tip within 0.0001-0.01 gwei; a whole first game fits in the smallest drip", () => {
+    expect(GUEST_TIP).toEqual({ min: 100_000n, max: 10_000_000n });
+    const base = 850_000n; // Sepolia, 2026-12-11: about 0.00085 gwei
+    expect(guestFees(base, 2n)).toEqual({ maxPriorityFeePerGas: 100_000n, maxFeePerGas: 1_800_000n });
+    expect(guestFees(base, 5_000_000n).maxPriorityFeePerGas).toBe(5_000_000n);
+    expect(guestFees(base, GWEI).maxPriorityFeePerGas).toBe(10_000_000n);
+    // measured: hatch 3.4M gas, a battle 10.1-11.1M; with settle and publish a first game stays under 100M gas
+    const game = 100_000_000n;
+    const minDrip = 300_000_000_000_000n; // GuestGas MIN_DRIP 0.0003 ETH
+    expect(game * (base + guestFees(base, 2n).maxPriorityFeePerGas)).toBeLessThan(minDrip / 2n);
+    // the app's wallet suggestion (0.01 gwei tip floor) would not: 0.00109 ETH
+    expect(game * (base + 10_000_000n)).toBeGreaterThan(minDrip);
   });
 
   it("sequential and parallel sends never reuse a nonce, even while the node still reports the old pending count", async () => {

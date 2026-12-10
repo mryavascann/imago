@@ -19,5 +19,5 @@
     "verbatimModuleSyntax": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "vite.config.ts", "devWallet.server.ts"]
+  "include": ["src", "vite.config.ts", "devWallet.server.ts", "devDrip.server.ts"]
 }

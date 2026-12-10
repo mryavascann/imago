@@ -6,7 +6,6 @@
 // The key never leaves this module: the provider object exposes only the address, no request carries the key, and
 // every error is rebuilt from a short message (with the key's hex scrubbed, should anything ever echo it).
 import { Transaction, Wallet, getAddress, getBytes, isHexString, type Eip1193Provider } from "ethers";
-import { feesFrom } from "../chain/fees";
 
 export const GUEST_STORAGE_KEY = "imago:guest-wallet";
 const SEPOLIA = 11155111;
@@ -72,6 +71,15 @@ function loadOrCreate(storage: KV): Wallet {
   return new Wallet(fresh.privateKey);
 }
 
+/** The guest's tip bounds: 0.0001 gwei (far above Sepolia's going 2 wei, still a rounding error) to 0.01 gwei. */
+export const GUEST_TIP = { min: 100_000n, max: 10_000_000n } as const;
+
+/** The guest's EIP-1559 fees: headroom of twice the base fee, plus the going tip within GUEST_TIP. */
+export function guestFees(baseFee: bigint, rpcTip: bigint): { maxFeePerGas: bigint; maxPriorityFeePerGas: bigint } {
+  const tip = rpcTip < GUEST_TIP.min ? GUEST_TIP.min : rpcTip > GUEST_TIP.max ? GUEST_TIP.max : rpcTip;
+  return { maxPriorityFeePerGas: tip, maxFeePerGas: baseFee * 2n + tip };
+}
+
 const NONCE_RE = /nonce too low|nonce has already been used|replacement transaction underpriced|nonce.*(expired|too small)/i;
 const KNOWN_RE = /already known|known transaction|already imported/i;
 const message = (err: unknown) => String((err as { shortMessage?: string })?.shortMessage ?? (err as Error)?.message ?? err);
@@ -97,18 +105,25 @@ export function createGuestProvider({ storage, send }: { storage: KV; send: RpcS
   let queue: Promise<unknown> = Promise.resolve();
   let nextNonce: number | null = null;
 
+  // The guest pays from a small drip, so it sets its own fee instead of the app's wallet suggestion (whose 0.01 gwei
+  // tip floor is ten times Sepolia's base fee and would spend a drip in four battles): twice the base fee plus the
+  // network's going tip, kept between GUEST_TIP.min and GUEST_TIP.max. The app's fields are the fallback only.
   async function fees(tx: TxIn): Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint }> {
+    try {
+      const [block, tipHex] = await Promise.all([
+        send("eth_getBlockByNumber", ["latest", false]) as Promise<{ baseFeePerGas?: string } | null>,
+        send("eth_maxPriorityFeePerGas", []) as Promise<string>,
+      ]);
+      if (block?.baseFeePerGas) return guestFees(BigInt(block.baseFeePerGas), BigInt(tipHex));
+    } catch {
+      /* fall back to the app's suggestion below */
+    }
     if (tx.maxFeePerGas) {
       const max = BigInt(tx.maxFeePerGas);
-      const tip = tx.maxPriorityFeePerGas ? BigInt(tx.maxPriorityFeePerGas) : max < 10_000_000n ? max : 10_000_000n;
+      const tip = tx.maxPriorityFeePerGas ? BigInt(tx.maxPriorityFeePerGas) : GUEST_TIP.min;
       return { maxFeePerGas: max, maxPriorityFeePerGas: tip > max ? max : tip };
     }
-    const [block, tip] = await Promise.all([
-      send("eth_getBlockByNumber", ["latest", false]) as Promise<{ baseFeePerGas?: string } | null>,
-      send("eth_maxPriorityFeePerGas", []) as Promise<string>,
-    ]);
-    if (!block?.baseFeePerGas) throw rpcError(-32603, "Guest wallet: the network gave no base fee.");
-    return feesFrom(BigInt(block.baseFeePerGas), BigInt(tip));
+    throw rpcError(-32603, "Guest wallet: the network gave no base fee.");
   }
 
   async function sendOnce(tx: TxIn): Promise<string> {

@@ -210,6 +210,49 @@ describe("the gas-price rule and the estimate before sending", () => {
   });
 });
 
+describe("the real reads carry a small explicit gas limit and real fee fields", () => {
+  it("canDrip and the drip estimate: from = drip key, gas = CALL_GAS, maxFeePerGas = 2 x base fee + 1, tip 1 wei", async () => {
+    const { JsonRpcProvider, AbiCoder, Wallet: W } = await import("ethers");
+    const { CALL_GAS } = await import("../drip.js");
+    const seen = [];
+    const base = 28_935n;
+    const original = JsonRpcProvider.prototype.send;
+    JsonRpcProvider.prototype.send = async function (method, params) {
+      seen.push({ method, params });
+      if (method === "eth_chainId") return "0xaa36a7";
+      if (method === "eth_getBlockByNumber")
+        return {
+          hash: "0x" + "11".repeat(32), parentHash: "0x" + "22".repeat(32), number: "0x10", timestamp: "0x1", nonce: "0x0000000000000000",
+          difficulty: "0x0", gasLimit: "0x1c9c380", gasUsed: "0x0", miner: "0x" + "00".repeat(20), extraData: "0x",
+          baseFeePerGas: "0x" + base.toString(16), transactions: [],
+        };
+      if (method === "eth_call") return AbiCoder.defaultAbiCoder().encode(["bool", "uint8", "uint256"], [true, 0, 300_000_000_000_000n]);
+      if (method === "eth_estimateGas") return "0x6a1f8";
+      throw new Error(`unexpected ${method}`);
+    };
+    try {
+      const key = W.createRandom();
+      const deps = makeDeps({ DRIP_PRIVATE_KEY: key.privateKey }, { guestGas: GG, rpcUrls: ["http://127.0.0.1:1"] });
+      const r = await deps.canDrip(ADDR.toLowerCase());
+      expect(r[0]).toBe(true);
+      const est = await deps.estimateDrip(ADDR.toLowerCase());
+      expect(est).toEqual({ ok: true, gas: (0x6a1f8n * 12n) / 10n });
+      const calls = seen.filter((c) => c.method === "eth_call" || c.method === "eth_estimateGas").map((c) => c.params[0]);
+      expect(calls).toHaveLength(2);
+      for (const tx of calls) {
+        expect(tx.from.toLowerCase()).toBe(key.address.toLowerCase());
+        expect(BigInt(tx.gas)).toBe(CALL_GAS);
+        expect(BigInt(tx.maxFeePerGas)).toBe(base * 2n + 1n);
+        expect(BigInt(tx.maxPriorityFeePerGas)).toBe(1n);
+      }
+      // what the node checks against the key's balance stays tiny (here 0.00000006 ETH)
+      expect(CALL_GAS * (base * 2n + 1n)).toBeLessThan(10n ** 14n);
+    } finally {
+      JsonRpcProvider.prototype.send = original;
+    }
+  });
+});
+
 describe("the key never leaves the function", () => {
   it("not in any response, log line or thrown error, even when a library error echoes it", async () => {
     const leak = () => Promise.reject(new Error(`boom ${THROWAWAY} ${bare}`));

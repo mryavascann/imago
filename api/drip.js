@@ -7,6 +7,8 @@ import { Contract, Interface, JsonRpcProvider, Wallet, getAddress, hexlify, rand
 import { ABI, handleGet, handlePost } from "./_lib/drip.js";
 
 const SEPOLIA = 11155111;
+/** Gas limit of the fee-carrying reads (canDrip, the drip estimate): a drip uses about 435k. */
+export const CALL_GAS = 1_000_000n;
 const DEFAULT_RPCS = ["https://ethereum-sepolia-rpc.publicnode.com", "https://1rpc.io/sepolia", "https://sepolia.gateway.tenderly.co"];
 
 function readConfig() {
@@ -52,10 +54,12 @@ export function makeDeps(env = process.env, config = readConfig()) {
       if (!block || block.baseFeePerGas == null) throw new Error("no base fee");
       return block.baseFeePerGas;
     });
-  // a view read with explicit fee fields (from = the drip key): the node then runs it at the real base fee
+  // a view read with explicit fee fields (from = the drip key): the node then runs it at the real base fee. The gas
+  // limit and the tip are explicit and small: without a limit the node prices the call at its own gas cap (tens of
+  // millions) and refuses it whenever cap x fee exceeds the drip key's balance.
   const feeFields = async () => {
     const base = await latestBaseFee();
-    return { from: signer.address, maxFeePerGas: base * 2n + 1_000_000_000n, maxPriorityFeePerGas: 1_000_000_000n };
+    return { from: signer.address, gasLimit: CALL_GAS, maxFeePerGas: base * 2n + 1n, maxPriorityFeePerGas: 1n };
   };
   let dripperOk; // read once per instance: the contract's dripper never changes
   return {
