@@ -1,0 +1,113 @@
+/* The entry screen (components/game/EntryScreen.tsx): the title screen over the whole window, header included.
+   The in-engine intro's actors are moved frame by frame from game/model/introMotion.ts (inline transforms); this
+   file places the name, the button and the disclaimer, and draws the pop-ins and the reveal of the village.
+   Reduced motion (html.rm, or .calm): no movement, a plain short fade on entering. */
+.entry {
+  position: fixed; inset: 0; z-index: 300; overflow: hidden; cursor: pointer;
+  background: var(--table); -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.entry-scene { position: absolute; inset: 0; transform-origin: var(--zx, 50%) var(--zy, 50%); }
+
+/* the village's own painted ground (no buildings yet), a little dimmed so the action reads, darker at the top for the name */
+.entry-bg, .entry-media { position: absolute; inset: -14px; z-index: 0; }
+.entry-media { inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--table); }
+.entry-bg img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(0.84) saturate(0.95); animation: entry-bg-in 3.2s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.entry-bg::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 62%, transparent 40%, rgba(30, 18, 8, 0.5) 100%), linear-gradient(to bottom, rgba(30, 18, 8, 0.45), transparent 32%);
+}
+@keyframes entry-bg-in { 0% { opacity: 0; transform: scale(1.07); } 12% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+
+/* the actors: every piece is placed at the screen's top left and moved by its transform */
+.entry-actors { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.entry-actors > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.entry-actors img { -webkit-user-drag: none; }
+.entry-flyer { transform: translateX(-200vw); filter: drop-shadow(0 10px 8px rgba(30, 15, 5, 0.3)); }
+.entry-flap { position: relative; width: 100%; height: 100%; transform-origin: 50% 45%; }
+.entry-flap img, .entry-egg img, .entry-dust img, .entry-sparkle img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.entry-egg { transform: translateX(-200vw); filter: drop-shadow(0 4px 3px rgba(30, 15, 5, 0.35)); }
+.entry-shadow, .entry-dust, .entry-sparkle, .entry-twinkle { opacity: 0; }
+.entry-shadow { height: auto; }
+
+/* the game's name: the header's brand lettering, big; it drops in, squashes and settles (the flyer passes in front) */
+.entry-title {
+  position: absolute; left: 0; right: 0; z-index: 2; margin: 0; text-align: center; pointer-events: none;
+  font-family: var(--font-display); font-weight: 400; line-height: 1; letter-spacing: 0.02em; color: var(--cream);
+  -webkit-text-stroke: 0.16em var(--ink); paint-order: stroke fill; text-shadow: 0 0.09em 0 var(--ink), 0 0.2em 0.3em rgba(20, 10, 2, 0.45);
+  rotate: -3deg; transform-origin: 50% 100%;
+  animation: entry-title-in 560ms cubic-bezier(0.3, 0.7, 0.4, 1) 160ms both;
+}
+@keyframes entry-title-in {
+  0% { opacity: 0; transform: translateY(-70%) scale(0.92, 1.12); }
+  45% { opacity: 1; transform: translateY(5%) scale(1.1, 0.88); }
+  70% { transform: translateY(-3%) scale(0.97, 1.03); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* the button: pops in with an overshoot where the intro left room for it */
+.entry-btn-spot { position: absolute; z-index: 5; translate: -50% -50%; display: block; }
+.entry-btn { white-space: nowrap; box-shadow: 0 8px 22px rgba(20, 10, 0, 0.45); animation: entry-btn-in 420ms cubic-bezier(0.25, 0.9, 0.35, 1.25) both; }
+/* the keyboard ring follows the drawn button's own outline (a glow of its alpha), not a square box */
+.entry-btn:focus-visible { outline: none; box-shadow: none; filter: drop-shadow(2px 0 0 #ffd27a) drop-shadow(-2px 0 0 #ffd27a) drop-shadow(0 2px 0 #ffd27a) drop-shadow(0 -2px 0 #ffd27a) drop-shadow(0 6px 14px rgba(20, 10, 0, 0.5)); }
+@keyframes entry-btn-in {
+  0% { opacity: 0; transform: translateY(35%) scale(0.55); }
+  60% { opacity: 1; transform: translateY(-5%) scale(1.07); }
+  82% { transform: scale(0.97); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* the disclaimer, word for word the village footer's */
+.entry-foot {
+  position: absolute; left: 50%; translate: -50% 0; z-index: 5; margin: 0; width: max-content; max-width: 92%; text-align: center; pointer-events: none;
+  font-size: 0.75rem; line-height: 1.25; color: rgba(255, 244, 220, 0.88); text-shadow: 0 1px 2px #000;
+  animation: entry-fade-in 500ms ease-out 300ms both;
+}
+@keyframes entry-fade-in { from { opacity: 0; } }
+
+/* entering: the screen zooms in on the egg and lets the village through; the name lifts away, the button sinks */
+.entry.leaving { pointer-events: auto; animation: entry-out 460ms ease-in both; }
+.entry.leaving .entry-scene { animation: entry-zoom 460ms cubic-bezier(0.55, 0, 0.8, 0.3) both; }
+.entry.leaving .entry-title { animation: entry-title-out 300ms cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+.entry.leaving .entry-btn { animation: entry-btn-out 200ms ease-in both; }
+.entry.leaving .entry-foot { animation: entry-fade-out 200ms ease-in both; }
+@keyframes entry-out { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes entry-zoom { from { scale: 1; } to { scale: 1.16; } }
+@keyframes entry-title-out { to { opacity: 0; transform: translateY(-60%) scale(1.06); } }
+@keyframes entry-btn-out { 0% { transform: scale(1.06); } 100% { opacity: 0; transform: scale(0.7); } }
+@keyframes entry-fade-out { to { opacity: 0; } }
+
+/* the village behind it: its buildings, signs and the call to action pop in once more as the screen lets it through */
+.shell.entry-reveal .village .place { animation-name: place-in-again; animation-delay: calc(min(var(--i), 6) * 45ms + 140ms); }
+.shell.entry-reveal .nest-creature { animation-name: place-in-again; animation-delay: 320ms; }
+.shell.entry-reveal .cta-btn { animation-name: cta-in-again; animation-delay: 300ms; }
+.shell.entry-reveal .creature-chip, .shell.entry-reveal .village-fhe { animation-name: chip-in-again; }
+@keyframes place-in-again { from { opacity: 0; transform: translateY(8%) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes cta-in-again { from { opacity: 0; transform: translateY(40%) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes chip-in-again { from { opacity: 0; transform: translateX(-12%); } to { opacity: 1; transform: none; } }
+
+/* the clip: the name sits in the clip's clean title zone (box placed from intro.json) and pops in with the button */
+.entry-title.on-clip { right: auto; display: flex; align-items: center; justify-content: center; white-space: nowrap; animation: entry-title-pop 460ms cubic-bezier(0.25, 0.9, 0.35, 1.25) both; }
+@keyframes entry-title-pop {
+  0% { opacity: 0; transform: translateY(18%) scale(0.6); }
+  60% { opacity: 1; transform: translateY(-4%) scale(1.08); }
+  82% { transform: scale(0.97); }
+  100% { opacity: 1; transform: none; }
+}
+/* entering from the clip: its picture settles onto the village's painted scene (EntryScreen moves it), the header and
+   the letterbox show around it at once (the screen's own ground is gone), and the screen fades over the last part */
+.entry.leaving.clip-settle, .entry.leaving.clip-fade { background: transparent; animation: entry-out-late 460ms linear both; }
+.entry.leaving.clip-settle .entry-scene, .entry.leaving.clip-fade .entry-scene { animation: none; }
+@keyframes entry-out-late { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+/* the village under the clip: the buildings are already there in the picture; its signs and controls come in */
+.shell.entry-reveal-clip .village .place.sign-layer { animation-name: place-in-again; animation-delay: calc(min(var(--i), 6) * 40ms + 200ms); }
+.shell.entry-reveal-clip .cta-btn { animation-name: cta-in-again; animation-delay: 300ms; }
+.shell.entry-reveal-clip .creature-chip, .shell.entry-reveal-clip .village-fhe { animation-name: chip-in-again; }
+.shell.entry-reveal-clip .nest-creature { animation-name: place-in-again; animation-delay: 300ms; }
+
+/* reduced motion: everything in place at once, a plain short fade on entering */
+html.rm .entry *, .entry.calm * { animation: none !important; }
+html.rm .entry.leaving, .entry.calm.leaving { animation: entry-fade-out 200ms ease-out both !important; }
+
+@media (max-width: 420px) {
+  .entry-btn.big { font-size: 1.2rem; padding-inline: 1.2rem; }
+}

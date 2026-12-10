@@ -7,7 +7,7 @@ import { sceneFor, type SceneId } from "../game/model/scene";
 import type { Step } from "../game/model/script";
 import { ANY_SCENARIO, simulate } from "../game/model/sim";
 import { HEART_DELAY_MS, RIVAL_RATE, soundsForBeat, type BeatMode, type Cue } from "./beats";
-import { CLICK_WAIT_MS, ClickGate, clickKind, DOES_NOT_CLAIM, PAPER_CLOSE, PAPER_OPEN, routeSound, ROUTE_WAIT_MS, type ClickTarget } from "./clicks";
+import { CLICK_WAIT_MS, ClickGate, clickKind, DOES_NOT_CLAIM, ENTER_SOUND, PAPER_CLOSE, PAPER_OPEN, routeSound, ROUTE_WAIT_MS, type ClickTarget } from "./clicks";
 import { DEFAULT_LEVEL, DEFAULT_SETTINGS, effectiveGain, parseSettings, varied } from "./levels";
 import { allFiles, EMPTY_MANIFEST, parseManifest, pickFile, resolveEvent, resolveFirst } from "./manifest";
 import { musicFor, musicSceneFor, trackFor, MUSIC_EVENTS } from "./scene";
@@ -287,6 +287,17 @@ describe("clicks", () => {
     for (const e of [...PAPER_OPEN, ...PAPER_CLOSE]) expect(EMITTED_EVENTS).toContain(e);
     expect(DOES_NOT_CLAIM.has(PAPER_OPEN[0])).toBe(false);
     expect(DOES_NOT_CLAIM.has(PAPER_CLOSE[0])).toBe(false);
+  });
+
+  it("entering the village (the entry screen): sting-enter when the sound author adds it, ui-open until then", () => {
+    expect(ENTER_SOUND).toEqual(["sting-enter", "ui-open"]);
+    const m = parseManifest(real);
+    expect(resolveFirst(m, [...ENTER_SOUND])!.name).toBe(m.sting["sting-enter"] ? "sting-enter" : "ui-open");
+    const withSting = parseManifest({ sting: { "sting-enter": { file: "sting/enter.mp3" } }, sfx: { "ui-open": { file: "a.mp3" } } });
+    expect(resolveFirst(withSting, [...ENTER_SOUND])).toMatchObject({ name: "sting-enter", group: "sting", duck: true });
+    for (const e of ENTER_SOUND) expect(EMITTED_EVENTS).toContain(e);
+    // it is "the" sound of the press that enters (the generic click does not play over it)
+    expect(DOES_NOT_CLAIM.has(ENTER_SOUND[0])).toBe(false);
   });
 
   it("page changes: back to the village, into a place, a step inside one", () => {

@@ -1,6 +1,7 @@
 // Dev-only gallery (/dev/art, registered in development builds only): every creature's three stills, its idle /
 // attack / hit frames playing, and the four arenas, so a human can eyeball the prepared art set.
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { Sprite, Still, useManifest } from "../../components/Sprite";
 import { arenaUrl, mirrorFor, type Action, type CreatureRef, type Element, type Look, type View } from "../../art/manifest";
 
@@ -58,6 +59,10 @@ export function ArtGallery() {
           {loop ? "Attack / hit: looping" : "Attack / hit: play once"}
         </button>
         <button onClick={() => setReplay((n) => n + 1)}>Replay attack / hit</button>
+        {/* the entry screen again (it shows once per page load; /?intro forces it) */}
+        <Link to="/?intro" className="button">
+          Replay the entry screen
+        </Link>
         {(["none", "left", "right"] as const).map((s) => (
           <button key={s} className={s === side ? "on" : ""} onClick={() => setSide(s)}>
             {s === "none" ? "as drawn" : `battle side: ${s}`}

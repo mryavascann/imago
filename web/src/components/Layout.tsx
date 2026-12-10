@@ -16,6 +16,8 @@ import { useManifest } from "./Sprite";
 import { arenaUrl } from "../art/manifest";
 import { installSound, playError, routeChanged, setMusicScene, usePanelSound } from "../sound";
 import { SoundButton } from "./SoundButton";
+import { EntryScreen } from "./game/EntryScreen";
+import { shouldShowEntry } from "../game/model/entry";
 
 /** The drawn skin (panels, buttons, pills, tooltip, header band) from ui.json, as one style element. */
 function UiSkin() {
@@ -24,9 +26,45 @@ function UiSkin() {
   return css ? <style data-testid="ui-skin">{css}</style> : null;
 }
 
+/** The entry screen was gone through since the page loaded (it does not come back on the way back to the village). */
+let entryPassed = false;
+
+/** After the entry screen: the focus goes into the village (an open sheet first, else its call to action). */
+function focusVillage() {
+  const shell = document.querySelector(".shell");
+  const target =
+    shell?.querySelector<HTMLElement>('[role="dialog"] button.primary') ??
+    shell?.querySelector<HTMLElement>(".village-cta a, .village-cta button") ??
+    shell?.querySelector<HTMLElement>(".scene-box button, .scene-box a[href]");
+  target?.focus({ preventScroll: true });
+}
+
 export function Layout() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const scene = sceneFor(pathname);
+  // the entry screen (components/game/EntryScreen.tsx, game/model/entry.ts): over a fresh load of the village; the
+  // village is mounted under it from the start but inert until the player enters. `?nointro` skips it; navigating to
+  // `/?intro` (the dev art page has a link) plays it again.
+  const [entry, setEntry] = useState(() => shouldShowEntry({ pathname, search: location.search, passed: entryPassed }));
+  // how the village was revealed: its buildings pop in again (in-engine intro), or only its signs (the clip already shows the buildings)
+  const [revealed, setRevealed] = useState<"engine" | "clip" | null>(null);
+  const firstKey = useRef(location.key);
+  useEffect(() => {
+    if (location.key === firstKey.current) return;
+    if (shouldShowEntry({ pathname, search: location.search, passed: true })) setEntry(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
+  const entryGone = () => {
+    entryPassed = true;
+    setEntry(false);
+  };
+  // the focus goes into the village once the screen is gone and the shell is no longer inert (after that commit)
+  const hadEntry = useRef(entry);
+  useEffect(() => {
+    if (hadEntry.current && !entry) focusVillage();
+    hadEntry.current = entry;
+  }, [entry]);
   const reduced = usePrefersReducedMotion();
   const shell = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -43,7 +81,8 @@ export function Layout() {
     lastPath.current = pathname;
   }, [pathname, scene.id]);
   return (
-    <div className="shell skin" ref={shell}>
+    <>
+    <div className={`shell skin ${revealed === "engine" ? "entry-reveal" : revealed === "clip" ? "entry-reveal-clip" : ""}`} ref={shell} inert={entry}>
       <UiSkin />
       <header className="header">
         <Link to="/" className="brand" aria-label="Imago: back to the village" viewTransition>
@@ -75,6 +114,8 @@ export function Layout() {
         </div>
       </div>
     </div>
+    {entry && <EntryScreen onLeaving={setRevealed} onGone={entryGone} />}
+    </>
   );
 }
 

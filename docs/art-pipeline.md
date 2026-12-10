@@ -221,6 +221,14 @@ Reads `<raw>/audio/sounds.json` (three groups: `music`, `sting`, `sfx`; each eve
 
 To replace a sound: change the file or the manifest in `<raw>/audio`, run the command, run `pnpm --filter @imago/web test`.
 
+## Entry clip
+
+```sh
+node prepare-intro.mjs --src "<raw>/intro" --out "../../assets/intro"
+```
+
+Reads `<raw>/intro/intro.json` and writes the entry screen's clip to `assets/intro/` (served at `/art/intro/`): the landscape and the portrait clip as they are (H.264, no audio track, no lettering), the first and the last frame of each as WebP, and `intro.json` with the places of the button, the egg and the name as fractions of the frame. The clip ends on the village itself, so entering settles the picture onto the real scene. Without the folder, or when a clip cannot play, the entry screen plays an intro made of the game's own drawn parts. Budget: the folder under 4.4 MB, each clip under 1.6 MB (checked by the web tests). `/?nointro` opens the village without the entry screen; `/?intro` replays it.
+
 ## Replacing a drawing
 
 1. Put the new file in the raw folder under the same name or with a higher version (e.g. a new

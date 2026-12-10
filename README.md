@@ -97,7 +97,7 @@ pnpm --filter @imago/web dev
 
 The dev server opens at http://localhost:5173 and plays against the contract named in `deployments/sepolia.json`. On Windows PowerShell with script execution disabled, use `pnpm.cmd` in place of `pnpm`. Contract tests alone: `cd contracts && npx hardhat test`. Deployment: [docs/deploy.md](docs/deploy.md).
 
-Tests today: rules 51, contracts 144, web 255. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
+Tests today: rules 51, contracts 144, web 296. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
 
 ## Art and sound
 

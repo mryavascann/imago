@@ -11,7 +11,8 @@
     "prepare-art": "node prepare-art.mjs",
     "prepare-ui": "node prepare-ui.mjs",
     "prepare-scenes": "node prepare-scenes.mjs",
-    "prepare-audio": "node prepare-audio.mjs"
+    "prepare-audio": "node prepare-audio.mjs",
+    "prepare-intro": "node prepare-intro.mjs"
   },
   "dependencies": {
     "sharp": "0.35.6"

@@ -86,5 +86,11 @@ export function routeSound(from: SceneId, to: SceneId): "ui-back" | "ui-open" | 
 export const PAPER_OPEN = ["paper-open", "ui-open"] as const;
 export const PAPER_CLOSE = ["paper-close", "ui-back"] as const;
 
+/**
+ * The press that enters the village from the entry screen (components/game/EntryScreen.tsx): its own jingle once the
+ * sound author adds `sting-enter` to sounds.json, the panel-open sound until then.
+ */
+export const ENTER_SOUND = ["sting-enter", "ui-open"] as const;
+
 /** Sounds that never replace a click (they are not "the" sound of an interaction). */
 export const DOES_NOT_CLAIM = new Set(["ui-hover", "ui-click"]);

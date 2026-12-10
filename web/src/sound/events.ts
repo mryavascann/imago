@@ -14,6 +14,7 @@ export const EMITTED_EVENTS = [
   "sting-evolve-plain",
   "sting-evolve-scarred",
   "sting-verified",
+  "sting-enter",
   // effects
   "ui-click",
   "ui-hover",

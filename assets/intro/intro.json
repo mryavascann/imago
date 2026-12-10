@@ -1,0 +1,51 @@
+{
+  "note": "The entry screen's clip. Fractions of the frame: button and egg are [x, y] centres, title is [left, top, right, bottom]. The clips have no audio track and no lettering; the last frame is the village without its signs.",
+  "landscape": {
+    "video": "intro-landscape.mp4",
+    "poster": "intro-landscape-poster.webp",
+    "end": "intro-landscape-end.webp",
+    "size": [
+      1920,
+      1080
+    ],
+    "seconds": 3.83,
+    "button": [
+      0.5,
+      0.905
+    ],
+    "egg": [
+      0.511,
+      0.662
+    ],
+    "title": [
+      0.3,
+      0.43,
+      0.7,
+      0.58
+    ]
+  },
+  "portrait": {
+    "video": "intro-portrait.mp4",
+    "poster": "intro-portrait-poster.webp",
+    "end": "intro-portrait-end.webp",
+    "size": [
+      1080,
+      1920
+    ],
+    "seconds": 3.83,
+    "button": [
+      0.5,
+      0.905
+    ],
+    "egg": [
+      0.276,
+      0.43
+    ],
+    "title": [
+      0.12,
+      0.8,
+      0.88,
+      0.87
+    ]
+  }
+}

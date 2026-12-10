@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { playSound } from "./engine";
 
-export { fadeStings, installSound, playError, playHover, playSound, routeChanged, setMusicScene, soundStarted, soundStartedAgo } from "./engine";
+export { fadeStings, installSound, playError, playHover, playSound, routeChanged, setMusicScene, soundReady, soundStarted, soundStartedAgo, warmSound } from "./engine";
 export { isStartPress } from "./start";
 export { setSoundSettings, soundSettings } from "./settings";
 

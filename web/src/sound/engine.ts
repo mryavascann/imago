@@ -373,6 +373,23 @@ export function playSound(names: string | string[], opts: PlayOptions = {}) {
 }
 
 /**
+ * Resolves once sounds.json has been read. Reading it makes no sound, so it may happen before the first press: a
+ * sound asked for by that very press (the entry screen's jingle) then finds its file.
+ */
+export function soundReady(): Promise<void> {
+  return typeof window === "undefined" ? Promise.resolve() : loadManifest();
+}
+
+/** Reads sounds.json and decodes the first of `names` it has, before any press (nothing is played). */
+export function warmSound(names: readonly string[]) {
+  void soundReady().then(() => {
+    const r = resolveFirst(manifest, [...names]);
+    if (!r || r.group === "music" || !g) return;
+    for (const f of r.files) void buffer(f);
+  });
+}
+
+/**
  * Fades out the jingles still playing and lets the music come back: for a scene that the player leaves before its
  * jingle is over (the evolution reveal before the battle), so the jingle does not run on over the next scene.
  */
