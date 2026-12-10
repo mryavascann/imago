@@ -253,7 +253,7 @@ export type PendingState =
   | { kind: "unread"; battleId: number; battleNo: number; text: string }
   | { kind: "read"; battleId: number; battleNo: number; text: string };
 
-export function pendingState(c: Pick<Creature, "battlesPlayed">, pendingBattleId: number, resultRead: boolean): PendingState {
+export function pendingState(c: Pick<Creature, "battlesPlayed"> & Partial<Pick<Creature, "mode" | "seed">>, pendingBattleId: number, resultRead: boolean): PendingState {
   if (!pendingBattleId) return { kind: "none" };
   const battleNo = c.battlesPlayed;
   if (!resultRead)
@@ -264,9 +264,21 @@ export function pendingState(c: Pick<Creature, "battlesPlayed">, pendingBattleId
     battleNo,
     text:
       battleNo >= LIFESPAN
-        ? `Battle ${battleNo} is done. Retire to write its result on-chain.`
+        ? // the same verb as the Nest's primary button: "Finish the first game" / "Retire"
+          c.mode === MODE_FIRST_GAME && !c.seed
+          ? `Battle ${battleNo} is done. Finish the first game to write its result on-chain.`
+          : `Battle ${battleNo} is done. Retire to write its result on-chain.`
         : `Battle ${battleNo} is done. Its result is written on-chain with your next battle.`,
   };
+}
+
+/**
+ * Whether the Nest offers free-play hatching beside the creature in play: only once the wallet's first game is over
+ * (no first game left to start, and the first game's creature no longer active).
+ */
+export function freePlayHatchOpen(creatures: readonly Pick<Creature, "mode" | "seed" | "status">[], firstGameOpen: boolean | undefined): boolean {
+  if (firstGameOpen !== false) return false;
+  return !creatures.some((c) => isFirstGame(c) && c.status === "active");
 }
 
 /** Losses so far (own settled battles minus wins). */

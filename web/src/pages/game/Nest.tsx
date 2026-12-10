@@ -31,7 +31,7 @@ import { noteCreatedId, readPoolCounts, readStock, readTotals } from "../../game
 import { rowState, type Row } from "../../game/myCreatures";
 import { invalidateMine, useFirstGameOpen, useMine } from "../../game/useMine";
 import { useAsync, useInterval, useTx } from "../../game/hooks";
-import { artOf, creatureLabel, FLED_TEXT, formatX2, isFirstGame, lossesOf } from "../../game/model/career";
+import { artOf, creatureLabel, FLED_TEXT, formatX2, freePlayHatchOpen, isFirstGame, lossesOf } from "../../game/model/career";
 import { receiptEvents } from "../../game/tx";
 import { CLASS_LABEL, LIFESPAN, MODE_FIRST_GAME, MODE_FREE } from "../../game/types";
 import { useStore } from "../../lib/store";
@@ -249,7 +249,7 @@ export function Nest() {
               Replay battle {s.pending.battleNo}
             </Link>
           )}
-          {!loading && !hatchIsPrimary && wallet && !firstGame && hatchButton(false)}
+          {!loading && !hatchIsPrimary && wallet && freePlayHatchOpen((mine.data ?? []).map((r) => r.c), firstOpen.data) && hatchButton(false)}
         </div>
       </div>
 

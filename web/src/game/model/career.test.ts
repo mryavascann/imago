@@ -8,6 +8,7 @@ import {
   creatureLabel,
   fleesIfLost,
   formatX2,
+  freePlayHatchOpen,
   gateFor,
   heartIcons,
   heartsView,
@@ -195,5 +196,31 @@ describe("first game", () => {
     // settled on-chain: evolvedAt 7, remaining 0
     expect(careerFromChain(first({ battlesPlayed: 6, evolvedAt: 7, evoClass: "plain", status: "retired", endReason: "finished" })).evolution).toEqual({ class: "plain", battle: null, remaining: 0 });
     expect(classAtBattle({ evolvedAt: 7, evoClass: "plain" }, 6)).toBe("none");
+  });
+});
+
+describe("Nest: the last step of a first game says Finish, free play says Retire", () => {
+  it("names the same verb as the primary button, and never says flee in a first game", () => {
+    const first = pendingState(creature({ mode: 0, battlesPlayed: 6 }), 9, true);
+    expect(first).toMatchObject({ kind: "read", text: "Battle 6 is done. Finish the first game to write its result on-chain." });
+    expect((first as { text: string }).text).not.toMatch(/retire|flee/i);
+    expect(pendingState(creature({ mode: 1, battlesPlayed: 6 }), 9, true)).toMatchObject({ text: "Battle 6 is done. Retire to write its result on-chain." });
+    // before the last battle both modes keep the same line
+    expect(pendingState(creature({ mode: 0, battlesPlayed: 3 }), 9, true)).toMatchObject({ text: "Battle 3 is done. Its result is written on-chain with your next battle." });
+  });
+});
+
+describe("Nest: free-play hatching waits until the first game is over", () => {
+  const first = (over: Partial<Creature> = {}) => creature({ mode: 0, ...over });
+  it("is hidden while the wallet's first game is still open or in play", () => {
+    expect(freePlayHatchOpen([], true)).toBe(false);
+    expect(freePlayHatchOpen([first({ status: "active", battlesPlayed: 2 })], false)).toBe(false);
+    expect(freePlayHatchOpen([first({ status: "active", battlesPlayed: 6 })], false)).toBe(false);
+  });
+  it("shows once the first game's creature retired, also beside a free-play creature in play", () => {
+    expect(freePlayHatchOpen([first({ status: "retired", endReason: "finished", battlesPlayed: 6 })], false)).toBe(true);
+    expect(freePlayHatchOpen([creature({ status: "active" }), first({ status: "retired", endReason: "finished" })], false)).toBe(true);
+    // a first-game rival (a seed) is not the wallet's own first game
+    expect(freePlayHatchOpen([first({ seed: true, status: "active" })], false)).toBe(true);
   });
 });

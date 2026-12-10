@@ -592,7 +592,13 @@ img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--c
 /* portrait: the plate on top, the tools in a row under it; the action at the bottom, centred */
 .nest-place.portrait .nest-hud-top { max-width: 60%; }
 .nest-place.portrait .nest-hud-tools { max-width: 36%; }
-.nest-place.portrait .nest-plate { max-height: 34cqh; }
+/* the plate shows all of itself (no scroll inside): compact lines; the creature's foot point makes room under it */
+.nest-place.portrait .nest-plate { max-height: none; overflow: visible; gap: 0; }
+.nest-place.portrait .nest-plate-name { font-size: 1.05rem; }
+.nest-place.portrait .nest-plate-line { font-size: 0.8rem; }
+.nest-place.portrait .nest-plate-note { font-size: 0.76rem; line-height: 1.25; }
+.nest-place.portrait .nest-plate .hearts-caption { font-size: 0.7rem; line-height: 1.2; }
+.nest-place.portrait .nest-plate .nature button { min-height: 32px; font-size: 0.76rem; }
 .nest-place.portrait .nest-words .scene-line { display: none; }
 .nest-place.portrait .nest-words .scene-title { font-size: clamp(1.2rem, 6cqw, 1.8rem); }
 @container scene (max-height: 520px) {
@@ -657,6 +663,18 @@ img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--c
   .scene-scroll > .page.card-page { height: 100%; display: flex; flex-direction: column; container: cardpage / size; }
   .scene-scroll > .page.card-page.showing-evidence { height: auto; min-height: 100%; container-type: normal; }
   .card-page > .game-nav { flex: none; margin-bottom: 0.5rem; }
+  /* "Battle notes" over the card: six battles at most, one compact line each, the sums side by side; no scroll inside */
+  .card-page .game-nav-panel { max-height: none; overflow: visible; }
+  .card-page .game-nav-panel .card.signs { margin: 0; padding: 0.5rem 0.8rem; }
+  .card-page .game-nav-panel .signs h2 { font-size: 1.1rem; margin: 0 0 0.2rem; }
+  .card-page .game-nav-panel .signs h2 .icon { width: 26px; height: 26px; }
+  .card-page .game-nav-panel table.signs-table th, .card-page .game-nav-panel table.signs-table td { font-size: 0.78rem; padding: 0.1rem 0.45rem; line-height: 1.2; white-space: nowrap; }
+  .card-page .game-nav-panel table.signs-table .stat-icon { width: 18px; height: 18px; }
+  .card-page .game-nav-panel .signs-summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); font-size: 0.78rem; margin-top: 0.25rem; gap: 0 1rem; }
+  .card-page .game-nav-panel .signs-summary h4 { margin: 0.1rem 0; font-size: 0.82rem; }
+  .card-page .game-nav-panel .signs-summary li { margin: 0; }
+  .card-page .game-nav-panel .signs > p.small { margin: 0.2rem 0 0; }
+  .card-page .game-nav-panel > .link { min-height: 32px; }
   .card-page .reveal, .card-page .creature-card { flex: 1 1 auto; min-height: 0; margin: 0; align-items: center; }
   /* the drawn card (547 x 720) as tall as the window allows, at most its usual size */
   .card-page .reveal { grid-template-columns: auto minmax(0, 1fr); }

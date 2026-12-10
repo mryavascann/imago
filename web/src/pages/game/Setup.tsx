@@ -9,7 +9,7 @@ import { GameNav } from "../../components/game/GameNav";
 import { DrawnIcon, DrawnPart, Encrypted, Lock, StatIcon } from "../../components/game/drawn";
 import { IconPicker } from "../../components/game/IconPicker";
 import { armedFor, armedSummary, evolveRequestFor, guessBlocker } from "../../game/model/armed";
-import { disarmEvolution, draftStore, useArmed } from "../../game/localState";
+import { disarmEvolution, draftStore, markLessonSeen, useArmed, useLessonSeen } from "../../game/localState";
 import { RuleCard } from "../../components/game/RuleCard";
 import { MiniStage } from "../../components/game/MiniStage";
 import { StatRail, TokenTray } from "../../components/game/StatRail";
@@ -114,8 +114,9 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const firstGame = isFirstGame(c);
   const nextNo = projected.battlesPlayed + 1;
   const lesson = firstGame ? lessonFor(nextNo) : null;
-  const [lessonSeen, setLessonSeen] = useState(false);
-  useEffect(() => setLessonSeen(false), [nextNo]);
+  // dismissed once per creature and battle, kept in this browser (leaving for the Lab or the Nest and coming back
+  // does not reopen it)
+  const lessonSeen = useLessonSeen(c.id, nextNo);
   // the lesson's control, and the control the previous lesson pointed at after its battle (notes, gate)
   const prevLesson = firstGame ? lessonFor(nextNo - 1) : null;
   const ring = (k: TutorialControl) => isOwner && !lessonSeen && (lesson?.highlight === k || prevLesson?.afterHighlight === k);
@@ -402,7 +403,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 
       {lessonOpen && lesson && (
         <div className="sg-overlay" role="presentation">
-          <LessonCard lesson={lesson} phase="before" onNext={() => setLessonSeen(true)} nextLabel="Got it" />
+          <LessonCard lesson={lesson} phase="before" onNext={() => markLessonSeen(c.id, nextNo)} nextLabel="Got it" />
         </div>
       )}
 

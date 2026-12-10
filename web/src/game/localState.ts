@@ -34,8 +34,11 @@ export const draftStore = {
   set: (creatureId: number, d: SetupDraft) => save(`draft:${creatureId}`, d),
 };
 
-/** What the player has seen: settled battles whose notes were opened, and finished cards that were opened. */
-type Seen = { notes: Record<number, number>; cards: number[] };
+/**
+ * What the player has seen: settled battles whose notes were opened, finished cards that were opened, and (first game)
+ * the last battle whose "before the battle" lesson was dismissed, per creature.
+ */
+type Seen = { notes: Record<number, number>; cards: number[]; lessons?: Record<number, number> };
 export const seenStore = createStore<Seen>(load<Seen>("seen") ?? { notes: {}, cards: [] });
 const saveSeen = (fn: (s: Seen) => Seen) =>
   seenStore.set((s) => {
@@ -46,3 +49,9 @@ const saveSeen = (fn: (s: Seen) => Seen) =>
 export const markNotesSeen = (creatureId: number, battles: number) =>
   saveSeen((s) => ((s.notes[creatureId] ?? 0) >= battles ? s : { ...s, notes: { ...s.notes, [creatureId]: battles } }));
 export const markCardSeen = (creatureId: number) => saveSeen((s) => (s.cards.includes(creatureId) ? s : { ...s, cards: [...s.cards, creatureId] }));
+
+/** A first-game lesson already dismissed for this creature (this battle or a later one): it does not open again. */
+export const lessonSeen = (s: Seen, creatureId: number, battleNo: number): boolean => (s.lessons?.[creatureId] ?? 0) >= battleNo;
+export const markLessonSeen = (creatureId: number, battleNo: number) =>
+  saveSeen((s) => (lessonSeen(s, creatureId, battleNo) ? s : { ...s, lessons: { ...s.lessons, [creatureId]: battleNo } }));
+export const useLessonSeen = (creatureId: number, battleNo: number): boolean => lessonSeen(useStore(seenStore), creatureId, battleNo);
