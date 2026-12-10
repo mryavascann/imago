@@ -72,6 +72,9 @@ const SIZES = [
   ["dot-", null],
   ["badge-", null], // badge-training / badge-first-game ~300 wide, shown at up to ~120 px
   // fifth round: the parchment sheet in-between information flies in on (shown at up to ~890 / ~480 px wide), its seal
+  // the game's name as a drawing: the full wordmark (entry screen, up to ~500 px wide) and the plain one (header band, ~130 px)
+  ["logo-imago-small", { width: 360 }],
+  ["logo-imago", { width: 1024 }],
   ["parchment-seal", { width: 160 }],
   ["parchment-portrait", { width: 900 }],
   ["parchment", { width: 1440 }],
@@ -81,7 +84,7 @@ const PALETTE_MAX_ERROR = 1.6;
 /** Largest single-pixel error (alpha-weighted) tolerated for a palette. */
 const PALETTE_MAX_PEAK = 64;
 /** Parts written as WebP with alpha (painted, gradient-rich, large) and their quality. */
-const WEBP_PARTS = ["building-", "parchment"];
+const WEBP_PARTS = ["building-", "parchment", "logo-"];
 const WEBP_QUALITY = 88;
 /**
  * Geometry the source ui.json does not give but the drawing has (in source pixels). The fills' rounded ends are

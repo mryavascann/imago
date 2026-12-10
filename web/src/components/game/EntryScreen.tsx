@@ -37,6 +37,7 @@ import { playSound, soundReady, warmSound } from "../../sound";
 import { ENTER_SOUND } from "../../sound/clicks";
 import { useManifest } from "../Sprite";
 import { usePrefersReducedMotion } from "./motion";
+import { Wordmark } from "./Wordmark";
 
 /** The disclaimer line of the village footer, word for word. */
 const DISCLAIMER = "Sepolia testnet · not audited, endorsed or operated by Zama";
@@ -183,7 +184,7 @@ export function EntryScreen({ onLeaving, onGone }: { onLeaving: (from: "clip" | 
         )}
         {showTitle && (
           <h1 className={`entry-title ${onClip ? "on-clip" : ""}`} style={titleStyle}>
-            Imago
+            <Wordmark />
           </h1>
         )}
       </div>

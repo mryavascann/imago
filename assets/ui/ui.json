@@ -1350,6 +1350,26 @@
         "r": 45
       }
     },
+    "logo-imago": {
+      "file": "ui/logo-imago.webp",
+      "width": 1024,
+      "height": 401,
+      "source": {
+        "file": "logo-imago.png",
+        "width": 2000,
+        "height": 783
+      }
+    },
+    "logo-imago-small": {
+      "file": "ui/logo-imago-small.webp",
+      "width": 360,
+      "height": 143,
+      "source": {
+        "file": "logo-imago-small.png",
+        "width": 1200,
+        "height": 476
+      }
+    },
     "mark-pending": {
       "file": "ui/mark-pending.png",
       "width": 96,

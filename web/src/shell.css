@@ -32,6 +32,11 @@ img { -webkit-user-drag: none; }
 .header > * { height: var(--wood); display: flex; align-items: center; margin: 0; }
 .header > .header-right { margin-left: auto; gap: var(--hdr-gap); }
 .header .brand { font-size: calc(var(--wood) * 0.56); line-height: 1; padding-bottom: 0.08em; }
+/* the drawn name: sized by its height; in the band the letters' body (not the g's tail) is centred */
+.wordmark { display: block; height: 1.08em; width: auto; max-width: none; flex: none; font-size: inherit; }
+.wordmark-wait { visibility: hidden; }
+.header .brand .wordmark { height: 1.12em; translate: 0 9%; filter: drop-shadow(0 0 0.6px #3b2a20) drop-shadow(0 1.5px 0 rgba(59, 42, 32, 0.85)); }
+@media (min-width: 700px) { .header .brand .wordmark { height: 1.42em; } }
 .header .nav-btn, .header .hud-btn, .header .wallet-btn { position: relative; min-height: 0; min-width: 0; }
 /* touch targets reach past the drawn size (invisibly) to 44 px */
 .header .nav-btn::after, .header .hud-btn::after, .header .wallet-btn::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }

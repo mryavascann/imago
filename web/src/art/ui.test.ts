@@ -119,4 +119,17 @@ describe("drawn UI parts", () => {
     expect(uiUrl(ui, "round-plaque", "")).toBe("/ui/round-plaque.png");
     expect(uiUrl(ui, "no-such-part", "")).toBeNull();
   });
+  it("has the drawn name: the full wordmark for the entry screen and the plain one for the header band", () => {
+    const full = uiPart(ui, "logo-imago")!;
+    const small = uiPart(ui, "logo-imago-small")!;
+    expect(full, "logo-imago").not.toBeNull();
+    expect(small, "logo-imago-small").not.toBeNull();
+    // both are wide lettering of about the same proportions (the code sizes them by height)
+    for (const p of [full, small]) {
+      expect(p.width / p.height).toBeGreaterThan(2.3);
+      expect(p.width / p.height).toBeLessThan(2.8);
+    }
+    expect(full.width).toBeGreaterThanOrEqual(900);
+    expect(small.width).toBeGreaterThanOrEqual(300);
+  });
 });

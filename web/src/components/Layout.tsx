@@ -17,6 +17,7 @@ import { arenaUrl } from "../art/manifest";
 import { installSound, playError, routeChanged, setMusicScene, usePanelSound } from "../sound";
 import { SoundButton } from "./SoundButton";
 import { EntryScreen } from "./game/EntryScreen";
+import { Wordmark } from "./game/Wordmark";
 import { shouldShowEntry } from "../game/model/entry";
 
 /** The drawn skin (panels, buttons, pills, tooltip, header band) from ui.json, as one style element. */
@@ -86,7 +87,7 @@ export function Layout() {
       <UiSkin />
       <header className="header">
         <Link to="/" className="brand" aria-label="Imago: back to the village" viewTransition>
-          Imago
+          <Wordmark small />
         </Link>
         <nav className="nav" aria-label="Main">
           <NavLink to="/how-to-play" className="icon-btn nav-btn" title="How to play" viewTransition>
