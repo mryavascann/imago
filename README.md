@@ -2,12 +2,12 @@
 
 **Guess your creature's hidden nature right and it evolves Radiant; misread its element and it's Scarred. Even you can't see it.**
 
-**Play:** https://playimago.xyz · **No wallet? Watch a verified career:** https://playimago.xyz/watch
+**Play:** https://playimago.xyz · no wallet needed · **Watch a verified career:** https://playimago.xyz/watch
 Runs on Sepolia, Ethereum's test network: test ETH only, no real money.
 
 ![Three frames from the app: an encrypted hunchling, a battle with "Attuned!", a Radiant and a Scarred card sealed "6/6 verified".](docs/three-frames.png)
 
-Live on Sepolia (block 12311172, 2026-12-10): 15 eggs hatched by 13 wallets · 66 battles settled · 9 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 182, web 381. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
+Live on Sepolia (block 12312127, 2026-12-10): 32 eggs hatched by 27 wallets · 142 battles settled · 20 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 182, web 381. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
 
 ## How it plays
 
@@ -16,7 +16,7 @@ Live on Sepolia (block 12311172, 2026-12-10): 15 eggs hatched by 13 wallets · 6
 3. **Evolve when you're sure.** Name its element and affinity. Both right: Radiant (stronger, and worth more the earlier you call it). Element right: Plain. Element wrong: Scarred. If you never call it, battle 6 carries your guesses.
 4. **Check it.** When the career ends everything opens, and your browser recomputes all six battles: "6/6 verified".
 
-**What you need:** a browser wallet on Sepolia (tested: MetaMask) and a little free test ETH from a [faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia); 0.01 is plenty. A first game is 8 wallet transactions (hatch, 6 battles, finish) plus one optional "publish", and one free signature (no gas) that lets your browser decrypt only your own battle results.
+**What you need:** a browser. Press "Start your first game" and you play as a guest: the browser makes a game key that stays on your device, a little test ETH arrives by itself, and no wallet window opens at any point. The first battle result is on screen about 70 seconds after that click; a whole first game takes about five minutes. Prefer your own wallet? "Connect wallet" works too (tested: MetaMask, with a little Sepolia test ETH from a [faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia)).
 
 **Why it needs encryption:** if the nature were public there would be nothing to guess; if setups were public every defender could be countered; a game server could hide them, but then you would have to trust it. Here the game runs onchain and the checking runs in your browser.
 
@@ -35,7 +35,9 @@ This project is not audited, endorsed or operated by Zama. Use at your own risk.
 | Demo quality | 3-minute video, real person: `<YouTube link>`. |
 | Code quality | The contract is tested against a reference simulation of the battle rule (same inputs, same result); permission tests check who-sees-what: [docs/confidentiality.md](docs/confidentiality.md). HCU per transaction is measured in tests. |
 
-**Path:** connect → start your first game (hatch) → battle 1 vs a training rival (set and seal) → press "Decrypt my nature" (real permission error) → battle 2 (pick a focus, watch for "Attuned!") → battles 3–5 (read "expected vs. you hit", meet the arenas; the evolution gate opens after 2 wins, or from battle 4) → evolve when you're sure, or let battle 6 carry your guesses → "Finish" and see "6/6 verified" → publish the proof (optional), or open /watch.
+**Path:** press "Start your first game" (you play as a guest; or connect a wallet first) → hatch → battle 1 vs a training rival (set and seal) → press "Decrypt my nature" (real permission error) → battle 2 (pick a focus, watch for "Attuned!") → battles 3–5 (read "expected vs. you hit", meet the arenas; the evolution gate opens after 2 wins, or from battle 4) → evolve when you're sure, or let battle 6 carry your guesses → "Finish" and see "6/6 verified" → publish the proof (optional), or open /watch.
+
+**Guest play**, measured on the live site (creatures 164 and 171, two runs in a fresh browser): 0 wallet windows, 9 transactions signed by the browser-held key, first click → first battle result 65–69 s, the "6/6 verified" card after 254–264 s with the battle replays skipped. Gas comes from the `GuestGasV2` contract ([`0x2a63…7b67`](https://sepolia.etherscan.io/address/0x2a638D195635E0de172da59760F924C6A34c7b67)): it tops a guest up to one drip while the guest is low, at most four times per address, under a daily cap, and the amount follows the current base fee.
 
 **Why it can't exist on a transparent chain:** if the nature were public there would be nothing to read and no surprise at evolution; if setups were public every defender would be countered; with a game server, you would have to trust the server. No game server here: the game runs onchain and verification runs in your browser.
 
