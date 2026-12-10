@@ -1,41 +1,43 @@
-# Imago · a creature game where your own creature's nature is hidden from you
+# Imago
 
-**Imago: guess your hatchling's hidden nature right and it evolves Radiant; misread its element and it's Scarred. Even you can't see it.**
+**Guess your creature's hidden nature right and it evolves Radiant; misread its element and it's Scarred. Even you can't see it.**
 
-![Three frames from the app. 1: a colourless hunchling with two "encrypted" tags, Element and Affinity: "Even its owner can't see them". 2: a published battle replayed on the stage, the hit "12–13" marked "expected 8–11 · above", with "Attuned!" in the battle log. 3: two real cards in their drawn frames, a Radiant Thornspring and a Scarred Shellwhale, each sealed "6/6 verified": "Guessed right → Radiant", "Misread element → Scarred".](docs/three-frames.png)
+**Play:** https://playimago.xyz · **No wallet? Watch a verified career:** https://playimago.xyz/watch
+Runs on Sepolia, Ethereum's test network: test ETH only, no real money.
 
-You hatch a hunchling. Its element (Fire, Grass, Earth, Water) and affinity (Power, Armor, Speed, HP) are drawn onchain and encrypted with Zama FHEVM: the contract computes every battle on them without decrypting. No single party can decrypt them, no address (the owner's included) is ever granted them, and the contract has no admin or upgrade keys. Your first game pits you against two training rivals, then four sealed rivals reserved for you; after it you battle other players' registered creatures, whose setups stay sealed too. Before each battle you set 16 points and pick a focus: if the focus matches your creature's hidden affinity, it gets stronger, and now and then your screen says "Attuned!". You see the battle's hits only as 2-point ranges next to what you'd expect, and you read your nature from those signs. Evolve when you're sure: both right → Radiant (stronger for the rest of its career, and the earlier, the more the card is worth), element right → Plain, element wrong → Scarred. *Imago* is the biologist's word for a creature's final form.
+![Three frames from the app: an encrypted hunchling, a battle with "Attuned!", a Radiant and a Scarred card sealed "6/6 verified".](docs/three-frames.png)
 
-No reveal button, no paid sequencing, no stat growth: even the owner can't see it; you learn it only by fighting, and evolution tests your guess.
+Live on Sepolia (block 12311172, 2026-12-10): 15 eggs hatched by 13 wallets · 66 battles settled · 9 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 144, web 303. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
 
-**Try it:** https://playimago.xyz · Sepolia wallet (tested: MetaMask) · needs about 0.01 Sepolia ETH (a first game costs far less; the app suggests fees to the wallet), faucet: https://cloud.google.com/application/web3/faucet/ethereum/sepolia · hatch an egg, then sign one gasless permission so your browser can decrypt only your own battle signs. A first game is 8 transactions (plus one optional publication) and that one permission; by script, hatch to published, verified result takes about 3 min 40 s. A battle takes a median of 24 s from click to result (measured on Sepolia, 2026-12-09).
+## How it plays
 
-Your first game teaches you one rule per battle and ends in an evolution: evolve when you're sure, or battle 6 carries your two guesses and your hunchling evolves at the end of its life.
+1. **Hatch** a hunchling. Its element (Fire, Grass, Earth, Water) and affinity (Power, Armor, Speed, HP) are drawn onchain and encrypted. Nobody can read them, you included: press "Decrypt my nature" and the network refuses (`NOT_ENTITLED`).
+2. **Battle.** Split 16 points across four stats and pick a focus. The contract fights on the encrypted nature. You see your hits as small ranges next to what you'd expect, and "Attuned!" when your focus matches the hidden affinity.
+3. **Evolve when you're sure.** Name its element and affinity. Both right: Radiant (stronger, and worth more the earlier you call it). Element right: Plain. Element wrong: Scarred. If you never call it, battle 6 carries your guesses.
+4. **Check it.** When the career ends everything opens, and your browser recomputes all six battles: "6/6 verified".
 
-**No wallet?** Watch a fully verified career and an evolution: https://playimago.xyz/watch
+**What you need:** a browser wallet on Sepolia (tested: MetaMask) and a little free test ETH from a [faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia); 0.01 is plenty. A first game is 8 wallet transactions (hatch, 6 battles, finish) plus one optional "publish", and one free signature (no gas) that lets your browser decrypt only your own battle results.
 
-**On Sepolia so far** (block 12311172, 2026-12-10): 15 eggs hatched by 13 wallets · 66 battles settled · 9 careers finished, 7 published for verification. Counted from the contract's events: `node tools/e2e/usage.mjs`.
+**Why it needs encryption:** if the nature were public there would be nothing to guess; if setups were public every defender could be countered; a game server could hide them, but then you would have to trust it. Here the game runs onchain and the checking runs in your browser.
 
-**Updates:** https://x.com/play_imago
+This project is not audited, endorsed or operated by Zama. Use at your own risk. · [License: BSD-3-Clause-Clear](LICENSE) · Updates: https://x.com/play_imago
+
+---
+
+## For judges
 
 | Criterion | Where to see it |
 |---|---|
 | Gameplay and UX | Your first game teaches one rule per battle and ends in an evolution (at the latest at the end of its life). Rival and arena are shown before you set 16 points and a focus; watch the fight, look for "Attuned!" and read "expected vs. you hit", evolve when you're sure. In free play, rivals are matched by evolution stage. |
 | Confidentiality design | Three layers. The nature is encrypted from everyone, owner included, and every battle is computed on it without opening it, until evolution; whether your focus matches it is checked under encryption. In every battle both sides' setup and focus are sealed, before and after evolution: your last sealed setup defends while you are away. The same battle gives each side a different, coarse private view. Evolution is the designed reveal of the hidden nature; the setup layer stays sealed until retirement. Press "Decrypt my nature": you get the real permission error (`NOT_ENTITLED`). Who sees what, when: [docs/confidentiality.md](docs/confidentiality.md). |
 | Fairness | Nature and dice are drawn onchain with encrypted randomness; rival and arena in the previous transaction with public block randomness. At retirement the nature and every setup open; once both creatures of a battle are retired its dice open too (a first game's rivals retire with the player, so all six battles open at once), and your browser recomputes every battle. A creature idle for 7 days can be retired by anyone; pool seeds retire after 4 defences. |
-| Functionality | Full career on Sepolia, from egg to retirement; every result written onchain with a KMS proof. A first game's card shows "6/6 verified" right after it ends; one optional transaction publishes the proof, and `/watch` verifies published careers from chain events alone. Four first games are published and verified 6/6 on this deployment, all measured runs ([measurements](docs/measurements-sepolia.md)): creatures 19 (Plain at battle 3), 22 and 25 (both evolved Radiant at the end of their lives) and 29 (Scarred at battle 3). Verified contracts: [ImagoGame](https://sepolia.etherscan.io/address/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db) ([Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db)), [CareerLib](https://sepolia.etherscan.io/address/0xC64aE63f51f88c0d5ECD34290259b30e925942f6) ([Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xC64aE63f51f88c0d5ECD34290259b30e925942f6)), [ExitLib](https://sepolia.etherscan.io/address/0x21673Ef90b753a98A1b4c29b8CBd99615318d5d5) ([Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x21673Ef90b753a98A1b4c29b8CBd99615318d5d5)), [BattleLib](https://sepolia.etherscan.io/address/0x6f58B601F97B381003E923f57aF6Ad4e3B3B8899) ([Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x6f58B601F97B381003E923f57aF6Ad4e3B3B8899)). |
+| Functionality | Full career on Sepolia, from egg to retirement; every result written onchain with a KMS proof. A first game's card shows "6/6 verified" right after it ends; one optional transaction publishes the proof, and `/watch` verifies published careers from chain events alone. At least four first games are published and verified 6/6 on this deployment, including the measured runs ([measurements](docs/measurements-sepolia.md)): creatures 19 (Plain at battle 3), 22 and 25 (both evolved Radiant at the end of their lives) and 29 (Scarred at battle 3). Verified contracts: [ImagoGame](https://sepolia.etherscan.io/address/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db) ([Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db)), [CareerLib](https://sepolia.etherscan.io/address/0xC64aE63f51f88c0d5ECD34290259b30e925942f6) ([Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xC64aE63f51f88c0d5ECD34290259b30e925942f6)), [ExitLib](https://sepolia.etherscan.io/address/0x21673Ef90b753a98A1b4c29b8CBd99615318d5d5) ([Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x21673Ef90b753a98A1b4c29b8CBd99615318d5d5)), [BattleLib](https://sepolia.etherscan.io/address/0x6f58B601F97B381003E923f57aF6Ad4e3B3B8899) ([Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x6f58B601F97B381003E923f57aF6Ad4e3B3B8899)). |
 | Demo quality | 3-minute video, real person: `<YouTube link>`. |
 | Code quality | The contract is tested against a reference simulation of the battle rule (same inputs, same result); permission tests check who-sees-what: [docs/confidentiality.md](docs/confidentiality.md). HCU per transaction is measured in tests. |
-
-**Coming next:** random live matchmaking opens once there are enough players; a weekly ranked lane.
 
 **Path:** connect → start your first game (hatch) → battle 1 vs a training rival (set and seal) → press "Decrypt my nature" (real permission error) → battle 2 (pick a focus, watch for "Attuned!") → battles 3–5 (read "expected vs. you hit", meet the arenas; the evolution gate opens after 2 wins, or from battle 4) → evolve when you're sure, or let battle 6 carry your guesses → "Finish" and see "6/6 verified" → publish the proof (optional), or open /watch.
 
 **Why it can't exist on a transparent chain:** if the nature were public there would be nothing to read and no surprise at evolution; if setups were public every defender would be countered; with a game server, you would have to trust the server. No game server here: the game runs onchain and verification runs in your browser.
-
-License: [BSD-3-Clause-Clear](LICENSE).
-
-This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
 ---
 
@@ -50,6 +52,8 @@ Game contract (Sepolia): [`0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db`](https://
 ## Measured costs
 
 Sepolia, 2026-12-09, `@zama-fhe/sdk` 4.0.0-alpha.15, four first games. Full tables and raw data: [docs/measurements-sepolia.md](docs/measurements-sepolia.md) (chain, section "Release candidate on Sepolia") and [docs/measurements.md](docs/measurements.md) (HCU, local).
+
+Timings and whole-game totals are from the release candidate (same code except one settlement fix); the live contract measured the same within a few percent: median click → result 23.6 s, a whole first game 199–226 s and 65.8–74.9 M gas.
 
 | Step | Gas used on Sepolia |
 |---|---|
@@ -103,6 +107,12 @@ Tests today: rules 51, contracts 144, web 303. Contract tests run on the FHEVM m
 
 ## Art and sound
 
+*Imago* is the biologist's word for a creature's final form.
+
 The drawings and UI parts are AI-assisted originals prepared with `tools/art` (see [docs/art-pipeline.md](docs/art-pipeline.md)). Fonts: Lilita One and Fredoka, under the SIL Open Font License.
 
 Music and jingles are AI-generated originals; sound effects are from Kenney's Interface Sounds, Impact Sounds and RPG Audio packs (CC0). Every sound is named in `assets/audio/sounds.json`, so a file can be swapped without touching code; sound starts after your first click and has its own switch and levels in the header.
+
+## Roadmap
+
+**Coming next:** random live matchmaking opens once there are enough players; a weekly ranked lane.
