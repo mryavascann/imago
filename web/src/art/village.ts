@@ -1,5 +1,6 @@
 // The village scene's art: assets/scenes/village.webp + village.json (landscape) and village-portrait.webp +
-// village-portrait.json (portrait), written by tools/art/prepare-scenes.mjs from the artist's layout v2. Per building:
+// village-portrait.json (portrait), written by tools/art/prepare-scenes.mjs from the artist's layout v3 (the Nest up on the hill, the
+// Arena large in the middle). Per building:
 // its foot point and width, its lettered sign (and the Ranked ribbon) and `box`, the building + sign area; no two boxes
 // come closer than 3% of the scene width (village.test.ts). Buildings and signs come from assets/ui (`building-<place>`
 // with `-hover`, `sign-<place>`, `ribbon-coming-next`); a missing building shows its stand-in icon.
@@ -13,23 +14,23 @@ export type Piece = { x: number; top: number; width: number };
 export type Spot = { x: number; y: number; width: number; sign?: Piece; ribbon?: Piece; box?: { left: number; top: number; right: number; bottom: number } };
 export type VillageLayout = Record<Place, Spot>;
 
-/** The artist's layout v2 (village.json / village-portrait.json), used while the JSON loads or if it cannot be read. */
+/** The artist's layout v3 (village.json / village-portrait.json), used while the JSON loads or if it cannot be read. */
 export const STANDIN_LAYOUT: { landscape: VillageLayout; portrait: VillageLayout } = {
   landscape: {
-    hall: { x: 50, y: 35.5, width: 13.5 },
+    nest: { x: 50, y: 35.5, width: 13 },
     rankedGate: { x: 78.5, y: 37.2, width: 12 },
     notes: { x: 26.2, y: 40, width: 12.5 },
-    arena: { x: 27.5, y: 77, width: 17.5 },
+    hall: { x: 27.5, y: 77, width: 16 },
     lab: { x: 79, y: 77.5, width: 16 },
-    nest: { x: 52, y: 85, width: 15 },
+    arena: { x: 52, y: 85.5, width: 25 },
   },
   portrait: {
-    hall: { x: 27, y: 26.2, width: 33 },
+    nest: { x: 27, y: 26.2, width: 33 },
     rankedGate: { x: 73, y: 33.5, width: 33 },
-    notes: { x: 27, y: 52.7, width: 33 },
+    arena: { x: 28, y: 52.7, width: 41 },
     lab: { x: 73, y: 59.2, width: 33 },
-    arena: { x: 27, y: 78.2, width: 33 },
-    nest: { x: 73, y: 83, width: 33 },
+    notes: { x: 27, y: 78.2, width: 33 },
+    hall: { x: 73, y: 80.5, width: 30 },
   },
 };
 

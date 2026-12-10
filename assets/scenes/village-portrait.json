@@ -5,19 +5,19 @@
     1920
   ],
   "buildings": {
-    "hall": {
+    "nest": {
       "x": 0.27,
       "base": 0.262,
       "width": 0.33,
       "sign": {
-        "file": "sign-hall.png",
+        "file": "sign-nest.png",
         "x": 0.27,
         "top": 0.2483,
         "width": 0.24
       },
       "box": [
         0.1183,
-        0.102,
+        0.0958,
         0.4217,
         0.3106
       ]
@@ -45,20 +45,20 @@
         0.4135
       ]
     },
-    "notes": {
-      "x": 0.27,
+    "arena": {
+      "x": 0.28,
       "base": 0.527,
-      "width": 0.33,
+      "width": 0.41,
       "sign": {
-        "file": "sign-notes.png",
-        "x": 0.27,
+        "file": "sign-arena.png",
+        "x": 0.28,
         "top": 0.5133,
         "width": 0.24
       },
       "box": [
-        0.1183,
-        0.3416,
-        0.4217,
+        0.0915,
+        0.3733,
+        0.4685,
         0.5756
       ]
     },
@@ -79,41 +79,41 @@
         0.6406
       ]
     },
-    "arena": {
+    "notes": {
       "x": 0.27,
       "base": 0.782,
       "width": 0.33,
       "sign": {
-        "file": "sign-arena.png",
+        "file": "sign-notes.png",
         "x": 0.27,
         "top": 0.7683,
         "width": 0.24
       },
       "box": [
         0.1183,
-        0.6583,
+        0.5966,
         0.4217,
         0.8306
       ]
     },
-    "nest": {
+    "hall": {
       "x": 0.73,
-      "base": 0.83,
-      "width": 0.33,
+      "base": 0.805,
+      "width": 0.3,
       "sign": {
-        "file": "sign-nest.png",
+        "file": "sign-hall.png",
         "x": 0.73,
-        "top": 0.8163,
+        "top": 0.7913,
         "width": 0.24
       },
       "box": [
-        0.5783,
-        0.6638,
-        0.8817,
-        0.8786
+        0.5921,
+        0.6595,
+        0.8679,
+        0.8536
       ]
     }
   },
-  "note": "Layout v2. x = centre of the building, base = bottom of its grass patch (fractions of the scene); width = width of the padded part image (building-*.png, 696 px wide with 28 px padding on every side) as a fraction of the scene width. sign / ribbon: centre x, top edge (fraction of the scene height) and width (fraction of the scene width); the lettering is part of the picture, do not print text over it. box = [left, top, right, bottom] of building + sign (+ ribbon); no two boxes come closer than 3% of the scene width, so the whole box can be the click area. Draw from small base to large base.",
+  "note": "Layout v3. x = centre of the building, base = bottom of its grass patch (fractions of the scene); width = width of the padded part image (building-*.png, 696 px wide with 28 px padding on every side) as a fraction of the scene width. sign / ribbon: centre x, top edge (fraction of the scene height) and width (fraction of the scene width); the lettering is part of the picture, do not print text over it. box = [left, top, right, bottom] of building + sign (+ ribbon); no two boxes come closer than 3% of the scene width, so the whole box can be the click area. Draw from small base to large base.",
   "image": "village-portrait.webp"
 }

@@ -48,8 +48,9 @@ describe("village layout (assets/scenes/village*.json)", () => {
         const tol = 0.6;
         expect(b.left, p).toBeGreaterThanOrEqual(box.left - tol);
         expect(b.left + b.width, p).toBeLessThanOrEqual(box.right + tol);
-        // the artist's box starts ~1% of the height below the roof's very tip (measured with the unpadded height)
-        expect(b.top, p).toBeGreaterThanOrEqual(box.top - 1.5);
+        // the artist's box is measured without the part's 28 px padding, the page draws the padded part with its bottom
+        // edge on the foot point: the roof's very tip sits one padding (28/696 of the drawn width) above the box
+        expect(b.top, p).toBeGreaterThanOrEqual(box.top - (l[p].width * aspect * 28) / 696 - tol);
         const s = l[p].sign!;
         expect(s, p).toBeDefined();
         expect(s.x - s.width / 2, p).toBeGreaterThanOrEqual(box.left - tol);
