@@ -520,8 +520,8 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
    the top and bottom); the creature or the egg stands at the layout's foot point, the album is the painted shelf. The
    HUD keeps to the calm bands the painting leaves free; panels open over the scene and scroll inside. ---- */
 .nest-place { position: absolute; inset: 0; overflow: hidden; }
-.nest-stage { position: absolute; container-type: size; container-name: nstage; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 16 / 9; width: max(100cqw, 100cqh * 16 / 9); }
-.nest-place.portrait .nest-stage { aspect-ratio: 9 / 16; width: max(100cqw, 100cqh * 9 / 16); }
+.nest-stage { position: absolute; container-type: size; container-name: nstage; left: 0; top: 50%; translate: 0 -50%; aspect-ratio: 16 / 9; width: max(100cqw, 100cqh * 16 / 9); }
+.nest-place.portrait .nest-stage { left: 50%; translate: -50% -50%; aspect-ratio: 9 / 16; width: max(100cqw, 100cqh * 9 / 16); }
 .nest-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; animation: village-in 380ms ease-out both; }
 /* the foot point: a zero-size anchor; the creature's 640x512 frames stand with their foot line (y 463) on it */
 .nest-foot { position: absolute; left: var(--foot-x); top: var(--foot-y); width: 0; height: 0; }
