@@ -8,11 +8,11 @@ You hatch a hunchling. Its element (Fire, Grass, Earth, Water) and affinity (Pow
 
 No reveal button, no paid sequencing, no stat growth: even the owner can't see it; you learn it only by fighting, and evolution tests your guess.
 
-**Try it:** `<live address>` · Sepolia wallet (tested: MetaMask) · needs about 0.01 Sepolia ETH (a first game costs far less; the app suggests fees to the wallet), faucet: https://cloud.google.com/application/web3/faucet/ethereum/sepolia · hatch an egg, then sign one gasless permission so your browser can decrypt only your own battle signs. A first game is 8 transactions (plus one optional publication) and that one permission; by script, hatch to published, verified result takes about 3 min 40 s. A battle takes a median of 24 s from click to result (measured on Sepolia, 2026-12-09).
+**Try it:** https://imago-omega-two.vercel.app · Sepolia wallet (tested: MetaMask) · needs about 0.01 Sepolia ETH (a first game costs far less; the app suggests fees to the wallet), faucet: https://cloud.google.com/application/web3/faucet/ethereum/sepolia · hatch an egg, then sign one gasless permission so your browser can decrypt only your own battle signs. A first game is 8 transactions (plus one optional publication) and that one permission; by script, hatch to published, verified result takes about 3 min 40 s. A battle takes a median of 24 s from click to result (measured on Sepolia, 2026-12-09).
 
 Your first game teaches you one rule per battle and ends in an evolution: evolve when you're sure, or battle 6 carries your two guesses and your hunchling evolves at the end of its life.
 
-**No wallet?** Watch a fully verified career and an evolution: `<live address>/watch`
+**No wallet?** Watch a fully verified career and an evolution: https://imago-omega-two.vercel.app/watch
 
 | Criterion | Where to see it |
 |---|---|
