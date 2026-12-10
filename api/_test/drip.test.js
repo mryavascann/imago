@@ -49,9 +49,9 @@ describe("not configured", () => {
     expect(Object.values(deps).every((v) => typeof v === "function")).toBe(true);
   });
 
-  it("the real entry (committed config has no contract yet) answers closed", async () => {
+  it("the real entry without the key variable answers closed, whatever the committed config says", async () => {
     const before = process.env.DRIP_PRIVATE_KEY;
-    process.env.DRIP_PRIVATE_KEY = THROWAWAY;
+    delete process.env.DRIP_PRIVATE_KEY;
     try {
       const g = await GET(new Request("https://x/api/drip"));
       expect(g.status).toBe(200);
@@ -70,6 +70,11 @@ describe("not configured", () => {
 });
 
 describe("GET", () => {
+  it("closed as not configured when the key is not the contract's dripper", async () => {
+    expect((await handleGet(fake({ isDripper: async () => false }).d)).body).toEqual({ open: false, reason: "not configured" });
+    expect((await handleGet(fake({ isDripper: async () => true }).d)).body).toEqual({ open: true, reason: "ok" });
+  });
+
   it("open when canDrip of a fresh dummy address says ok", async () => {
     const { d } = fake();
     expect(await handleGet(d)).toEqual({ status: 200, body: { open: true, reason: "ok" } });

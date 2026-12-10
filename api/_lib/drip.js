@@ -15,6 +15,7 @@ export const TEXT = {
 };
 
 export const ABI = [
+  "function dripper() view returns (address)",
   "function canDrip(address to) view returns (bool ok, uint8 reason, uint256 amount)",
   "function drip(address to)",
   "event Dripped(address indexed to, uint256 amount)",
@@ -68,6 +69,7 @@ const reply = (status, body) => ({ status, body });
 
 /**
  * @typedef {{
+ *   isDripper?: () => Promise<boolean>,
  *   canDrip: (to: string) => Promise<[boolean, bigint, bigint] | { ok: boolean; reason: bigint; amount: bigint }>,
  *   baseFee: () => Promise<bigint>,
  *   estimateDrip: (to: string) => Promise<{ ok: true; gas: bigint } | { ok: false; error: string | null }>,
@@ -85,6 +87,8 @@ const unpack = (r) => (Array.isArray(r) ? { ok: !!r[0], reason: r[1], amount: r[
 export async function handleGet(/** @type {DripDeps | null} */ deps) {
   if (!deps) return reply(200, { open: false, reason: TEXT.notConfigured });
   try {
+    // the key in the environment must be the contract's dripper, or no drip could ever be sent
+    if (deps.isDripper && !(await deps.isDripper())) return reply(200, { open: false, reason: TEXT.notConfigured });
     if (gasRule(await deps.baseFee()).tooHigh) return reply(200, { open: false, reason: REASONS[1] });
     const c = unpack(await deps.canDrip(deps.randomAddress()));
     const open = c.ok && Number(c.reason) === 0;

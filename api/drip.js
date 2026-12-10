@@ -57,7 +57,9 @@ export function makeDeps(env = process.env, config = readConfig()) {
     const base = await latestBaseFee();
     return { from: signer.address, maxFeePerGas: base * 2n + 1_000_000_000n, maxPriorityFeePerGas: 1_000_000_000n };
   };
+  let dripperOk; // read once per instance: the contract's dripper never changes
   return {
+    isDripper: async () => (dripperOk ??= (await withRpc((p) => new Contract(address, ABI, p).dripper())) === signer.address),
     baseFee: latestBaseFee,
     canDrip: async (to) => {
       const fees = await feeFields();
