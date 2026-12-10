@@ -1,19 +1,19 @@
-import { useMemo, useState } from "react";
-import { NavLink, Outlet } from "react-router";
+// The game shell: ONE viewport-filling frame, no page scroll. A compact drawn header (brand, How to play, motion,
+// full screen, wallet), then the game frame: a 16:9 scene area scaled to the window and letterboxed (landscape), or the
+// whole area (portrait phones). Every route is a scene of it (game/model/scene.ts): the village and the battle lay
+// out the scene themselves; every other place opens as a drawn window over the village with its own scroll.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { formatEther } from "ethers";
 import { skinCss, useUi } from "../art/ui";
-import { FAUCET_URL, addressUrl } from "../config";
+import { ART_BASE, FAUCET_URL, addressUrl } from "../config";
+import { sceneFor, type Scene } from "../game/model/scene";
 import { useStore } from "../lib/store";
 import { connect, disconnect, isSepolia, switchToSepolia, walletStore } from "../wallet/wallet";
 import { DrawnIcon, DrawnPart } from "./game/drawn";
-
-/** The game's places, as drawn icon buttons. "Notes" opens the battle notes of the creature in play (from the Nest). */
-const NAV = [
-  ["/", "Nest", "icon-nav-nest"],
-  ["/notes", "Notes", "icon-nav-notes"],
-  ["/watch", "Watch", "icon-nav-watch"],
-  ["/how-to-play", "How to play", "icon-nav-help"],
-] as const;
+import { motionToggle, setReducedMotion, usePrefersReducedMotion, useSystemReducedMotion } from "./game/motion";
+import { useManifest } from "./Sprite";
+import { arenaUrl } from "../art/manifest";
 
 /** The drawn skin (panels, buttons, pills, tooltip, header band) from ui.json, as one style element. */
 function UiSkin() {
@@ -23,47 +23,122 @@ function UiSkin() {
 }
 
 export function Layout() {
+  const { pathname } = useLocation();
+  const scene = sceneFor(pathname);
+  const reduced = usePrefersReducedMotion();
+  const shell = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    document.documentElement.classList.toggle("rm", reduced);
+  }, [reduced]);
   return (
-    <div className="shell skin">
+    <div className="shell skin" ref={shell}>
       <UiSkin />
       <header className="header">
-        <NavLink to="/" className="brand" aria-label="Imago: back to the Nest">
+        <Link to="/" className="brand" aria-label="Imago: back to the village" viewTransition>
           Imago
-        </NavLink>
+        </Link>
         <nav className="nav" aria-label="Main">
-          {NAV.map(([to, label, icon]) => (
-            <NavLink key={to} to={to} end={to === "/"} className="icon-btn nav-btn" title={label}>
-              <DrawnIcon name={icon} />
-              <span className="nav-label">{label}</span>
-            </NavLink>
-          ))}
+          <NavLink to="/how-to-play" className="icon-btn nav-btn" title="How to play" viewTransition>
+            <DrawnIcon name="icon-nav-help" />
+            <span className="nav-label">How to play</span>
+          </NavLink>
         </nav>
         <div className="header-right">
+          <MotionButton />
+          <FullscreenButton target={shell} />
           <WalletButton />
         </div>
       </header>
-      <WalletNotices />
-      <main className="main">
-        <Outlet />
-      </main>
-      <footer className="footer">
-        <p>This project is not audited, endorsed or operated by Zama. Use at your own risk.</p>
-        <p className="muted">
-          Sepolia testnet
-          {import.meta.env.DEV && (
-            <>
-              {" "}
-              · <NavLink to="/dev/pipeline">Pipeline check</NavLink> · <NavLink to="/dev/diagnostics">Diagnostics</NavLink> ·{" "}
-              <NavLink to="/dev/arena">Arena playground</NavLink> · <NavLink to="/dev/tutorial">Tutorial playground</NavLink> · <NavLink to="/dev/art">Art</NavLink>
-            </>
+      <div className="game-frame">
+        <div className={`scene-box scene-${scene.id} frame-${scene.frame}`}>
+          {scene.frame === "window" ? (
+            <SceneWindow scene={scene} key={scene.id} />
+          ) : (
+            <div className="scene-bare scene-enter" key={scene.id}>
+              <Outlet />
+            </div>
           )}
-        </p>
-        <p className="muted small">
-          Fonts: Lilita One and Fredoka, SIL Open Font License 1.1 (<a href="/licenses/lilita-one-OFL.txt">Lilita One</a>,{" "}
-          <a href="/licenses/fredoka-OFL.txt">Fredoka</a>).
-        </p>
-      </footer>
+          <WalletNotices />
+        </div>
+      </div>
     </div>
+  );
+}
+
+/** A place's scene as a drawn window over the (dimmed) village: title bar with the way back, content scrolls inside. */
+function SceneWindow({ scene }: { scene: Scene }) {
+  const { manifest } = useManifest();
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const { pathname } = useLocation();
+  // a new screen inside the same place starts at its top
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [pathname]);
+  // the place's own painted room (Lab, Hall), else the village dimmed behind the window; the forest arena if none is drawn
+  const own = scene.id === "lab" || scene.id === "hall";
+  const [missing, setMissing] = useState(false);
+  const src = missing ? (manifest ? arenaUrl(manifest, 1) : null) : `${ART_BASE}/scenes/${own ? scene.id : "village"}.webp`;
+  return (
+    <>
+      <div className={`scene-backdrop ${own && !missing ? "room" : ""}`} aria-hidden="true">
+        {src && <img src={src} alt="" draggable={false} onError={() => setMissing(true)} />}
+      </div>
+      <section className={`scene-window scene-enter win-${scene.id}`} aria-label={scene.title}>
+        <div className="scene-bar">
+          <Link to="/" className="icon-btn scene-back" title="Back to the village" viewTransition>
+            <DrawnIcon name={["icon-back", "icon-nav-nest"]} />
+            <span>Village</span>
+          </Link>
+          <h1 className="scene-bar-title">{scene.title}</h1>
+          <Link to="/" className="icon-btn scene-close" aria-label="Close" viewTransition>
+            <DrawnIcon name={["icon-close"]} />
+            <span className="close-x" aria-hidden="true">
+              ×
+            </span>
+          </Link>
+        </div>
+        <div className="scene-scroll main" ref={scroller}>
+          <Outlet />
+        </div>
+      </section>
+    </>
+  );
+}
+
+/** Full screen on the game frame (Fullscreen API). Hidden where the browser has none (iPhone Safari). */
+function FullscreenButton({ target }: { target: React.RefObject<HTMLDivElement | null> }) {
+  const [on, setOn] = useState(() => typeof document !== "undefined" && !!document.fullscreenElement);
+  useEffect(() => {
+    const sync = () => setOn(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  if (typeof document === "undefined" || !document.fullscreenEnabled) return null;
+  const toggle = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void target.current?.requestFullscreen({ navigationUI: "hide" }).catch(() => undefined);
+  };
+  const label = on ? "Leave full screen" : "Full screen";
+  return (
+    <button type="button" className="icon-btn hud-btn fullscreen-btn" onClick={toggle} title={label} aria-label={label} aria-pressed={on}>
+      <DrawnIcon name={on ? ["icon-fullscreen-exit"] : ["icon-fullscreen"]} />
+      <span className={`fs-glyph ${on ? "on" : ""}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** The game's own motion switch (the system setting still wins when it asks for less motion). */
+function MotionButton() {
+  const own = useStore(motionToggle);
+  const system = useSystemReducedMotion();
+  const reduced = own || system;
+  const label = system ? "Reduced motion (system setting)" : reduced ? "Motion: reduced. Turn effects on" : "Motion: on. Reduce effects";
+  return (
+    <button type="button" className={`icon-btn hud-btn motion-btn ${reduced ? "off" : ""}`} onClick={() => setReducedMotion(!own)} disabled={system} title={label} aria-label={label} aria-pressed={!reduced}>
+      <span className="motion-glyph" aria-hidden="true">
+        {reduced ? "≡" : "≋"}
+      </span>
+    </button>
   );
 }
 
@@ -83,19 +158,29 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export function WalletButton() {
   const w = useStore(walletStore);
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+  // a tap outside closes the menu (touch screens have no hover)
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
 
   if (w.account) {
     return (
-      <div className="wallet">
+      <div className="wallet" ref={ref}>
         <button className="wallet-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={w.account}>
           <DrawnIcon name="icon-wallet" />
-          <span className="wallet-text">
+          <span className="wallet-text addr">
             <span className="mono">{short(w.account)}</span>
             <small>{isSepolia(w) ? "Sepolia" : "Wrong network"}</small>
           </span>
         </button>
         {open && (
-          <div className="menu panel slim" role="menu">
+          <div className="menu panel slim pop-in" role="menu">
             <p className="small">
               <a href={addressUrl(w.account)} target="_blank" rel="noreferrer" className="mono">
                 {short(w.account)}
@@ -116,7 +201,7 @@ export function WalletButton() {
     );
   }
   return (
-    <div className="wallet">
+    <div className="wallet" ref={ref}>
       <button className="wallet-btn" onClick={() => setOpen((o) => !o)} disabled={w.connecting} aria-expanded={open}>
         <DrawnIcon name="icon-wallet" />
         <span className="wallet-text">
@@ -125,8 +210,10 @@ export function WalletButton() {
         </span>
       </button>
       {open && (
-        <div className="menu panel slim" role="menu">
-          {w.wallets.length === 0 && <p className="muted">No browser wallet found. Install MetaMask or Rabby.</p>}
+        <div className="menu panel slim pop-in" role="menu">
+          {w.wallets.length === 0 && (
+            <p className="muted">No wallet found in this browser. On a phone, open this page in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet).</p>
+          )}
           {w.wallets.map((wallet) => (
             <button
               key={wallet.info.uuid}
@@ -146,32 +233,34 @@ export function WalletButton() {
   );
 }
 
+/** Wallet messages float over the scene (they never push it down). */
 function WalletNotices() {
   const w = useStore(walletStore);
-  return (
-    <>
-      {w.error && (
-        <div className="notice error" role="alert">
-          {w.error}{" "}
-          <button className="link" onClick={() => walletStore.set((s) => ({ ...s, error: undefined }))}>
-            Dismiss
-          </button>
-        </div>
-      )}
-      {w.account && !isSepolia(w) && (
-        <div className="notice">
-          Your wallet is on chain {w.chainId}. <NetworkBadge />
-        </div>
-      )}
-      {w.account && isSepolia(w) && w.balance === 0n && (
-        <div className="notice">
-          You need Sepolia ETH to send transactions.{" "}
-          <a href={FAUCET_URL} target="_blank" rel="noreferrer">
-            Get some from the Sepolia faucet
-          </a>
-          .
-        </div>
-      )}
-    </>
-  );
+  const items = [];
+  if (w.error)
+    items.push(
+      <div key="err" className="notice error toast" role="alert">
+        {w.error}{" "}
+        <button className="link" onClick={() => walletStore.set((s) => ({ ...s, error: undefined }))}>
+          Dismiss
+        </button>
+      </div>,
+    );
+  if (w.account && !isSepolia(w))
+    items.push(
+      <div key="net" className="notice toast">
+        Your wallet is on chain {w.chainId}. <NetworkBadge />
+      </div>,
+    );
+  if (w.account && isSepolia(w) && w.balance === 0n)
+    items.push(
+      <div key="eth" className="notice toast">
+        You need Sepolia ETH to send transactions.{" "}
+        <a href={FAUCET_URL} target="_blank" rel="noreferrer">
+          Get some from the Sepolia faucet
+        </a>
+        .
+      </div>,
+    );
+  return items.length ? <div className="toasts">{items}</div> : null;
 }

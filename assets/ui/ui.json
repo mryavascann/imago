@@ -3,6 +3,16 @@
   "generatedBy": "tools/art/prepare-ui.mjs",
   "note": "Sizes and geometry in this file's own pixels (the images as written here). slot = recessed bar area incl. its dark outline (inset a fill ~3 px). caps = rounded end width of a 3-slice fill: only the middle stretches.",
   "parts": {
+    "badge-first-game": {
+      "file": "ui/badge-first-game.png",
+      "width": 300,
+      "height": 67,
+      "source": {
+        "file": "badge-first-game.png",
+        "width": 300,
+        "height": 67
+      }
+    },
     "badge-pending": {
       "file": "ui/badge-pending.png",
       "width": 300,
@@ -11,6 +21,16 @@
         "file": "badge-pending.png",
         "width": 300,
         "height": 168
+      }
+    },
+    "badge-training": {
+      "file": "ui/badge-training.png",
+      "width": 300,
+      "height": 67,
+      "source": {
+        "file": "badge-training.png",
+        "width": 300,
+        "height": 67
       }
     },
     "badge-wrong-network": {
@@ -31,6 +51,126 @@
         "file": "band-admin.png",
         "width": 400,
         "height": 182
+      }
+    },
+    "building-arena": {
+      "file": "ui/building-arena.webp",
+      "width": 696,
+      "height": 520,
+      "source": {
+        "file": "building-arena.png",
+        "width": 696,
+        "height": 520
+      }
+    },
+    "building-arena-hover": {
+      "file": "ui/building-arena-hover.webp",
+      "width": 696,
+      "height": 520,
+      "source": {
+        "file": "building-arena-hover.png",
+        "width": 696,
+        "height": 520
+      }
+    },
+    "building-hall": {
+      "file": "ui/building-hall.webp",
+      "width": 696,
+      "height": 656,
+      "source": {
+        "file": "building-hall.png",
+        "width": 696,
+        "height": 656
+      }
+    },
+    "building-hall-hover": {
+      "file": "ui/building-hall-hover.webp",
+      "width": 696,
+      "height": 656,
+      "source": {
+        "file": "building-hall-hover.png",
+        "width": 696,
+        "height": 656
+      }
+    },
+    "building-lab": {
+      "file": "ui/building-lab.webp",
+      "width": 696,
+      "height": 646,
+      "source": {
+        "file": "building-lab.png",
+        "width": 696,
+        "height": 646
+      }
+    },
+    "building-lab-hover": {
+      "file": "ui/building-lab-hover.webp",
+      "width": 696,
+      "height": 646,
+      "source": {
+        "file": "building-lab-hover.png",
+        "width": 696,
+        "height": 646
+      }
+    },
+    "building-nest": {
+      "file": "ui/building-nest.webp",
+      "width": 696,
+      "height": 679,
+      "source": {
+        "file": "building-nest.png",
+        "width": 696,
+        "height": 679
+      }
+    },
+    "building-nest-hover": {
+      "file": "ui/building-nest-hover.webp",
+      "width": 696,
+      "height": 679,
+      "source": {
+        "file": "building-nest-hover.png",
+        "width": 696,
+        "height": 679
+      }
+    },
+    "building-notes": {
+      "file": "ui/building-notes.webp",
+      "width": 696,
+      "height": 751,
+      "source": {
+        "file": "building-notes.png",
+        "width": 696,
+        "height": 751
+      }
+    },
+    "building-notes-hover": {
+      "file": "ui/building-notes-hover.webp",
+      "width": 696,
+      "height": 751,
+      "source": {
+        "file": "building-notes-hover.png",
+        "width": 696,
+        "height": 751
+      }
+    },
+    "building-ranked-locked": {
+      "file": "ui/building-ranked-locked.webp",
+      "width": 696,
+      "height": 674,
+      "source": {
+        "file": "building-ranked-locked.png",
+        "width": 696,
+        "height": 674
+      }
+    },
+    "building-ranked-locked-hover": {
+      "file": "ui/building-ranked-locked-hover.webp",
+      "width": 696,
+      "height": 674,
+      "source": {
+        "file": "building-ranked-locked-hover.png",
+        "width": 696,
+        "height": 674
       }
     },
     "button": {
@@ -236,6 +376,86 @@
         "height": 384
       }
     },
+    "egg-seq-1": {
+      "file": "ui/egg-seq-1.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "egg-seq-1.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "egg-seq-2": {
+      "file": "ui/egg-seq-2.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "egg-seq-2.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "egg-seq-3": {
+      "file": "ui/egg-seq-3.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "egg-seq-3.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "egg-seq-4": {
+      "file": "ui/egg-seq-4.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "egg-seq-4.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-confetti-1": {
+      "file": "ui/fx-confetti-1.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-confetti-1.png",
+        "width": 256,
+        "height": 256
+      }
+    },
+    "fx-confetti-2": {
+      "file": "ui/fx-confetti-2.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-confetti-2.png",
+        "width": 256,
+        "height": 256
+      }
+    },
+    "fx-confetti-3": {
+      "file": "ui/fx-confetti-3.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-confetti-3.png",
+        "width": 256,
+        "height": 256
+      }
+    },
+    "fx-confetti-4": {
+      "file": "ui/fx-confetti-4.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-confetti-4.png",
+        "width": 256,
+        "height": 256
+      }
+    },
     "fx-earth": {
       "file": "ui/fx-earth.png",
       "width": 288,
@@ -304,6 +524,76 @@
         "file": "fx-hit-4.png",
         "width": 384,
         "height": 384
+      }
+    },
+    "fx-sparkle-1": {
+      "file": "ui/fx-sparkle-1.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-sparkle-1.png",
+        "width": 256,
+        "height": 256
+      }
+    },
+    "fx-sparkle-2": {
+      "file": "ui/fx-sparkle-2.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-sparkle-2.png",
+        "width": 256,
+        "height": 256
+      }
+    },
+    "fx-sparkle-3": {
+      "file": "ui/fx-sparkle-3.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-sparkle-3.png",
+        "width": 256,
+        "height": 256
+      }
+    },
+    "fx-sparkle-4": {
+      "file": "ui/fx-sparkle-4.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-sparkle-4.png",
+        "width": 256,
+        "height": 256
+      }
+    },
+    "fx-stamp-dust-1": {
+      "file": "ui/fx-stamp-dust-1.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-stamp-dust-1.png",
+        "width": 256,
+        "height": 256
+      }
+    },
+    "fx-stamp-dust-2": {
+      "file": "ui/fx-stamp-dust-2.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-stamp-dust-2.png",
+        "width": 256,
+        "height": 256
+      }
+    },
+    "fx-stamp-dust-3": {
+      "file": "ui/fx-stamp-dust-3.png",
+      "width": 256,
+      "height": 256,
+      "source": {
+        "file": "fx-stamp-dust-3.png",
+        "width": 256,
+        "height": 256
       }
     },
     "fx-water": {
@@ -476,6 +766,36 @@
         "height": 40
       }
     },
+    "icon-arena": {
+      "file": "ui/icon-arena.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-arena.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-back": {
+      "file": "ui/icon-back.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-back.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-close": {
+      "file": "ui/icon-close.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-close.png",
+        "width": 128,
+        "height": 128
+      }
+    },
     "icon-element-earth": {
       "file": "ui/icon-element-earth.png",
       "width": 96,
@@ -512,6 +832,56 @@
       "height": 96,
       "source": {
         "file": "icon-element-water.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-fullscreen": {
+      "file": "ui/icon-fullscreen.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-fullscreen.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-fullscreen-exit": {
+      "file": "ui/icon-fullscreen-exit.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-fullscreen-exit.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-history": {
+      "file": "ui/icon-history.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-history.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-lab": {
+      "file": "ui/icon-lab.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-lab.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-leaderboard": {
+      "file": "ui/icon-leaderboard.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-leaderboard.png",
         "width": 128,
         "height": 128
       }
@@ -863,6 +1233,17 @@
         "width": 300,
         "height": 301
       }
+    },
+    "sign-small": {
+      "file": "ui/sign-small.png",
+      "width": 360,
+      "height": 126,
+      "source": {
+        "file": "sign-small.png",
+        "width": 360,
+        "height": 126
+      },
+      "caps": 72
     },
     "slider-knob": {
       "file": "ui/slider-knob.png",

@@ -243,6 +243,19 @@ export function HowToPlay() {
           Watch a verified career
         </Link>
       </p>
+      <footer className="how-foot muted small">
+        <p>This project is not audited, endorsed or operated by Zama. Sepolia testnet.</p>
+        <p>
+          Fonts: Lilita One and Fredoka, SIL Open Font License 1.1 (<a href="/licenses/lilita-one-OFL.txt">Lilita One</a>,{" "}
+          <a href="/licenses/fredoka-OFL.txt">Fredoka</a>).
+        </p>
+        {import.meta.env.DEV && (
+          <p>
+            Dev: <Link to="/dev/pipeline">Pipeline check</Link> · <Link to="/dev/diagnostics">Diagnostics</Link> · <Link to="/dev/arena">Arena playground</Link> ·{" "}
+            <Link to="/dev/tutorial">Tutorial playground</Link> · <Link to="/dev/art">Art</Link>
+          </p>
+        )}
+      </footer>
     </section>
   );
 }

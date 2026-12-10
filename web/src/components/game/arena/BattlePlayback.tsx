@@ -15,6 +15,7 @@ import type { Step } from "../../../game/model/script";
 import { useManifest } from "../../Sprite";
 import { usePrefersReducedMotion } from "../motion";
 import { Term } from "../Term";
+import { DrawnIcon } from "../drawn";
 import { BattleStage, type FighterInfo, type StageHearts } from "./BattleStage";
 
 export type { FighterInfo, StageHearts };
@@ -31,6 +32,8 @@ export function BattlePlayback({
   hearts,
   holdBeat,
   children,
+  scene = false,
+  extra,
 }: {
   arena: number;
   me: FighterInfo;
@@ -46,9 +49,14 @@ export function BattlePlayback({
   reducedMotion?: boolean;
   pace?: Pace;
   onDone?: () => void;
-  /** Extra content under the result line (next steps). */
+  /** The result's actions (the one "Continue"), shown once the playback ends. */
   children?: ReactNode;
+  /** The battle fills the scene (Arena): result and report float over the stage. */
+  scene?: boolean;
+  /** More in the battle report drawer (the notes helper). */
+  extra?: ReactNode;
 }) {
+  const [report, setReport] = useState(false);
   const { manifest } = useManifest();
   const ui = useUi();
   const systemReduced = usePrefersReducedMotion();
@@ -103,26 +111,50 @@ export function BattlePlayback({
   };
 
   return (
-    <div className={`card stage-card ${reduced ? "rm" : ""}`}>
-      <BattleStage arena={arena} me={me} rival={rival} beat={beat} won={outcome ? outcome.won : null} hearts={hearts} reduced={reduced} run={run} />
-      <div className="row playback-controls">
-        {!done ? (
-          <button onClick={skip}>Skip to the result</button>
-        ) : (
-          <button onClick={replay}>Replay the battle</button>
+    <div className={`card stage-card ${scene ? "scene-mode" : ""} ${reduced ? "rm" : ""} ${done ? "is-done" : "is-playing"}`}>
+      <div className="stage-holder">
+        <BattleStage arena={arena} me={me} rival={rival} beat={beat} won={outcome ? outcome.won : null} hearts={hearts} reduced={reduced} run={run} />
+        {!done && (
+          <button type="button" className="stage-skip" onClick={skip}>
+            Skip ›
+          </button>
         )}
-        <span className="muted small">
-          {done ? "Every number above is a range: the exact hits stay sealed." : `Round ${beat.round || 1} of 3`}
-        </span>
       </div>
-      <BattleLog steps={steps} count={beat.log} rivalName={rival.name} />
-      {done && outcome && (
-        <div className={`result-block ${outcome.won ? "win" : "loss"}`} role="status">
-          <h2 className={`result ${outcome.won ? "win" : "loss"}`}>{outcome.headline}</h2>
-          <p className="result-reason">{outcome.reason}</p>
-          {noAttuned && <p className="result-attuned">{noAttuned}</p>}
-          {children}
+      {done && (
+        <div className={`result-panel ${outcome ? (outcome.won ? "win" : "loss") : ""}`} role="status">
+          {outcome && (
+            <>
+              <h2 className={`result ${outcome.won ? "win" : "loss"}`}>{outcome.headline}</h2>
+              <p className="result-reason">{outcome.reason}</p>
+              {noAttuned && <p className="result-attuned">{noAttuned}</p>}
+            </>
+          )}
+          <div className="row result-actions">
+            {children}
+            <button type="button" onClick={() => setReport(true)} aria-expanded={report}>
+              <DrawnIcon name={["icon-history", "icon-nav-notes"]} /> Battle report
+            </button>
+            <button type="button" className="link replay-link" onClick={replay}>
+              Replay
+            </button>
+          </div>
         </div>
+      )}
+      {report && (
+        <aside className="report-drawer panel" aria-label="Battle report">
+          <div className="report-head">
+            <h2>Battle report</h2>
+            <button type="button" className="icon-btn report-close" onClick={() => setReport(false)} aria-label="Close the battle report">
+              <DrawnIcon name={["icon-close"]} />
+              <span className="close-x dark" aria-hidden="true">
+                ×
+              </span>
+            </button>
+          </div>
+          <BattleLog steps={steps} count={steps.length} rivalName={rival.name} />
+          <p className="muted small">Every number is a range: the exact hits stay sealed.</p>
+          {report && extra}
+        </aside>
       )}
     </div>
   );

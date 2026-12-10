@@ -57,7 +57,8 @@ describe("submit path (sealSetup)", () => {
               expect(() => sealSetup([p, a, s, v], f)).toThrow(GameError);
             }
     expect(refused).toBeGreaterThan(80_000);
-  });
+    // ~88 000 throws take 3-5 s; the default 5 s timeout made it flaky on a busy machine
+  }, 30_000);
 
   it("also refuses byte-wrapped and non-integer inputs the rule would read as valid", () => {
     expect(isValidSetup([264, 4, 4, 0], 0)).toBe(true); // 264 wraps to 8 in a byte

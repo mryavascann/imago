@@ -5,7 +5,9 @@ import { Layout } from "./components/Layout";
 import { preloadFhe } from "./fhe/sdk";
 import { startDiscovery } from "./wallet/wallet";
 import { NotFound } from "./pages/placeholders";
-import { Watch } from "./pages/Watch";
+import { Hall } from "./pages/Hall";
+import { Village } from "./pages/game/Village";
+import { Lab } from "./pages/game/Lab";
 import { HowToPlay } from "./pages/HowToPlay";
 import { Notes } from "./pages/Notes";
 import { DevArena } from "./pages/dev/DevArena";
@@ -24,18 +26,23 @@ import "@fontsource/fredoka/latin-400.css";
 import "@fontsource/fredoka/latin-500.css";
 import "@fontsource/fredoka/latin-600.css";
 import "./styles.css";
+import "./shell.css";
 
 const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: "/", element: <DeploymentGate><Nest /></DeploymentGate> },
+      { path: "/", element: <DeploymentGate><Village /></DeploymentGate> },
+      { path: "/nest", element: <DeploymentGate><Nest /></DeploymentGate> },
+      { path: "/lab", element: <DeploymentGate><Lab /></DeploymentGate> },
+      { path: "/lab/:id", element: <DeploymentGate><Lab /></DeploymentGate> },
+      { path: "/hall", element: <DeploymentGate><Hall /></DeploymentGate> },
       { path: "/setup/:id", element: <DeploymentGate><Setup /></DeploymentGate> },
       { path: "/arena/:battleId", element: <DeploymentGate><Arena /></DeploymentGate> },
       { path: "/card/:id", element: <DeploymentGate><Card /></DeploymentGate> },
       { path: "/setup", element: <Navigate to="/" replace /> },
       { path: "/arena", element: <Navigate to="/arena/pending" replace /> },
-      { path: "/watch", element: <DeploymentGate><Watch /></DeploymentGate> },
+      { path: "/watch", element: <DeploymentGate><Hall /></DeploymentGate> },
       { path: "/how-to-play", element: <HowToPlay /> },
       { path: "/notes", element: <DeploymentGate><Notes /></DeploymentGate> },
       { path: "/dev/pipeline", element: <Pipeline /> },
@@ -49,6 +56,8 @@ const router = createBrowserRouter([
   },
 ]);
 
+// DEV ONLY: the test wallet of the dev server (devWallet.server.ts). A production build drops this branch entirely.
+if (import.meta.env.DEV) void import("./wallet/devWallet").then((m) => m.installDevWallet());
 startDiscovery();
 
 createRoot(document.getElementById("root")!).render(

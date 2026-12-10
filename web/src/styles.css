@@ -236,7 +236,7 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .ms-name small { font-size: 0.65em; }
 .ms-name-rival { left: auto; right: 3%; }
 .ms-arena-name { position: absolute; left: 3%; bottom: 4%; font-family: var(--font-display); font-size: max(14px, 3cqw); color: var(--cream); -webkit-text-stroke: 0.17em var(--ink); paint-order: stroke fill; }
-.ms-training-tag { position: absolute; right: 2%; top: 17%; width: 20cqw; height: auto; rotate: 6deg; }
+.ms-training-badge { position: absolute; right: 3%; top: calc(5% + max(17px, 4.6cqw) * 1.25); width: max(76px, 13cqw); height: auto; rotate: -2deg; }
 .ms-sealed { position: absolute; left: 3%; top: 6%; display: flex; gap: 2cqw; }
 .ms-sealed .sealed-tag-img { width: max(70px, 15cqw); }
 .ms-sealed .sealed-tag-what { font-size: max(12px, 2.6cqw); }
@@ -297,9 +297,11 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .stat-row.disabled .stat-rail { cursor: default; }
 .stat-rail-img { width: 100%; height: auto; display: block; pointer-events: none; }
 .socket { position: absolute; width: 7.6%; aspect-ratio: 1; translate: -50% -50%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.socket img { width: 100%; height: 100%; filter: drop-shadow(0 1px 0 rgba(40, 20, 10, 0.4)); animation: token-in 160ms ease-out; }
+.socket img { width: 100%; height: 100%; filter: drop-shadow(0 1px 0 rgba(40, 20, 10, 0.4)); animation: token-in 300ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.socket img.token-out { position: absolute; inset: 0; animation: token-out 240ms ease-in both; pointer-events: none; }
+@keyframes token-out { to { opacity: 0; transform: translateY(-70%) scale(0.6) rotate(-25deg); } }
 .socket.closed { opacity: 0.45; }
-@keyframes token-in { from { scale: 1.5; } to { scale: 1; } }
+@keyframes token-in { 0% { transform: translateY(-60%) scale(1.25); opacity: 0.4; } 60% { transform: translateY(6%) scale(0.95); opacity: 1; } 100% { transform: none; } }
 .stat-value { font-family: var(--font-display); font-size: 1.5rem; color: var(--ink); text-align: center; }
 .token-tray { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.3rem 0 0.6rem; }
 .token-tray-tokens { display: inline-flex; flex-wrap: wrap; gap: 2px; }
@@ -414,7 +416,7 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .st-plate-name { position: absolute; display: flex; align-items: center; justify-content: center; gap: 0.2em; padding: 0 0.6cqw; font-family: var(--font-display); line-height: 1; color: var(--cream); -webkit-text-stroke: max(2px, 0.32cqw) var(--ink); paint-order: stroke fill; text-shadow: 0 0.22cqw 0 var(--ink); white-space: nowrap; overflow: hidden; }
 .st-plate-me .st-plate-name { font-size: max(13px, 2.45cqw); }
 .st-plate-rival .st-plate-name { font-size: max(12px, 2.1cqw); color: var(--ink); -webkit-text-stroke: 0; text-shadow: none; }
-.st-rival-tag { position: absolute; left: 58%; top: 62%; width: 44%; height: auto; rotate: 5deg; filter: drop-shadow(0 0.3cqw 0.2cqw rgba(30, 15, 10, 0.35)); }
+.st-plate > img.st-rival-tag { position: absolute; left: 30%; top: 88%; width: 26%; height: auto; translate: -50% 0; rotate: -2deg; filter: drop-shadow(0 0.3cqw 0.2cqw rgba(30, 15, 10, 0.35)); }
 .st-rival-tag-text { position: absolute; left: 30%; top: 100%; font-weight: 600; font-size: max(11px, 1.4cqw); color: var(--cream); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
 .st-slot { position: absolute; display: block; }
 .st-fill { position: absolute; left: 0; top: 0; height: 100%; border-style: solid; }
@@ -433,7 +435,7 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
   .st-pop.on-rival { margin-left: -14cqw; margin-top: 2cqw; }
   .st-sticker.k-crit.on-rival { margin-left: -6cqw; margin-top: 11cqw; }
   .st-plaque-text { font-size: max(11px, 3.4cqw); }
-  .st-rival-tag { width: 40%; left: 60%; top: 66%; }
+  .st-plate > img.st-rival-tag { width: 30%; left: 32%; top: 86%; }
 }
 .rm .st-world, .rm .st-shake, .rm .st-pop, .rm .st-pop-in, .rm .st-sticker, .rm .st-end, .rm .st-plaque, .rm .st-callout, .rm .st-first, .rm .st-flash.on .st-sprite { animation: none !important; }
 .rm .st-fill.ghost, .rm .st-fighter, .rm .st-shadow { transition: none !important; }
@@ -626,7 +628,8 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .steps-strip { position: relative; list-style: none; margin: 0.4rem 0 2.4rem; padding: 0; width: 100%; max-width: 440px; overflow: visible; }
 .steps-strip-img { position: absolute; left: 0; top: 0; height: 100%; max-width: none; pointer-events: none; object-fit: fill; object-position: left; }
-.steps-strip { clip-path: inset(0 0 -2.6rem 0); }
+.steps-strip { clip-path: inset(0 -2.6rem -2.6rem -2.6rem); }
+.statusbar { overflow: hidden; padding-inline: 1.2rem; }
 .strip-step { position: absolute; translate: -50% -50%; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; }
 .step-dot { width: 100%; height: auto; display: block; }
 .strip-label { position: absolute; top: calc(100% + 1.1rem); white-space: nowrap; font-size: 0.75rem; font-weight: 600; color: var(--muted); line-height: 1.1; text-align: center; }

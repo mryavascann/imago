@@ -1,0 +1,41 @@
+{
+  "scene": "village-portrait.png",
+  "size": [
+    1080,
+    1920
+  ],
+  "buildings": {
+    "hall": {
+      "x": 0.29,
+      "base": 0.325,
+      "width": 0.33
+    },
+    "ranked-locked": {
+      "x": 0.712,
+      "base": 0.392,
+      "width": 0.27
+    },
+    "notes": {
+      "x": 0.295,
+      "base": 0.492,
+      "width": 0.32
+    },
+    "lab": {
+      "x": 0.72,
+      "base": 0.588,
+      "width": 0.36
+    },
+    "arena": {
+      "x": 0.29,
+      "base": 0.705,
+      "width": 0.4
+    },
+    "nest": {
+      "x": 0.715,
+      "base": 0.835,
+      "width": 0.42
+    }
+  },
+  "note": "x = centre of the building, base = bottom of its grass patch, both as fractions of the scene; width = building width as a fraction of the scene width, measured on the padded part image (building-*.png and its -hover have the same size; 28 px of the 696 px width is padding on each side). Draw from small base to large base.",
+  "image": "village-portrait.webp"
+}

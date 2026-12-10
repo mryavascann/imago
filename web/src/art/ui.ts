@@ -26,7 +26,7 @@ export type UiManifest = { version: number; parts: Record<string, UiPart> };
 export const STAGE_PARTS = [
   "hp-plate-frame",
   "nameplate-narrow",
-  "tag-training-rival",
+  "badge-training",
   "ground-shadow",
   "sticker-first",
   "sticker-final",

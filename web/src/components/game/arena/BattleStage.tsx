@@ -151,6 +151,8 @@ export function BattleStage({
     <div key={run} className={`st-wrap ${reduced ? "rm" : ""}`} style={timing} role="img" aria-label={`Battle in the ${arenaName} arena`}>
       <div className="st-stage">
       {/* two identical keyframes, alternated, restart the shake without remounting the stage (and its sprites) */}
+      {/* the camera (never the creatures): a small lean toward the side that winds up an attack, a short push on a crit */}
+      <div className={`st-cam ${reduced ? "" : beat.me.action === "attack" ? "cam-me" : beat.rival.action === "attack" ? "cam-rival" : ""} ${!reduced && pop?.crit ? "cam-crit" : ""}`}>
       <div className={`st-world ${beat.stageShake !== null && !reduced ? `shake-${beat.stageShake % 2 ? "a" : "b"}` : ""}`}>
         {manifest && <img className="st-arena" src={arenaUrl(manifest, arena as Element)} alt="" draggable={false} />}
         {manifest && boxes && (
@@ -177,6 +179,7 @@ export function BattleStage({
             {beat.banner.text}
           </p>
         )}
+      </div>
       </div>
         {end && ui && uiUrl(ui, end) && <img key={`end-${run}`} className="st-end" src={uiUrl(ui, end)!} alt={won ? "Victory" : "Defeat"} draggable={false} />}
       </div>
@@ -363,7 +366,8 @@ function RivalPlate({ ui, info, fainted }: { ui: UiManifest; info: FighterInfo; 
   const part = uiPart(ui, name);
   if (!part) return null;
   const tr = textRect(ui, name);
-  const tag = info.tag === "Training rival" ? uiUrl(ui, "tag-training-rival") : null;
+  // a small drawn ribbon hanging under the plate (never over the round plaque)
+  const tag = info.tag === "Training rival" ? uiUrl(ui, "badge-training") : null;
   return (
     <div className={`st-plate st-plate-rival ${fainted ? "fainted" : ""}`} style={{ aspectRatio: `${part.width} / ${part.height}` }} aria-label={`Rival: ${info.name}${info.tag ? ` (${info.tag})` : ""}`}>
       <img src={uiUrl(ui, name)!} alt="" draggable={false} />

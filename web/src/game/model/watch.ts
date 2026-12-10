@@ -25,7 +25,7 @@ export type WatchCreature = {
   evolvedAt: number;
   guessElement: number;
   guessAffinity: number;
-  retired?: { reason: EndReason; scoreX2: number; txHash: string };
+  retired?: { reason: EndReason; scoreX2: number; txHash: string; /** Block of the retirement (Hall ties). */ block?: number };
 };
 
 export type WatchBattle = BattleFacts & { txHash: string; settleTx?: string };
@@ -111,7 +111,7 @@ export function careersFromEvents(events: WatchEvent[]): WatchCareer[] {
         break;
       }
       case "Retired":
-        get(num(a.id)).retired = { reason: END_REASON[num(a.reason)] ?? "none", scoreX2: num(a.scoreX2), txHash: e.txHash };
+        get(num(a.id)).retired = { reason: END_REASON[num(a.reason)] ?? "none", scoreX2: num(a.scoreX2), txHash: e.txHash, block: e.blockNumber };
         break;
       case "CreaturePublished":
         cPub.push({ id: num(a.id), element: num(a.element), affinity: num(a.affinity), seedSetup: (a.seedSetup as unknown[]).map(num), seed: false });

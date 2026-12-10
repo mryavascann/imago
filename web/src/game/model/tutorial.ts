@@ -101,13 +101,13 @@ export const LESSONS: Lesson[] = [
     battle: 5,
     title: "Evolve with two guesses",
     before: [
-      "Add evolution to this battle and make two guesses: the element and the affinity.",
+      "Visit the Lab: read your signs and arm evolution with two guesses, the element and the affinity. They are sealed with this battle.",
       "Both right: Radiant. Element right, affinity wrong: Plain. Element wrong: Scarred.",
     ],
     highlight: "evolve",
     after: [
       `Radiant keeps the focus bonus for good and adds ${signed(radiant.hit)} to every hit; Plain adds ${signed(plain.hp)} HP; Scarred takes ${signed(scarred.hp)} HP.`,
-      "The element and the class are public now; the affinity stays sealed unless the guess was right.",
+      "Once a creature evolves, its element and class are public; the affinity stays sealed unless the guess was right.",
     ],
     devScenario: { evolution: "radiant", end: "winPoints" },
   },

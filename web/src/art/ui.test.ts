@@ -63,7 +63,7 @@ describe("drawn UI parts", () => {
   it("every file ui.json references exists, and every image in assets/ui is listed", () => {
     const files = referencedUiFiles(ui);
     expect(files.filter((f) => !existsSync(ASSETS + f))).toEqual([]);
-    const onDisk = readdirSync(`${ASSETS}ui`).filter((f) => f.endsWith(".png"));
+    const onDisk = readdirSync(`${ASSETS}ui`).filter((f) => /\.(png|webp)$/.test(f));
     expect(onDisk.map((f) => `ui/${f}`).sort()).toEqual(files);
     // raw sheets never enter the repo
     expect(onDisk.filter((f) => f.includes("-sheet"))).toEqual([]);
@@ -86,11 +86,13 @@ describe("drawn UI parts", () => {
     }
   });
 
-  it("stays within the size budget (about 3 MB for assets/ui, about 14 MB for all of assets)", () => {
+  // third round: the village (six buildings with hover halos as WebP, 1.1 MB; egg sequence, effect frames, icons) and its
+  // four painted scenes (assets/scenes, WebP, 1.1 MB) raised the budget from 3 / 14.5 MB
+  it("stays within the size budget (about 4.5 MB for assets/ui, about 17 MB for all of assets)", () => {
     const total = readdirSync(`${ASSETS}ui`).reduce((t, f) => t + statSync(`${ASSETS}ui/${f}`).size, 0);
-    expect(total).toBeLessThan(3_000_000);
+    expect(total).toBeLessThan(4_500_000);
     const walk = (d: string): number => readdirSync(d).reduce((t, f) => t + (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : statSync(`${d}/${f}`).size), 0);
-    expect(walk(ASSETS.replace(/[\/]$/, ""))).toBeLessThan(14_500_000);
+    expect(walk(ASSETS.replace(/[\/]$/, ""))).toBeLessThan(17_000_000);
   });
 
   it("builds URLs and returns null for a part that is not drawn yet", () => {

@@ -63,11 +63,18 @@ const SIZES = [
   ["tag-", null], // tag-pill (stretched), tag-encrypted, tag-training-rival: 300-320 wide, shown at up to ~150 px
   ["tooltip", null],
   ["nameplate", null], // 560 / 400 wide, shown at up to ~280 / ~220 px
+  // third round: the village
+  ["building-", null], // 696 wide (28 px padding each side), shown at up to ~480 px on a 1920 px scene
+  ["sign-small", null], // 360x126, stretched in the middle
+  ["badge-", null], // badge-training / badge-first-game ~300 wide, shown at up to ~120 px
 ];
 /** Mean colour error (0-255, alpha-weighted) above which a part keeps full colour instead of a palette. */
 const PALETTE_MAX_ERROR = 1.6;
 /** Largest single-pixel error (alpha-weighted) tolerated for a palette. */
 const PALETTE_MAX_PEAK = 64;
+/** Parts written as WebP with alpha (painted, gradient-rich, large) and their quality. */
+const WEBP_PARTS = ["building-"];
+const WEBP_QUALITY = 88;
 /**
  * Geometry the source ui.json does not give but the drawing has (in source pixels). The fills' rounded ends are
  * about 24 px of 244: only the middle stretches.
@@ -90,6 +97,7 @@ const DEFAULT_GEOMETRY = [
   ["highlight-ring", { slice: { top: 90, right: 90, bottom: 90, left: 90 } }],
   ["table-header", { caps: 48 }], // gold corner pieces at both ends
   ["table-row", { caps: 40 }],
+  ["sign-small", { caps: 72 }], // the rope loops and the gold corners stay; only the middle board stretches
   ["card-frame-hatchling", { window: { x: 53, y: 82, width: 377, height: 321 }, text: { x: 93, y: 410, width: 297, height: 62 }, body: { x: 43, y: 487, width: 397, height: 193 } }],
   // card frames: transparent picture window (alpha), the name strip between the wings, the cream body below
   ["card-frame-plain", { window: { x: 56, y: 57, width: 394, height: 337 }, text: { x: 96, y: 401, width: 313, height: 62 }, body: { x: 46, y: 478, width: 414, height: 202 } }],
@@ -215,20 +223,26 @@ async function main() {
     const raw = await sharp(join(SRC, file)).ensureAlpha().resize(size.width, size.height, { fit: "fill", kernel: "lanczos3" }).raw().toBuffer();
     cleanAlpha(raw);
     const img = () => sharp(raw, { raw: { width: size.width, height: size.height, channels: 4 } });
-    const palette = await img().png({ palette: true, quality: 100, effort: 10, dither: 1, compressionLevel: 9 }).toBuffer();
-    const back = await sharp(palette).ensureAlpha().raw().toBuffer();
-    const err = compare(raw, back);
-    const usePalette = err.mean <= PALETTE_MAX_ERROR && err.peak <= PALETTE_MAX_PEAK;
-    const png = usePalette ? palette : await img().png({ compressionLevel: 9, adaptiveFiltering: true, effort: 10 }).toBuffer();
-    writeFileSync(join(OUT, `${name}.png`), png);
+    // painted village buildings: lossy WebP with exact alpha (a palette loses their gradients; full PNG is 4x the bytes)
+    const webp = WEBP_PARTS.some((p) => name.startsWith(p));
+    const palette = webp ? null : await img().png({ palette: true, quality: 100, effort: 10, dither: 1, compressionLevel: 9 }).toBuffer();
+    const err = palette ? compare(raw, await sharp(palette).ensureAlpha().raw().toBuffer()) : { mean: 0, peak: 0 };
+    const usePalette = !!palette && err.mean <= PALETTE_MAX_ERROR && err.peak <= PALETTE_MAX_PEAK;
+    const png = webp
+      ? await img().webp({ quality: WEBP_QUALITY, alphaQuality: 100, effort: 6, smartSubsample: true }).toBuffer()
+      : usePalette
+        ? palette
+        : await img().png({ compressionLevel: 9, adaptiveFiltering: true, effort: 10 }).toBuffer();
+    const ext = webp ? "webp" : "png";
+    writeFileSync(join(OUT, `${name}.${ext}`), png);
     total += png.length;
     const sx = size.width / meta.width;
     const sy = size.height / meta.height;
     const extra = { ...(DEFAULT_GEOMETRY.find(([p]) => name.startsWith(p))?.[1] ?? {}), ...(geo[name] ?? {}) };
-    parts[name] = { file: `ui/${name}.png`, width: size.width, height: size.height, source: { file, width: meta.width, height: meta.height }, ...scaleGeometry(extra, sx, sy) };
+    parts[name] = { file: `ui/${name}.${ext}`, width: size.width, height: size.height, source: { file, width: meta.width, height: meta.height }, ...scaleGeometry(extra, sx, sy) };
     review.push({ name, png, ...size });
     console.log(
-      `${name.padEnd(18)} ${file.padEnd(22)} ${meta.width}x${meta.height} -> ${size.width}x${size.height}  ${usePalette ? "palette" : "rgba   "}  ${(png.length / 1024).toFixed(0).padStart(4)} KB  err ${err.mean.toFixed(2)}/${Math.round(err.peak)}${older.length ? `  [not used: ${older.join(", ")}]` : ""}`,
+      `${name.padEnd(18)} ${file.padEnd(22)} ${meta.width}x${meta.height} -> ${size.width}x${size.height}  ${webp ? "webp   " : usePalette ? "palette" : "rgba   "}  ${(png.length / 1024).toFixed(0).padStart(4)} KB  err ${err.mean.toFixed(2)}/${Math.round(err.peak)}${older.length ? `  [not used: ${older.join(", ")}]` : ""}`,
     );
   }
   const manifest = {

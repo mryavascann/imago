@@ -1,0 +1,48 @@
+// Client state kept in this browser (per contract, like cache.ts): the evolution armed in the Lab, the setup draft
+// (so going from the Arena setup to the Lab and back keeps the points placed), and what the player has already seen
+// (notes, finished cards) for the village's notification dots. Reactive through small stores.
+import { createStore, useStore } from "../lib/store";
+import { load, save } from "./cache";
+import type { ArmedEvolution } from "./model/armed";
+
+type Armed = Record<number, ArmedEvolution>;
+export const armedStore = createStore<Armed>(load<Armed>("armed") ?? {});
+
+export function armEvolution(a: ArmedEvolution) {
+  armedStore.set((s) => {
+    const next = { ...s, [a.creatureId]: a };
+    save("armed", next);
+    return next;
+  });
+}
+
+export function disarmEvolution(creatureId: number) {
+  armedStore.set((s) => {
+    const next = { ...s };
+    delete next[creatureId];
+    save("armed", next);
+    return next;
+  });
+}
+
+export const useArmed = (creatureId: number): ArmedEvolution | null => useStore(armedStore)[creatureId] ?? null;
+
+/** The setup being prepared for a creature's next battle. */
+export type SetupDraft = { forBattle: number; stats: number[]; focus: number };
+export const draftStore = {
+  get: (creatureId: number) => load<SetupDraft>(`draft:${creatureId}`),
+  set: (creatureId: number, d: SetupDraft) => save(`draft:${creatureId}`, d),
+};
+
+/** What the player has seen: settled battles whose notes were opened, and finished cards that were opened. */
+type Seen = { notes: Record<number, number>; cards: number[] };
+export const seenStore = createStore<Seen>(load<Seen>("seen") ?? { notes: {}, cards: [] });
+const saveSeen = (fn: (s: Seen) => Seen) =>
+  seenStore.set((s) => {
+    const next = fn(s);
+    save("seen", next);
+    return next;
+  });
+export const markNotesSeen = (creatureId: number, battles: number) =>
+  saveSeen((s) => ((s.notes[creatureId] ?? 0) >= battles ? s : { ...s, notes: { ...s.notes, [creatureId]: battles } }));
+export const markCardSeen = (creatureId: number) => saveSeen((s) => (s.cards.includes(creatureId) ? s : { ...s, cards: [...s.cards, creatureId] }));

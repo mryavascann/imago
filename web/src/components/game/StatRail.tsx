@@ -2,7 +2,7 @@
 // it, tap the last token to take it back, drag along the rail, or use the arrow keys (the rail is a slider). Every
 // change goes through `onChange` with the wanted value; the caller clamps it with setStat (budget and maximum), so the
 // rail can never produce an invalid setup.
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { uiPart, uiUrl, useUi } from "../../art/ui";
 import { StatIcon } from "./drawn";
 
@@ -30,6 +30,18 @@ export function StatRail({
   const width = rail?.width ?? 900;
   const height = rail?.height ?? 67;
   const dragging = useRef(false);
+  // a token taken back pops out of its socket (a different motion from the one settling in)
+  const prev = useRef(value);
+  const [leaving, setLeaving] = useState<{ to: number; id: number } | null>(null);
+  useEffect(() => {
+    if (value < prev.current) {
+      setLeaving({ to: prev.current, id: Date.now() });
+      const t = setTimeout(() => setLeaving(null), 260);
+      prev.current = value;
+      return () => clearTimeout(t);
+    }
+    prev.current = value;
+  }, [value]);
   const ref = useRef<HTMLDivElement | null>(null);
 
   /** Socket nearest to a pointer position; -1 left of the first socket. */
@@ -99,6 +111,7 @@ export function StatRail({
             aria-hidden="true"
           >
             {k < value && token && <img src={token} alt="" draggable={false} />}
+            {k >= value && leaving && k < leaving.to && token && <img key={`out-${leaving.id}`} className="token-out" src={token} alt="" draggable={false} />}
           </span>
         ))}
       </div>

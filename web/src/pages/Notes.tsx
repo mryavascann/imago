@@ -1,45 +1,52 @@
-// Notes (/notes): the battle notes of the creatures in play, one tap from the header on every screen. The same
-// notes as the "Battle notes" button of the game navigation, for each active creature of the connected wallet.
+// Notes (/notes): the battle history. The current career's signs as a board (each battle side by side: your hits
+// against "expected", the hits you took, the element effect, "Attuned!"), then the past careers of this wallet with
+// their cards. Reading them for a guess happens in the Lab, which shows the same board next to the guesses.
+import { useEffect } from "react";
 import { Link } from "react-router";
 import { CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../components/game/bits";
-import { DrawnIcon } from "../components/game/drawn";
-import { NatureGuide } from "../components/game/NatureGuide";
+import { ClassStamp } from "../components/game/drawn";
 import { SignsStrip } from "../components/game/SignsStrip";
-import { findOwnedCreatures, readCreature } from "../game/chain";
 import { useAsync } from "../game/hooks";
-import { artOf } from "../game/model/career";
+import { markNotesSeen } from "../game/localState";
+import { artOf, formatX2, isFirstGame, lossesOf } from "../game/model/career";
+import { finished, inPlay } from "../game/myCreatures";
 import { loadSigns } from "../game/signs";
+import { useMine } from "../game/useMine";
 import type { Creature } from "../game/types";
 import { LIFESPAN } from "../game/types";
 
-async function loadActive(account: string): Promise<Creature[]> {
-  const ids = await findOwnedCreatures(account as `0x${string}`);
-  const all = await Promise.all(ids.map((id) => readCreature(id)));
-  return all.filter((c) => c.status === "active" && !c.seed).reverse();
-}
-
 export function Notes() {
   const { wallet } = useWalletReady();
-  const mine = useAsync(() => (wallet ? loadActive(wallet.account) : Promise.resolve([] as Creature[])), [wallet?.account]);
+  const mine = useMine(wallet?.account);
+  const rows = mine.data ?? [];
+  const active = inPlay(rows).map((r) => r.c);
+  const past = finished(rows).map((r) => r.c);
   return (
     <section className="page notes">
-      <h1 className="page-title">
-        <DrawnIcon name="icon-nav-notes" className="title-icon" /> Battle notes
-      </h1>
-      <p className="lead">What each battle showed: your hits against “expected”, the hits you took, the element effect and “Attuned!”.</p>
       {!wallet && <WalletHint action="see the notes of your creature" />}
-      {wallet && mine.loading && !mine.data && <Waiting reading text="Looking up your creatures in play…" />}
+      {wallet && mine.loading && !mine.data && <Waiting reading text="Looking up your creatures…" />}
       {wallet && mine.error ? <ErrorBox error={mine.error} onRetry={mine.reload} /> : null}
-      {wallet && mine.data && mine.data.length === 0 && (
+      {wallet && mine.data && active.length === 0 && (
         <div className="panel">
           <p>No creature in play. Notes start with your first battle.</p>
-          <Link className="button primary" to="/">
+          <Link className="button primary" to="/nest">
             Go to the Nest
           </Link>
         </div>
       )}
-      {mine.data?.map((c) => <CreatureNotes key={c.id} c={c} />)}
-      <NatureGuide />
+      {active.map((c) => (
+        <CreatureNotes key={c.id} c={c} />
+      ))}
+      {past.length > 0 && (
+        <>
+          <h2>Past careers</h2>
+          <ol className="past-list stagger">
+            {past.map((c, i) => (
+              <PastCareer key={c.id} c={c} i={i} />
+            ))}
+          </ol>
+        </>
+      )}
     </section>
   );
 }
@@ -48,6 +55,9 @@ function CreatureNotes({ c }: { c: Creature }) {
   const art = artOf(c);
   const name = useArtName(art.ref);
   const signs = useAsync(() => loadSigns(c), [c.id, c.battlesPlayed]);
+  useEffect(() => {
+    if (signs.data) markNotesSeen(c.id, c.battlesPlayed);
+  }, [signs.data, c.id, c.battlesPlayed]);
   return (
     <article className="panel notes-creature">
       <div className="notes-head">
@@ -55,11 +65,35 @@ function CreatureNotes({ c }: { c: Creature }) {
         <h2>
           {name} #{c.id} · battle {c.battlesPlayed}/{LIFESPAN}
         </h2>
-        <Link className="button" to={`/setup/${c.id}`}>
-          Open
+        <Link className="button" to={`/lab/${c.id}`}>
+          Read them in the Lab
         </Link>
       </div>
       {c.battlesPlayed === 0 ? <p className="muted">No battle yet.</p> : <SignsStrip signs={signs.data ?? []} loading={signs.loading} />}
     </article>
+  );
+}
+
+function PastCareer({ c, i }: { c: Creature; i: number }) {
+  const art = artOf(c);
+  const name = useArtName(art.ref);
+  return (
+    <li className="panel slim past-row" style={{ "--i": i } as React.CSSProperties}>
+      <CreatureStill refx={art.ref} look={art.look} size={64} />
+      <span>
+        <strong>
+          {name} #{c.id}
+        </strong>{" "}
+        <span className="tag">{isFirstGame(c) ? "First game" : "Free play"}</span>
+        <br />
+        <span className="small">
+          {c.wins}–{lossesOf(c)} · score {formatX2(c.scoreX2)}
+        </span>
+      </span>
+      {c.evoClass !== "none" && <ClassStamp cls={c.evoClass} className="hall-stamp" />}
+      <Link className="button" to={`/card/${c.id}`}>
+        Card
+      </Link>
+    </li>
   );
 }

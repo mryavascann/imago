@@ -6,6 +6,7 @@ import { INTRO_FRAMES, type Lesson, type TutorialControl } from "../../../game/m
 import { LIFESPAN } from "../../../game/types";
 import { DrawnPart, Encrypted } from "../drawn";
 import { MiniStage } from "../MiniStage";
+import { useElapsed } from "../../../game/hooks";
 
 const CONTROL_NAME: Record<TutorialControl, string> = {
   stats: "the four stat rails",
@@ -57,18 +58,24 @@ export function Highlight({ on, children, label = "New" }: { on: boolean; childr
  */
 export function TutorialIntro({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const [i, setI] = useState(0);
+  // frame 2: the egg cracks step by step first, then the hunchling appears beside the broken shell
+  const [hatched, setHatched] = useState(false);
+  const [since] = useState(() => Date.now());
+  const waited = useElapsed(ready ? undefined : since);
   const frame = INTRO_FRAMES[i]!;
   const last = i === INTRO_FRAMES.length - 1;
+  const egg = frame.art === "silhouette" ? 1 : frame.art === "hatchling" && !hatched ? 4 : undefined;
   return (
-    <div className="tutorial-intro panel" role="dialog" aria-label="Intro">
+    <div className="tutorial-intro panel pop-in" role="dialog" aria-label="Intro">
       <MiniStage
         arena={1}
-        egg={frame.art === "silhouette" ? 1 : undefined}
-        me={frame.art === "silhouette" ? undefined : { ref: { kind: "hatchling" }, look: "plain", animate: true }}
-        className={`intro-stage art-${frame.art}`}
+        egg={egg}
+        onEgg={egg === 4 ? () => setTimeout(() => setHatched(true), 450) : undefined}
+        me={egg ? undefined : { ref: { kind: "hatchling" }, look: "plain", animate: true }}
+        className={`intro-stage art-${frame.art} ${frame.art === "hatchling" && hatched ? "just-hatched" : ""}`}
         label={frame.title}
       >
-        {frame.art === "hatchling" && <DrawnPart name="egg-3" className="intro-shell" />}
+        {frame.art === "hatchling" && hatched && <DrawnPart name={["egg-seq-4", "egg-3"]} className="intro-shell" />}
         {frame.art === "sealed" && (
           <div className="intro-tags">
             <Encrypted what="Element" />
@@ -100,7 +107,7 @@ export function TutorialIntro({ ready, onDone }: { ready: boolean; onDone: () =>
           Skip the intro
         </button>
         <span className="muted small">
-          {i + 1}/{INTRO_FRAMES.length} · {ready ? "Encryption ready in your browser." : "Preparing encryption in your browser…"}
+          {i + 1}/{INTRO_FRAMES.length} · {ready ? "Encryption ready in your browser." : `Preparing encryption in your browser (a one-time download)…${waited > 5 ? ` ${waited} s` : ""}`}
         </span>
       </div>
     </div>

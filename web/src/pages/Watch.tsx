@@ -15,24 +15,18 @@ import { ClassStamp, DrawnIcon, DrawnPart, Lock, VerdictMark } from "../componen
 import { useManifest } from "../components/Sprite";
 import { addressUrl, txUrl } from "../config";
 import { GAME } from "../game/deployment";
-import { useAsync } from "../game/hooks";
 import { formatX2 } from "../game/model/career";
 import { parseWatchLink, type WatchLink } from "../game/model/deepLink";
 import { outcomeOf } from "../game/model/outcome";
 import { buildScript } from "../game/model/script";
-import { showcase, careersFromEvents, type WatchCareer } from "../game/model/watch";
-import { scanWatchEvents, type ScanProgress } from "../game/watchData";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, STAT_NAMES } from "../game/types";
+import type { WatchCareer } from "../game/model/watch";
+import type { useWatchData } from "./Hall";
 
 const NO_RELAYER_NOTE = "Verified from chain data alone — no decryption service used.";
 
-export function Watch() {
-  const [progress, setProgress] = useState<ScanProgress | null>(null);
-  const data = useAsync(async () => {
-    const scan = await scanWatchEvents(setProgress);
-    const careers = careersFromEvents(scan.events);
-    return { careers, best: showcase(careers), head: scan.head };
-  }, []);
+export function Watch({ data }: { data: ReturnType<typeof useWatchData> }) {
+  const progress = data.progress;
   const [params, setParams] = useSearchParams();
   const link = parseWatchLink(params);
   const selectedId = link.creature;

@@ -5,16 +5,23 @@ import type { CSSProperties } from "react";
 import { ELEMENT_ICON, STAT_ICON, uiUrl, useUi } from "../../art/ui";
 import { CLASS_LABEL, ELEMENT_NAMES, STAT_NAMES } from "../../game/types";
 
-/** A drawn UI part as an image (decorative unless `alt` is given). */
-export function DrawnPart({ name, alt = "", className, style }: { name: string; alt?: string; className?: string; style?: CSSProperties }) {
+/** The first of the names that is drawn (a planned part first, then its stand-in). */
+export function firstDrawn(ui: ReturnType<typeof useUi>, name: string | readonly string[]): string | null {
+  for (const n of typeof name === "string" ? [name] : name) if (uiUrl(ui, n)) return n;
+  return null;
+}
+
+/** A drawn UI part as an image (decorative unless `alt` is given). A list of names shows the first one drawn. */
+export function DrawnPart({ name, alt = "", className, style }: { name: string | readonly string[]; alt?: string; className?: string; style?: CSSProperties }) {
   const ui = useUi();
-  const src = uiUrl(ui, name);
+  const found = firstDrawn(ui, name);
+  const src = found ? uiUrl(ui, found) : null;
   if (!src) return null;
   return <img className={className ? `drawn ${className}` : "drawn"} src={src} alt={alt} draggable={false} style={style} aria-hidden={alt ? undefined : true} />;
 }
 
 /** A drawn icon (128 px source, shown at the CSS size of `.icon`). */
-export function DrawnIcon({ name, alt, className = "" }: { name: string; alt?: string; className?: string }) {
+export function DrawnIcon({ name, alt, className = "" }: { name: string | readonly string[]; alt?: string; className?: string }) {
   return <DrawnPart name={name} alt={alt} className={`icon ${className}`} />;
 }
 

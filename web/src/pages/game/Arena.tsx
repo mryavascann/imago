@@ -3,13 +3,14 @@
 // the connected owner: three rounds in strike order. The winner comes from the public bit. Reloading at any point
 // resumes from chain state plus the persisted record; nothing waits silently.
 import { expectedRange, type EvolutionClass } from "@imago/rules";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import type { CreatureRef, Element, Look } from "../../art/manifest";
+import { arenaUrl, type CreatureRef, type Element, type Look } from "../../art/manifest";
+import { DrawnIcon } from "../../components/game/drawn";
+import { useManifest } from "../../components/Sprite";
 import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
 import { EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
 import { BackToNest, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
-import { GameNav, type NextStep } from "../../components/game/GameNav";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { NatureButton } from "../../components/game/NatureButton";
 import { NatureGuide } from "../../components/game/NatureGuide";
@@ -29,6 +30,7 @@ import type { Settlement } from "../../game/model/settlement";
 import { LIFESPAN, SEED_KIND, type Battle, type Creature } from "../../game/types";
 import { PATH_OF_AFFINITY } from "@imago/rules";
 import { useStore } from "../../lib/store";
+import { invalidateMine } from "../../game/useMine";
 import { advance, isTerminal, startAction, type ActionStatus } from "../../tx/status";
 
 export function Arena() {
@@ -52,25 +54,37 @@ function PendingArena() {
   const r = flow.record;
   useEffect(() => {
     void resumeBattle();
-  }, [r?.id]);
+  }, [r?.id, r?.action.phase, flow.busy]);
   useEffect(() => {
     if (r?.battleId) navigate(`/arena/${r.battleId}`, { replace: true });
   }, [r?.battleId, navigate]);
   return (
-    <section className="page arena">
-      <GameNav where="Arena · battle on its way" next={r && r.action.phase === "failed" ? { label: "Back to the setup", to: `/setup/${r.creatureId}` } : null} />
-      <h1>Arena</h1>
-      {!r && <p className="muted">No battle is on its way in this browser. Your battles are listed on the Nest.</p>}
-      {r && (
-        <>
-          <p>Creature #{r.creatureId} is entering the arena.</p>
-          <StatusBar title="Battle" status={r.action} detail={flow.note} />
-          {r.action.phase === "sent" && <Waiting text="Waiting for Sepolia to include your battle transaction (about 12 s)…" since={r.action.enteredAt} />}
-          {r.action.phase === "encrypting" && <Waiting text="Encrypting your setup in this browser…" since={r.action.enteredAt} />}
-          {r.action.phase === "awaiting-signature" && <Waiting text="Waiting for you to confirm the battle in your wallet…" since={r.action.enteredAt} />}
-        </>
-      )}
-    </section>
+    <BattleScene arena={null} title="Battle on its way">
+      <div className="wait-card panel pop-in">
+        {!r && (
+          <>
+            <p>No battle is on its way in this browser.</p>
+            <Link className="button primary" to="/nest">
+              Go to the Nest
+            </Link>
+          </>
+        )}
+        {r && (
+          <>
+            <h2>Creature #{r.creatureId} is entering the arena</h2>
+            <StatusBar title="Battle" status={r.action} />
+            {r.action.phase === "sent" && <Waiting text="Waiting for Sepolia to include your battle transaction (about 12 s)…" since={r.action.enteredAt} />}
+            {r.action.phase === "encrypting" && <Waiting text="Encrypting your setup in this browser (this can take 10–20 s on a phone)…" since={r.action.enteredAt} />}
+            {r.action.phase === "awaiting-signature" && <Waiting text="Waiting for you to confirm the battle in your wallet…" since={r.action.enteredAt} />}
+            {r.action.phase === "failed" && (
+              <Link className="button primary" to={`/setup/${r.creatureId}`}>
+                Back to the setup
+              </Link>
+            )}
+          </>
+        )}
+      </div>
+    </BattleScene>
   );
 }
 
@@ -89,17 +103,19 @@ function BattleArena({ battleId }: { battleId: number }) {
   const tx = useAsync(async () => (record?.action.txHash ? { txHash: record.action.txHash } : findBattleTx(battleId)), [battleId]);
   if (data.error && !data.data)
     return (
-      <section className="page">
-        <BackToNest />
-        <ErrorBox error={data.error} onRetry={data.reload} />
-      </section>
+      <BattleScene arena={null} title={`Battle #${battleId}`}>
+        <div className="wait-card panel">
+          <ErrorBox error={data.error} onRetry={data.reload} />
+        </div>
+      </BattleScene>
     );
   if (!data.data)
     return (
-      <section className="page">
-        <BackToNest />
-        <Waiting reading text={`Reading battle #${battleId} from Sepolia…`} />
-      </section>
+      <BattleScene arena={null} title={`Battle #${battleId}`}>
+        <div className="wait-card panel pop-in">
+          <Waiting reading text={`Reading battle #${battleId} from Sepolia…`} />
+        </div>
+      </BattleScene>
     );
   return <ArenaLoaded {...data.data} record={record?.action ?? null} txHash={tx.data?.txHash} reload={data.reload} />;
 }
@@ -107,6 +123,8 @@ function BattleArena({ battleId }: { battleId: number }) {
 function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: ActionStatus | null; txHash?: string; reload: () => void }) {
   const { wallet } = useWalletReady();
   const account = wallet?.account.toLowerCase();
+  const [introSeen, setIntroSeen] = useState(false);
+  const [after, setAfter] = useState(false);
   const role: Role | "spectator" = account === c.owner.toLowerCase() ? "challenger" : account === d.owner.toLowerCase() ? "defender" : "spectator";
 
   // ---- public result (winner, validity, evolution bits): from chain once settled, else the public decryption
@@ -236,49 +254,45 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
         })
       : null;
 
-  const isLast = role === "challenger" && c.lastBattle === b.id;
-  const next: NextStep | null =
-    role === "defender"
-      ? { label: "Your creature's card", to: `/card/${d.id}` }
-      : role !== "challenger"
-        ? null
-        : !isLast || c.status !== "active"
-          ? { label: "Card", to: `/card/${c.id}` }
-          : careerOver
-            ? { label: fled ? "Retire (it fled)" : isFirstGame(c) ? "Finish" : "Retire", onClick: () => document.getElementById("after")?.scrollIntoView({ behavior: "smooth", block: "center" }) }
-            : won !== null
-              ? { label: `Prepare battle ${b.battleNo + 1}`, to: `/setup/${c.id}` }
-              : null;
+  const title = role === "challenger" ? `Battle ${b.battleNo} of ${LIFESPAN}` : role === "defender" ? `A defence of #${d.id}` : `Battle #${b.id}`;
+  const ready = !!script && won !== null;
+  const showIntro = ready && b.evolved && !!evo && !introSeen;
+
+  if (!ready)
+    return (
+      <BattleScene arena={b.arena} title={title}>
+        <div className="wait-card panel pop-in">
+          <h2>{role === "challenger" ? "Your battle is being fought" : role === "defender" ? "Your creature defended" : `Creature #${c.id} challenges #${d.id}`}</h2>
+          <StatusBar title="Battle" status={status} first={record ? "encrypting" : "sent"} />
+          {won === null && !pubErr && <Waiting text={pubNote} />}
+          {pubErr ? <ErrorBox error={pubErr} onRetry={() => setPubTry((t) => t + 1)} /> : null}
+          {role !== "spectator" && !handles.data && !handles.error && <Waiting text="Reading this battle from Sepolia…" />}
+          {handles.error && !handles.data ? <ErrorBox error={handles.error} onRetry={handles.reload} /> : null}
+          {role !== "spectator" && handles.data && !view && !privErr && <Waiting text={privNote} />}
+          {privErr ? <ErrorBox error={privErr} onRetry={() => setPrivTry((t) => t + 1)} /> : null}
+          {role === "spectator" && (
+            <>
+              <p className="muted">Only the two owners can decrypt the signs of this battle; everyone can read the winner.</p>
+              <WalletHint action="see your own battle signs" />
+              {won !== null && <h3>{won ? `Creature #${c.id} (challenger) won` : `Creature #${d.id} (defender) won`}</h3>}
+            </>
+          )}
+        </div>
+      </BattleScene>
+    );
 
   return (
-    <section className="page arena">
-      <GameNav where={`Battle #${b.id} · ${role === "challenger" ? `your battle ${b.battleNo} of ${LIFESPAN}` : role === "defender" ? "a defence" : "spectating"}`} next={next} notes={role === "challenger" ? c : role === "defender" ? d : null} />
-      <h1>
-        Battle #{b.id} · creature #{c.id} challenges #{d.id}
-      </h1>
-      <p className="muted">
-        {role === "challenger" && `Your battle ${b.battleNo} of ${LIFESPAN}.`}
-        {role === "defender" && `A defence of your creature #${d.id}: it was challenged while you were away, and fought with the setup it sealed last.`}
-        {role === "spectator" && "Only the two owners can decrypt the signs of this battle; everyone can read the winner."}
-      </p>
-      <StatusBar title="Battle" status={status} first={record ? "encrypting" : "sent"} />
-      {won === null && !pubErr && <Waiting text={pubNote} />}
-      {pubErr ? <ErrorBox error={pubErr} onRetry={() => setPubTry((t) => t + 1)} /> : null}
-      {role !== "spectator" && !handles.data && !handles.error && <Waiting text="Reading this battle's handles from its BattleHandles event…" />}
-      {handles.error && !handles.data ? <ErrorBox error={handles.error} onRetry={handles.reload} /> : null}
-      {role !== "spectator" && handles.data && !view && !privErr && <Waiting text={privNote} />}
-      {privErr ? <ErrorBox error={privErr} onRetry={() => setPrivTry((t) => t + 1)} /> : null}
-      {role === "spectator" && <WalletHint action="see your own battle signs" />}
-
-      {b.autoEvolve && role === "challenger" && (
-        <p className="notice">Your two end-of-life guesses are sealed into this battle. The evolution is applied when you finish the first game.</p>
-      )}
-      {b.evolved && evo && (
-        <EvolutionReveal after={challengerArt.ref} cls={evo.cls} element={evo.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }} />
-      )}
-
-      {script && won !== null && (
+    <BattleScene arena={b.arena} title={title} bare>
+      {showIntro ? (
+        <div className="evo-intro scene-enter">
+          <EvolutionReveal after={challengerArt.ref} cls={evo!.cls} element={evo!.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }} />
+          <button className="primary big" onClick={() => setIntroSeen(true)}>
+            To the battle →
+          </button>
+        </div>
+      ) : (
         <BattlePlayback
+          scene
           arena={b.arena}
           me={{ ref: me.art.ref, look: me.art.look, name: `${myName} #${me.id}` }}
           rival={{
@@ -287,31 +301,56 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
             name: `${rivalName} #${rival.id}`,
             tag: role !== "defender" && training ? "Training rival" : undefined,
           }}
-          steps={script}
+          steps={script!}
           outcome={outcome}
           hearts={role === "challenger" && c.lastBattle === b.id ? stageHearts(heartsView(c, projected)) : undefined}
-        />
+          extra={role !== "spectator" ? <NatureGuide /> : null}
+        >
+          {role === "challenger" ? (
+            <button className="primary big" onClick={() => setAfter(true)}>
+              Continue →
+            </button>
+          ) : role === "defender" ? (
+            <Link className="button primary big" to={`/card/${d.id}`}>
+              Continue →
+            </Link>
+          ) : (
+            <Link className="button primary big" to="/hall">
+              Continue →
+            </Link>
+          )}
+        </BattlePlayback>
       )}
-      {!script && won !== null && (
-        <div className="card result">
-          <h2>{won ? `Creature #${c.id} (challenger) won` : `Creature #${d.id} (defender) won`}</h2>
+      {after && role === "challenger" && (
+        <div className="after-overlay scene-enter">
+          <div className="after-card panel">
+            {b.autoEvolve && <p className="notice">Your two end-of-life guesses are sealed into this battle. The evolution is applied when you finish the first game.</p>}
+            {rivalPopped && <PoppedSequence creature={rival.art.ref} look={rival.art.look} name={`Creature #${rival.id}`} />}
+            {ownPopped && <PoppedSequence creature={challengerArt.ref} look={challengerArt.look} name={`Your creature #${c.id}`} />}
+            {ownPopped && <PoppedStamp />}
+            <AfterBattle c={c} b={b} settlement={settlement} projected={projected} careerOver={careerOver} fled={fled} reload={reload} onBack={() => setAfter(false)} />
+          </div>
         </div>
       )}
-      {role !== "spectator" && <NatureGuide />}
+    </BattleScene>
+  );
+}
 
-      {rivalPopped && won !== null && <PoppedSequence creature={rival.art.ref} look={rival.art.look} name={`Creature #${rival.id}`} />}
-      {ownPopped && <PoppedSequence creature={challengerArt.ref} look={challengerArt.look} name={`Your creature #${c.id}`} />}
-
-      {role === "challenger" && won !== null && (
-        <AfterBattle c={c} b={b} settlement={settlement} projected={projected} careerOver={careerOver} fled={fled} reload={reload} />
-      )}
-      {role === "defender" && (
-        <p>
-          <Link to={`/card/${d.id}`}>Card of your creature #{d.id}</Link>
-        </p>
-      )}
-      {ownPopped && <PoppedStamp />}
-    </section>
+/** The battle's scene: the arena fills it; a slim bar with the way back and the title floats on top. */
+function BattleScene({ arena, title, bare = false, children }: { arena: number | null; title: string; bare?: boolean; children: ReactNode }) {
+  const { manifest } = useManifest();
+  return (
+    <div className={`battle-scene ${bare ? "is-stage" : "is-waiting"}`}>
+      {!bare && manifest && <img className="battle-bg" src={arenaUrl(manifest, (arena ?? 1) as Element)} alt="" draggable={false} />}
+      <div className="battle-bar">
+        <Link to="/" className="icon-btn hud-chip" title="Back to the village" viewTransition>
+          <DrawnIcon name={["icon-back", "icon-nav-nest"]} />
+          <span>Village</span>
+        </Link>
+        <span className="battle-title">{title}</span>
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -323,6 +362,7 @@ function AfterBattle({
   careerOver,
   fled,
   reload,
+  onBack,
 }: {
   c: Creature;
   b: Battle;
@@ -331,6 +371,7 @@ function AfterBattle({
   careerOver: boolean;
   fled: boolean;
   reload: () => void;
+  onBack: () => void;
 }) {
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
@@ -343,12 +384,14 @@ function AfterBattle({
     if (!wallet || !settlement) return;
     if (await tx.run(wallet, "settle", [b.id, settlement.cleartexts, settlement.proof])) {
       reload();
+      invalidateMine();
       navigate(`/card/${c.id}`);
     }
   };
   return (
     <div className="card after" id="after">
-      {lesson && <LessonCard lesson={lesson} phase="after" />}
+      {lesson && !tx.status && <LessonCard lesson={lesson} phase="after" />}
+      {tx.status && <StatusBar title={first ? "Finish" : "Retire"} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {isLast && fled && <p className="notice fled">{FLED_TEXT}</p>}
       {isLast && (
         <p>
@@ -356,26 +399,45 @@ function AfterBattle({
           {fled ? "Its career is over." : careerOver ? "Career over." : `Next: battle ${b.battleNo + 1}.`}
         </p>
       )}
-      <div className="row">
+      <div className="row after-actions">
         {isLast && !careerOver && c.status === "active" && (
-          <Link className="button primary" to={`/setup/${c.id}`}>
-            Prepare battle {b.battleNo + 1}
+          <Link className="button primary big" to={`/setup/${c.id}`} viewTransition>
+            Prepare battle {b.battleNo + 1} →
           </Link>
         )}
         {isLast && careerOver && c.status === "active" && settlement && (
           <button className="primary big" disabled={!ready || tx.busy} onClick={() => void finish()}>
-            {first && !fled ? "Finish: write the result, retire and open everything" : "Retire (write the result and reveal)"}
+            {tx.busy ? "Finishing…" : first && !fled ? "Finish the first game" : "Retire and reveal"}
           </button>
         )}
-        <Link to={`/card/${c.id}`}>Card</Link>
-        <Link to="/">Nest</Link>
+        {isLast && careerOver && c.status === "active" && !settlement && <Waiting text="Reading the result of this battle (public decryption with proof)…" />}
         {c.status === "active" && (
           <Highlight on={lesson?.afterHighlight === "nature"} label="Try it">
             <NatureButton creatureId={c.id} owner={c.owner} />
           </Highlight>
         )}
       </div>
-      {tx.status && <StatusBar title={first ? "Finish" : "Retire"} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
+      {isLast && careerOver && c.status === "active" && first && !fled && (
+        <p className="muted small">
+          One transaction writes the result, retires your hunchling and its six rivals and opens the dice of your battles. Then your card shows its evolution and
+          your browser checks all six battles.
+        </p>
+      )}
+      <div className="row after-links">
+        <button type="button" onClick={onBack}>
+          ‹ The battle again
+        </button>
+        <Link className="button" to={`/card/${c.id}`}>
+          Card
+        </Link>
+        <Link className="button" to="/notes">
+          Notes
+        </Link>
+        <Link className="button" to="/" viewTransition>
+          Village
+        </Link>
+      </div>
+      {tx.busy && tx.status?.phase === "sent" && <Waiting text="Waiting for Sepolia to include your transaction (about 12 s)…" since={tx.status.enteredAt} />}
       {tx.error && <ErrorBox error={tx.error} onRetry={() => void finish()} />}
     </div>
   );

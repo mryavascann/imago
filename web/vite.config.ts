@@ -4,6 +4,7 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
+import { devWallet } from "./devWallet.server.ts";
 
 const WEB_DIR = fileURLToPath(new URL(".", import.meta.url));
 /** Repo-root `assets/` (art + manifest written by tools/art/prepare-art.mjs). Served at /art/ in dev, copied to dist/art/ on build. */
@@ -93,12 +94,30 @@ function imagoDeployment(): Plugin {
   };
 }
 
+/** Strings that only the dev wallet contains: a production build that carries any of them fails. */
+export const DEV_WALLET_MARKERS = ["__dev-wallet", "imago.devwallet"];
+
+/** Build guard: the dev wallet (dev server only) must leave no trace in the output. */
+function noDevWallet(): Plugin {
+  return {
+    name: "imago-no-dev-wallet",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      for (const [file, chunk] of Object.entries(bundle)) {
+        const text = chunk.type === "chunk" ? chunk.code : typeof chunk.source === "string" ? chunk.source : "";
+        const hit = DEV_WALLET_MARKERS.find((m) => text.includes(m));
+        if (hit) this.error(`The production build contains the dev wallet ("${hit}" in ${file}).`);
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, WEB_DIR, "VITE_"), ...process.env };
   const isolation = (env.VITE_ISOLATION ?? "on").toLowerCase() !== "off";
   const headers = isolation ? ISOLATION_HEADERS : {};
   return {
-    plugins: [react(), imagoArt(), imagoDeployment()],
+    plugins: [react(), imagoArt(), imagoDeployment(), devWallet(resolve(WEB_DIR, "..", ".env")), noDevWallet()],
     server: { port: 5173, strictPort: true, headers },
     preview: { port: 4173, strictPort: true, headers },
     // The SDK spawns its encrypt worker with `new URL("./encrypt.worker.js", import.meta.url)`;

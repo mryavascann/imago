@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+// Prepares the drawn scenes (opaque backdrops) for the web app.
+//
+//   node prepare-scenes.mjs --src "<raw folder>/cikti/scenes" --out "<repo>/assets/scenes"
+//
+// Every `<name>.png` is scaled to its target size (a 16:9 scene to 1920x1080, a 9:16 one to 1080x1920) and written as
+// `<name>.webp` (like the arenas). A `<name>.json` layout next to it (the village: per building x, base and width as
+// fractions of the scene) is copied with `image` set to the WebP file. Deterministic: same inputs and same sharp version
+// give the same bytes. The output folder is replaced on every run.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import sharp from "sharp";
+
+/** WebP quality of the scenes (opaque painted backdrops, checked by eye at 1920 px). */
+const QUALITY = 82;
+const LANDSCAPE = { width: 1920, height: 1080 };
+const PORTRAIT = { width: 1080, height: 1920 };
+
+const { values: args } = parseArgs({ options: { src: { type: "string" }, out: { type: "string" } } });
+if (!args.src || !args.out) {
+  console.error('usage: node prepare-scenes.mjs --src "<raw>/cikti/scenes" --out "<repo>/assets/scenes"');
+  process.exit(2);
+}
+const SRC = resolve(args.src);
+const OUT = resolve(args.out);
+if (!existsSync(SRC)) throw new Error(`source folder not found: ${SRC}`);
+
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+
+let total = 0;
+for (const f of readdirSync(SRC).sort()) {
+  if (!f.endsWith(".png")) continue;
+  const name = f.slice(0, -4);
+  const meta = await sharp(join(SRC, f)).metadata();
+  const size = meta.height > meta.width ? PORTRAIT : LANDSCAPE;
+  const buf = await sharp(join(SRC, f))
+    .removeAlpha()
+    .resize(size.width, size.height, { fit: "fill", kernel: "lanczos3" })
+    .webp({ quality: QUALITY, effort: 6, smartSubsample: true })
+    .toBuffer();
+  writeFileSync(join(OUT, `${name}.webp`), buf);
+  total += buf.length;
+  console.log(`${name}.webp ${size.width}x${size.height} ${(buf.length / 1024).toFixed(0)} KiB`);
+  const layout = join(SRC, `${name}.json`);
+  if (existsSync(layout)) {
+    const raw = JSON.parse(readFileSync(layout, "utf8"));
+    const out = { ...raw, image: `${name}.webp`, size: [size.width, size.height] };
+    writeFileSync(join(OUT, `${name}.json`), JSON.stringify(out, null, 2) + "\n");
+  }
+}
+console.log(`total ${(total / 1024).toFixed(0)} KiB`);

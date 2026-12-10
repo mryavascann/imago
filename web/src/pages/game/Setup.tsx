@@ -4,14 +4,14 @@
 import { expectedRange, type EvolutionClass } from "@imago/rules";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { EvolutionOutcomes } from "../../components/game/arena/EvolutionReveal";
 import { BackToNest, CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { GameNav } from "../../components/game/GameNav";
-import { DrawnPart, ElementIcon, Encrypted, Lock, StatIcon } from "../../components/game/drawn";
-import { RuleCard } from "../../components/game/RuleCard";
-import { DrawnToggle } from "../../components/game/DrawnToggle";
-import { GateBanner } from "../../components/game/GateBanner";
+import { DrawnIcon, DrawnPart, Encrypted, Lock, StatIcon } from "../../components/game/drawn";
 import { IconPicker } from "../../components/game/IconPicker";
+import { armedFor, armedSummary, evolveRequestFor, guessBlocker } from "../../game/model/armed";
+import { disarmEvolution, draftStore, useArmed } from "../../game/localState";
+import { RuleCard } from "../../components/game/RuleCard";
+import { GateBanner } from "../../components/game/GateBanner";
 import { MiniStage } from "../../components/game/MiniStage";
 import { StatRail, TokenTray } from "../../components/game/StatRail";
 import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
@@ -43,9 +43,10 @@ import {
 import { BUDGET, DEFAULT_STATS, MAX_STAT, maxFor, pointsLeft, setStat, setupProblems, type Stats } from "../../game/model/setup";
 import type { Settlement } from "../../game/model/settlement";
 import { lessonFor, type TutorialControl } from "../../game/model/tutorial";
-import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, NO_EVOLVE, SEED_KIND, STAT_NAMES, type Creature } from "../../game/types";
+import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature } from "../../game/types";
 import { loadSigns } from "../../game/signs";
 import { useStore } from "../../lib/store";
+import { invalidateMine } from "../../game/useMine";
 import { isTerminal } from "../../tx/status";
 
 const PERMIT_REASON = "lets your browser decrypt only your own battle signs";
@@ -122,21 +123,39 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const failedDraft = flow.record && flow.record.creatureId === c.id && flow.record.action.phase === "failed" && !flow.record.battleId ? flow.record : null;
 
   // --- setup draft
-  const [stats, setStats] = useState<Stats>(() => (failedDraft ? (failedDraft.stats as Stats) : lesson?.suggestedSetup ? ([...lesson.suggestedSetup] as Stats) : DEFAULT_STATS));
-  const [focus, setFocus] = useState(() => failedDraft?.focus ?? 0);
-  const [evolve, setEvolve] = useState(() => failedDraft?.evolve.evolve ?? false);
-  const [guessElement, setGuessElement] = useState(() => failedDraft?.evolve.guessElement ?? 0);
-  const [guessAffinity, setGuessAffinity] = useState(() => failedDraft?.evolve.guessAffinity ?? 0);
+  // the points placed are kept per creature and battle, so a trip to the Lab and back loses nothing
+  const decided = !pending || !!settlement;
+  const savedDraft = () => {
+    const d = draftStore.get(c.id);
+    return d && d.forBattle === nextNo ? d : null;
+  };
+  const [stats, setStats] = useState<Stats>(() =>
+    failedDraft ? (failedDraft.stats as Stats) : (savedDraft()?.stats as Stats | undefined) ?? (lesson?.suggestedSetup ? ([...lesson.suggestedSetup] as Stats) : DEFAULT_STATS),
+  );
+  const [focus, setFocus] = useState(() => failedDraft?.focus ?? savedDraft()?.focus ?? 0);
   useEffect(() => {
-    if (lesson?.suggestedSetup && !failedDraft) setStats([...lesson.suggestedSetup] as Stats);
+    if (failedDraft) return;
+    const d = savedDraft();
+    if (d) {
+      setStats(d.stats as Stats);
+      setFocus(d.focus);
+    } else if (lesson?.suggestedSetup) setStats([...lesson.suggestedSetup] as Stats);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nextNo]);
+  useEffect(() => {
+    if (decided && isOwner) draftStore.set(c.id, { forBattle: nextNo, stats, focus });
+  }, [decided, isOwner, c.id, nextNo, stats, focus]);
+  // evolution is armed in the Lab (two guesses for this battle); the battle transaction carries it as before
+  const armed = armedFor(useArmed(c.id), c.id, nextNo);
   // battle 1 of the first game: the tutorial picks the focus (the highest stat of the suggested setup)
   const tutorialFocus = lesson?.focusHidden && lesson.suggestedSetup ? lesson.suggestedSetup.indexOf(Math.max(...lesson.suggestedSetup)) : null;
   const focusToSend = radiant ? c.guessAffinity : (tutorialFocus ?? focus);
   // first game, battle 6, still unevolved: the battle carries the two end-of-life guesses
   const endOfLife = firstGame && nextNo === LIFESPAN && !projected.evolution;
   const showExpected = !firstGame || nextNo >= 2;
+  const evolveReq = evolveRequestFor(armed, gate.open, endOfLife);
+  const evolve = evolveReq.evolve;
+  const guessMissing = guessBlocker(armed, endOfLife);
   const problems = setupProblems(stats, focusToSend);
   const rivalPublic = rival && rival.evoClass !== "none" ? rival.element : undefined;
   const expected = useMemo(
@@ -171,10 +190,12 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const recordFailed = record && record.action.phase === "failed" && !record.battleId ? record : null;
   const inFlight = record && !record.battleId && !isTerminal(record.action.phase) ? record : null;
   useEffect(() => {
-    if (record?.action.txHash && !isTerminal(record.action.phase) && !record.battleId) navigate("/arena/pending");
-  }, [record?.action.txHash, record?.action.phase, record?.battleId, navigate]);
+    // the battle scene follows the transaction from the first step (encrypting), so nothing waits below the fold
+    if (record && flow.busy && !isTerminal(record.action.phase) && !record.battleId) navigate("/arena/pending", { viewTransition: true });
+    else if (record?.action.txHash && !isTerminal(record.action.phase) && !record.battleId) navigate("/arena/pending");
+  }, [record?.action.txHash, record?.action.phase, record?.battleId, flow.busy, navigate]);
 
-  const canSubmit = isOwner && ready && problems.length === 0 && (!pending || !!settlement) && !flow.busy && !inFlight && !rivalGone && !careerOver;
+  const canSubmit = isOwner && ready && problems.length === 0 && (!pending || !!settlement) && !flow.busy && !inFlight && !rivalGone && !careerOver && !guessMissing;
 
   const onSubmit = async () => {
     if (!wallet || !canSubmit) return;
@@ -183,7 +204,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
       creatureId: c.id,
       stats,
       focus: focusToSend,
-      evolve: evolve && gate.open ? { evolve: true, guessElement, guessAffinity } : endOfLife ? { evolve: false, guessElement, guessAffinity } : NO_EVOLVE,
+      evolve: evolveReq,
       settlement: pending ? settlement : null,
     });
   };
@@ -329,53 +350,36 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 
           <Highlight on={ring("evolve")}>
           <div className={`card evolve-card tone-${gate.tone}`}>
-            <h2>Evolution</h2>
+            <h2>
+              <DrawnIcon name={["icon-lab", "icon-nav-watch"]} /> Evolution
+            </h2>
             <p>
               <strong>{gate.headline}.</strong> {gate.detail}
             </p>
-            {gate.open && (
-              <>
-                <DrawnToggle on={evolve} onChange={setEvolve} offLabel="Fight as it is" onLabel="Evolve this battle" disabled={!isOwner} />
-                {endOfLife && !evolve && (
-                  <p>
-                    <strong>Your hunchling evolves at the end of its life: make your two guesses.</strong> They are sealed into this battle and applied when
-                    you finish. Or choose “Evolve this battle” to evolve now and fight evolved.
-                  </p>
+            {(gate.open || endOfLife) && (
+              <div className={`armed-line ${evolve || (endOfLife && armed) ? "" : guessMissing ? "missing" : "none"}`} role="status">
+                {(evolve || (endOfLife && armed)) && <DrawnPart name="icon-log-first" className="flag-img" />}
+                <span>{armedSummary(armed, gate.open, endOfLife)}.</span>
+                <Link className="button" to={`/lab/${c.id}`} viewTransition>
+                  {armed ? "Change in the Lab" : "Choose in the Lab"}
+                </Link>
+                {armed && !endOfLife && (
+                  <button type="button" onClick={() => disarmEvolution(c.id)}>
+                    Disarm
+                  </button>
                 )}
-                {(evolve || endOfLife) && (
-                  <div className="guesses">
-                    <IconPicker
-                      label="Element guess"
-                      options={ELEMENT_NAMES.map((name, i) => ({ name, icon: <ElementIcon element={i} /> }))}
-                      value={guessElement}
-                      disabled={!isOwner}
-                      onChange={setGuessElement}
-                    />
-                    <IconPicker
-                      label="Affinity guess"
-                      options={STAT_NAMES.map((name, i) => ({ name, icon: <StatIcon stat={i} /> }))}
-                      value={guessAffinity}
-                      disabled={!isOwner}
-                      onChange={setGuessAffinity}
-                    />
-                    <EvolutionOutcomes />
-                    <RuleCard
-                      items={[
-                        "The guesses are public.",
-                        "It turns into its true element's form.",
-                        "Power or Speed guess: attack form. Armor or HP: endurance form.",
-                        evolve ? "This battle is fought evolved." : "This battle is fought as a hunchling; it evolves at the end of its life.",
-                      ]}
-                    />
-                  </div>
-                )}
-              </>
+              </div>
             )}
           </div>
           </Highlight>
 
           <Highlight on={ring("signs")}>
-            <SignsStrip signs={signs.data ?? []} loading={signs.loading} />
+            <details className="setup-notes" open={ring("signs")}>
+              <summary>
+                <DrawnIcon name="icon-nav-notes" /> Your notes so far
+              </summary>
+              <SignsStrip signs={signs.data ?? []} loading={signs.loading} />
+            </details>
           </Highlight>
 
           {isOwner && (
@@ -399,6 +403,17 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
               )}
               {permitErr ? <ErrorBox error={permitErr} onRetry={() => void askPermit()} /> : null}
               {problems.length > 0 && <p className="muted">{problems.join(" ")}</p>}
+              {guessMissing && (
+                <p className="notice">
+                  {guessMissing}{" "}
+                  <Link className="button primary" to={`/lab/${c.id}`} viewTransition>
+                    Go to the Lab
+                  </Link>
+                </p>
+              )}
+              <p className="seal-summary" data-testid="seal-summary">
+                {armedSummary(armed, gate.open, endOfLife)}.
+              </p>
               <button className="primary big" disabled={!canSubmit} onClick={() => void onSubmit()}>
                 {evolve && gate.open ? "Seal, evolve and battle" : "Seal setup and battle"}
               </button>
@@ -446,7 +461,7 @@ function RivalPreview({ rival, arena }: { rival: Creature; arena: number }) {
           {name} <small>#{rival.id}</small>
         </span>
         <span className="ms-arena-name">{arenaName} arena</span>
-        {training && <DrawnPart name="tag-training-rival" alt="Training rival" className="ms-training-tag" />}
+        {training && <DrawnPart name={["badge-training", "tag-training-rival"]} alt="Training rival" className="ms-training-badge" />}
         <span className="ms-sealed">
           {!evolved && <Encrypted what="Nature" />}
           <Encrypted what="Setup" />
@@ -465,7 +480,7 @@ function RivalPreview({ rival, arena }: { rival: Creature; arena: number }) {
                   : "A hunchling: its nature is hidden.",
           `It defends with the setup it sealed last; its owner risks nothing.${!rival.seed && rival.battlesPlayed > 0 ? ` Record ${rival.wins}–${lossesOf(rival)}, score ${formatX2(rival.scoreX2)}.` : ""}`,
           <>
-            One <Term k="arena">arena</Term> per element: your own element's arena makes you hit harder.
+            The <Term k="arena">arena</Term> is drawn at random before each battle. It never hurts you: it only helps a creature whose element matches it.
           </>,
           "Nothing on screen says so: compare “expected” with what you hit.",
         ]}
@@ -520,6 +535,7 @@ function CareerEnd({
     const r = await tx.run(wallet, "settle", [pending, settlement.cleartexts, settlement.proof]);
     if (r) {
       reload();
+      invalidateMine();
       navigate(`/card/${c.id}`);
     }
   };

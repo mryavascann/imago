@@ -16,51 +16,15 @@ import { TutorialIntro } from "../../components/game/tutorial/Tutorial";
 import { StatusBar } from "../../components/StatusBar";
 import { fheDiagnostics, preloadFhe } from "../../fhe/sdk";
 import { battleFlow } from "../../game/battleFlow";
-import { settlementCache, viewCache } from "../../game/cache";
-import { findOwnedCreatures, noteCreatedId, readCreature, readFirstGameOpen, readPendingBattle, readPoolCounts, readStock, readTotals } from "../../game/chain";
+import { noteCreatedId, readPoolCounts, readStock, readTotals } from "../../game/chain";
+import { rowState, type Row } from "../../game/myCreatures";
+import { invalidateMine, useFirstGameOpen, useMine } from "../../game/useMine";
 import { useAsync, useInterval, useTx } from "../../game/hooks";
-import {
-  artOf,
-  creatureLabel,
-  FLED_TEXT,
-  formatX2,
-  gateFor,
-  heartsView,
-  isFirstGame,
-  lossesOf,
-  pendingState,
-  projectCareer,
-  type PendingState,
-} from "../../game/model/career";
+import { artOf, creatureLabel, FLED_TEXT, formatX2, isFirstGame, lossesOf } from "../../game/model/career";
 import { receiptEvents } from "../../game/tx";
-import { CLASS_LABEL, LIFESPAN, MODE_FIRST_GAME, MODE_FREE, type Creature } from "../../game/types";
+import { CLASS_LABEL, LIFESPAN, MODE_FIRST_GAME, MODE_FREE } from "../../game/types";
 import { useStore } from "../../lib/store";
 import { isTerminal } from "../../tx/status";
-
-type Row = { c: Creature; pending: number; rivalActive?: boolean };
-
-async function loadMine(account: string): Promise<Row[]> {
-  const ids = await findOwnedCreatures(account as `0x${string}`);
-  const rows = await Promise.all(
-    ids.map(async (id) => {
-      const c = await readCreature(id);
-      const pending = c.status === "active" && !c.seed ? await readPendingBattle(id) : 0;
-      let rivalActive: boolean | undefined;
-      if (c.status === "active" && !c.seed && c.battlesPlayed < LIFESPAN) rivalActive = c.opponent !== 0;
-      return { c, pending, rivalActive };
-    }),
-  );
-  return rows.reverse();
-}
-
-/** What this browser knows about a creature's last fought battle: read or not, and its decided result. */
-function rowState(r: Row) {
-  const settlement = r.pending ? settlementCache.get(r.pending) : null;
-  const read = !!settlement || (!!r.pending && !!viewCache.get(r.pending, "challenger"));
-  const pending: PendingState = pendingState(r.c, r.pending, read);
-  const projected = projectCareer(r.c, settlement?.values ?? null);
-  return { pending, projected, hearts: heartsView(r.c, settlement ? projected : null), gate: gateFor(projected) };
-}
 
 /** The one thing to do next with a creature in play. */
 function primaryAction(r: Row, s: ReturnType<typeof rowState>): { label: string; to: string } | null {
@@ -80,8 +44,8 @@ export function Nest() {
   const fhe = useStore(fheDiagnostics);
   const pool = useAsync(() => Promise.all([readPoolCounts(), readTotals(), readStock()]), []);
   useInterval(pool.reload, 30_000);
-  const mine = useAsync(() => (wallet ? loadMine(wallet.account) : Promise.resolve([] as Row[])), [wallet?.account]);
-  const firstOpen = useAsync(async () => (wallet ? readFirstGameOpen(wallet.account) : false), [wallet?.account]);
+  const mine = useMine(wallet?.account);
+  const firstOpen = useFirstGameOpen(wallet?.account);
   const hatch = useTx();
   const [intro, setIntro] = useState(false);
   useEffect(preloadFhe, []);
@@ -103,17 +67,18 @@ export function Nest() {
     const ev = receiptEvents(receipt, "Hatched")[0];
     // the next screen reads the new creature at (or after) this receipt's block, and waits if the node is behind
     if (ev) noteCreatedId("creature", Number(ev.id));
+    invalidateMine();
     mine.reload();
     pool.reload();
     firstOpen.reload();
     // let the broken egg show for a moment before the first battle's screen
-    if (ev) setTimeout(() => navigate(`/setup/${Number(ev.id)}`), 900);
+    if (ev) setTimeout(() => navigate(`/setup/${Number(ev.id)}`, { viewTransition: true }), 2600);
   };
   const noRivals = hatch.error?.code === "NoRivals";
   const hatchIsPrimary = !current && !inFlight;
   // the egg follows the hatch transaction: whole while signing, cracking once sent, broken when confirmed
   const phase = hatch.status?.phase;
-  const eggStage: 1 | 2 | 3 = phase === "done" || phase === "confirmed" ? 3 : phase === "sent" ? 2 : 1;
+  const eggStage: 1 | 2 | 3 | 4 = phase === "done" ? 4 : phase === "confirmed" ? 3 : phase === "sent" ? 2 : 1;
   const hatching = hatch.busy || phase === "done";
 
   const hatchButton = firstGame ? (
@@ -123,11 +88,6 @@ export function Nest() {
   ) : (
     <button className={hatchIsPrimary ? "primary big" : ""} disabled={!ready || hatch.busy || firstOpen.loading} onClick={() => void onHatch(MODE_FREE)}>
       {hatch.busy ? "Hatching…" : hatchIsPrimary ? "Hatch an egg (free play)" : "Hatch another egg (free play)"}
-    </button>
-  );
-  const comingSoon = (
-    <button disabled title="Roadmap: live duels by invitation">
-      Live matchmaking: coming soon
     </button>
   );
 
@@ -160,7 +120,7 @@ export function Nest() {
                   <h1 className="scene-title">{firstGame ? "Your first game" : "Start a career"}</h1>
                   <p className="scene-line">
                     {hatching
-                      ? eggStage === 3
+                      ? eggStage === 4
                         ? "It hatched!"
                         : "Hatching…"
                       : firstGame
@@ -171,7 +131,6 @@ export function Nest() {
               </MiniStage>
               <div className="scene-actions">
                 {hatchButton}
-                {comingSoon}
               </div>
               <p className="scene-links">
                 <Link to="/how-to-play">How to play</Link> · <Link to="/watch">Watch a verified career</Link>
@@ -181,7 +140,6 @@ export function Nest() {
           {!hatchIsPrimary && (
             <div className="row hatch-row">
               {hatchButton}
-              {comingSoon}
             </div>
           )}
           <WalletHint action="hatch an egg" />

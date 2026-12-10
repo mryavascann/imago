@@ -17,8 +17,8 @@ export function GameNav({ where, next, notes, home = false }: { where?: string; 
   return (
     <nav className="game-nav" aria-label="Game">
       {!home && (
-        <Link to="/" className="game-nav-home icon-btn" title="Back to the Nest">
-          <DrawnIcon name="icon-nav-nest" /> <span>Nest</span>
+        <Link to="/" className="game-nav-home icon-btn" title="Back to the village">
+          <DrawnIcon name={["icon-back", "icon-nav-nest"]} /> <span>Village</span>
         </Link>
       )}
       {where && <span className="game-nav-where">{where}</span>}
