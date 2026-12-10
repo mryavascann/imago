@@ -14,6 +14,8 @@ Your first game teaches you one rule per battle and ends in an evolution: evolve
 
 **No wallet?** Watch a fully verified career and an evolution: https://playimago.xyz/watch
 
+**On Sepolia so far** (block 12311172, 2026-12-10): 15 eggs hatched by 13 wallets · 66 battles settled · 9 careers finished, 7 published for verification. Counted from the contract's events: `node tools/e2e/usage.mjs`.
+
 **Updates:** https://x.com/play_imago
 
 | Criterion | Where to see it |
