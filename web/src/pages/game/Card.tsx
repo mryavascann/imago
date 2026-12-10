@@ -21,7 +21,7 @@ import { classMeaning, EvolutionReveal } from "../../components/game/arena/Evolu
 import { uiUrl, useUi } from "../../art/ui";
 import { usePrefersReducedMotion } from "../../components/game/motion";
 import { markCardSeen } from "../../game/localState";
-import { artOf, FLED_TEXT, formatX2, heartsView, isFirstGame, lossesOf } from "../../game/model/career";
+import { artOf, careerOverEyebrow, FLED_TEXT, formatX2, heartsView, isFirstGame, lossesOf } from "../../game/model/career";
 import { summarize } from "../../game/model/verify";
 import { verifyCareer, type BattleRow, type Verification } from "../../game/verifyFlow";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature, type EndReason } from "../../game/types";
@@ -69,7 +69,7 @@ function CardLoaded({ c, retired }: { c: Creature; retired: Awaited<ReturnType<t
     if (own && c.status === "retired") markCardSeen(c.id);
   }, [own, c.id, c.status]);
   // a finished career opens on its reveal: nature, class stamp, score, then the verification, step by step
-  if (c.status === "retired" && !c.seed) return <CareerReveal c={c} retired={retired} />;
+  if (c.status === "retired" && !c.seed) return <CareerReveal c={c} retired={retired} own={own} />;
   return <CardPlain c={c} retired={retired} />;
 }
 
@@ -110,7 +110,7 @@ function Flipbook({ prefix, frames, className }: { prefix: string; frames: numbe
 
 const REVEAL_STEP_MS = 320;
 
-function CareerReveal({ c, retired }: { c: Creature; retired: Awaited<ReturnType<typeof findRetired>> }) {
+function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<ReturnType<typeof findRetired>>; own: boolean }) {
   const reduced = usePrefersReducedMotion();
   const art = artOf(c);
   const name = useArtName(art.ref);
@@ -215,7 +215,7 @@ function CareerReveal({ c, retired }: { c: Creature; retired: Awaited<ReturnType
             </CardFrame>
           </div>
           <div className="reveal-side panel">
-            <p className="eyebrow">{isFirstGame(c) ? "Your first game is over" : "Career over"}</p>
+            <p className="eyebrow">{careerOverEyebrow(c, own)}</p>
             <h2 className="reveal-title">
               {name} #{c.id}
               {cls ? ` · ${CLASS_LABEL[cls]}` : ""}
@@ -623,7 +623,7 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
   if (v.published)
     return (
       <p className="ok-text" data-testid="published">
-        Published on-chain: anyone can verify this career from chain data alone (<Link to="/watch">Watch</Link>).
+        Published on-chain: anyone can verify this career from chain data alone (<Link to="/watch">Replays</Link>).
       </p>
     );
   const calls = v.publishCalls;
@@ -641,7 +641,7 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
       <p>
         <strong>Publish the proof on-chain (optional).</strong> One transaction{calls.length > 1 ? ` per part (${calls.length} parts)` : ""} writes these
         revealed values to the chain together with the decryption proof, which the contract checks. Then anyone can verify this career from chain data
-        alone, without a decryption service — it appears on the Watch page.
+        alone, without a decryption service — it appears in the Hall and its Replays.
       </p>
       <button disabled={!ready || tx.busy || calls.length === 0} onClick={() => void publishAll()}>
         {tx.busy ? "Publishing…" : "Publish the proof on-chain"}

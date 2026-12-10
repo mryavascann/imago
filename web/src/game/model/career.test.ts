@@ -4,6 +4,7 @@ import type { Creature } from "../types";
 import {
   artOf,
   careerFromChain,
+  careerOverEyebrow,
   classAtBattle,
   creatureLabel,
   fleesIfLost,
@@ -222,5 +223,14 @@ describe("Nest: free-play hatching waits until the first game is over", () => {
     expect(freePlayHatchOpen([creature({ status: "active" }), first({ status: "retired", endReason: "finished" })], false)).toBe(true);
     // a first-game rival (a seed) is not the wallet's own first game
     expect(freePlayHatchOpen([first({ seed: true, status: "active" })], false)).toBe(true);
+  });
+});
+
+describe("the card's career-over line speaks to the owner only", () => {
+  it("says 'your' only to the wallet that owns the creature", () => {
+    expect(careerOverEyebrow(creature({ mode: 0 }), true)).toBe("Your first game is over");
+    expect(careerOverEyebrow(creature({ mode: 0 }), false)).toBe("First game over");
+    expect(careerOverEyebrow(creature({ mode: 1 }), true)).toBe("Career over");
+    expect(careerOverEyebrow(creature({ mode: 1 }), false)).toBe("Career over");
   });
 });

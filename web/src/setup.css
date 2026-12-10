@@ -18,6 +18,13 @@
 /* ---- side: rival on its stage, the creature, the evolution line ---- */
 .sg-side { grid-area: side; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.5rem; scrollbar-width: thin; }
 .sg-side .rival-preview .mini-stage { border-radius: 14px; }
+/* the creature's plate and the gate keep their height (they never shrink under their text); a short landscape
+   window drops the plate's hearts caption, as phones do, so the side column still fits without scrolling */
+.sg-side > * { flex-shrink: 0; }
+@container scene (min-width: 701px) and (max-height: 700px) {
+  .sg-me .hearts-caption { display: none; }
+  .sg-side .rival-preview .mini-stage { aspect-ratio: 16 / 8.4; }
+}
 .sg-me { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; }
 .sg-me { overflow: hidden; }
 .sg-me .creature-art { flex: none; width: 116px !important; height: auto !important; margin: -26px -26px -22px -30px; }
@@ -121,6 +128,10 @@
 }
 
 /* ---- phones (portrait): rival on top, board, the action bar at the bottom ---- */
+/* a phone with room to spare: the creature's line ("Battle 4 of 6 · 3 won, 0 lost") wraps instead of an ellipsis */
+@container scene (max-width: 700px) and (min-height: 700px) {
+  .sg-me-text .sg-me-line { white-space: normal; overflow: visible; line-height: 1.15; }
+}
 @container scene (max-width: 700px) {
   .scene-scroll:has(> .setup-game) { padding: 0.35rem; }
   .setup-game { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "side" "board" "action"; gap: 0.35rem; }
@@ -132,7 +143,8 @@
   .sg-me .hearts-caption { display: none; }
   .sg-gate { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4rem; }
   .sg-gate .armed-line { flex: 1 1 auto; }
-  .sg-gate .armed-line .button, .sg-gate .armed-line button { min-height: 30px; height: 30px; padding: 0 0.6rem; font-size: 0.75rem; }
+  .sg-gate .armed-line .button, .sg-gate .armed-line button { min-height: 30px; height: 30px; padding: 0 0.6rem; font-size: 0.75rem; position: relative; }
+  .sg-gate .armed-line .button::after, .sg-gate .armed-line button::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
   .sg-armed-sum, .sg-permit-why, .sg-action .seal-summary, .sg-protected { display: none; }
   .sg-gate .armed-line.none { flex: 0 0 auto; border: 0; background: none; padding: 0; }
   .sg-gate .armed-line.none > span { display: none; }

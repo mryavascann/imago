@@ -10,7 +10,7 @@ export function GateBanner({ gate, children }: { gate: ReturnType<typeof gateFor
         <Lock open={gate.tone === "open" || gate.tone === "last"} title={gate.tone === "open" || gate.tone === "last" ? "Gate open" : "Gate closed"} /> Evolution
       </span>
       <div className="gate-text">
-        <strong>{gate.headline}</strong>
+        <strong>{gate.headline}.</strong>
         {gate.detail && <span className="muted"> {gate.detail}</span>}
         {children}
       </div>

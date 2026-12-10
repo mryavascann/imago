@@ -170,7 +170,7 @@ export function HowToPlay() {
               <div>
                 <h3>Publish, if you like</h3>
                 <p>
-                  One optional transaction puts the proof on-chain. Then anyone can replay and check your career on <Link to="/watch">Watch</Link>, with no
+                  One optional transaction puts the proof on-chain. Then anyone can replay and check your career in the Hall's <Link to="/watch">Replays</Link>, with no
                   wallet.
                 </p>
               </div>

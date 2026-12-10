@@ -22,6 +22,10 @@ import type { SettlementValues } from "./settlement";
 export const modeOf = (c: Pick<Creature, "mode">): Mode => (c.mode === MODE_FIRST_GAME ? "firstGame" : "free");
 export const isFirstGame = (c: Pick<Creature, "mode" | "seed">) => !c.seed && c.mode === MODE_FIRST_GAME;
 
+/** The card's line once a career is over: "your" only for the wallet that owns the creature. */
+export const careerOverEyebrow = (c: Pick<Creature, "mode" | "seed">, own: boolean) =>
+  isFirstGame(c) ? (own ? "Your first game is over" : "First game over") : "Career over";
+
 /** Free-play hearts (the first game starts with one more). */
 export const MAX_HEARTS = MODES.free.hearts;
 

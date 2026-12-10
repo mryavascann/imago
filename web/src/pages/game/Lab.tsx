@@ -118,7 +118,7 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
             {name} #{c.id}
           </h2>
           <p className="small">
-            <HeartsDisplay view={heartsView(c, settlement ? projected : null)} compact /> · {projected.wins} won of {projected.battlesPlayed}
+            <HeartsDisplay view={heartsView(c, settlement ? projected : null)} compact /> ·&nbsp;{projected.wins} won of {projected.battlesPlayed}
             {projected.battlesPlayed < LIFESPAN && ` · next: battle ${nextBattle} of ${LIFESPAN}`}
           </p>
         </div>

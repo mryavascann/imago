@@ -7,7 +7,8 @@ import { GameError } from "./gameError";
 /** What the screen offers next to the message. */
 export type ErrorAction = "retry" | "switch-network" | "get-eth" | "rematch" | "reload" | "connect";
 
-export type Explained = { message: string; actions: ErrorAction[]; code?: string };
+/** `final`: the answer will not change (an id that does not exist), so the screen offers no retry and no detail. */
+export type Explained = { message: string; actions: ErrorAction[]; code?: string; final?: boolean };
 
 /** Revert data of a contract call, in whatever shape the provider or wallet reports it. */
 function revertData(err: unknown): string | null {
@@ -50,8 +51,8 @@ const GAME_MESSAGES: Record<string, Explained> = {
   NotRetirable: { message: "This creature cannot retire yet: its career is still running.", actions: ["reload"] },
   NotBothRetired: { message: "The dice open only when both creatures of the battle are retired.", actions: ["reload"] },
   DiceAlreadyRevealed: { message: "The dice of this battle are already public.", actions: ["reload"] },
-  UnknownCreature: { message: "There is no creature with this number.", actions: [] },
-  UnknownBattle: { message: "There is no battle with this number.", actions: [] },
+  UnknownCreature: { message: "There is no creature with this number.", actions: [], final: true },
+  UnknownBattle: { message: "There is no battle with this number.", actions: [], final: true },
   ModeNotOpen: { message: "This game mode is not open yet.", actions: [] },
   AlreadyPopped: { message: "This creature was already popped.", actions: ["reload"] },
   SetupValid: { message: "This seed's setup is valid: it cannot be popped.", actions: [] },

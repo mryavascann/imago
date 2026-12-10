@@ -17,7 +17,7 @@ const isExplained = (e: unknown): e is Explained => !!e && typeof e === "object"
 /** An error with the next step(s) the player can take. */
 export function ErrorBox({ error, onRetry, onRematch, retryLabel = "Try again" }: { error: unknown; onRetry?: () => void; onRematch?: () => void; retryLabel?: string }) {
   const ex = isExplained(error) ? error : explainError(error);
-  const detail = isExplained(error) ? error.code ?? null : describeError(error);
+  const detail = ex.final ? null : isExplained(error) ? error.code ?? null : describeError(error);
   return (
     <div className="notice error game-error" role="alert">
       <p>{ex.message}</p>
@@ -28,7 +28,7 @@ export function ErrorBox({ error, onRetry, onRematch, retryLabel = "Try again" }
         </details>
       )}
       <div className="row">
-        {onRetry && (ex.actions.includes("retry") || !ex.actions.includes("rematch")) && <button onClick={onRetry}>{retryLabel}</button>}
+        {onRetry && !ex.final && (ex.actions.includes("retry") || !ex.actions.includes("rematch")) && <button onClick={onRetry}>{retryLabel}</button>}
         {ex.actions.includes("rematch") && onRematch && <button onClick={onRematch}>Pick a new rival</button>}
         {ex.actions.includes("switch-network") && <button onClick={() => void switchToSepolia()}>Switch to Sepolia</button>}
         {ex.actions.includes("get-eth") && (
