@@ -1,0 +1,29 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "contract": "GuestGasV2",
+  "address": "0x2a638D195635E0de172da59760F924C6A34c7b67",
+  "dripper": "0xED88C86fFd86656D766Df38db34f23176434c670",
+  "txHash": "0x32fd7aef43e164c3f1becb92dab2f3f23acb8dd72bb6a06c0da7d7293861df89",
+  "block": 12311848,
+  "gasUsed": "3573552",
+  "confirmSeconds": 12.797,
+  "deployer": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "timestamp": "2026-12-10T22:51:38.368Z",
+  "funding": [
+    {
+      "label": "fund contract",
+      "to": "0x2a638D195635E0de172da59760F924C6A34c7b67",
+      "wei": "200000000000000000",
+      "txHash": "0x38bbc09dcb856d965c735eecf0cccf4904ae79402ce85cdc8f216f90702ddb99",
+      "timestamp": "2026-12-10T22:51:51.478Z"
+    },
+    {
+      "label": "dripper gas",
+      "to": "0xED88C86fFd86656D766Df38db34f23176434c670",
+      "wei": "5661693042440",
+      "txHash": "0x25e6b6010c32d2750f91f4121dfe687b75b9601fd2baf4e0726e9f8d2259d305",
+      "timestamp": "2026-12-10T22:52:04.552Z"
+    }
+  ]
+}
