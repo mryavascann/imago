@@ -71,19 +71,28 @@ const SIZES = [
   ["ribbon-", null],
   ["dot-", null],
   ["badge-", null], // badge-training / badge-first-game ~300 wide, shown at up to ~120 px
+  // fifth round: the parchment sheet in-between information flies in on (shown at up to ~890 / ~480 px wide), its seal
+  ["parchment-seal", { width: 160 }],
+  ["parchment-portrait", { width: 900 }],
+  ["parchment", { width: 1440 }],
 ];
 /** Mean colour error (0-255, alpha-weighted) above which a part keeps full colour instead of a palette. */
 const PALETTE_MAX_ERROR = 1.6;
 /** Largest single-pixel error (alpha-weighted) tolerated for a palette. */
 const PALETTE_MAX_PEAK = 64;
 /** Parts written as WebP with alpha (painted, gradient-rich, large) and their quality. */
-const WEBP_PARTS = ["building-"];
+const WEBP_PARTS = ["building-", "parchment"];
 const WEBP_QUALITY = 88;
 /**
  * Geometry the source ui.json does not give but the drawing has (in source pixels). The fills' rounded ends are
  * about 24 px of 244: only the middle stretches.
  */
 const DEFAULT_GEOMETRY = [
+  // the parchment's clean writing box [left, top, right, bottom] as fractions of the sheet (the artist's parchment.json):
+  // no outline, tear, curl or speckle inside; not scaled (fractions)
+  ["parchment-seal", {}],
+  ["parchment-portrait", { safe: [0.108, 0.069, 0.866, 0.912] }],
+  ["parchment", { safe: [0.085, 0.083, 0.881, 0.871] }],
   ["hp-fill-", { caps: 24 }],
   // Measured on the drawings (alpha and by eye on the review image). `slice` = 9-slice insets (only the middle
   // stretches; corners stay drawn), `caps` = width of the rounded ends of a 3-slice part.

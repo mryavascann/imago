@@ -1430,6 +1430,48 @@
         "left": 64
       }
     },
+    "parchment": {
+      "file": "ui/parchment.webp",
+      "width": 1440,
+      "height": 946,
+      "source": {
+        "file": "parchment.png",
+        "width": 1800,
+        "height": 1182
+      },
+      "safe": [
+        0.085,
+        0.083,
+        0.881,
+        0.871
+      ]
+    },
+    "parchment-portrait": {
+      "file": "ui/parchment-portrait.webp",
+      "width": 900,
+      "height": 1226,
+      "source": {
+        "file": "parchment-portrait.png",
+        "width": 1200,
+        "height": 1634
+      },
+      "safe": [
+        0.108,
+        0.069,
+        0.866,
+        0.912
+      ]
+    },
+    "parchment-seal": {
+      "file": "ui/parchment-seal.webp",
+      "width": 160,
+      "height": 161,
+      "source": {
+        "file": "parchment-seal.png",
+        "width": 300,
+        "height": 301
+      }
+    },
     "point-token": {
       "file": "ui/point-token.png",
       "width": 64,

@@ -47,7 +47,9 @@ html.rm .parchment-root.leaving .parchment-dim, .parchment-root.calm.leaving .pa
 
 /* the drawn sheet */
 .parchment-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; user-select: none; }
-.parchment-seal { position: absolute; right: 3%; bottom: 2%; width: 15%; height: auto; pointer-events: none; rotate: 8deg; }
+/* the wax seal sits on the sheet's bottom rim, half over the edge: clear of the text and of the button */
+.parchment-seal { position: absolute; left: 50%; bottom: 0; width: 11%; height: auto; pointer-events: none; translate: -50% 42%; rotate: -6deg; filter: drop-shadow(0 3px 4px rgba(40, 20, 8, 0.45)); }
+.parchment-sheet.portrait .parchment-seal { width: 17%; }
 
 /* the stand-in until the sheet is drawn: warm aged paper, a darker worn edge, an uneven outline (rough filter) */
 .parchment-paper {

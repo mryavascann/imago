@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SAFE, fitFont, insetsToCss, PARCHMENT_PARTS, pickSheet, safeInsets, STAND_IN_ASPECT } from "./parchment";
 import { PLANNED_PARTS, SCREEN_PARTS, STAGE_PARTS, type UiManifest } from "./ui";
@@ -73,5 +75,26 @@ describe("fitting the text to the sheet", () => {
       return px < 14;
     });
     expect(calls).toBeLessThanOrEqual(7);
+  });
+});
+
+describe("the drawn parchment (assets/ui/ui.json)", () => {
+  const real = JSON.parse(readFileSync(fileURLToPath(new URL("../../../assets/ui/ui.json", import.meta.url)), "utf8")) as UiManifest;
+
+  it("has the landscape sheet, the portrait sheet and the seal", () => {
+    for (const n of PARCHMENT_PARTS) expect(real.parts[n], n).toBeDefined();
+    expect(real.parts.parchment!.width / real.parts.parchment!.height).toBeGreaterThan(1.4);
+    expect(real.parts["parchment-portrait"]!.width / real.parts["parchment-portrait"]!.height).toBeLessThan(0.8);
+  });
+
+  it("gives each sheet its own clean writing box: at least 75% of the width and of the height", () => {
+    for (const portrait of [false, true]) {
+      const s = pickSheet(real, portrait);
+      expect(s.part).toBe(portrait ? "parchment-portrait" : "parchment");
+      expect(s.insets).not.toEqual(DEFAULT_SAFE);
+      expect(1 - s.insets.left - s.insets.right).toBeGreaterThan(0.75);
+      expect(1 - s.insets.top - s.insets.bottom).toBeGreaterThan(0.75);
+      for (const v of Object.values(s.insets)) expect(v).toBeGreaterThan(0.05);
+    }
   });
 });
