@@ -2,6 +2,7 @@
 // "Battle notes" (the signs of the creature's earlier battles, once it has fought) and the next step on the right.
 // Sticks to the top of the screen while scrolling, so the notes are one click away in the same place on every screen.
 import { useState } from "react";
+import { usePanelSound } from "../../sound";
 import { Link } from "react-router";
 import { useAsync } from "../../game/hooks";
 import { loadSigns } from "../../game/signs";
@@ -13,6 +14,7 @@ export type NextStep = { label: string; to?: string; onClick?: () => void; disab
 
 export function GameNav({ where, next, notes, home = false }: { where?: string; next?: NextStep | null; /** Creature whose battle notes the nav offers. */ notes?: Creature | null; /** On the Nest itself (no back link). */ home?: boolean }) {
   const [open, setOpen] = useState(false);
+  usePanelSound(open);
   const showNotes = !!notes && notes.battlesPlayed > 0;
   return (
     <nav className="game-nav" aria-label="Game">

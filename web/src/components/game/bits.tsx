@@ -1,5 +1,5 @@
 // Small shared pieces of the game screens. Styling lives in styles.css (game section) via class names only.
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { FAUCET_URL } from "../../config";
 import { creatureEntry, type CreatureRef, type Look } from "../../art/manifest";
 import { DEPLOYMENT_ERROR } from "../../game/deployment";
@@ -9,6 +9,7 @@ import { explainError, type Explained } from "../../game/errors";
 import { GameNav } from "./GameNav";
 import { useElapsed } from "../../game/hooks";
 import { useStore } from "../../lib/store";
+import { playError } from "../../sound";
 import { connectedWallet, switchToSepolia, walletStore, isSepolia } from "../../wallet/wallet";
 import { Still, Sprite, useManifest } from "../Sprite";
 
@@ -17,6 +18,8 @@ const isExplained = (e: unknown): e is Explained => !!e && typeof e === "object"
 /** An error with the next step(s) the player can take. */
 export function ErrorBox({ error, onRetry, onRematch, retryLabel = "Try again" }: { error: unknown; onRetry?: () => void; onRematch?: () => void; retryLabel?: string }) {
   const ex = isExplained(error) ? error : explainError(error);
+  // an error that appears sounds once (several boxes at once still make one sound: playError is throttled)
+  useEffect(() => playError(), [ex.message]);
   const detail = ex.final ? null : isExplained(error) ? error.code ?? null : describeError(error);
   return (
     <div className="notice error game-error" role="alert">

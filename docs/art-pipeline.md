@@ -211,6 +211,16 @@ that is not in `ui.json` is not drawn: adding a part needs no code change beyond
 gets a coded stand-in on the stage. Text areas of the plates and the plaque are taken from a `text` rect in
 `ui.json` when the drawing gives one, otherwise from the stage's own table (`TEXT_BOX` in `BattleStage.tsx`).
 
+## Sound
+
+```sh
+node prepare-audio.mjs --src "<raw>/audio" --out "../../assets/audio"
+```
+
+Reads `<raw>/audio/sounds.json` (three groups: `music`, `sting`, `sfx`; each event names a `file` or a list of `files`, a `volume`, and for music the `scenes` it plays in), copies only the files it names into `assets/audio/` and writes the manifest next to them. A named file that is missing stops the run. The app serves the folder at `/art/audio/`; an event without a file stays silent. Budget: all of `assets/audio` under 3 MB (checked by the web tests).
+
+To replace a sound: change the file or the manifest in `<raw>/audio`, run the command, run `pnpm --filter @imago/web test`.
+
 ## Replacing a drawing
 
 1. Put the new file in the raw folder under the same name or with a higher version (e.g. a new

@@ -35,6 +35,7 @@ import { artOf, creatureLabel, FLED_TEXT, formatX2, freePlayHatchOpen, isFirstGa
 import { receiptEvents } from "../../game/tx";
 import { CLASS_LABEL, LIFESPAN, MODE_FIRST_GAME, MODE_FREE } from "../../game/types";
 import { useStore } from "../../lib/store";
+import { usePanelSound } from "../../sound";
 import { isTerminal } from "../../tx/status";
 
 /** The one thing to do next with a creature in play. */
@@ -62,6 +63,8 @@ export function Nest() {
   const [intro, setIntro] = useState(false);
   const [albumOpen, setAlbumOpen] = useState(false);
   const [poolOpen, setPoolOpen] = useState(false);
+  usePanelSound(albumOpen);
+  usePanelSound(poolOpen);
   useEffect(preloadFhe, []);
   const [lastMode, setLastMode] = useState<number>(MODE_FREE);
   // "Connect wallet to start": once connected and its first game is known to be open, the intro opens by itself

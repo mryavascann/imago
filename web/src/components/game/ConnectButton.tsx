@@ -3,11 +3,13 @@
 // (this button is usually replaced by then).
 import { useState } from "react";
 import { useStore } from "../../lib/store";
+import { usePanelSound } from "../../sound";
 import { connect, walletStore } from "../../wallet/wallet";
 
 export function ConnectButton({ label, className = "", onChoose }: { label: string; className?: string; onChoose?: () => void }) {
   const w = useStore(walletStore);
   const [choose, setChoose] = useState(false);
+  usePanelSound(choose);
   const go = (i: number) => {
     const wallet = w.wallets[i];
     if (!wallet) return;

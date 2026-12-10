@@ -97,8 +97,10 @@ pnpm --filter @imago/web dev
 
 The dev server opens at http://localhost:5173 and plays against the contract named in `deployments/sepolia.json`. On Windows PowerShell with script execution disabled, use `pnpm.cmd` in place of `pnpm`. Contract tests alone: `cd contracts && npx hardhat test`. Deployment: [docs/deploy.md](docs/deploy.md).
 
-Tests today: rules 51, contracts 144, web 200. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
+Tests today: rules 51, contracts 144, web 229. Contract tests run on the FHEVM mock and cover the battle rule against the reference simulation, the private view against the engine, career rules, the first game and its rivals, matchmaking, settlement and proofs, the ACL stage by stage, full "6/6 verified" careers (also from publication events alone) and HCU per function.
 
-## Art
+## Art and sound
 
 The drawings and UI parts are AI-assisted originals prepared with `tools/art` (see [docs/art-pipeline.md](docs/art-pipeline.md)). Fonts: Lilita One and Fredoka, under the SIL Open Font License.
+
+Music and jingles are AI-generated originals; sound effects are from Kenney's Interface Sounds and Impact Sounds packs (CC0). Every sound is named in `assets/audio/sounds.json`, so a file can be swapped without touching code; sound starts after your first click and has its own switch and levels in the header.

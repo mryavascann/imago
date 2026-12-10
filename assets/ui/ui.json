@@ -1168,6 +1168,26 @@
         "height": 128
       }
     },
+    "icon-music-off": {
+      "file": "ui/icon-music-off.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-music-off.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-music-on": {
+      "file": "ui/icon-music-on.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-music-on.png",
+        "width": 128,
+        "height": 128
+      }
+    },
     "icon-nav-help": {
       "file": "ui/icon-nav-help.png",
       "width": 96,
@@ -1214,6 +1234,26 @@
       "height": 96,
       "source": {
         "file": "icon-plus.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-sound-off": {
+      "file": "ui/icon-sound-off.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-sound-off.png",
+        "width": 128,
+        "height": 128
+      }
+    },
+    "icon-sound-on": {
+      "file": "ui/icon-sound-on.png",
+      "width": 96,
+      "height": 96,
+      "source": {
+        "file": "icon-sound-on.png",
         "width": 128,
         "height": 128
       }

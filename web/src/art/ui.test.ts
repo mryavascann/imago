@@ -90,11 +90,14 @@ describe("drawn UI parts", () => {
   // four painted scenes (assets/scenes, WebP, 1.1 MB) raised the budget from 3 / 14.5 MB
   // fourth round: lettered signs, the ribbon, album / plus / minus / motion icons and the notification dot (+0.26 MB)
   // raised assets/ui from 4.5 MB; the Nest scene (landscape + portrait WebP, 0.52 MB) raised all of assets from 17 MB
-  it("stays within the size budget (about 4.8 MB for assets/ui, about 17.8 MB for all of assets)", () => {
+  // the sounds (assets/audio) have their own budget (src/sound/sound.test.ts): this one counts the images
+  it("stays within the size budget (about 4.8 MB for assets/ui, about 17.8 MB for all of assets but the sounds)", () => {
     const total = readdirSync(`${ASSETS}ui`).reduce((t, f) => t + statSync(`${ASSETS}ui/${f}`).size, 0);
     expect(total).toBeLessThan(4_800_000);
-    const walk = (d: string): number => readdirSync(d).reduce((t, f) => t + (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : statSync(`${d}/${f}`).size), 0);
-    expect(walk(ASSETS.replace(/[\/]$/, ""))).toBeLessThan(17_800_000);
+    const root = ASSETS.replace(/[\\/]$/, "");
+    const walk = (d: string): number =>
+      readdirSync(d).reduce((t, f) => (d === root && f === "audio" ? t : t + (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : statSync(`${d}/${f}`).size)), 0);
+    expect(walk(root)).toBeLessThan(17_800_000);
   });
 
   it("has the fourth round's parts: lettered signs on one canvas, the ribbon, the small icons, and the building hit masks", () => {

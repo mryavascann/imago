@@ -10,9 +10,11 @@ import { actionFrames } from "../../../art/manifest";
 import { STAGE_PARTS, uiUrl, useUi } from "../../../art/ui";
 import { attunedNote, type Outcome } from "../../../game/model/outcome";
 import { logRow } from "../../../game/model/logRows";
-import { timeline, type Pace } from "../../../game/model/playback";
+import { timeline, type Beat, type Pace } from "../../../game/model/playback";
 import type { Step } from "../../../game/model/script";
 import { useManifest } from "../../Sprite";
+import { playSound, usePanelSound } from "../../../sound";
+import { soundsForBeat } from "../../../sound/beats";
 import { usePrefersReducedMotion } from "../motion";
 import { Term } from "../Term";
 import { DrawnIcon } from "../drawn";
@@ -102,6 +104,32 @@ export function BattlePlayback({
       onDone?.();
     }
   }, [done, onDone]);
+
+  // the battle's sounds: one cue list per shown beat (sound/beats.ts). A jump (Skip) sounds only the result; a held
+  // beat (Watch, dev pages) sounds nothing; a replay starts over. The ref keeps React's dev double effects silent.
+  const heard = useRef<{ key: string; index: number; run: number; beat: Beat | null; beats: Beat[] | null; seen: Set<number> }>({ key: "", index: -1, run: -1, beat: null, beats: null, seen: new Set() });
+  const won = outcome ? outcome.won : null;
+  const heartsLost = hearts ? Math.max(0, hearts.before - hearts.after) : 0;
+  useEffect(() => {
+    const h = heard.current;
+    const key = `${run}:${index}`;
+    if (h.key === key && h.beats === beats) return;
+    // a new script: silent until it starts from its first beat
+    if (h.beats !== beats && index !== 0) {
+      Object.assign(h, { key: "", index: -1, run, beat: null, beats });
+      return;
+    }
+    const fresh = h.run !== run || h.beats !== beats || index === 0 || h.beat === null;
+    if (fresh) h.seen = new Set();
+    const mode = holdBeat !== undefined ? "hold" : fresh || index === h.index + 1 ? "play" : "skip";
+    const prev = fresh ? null : h.beat;
+    const r = soundsForBeat(prev, beat, { mode, seen: h.seen, won, heartsLost });
+    r.seen.forEach((id) => h.seen.add(id));
+    for (const c of r.cues) playSound(c.event, { rate: c.rate, delayMs: c.delayMs });
+    Object.assign(h, { key, index, run, beat, beats });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, run, beats]);
+  usePanelSound(report);
 
   const noAttuned = attunedNote(steps, me.look);
   const skip = () => setIndex(beats.length - 1);

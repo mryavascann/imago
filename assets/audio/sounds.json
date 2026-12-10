@@ -1,0 +1,145 @@
+{
+ "note": "Draft. event -> file (relative to cikti/audio), volume 0-1, loop. Music has two candidates (-a / -b); Bugra picks by ear. Effects: Kenney CC0 packs (see sfx/_kaynak.json). Music and jingles: generated with Google Lyria.",
+ "music": {
+  "music-battle": {
+   "file": "music/music-battle-a.mp3",
+   "volume": 0.4,
+   "loop": true,
+   "scenes": [
+    "battle"
+   ]
+  },
+  "music-lab": {
+   "file": "music/music-lab-a.mp3",
+   "volume": 0.35,
+   "loop": true,
+   "scenes": [
+    "lab"
+   ]
+  },
+  "music-village": {
+   "file": "music/music-village-a.mp3",
+   "volume": 0.35,
+   "loop": true,
+   "scenes": [
+    "village",
+    "nest",
+    "hall",
+    "notes"
+   ]
+  }
+ },
+ "sting": {
+  "sting-defeat": {
+   "file": "sting/sting-defeat.mp3",
+   "volume": 0.7,
+   "duck_music": true
+  },
+  "sting-evolve": {
+   "file": "sting/sting-evolve.mp3",
+   "volume": 0.7,
+   "duck_music": true
+  },
+  "sting-hatch": {
+   "file": "sting/sting-hatch.mp3",
+   "volume": 0.7,
+   "duck_music": true
+  },
+  "sting-verified": {
+   "file": "sting/sting-verified.mp3",
+   "volume": 0.7,
+   "duck_music": true
+  },
+  "sting-victory": {
+   "file": "sting/sting-victory.mp3",
+   "volume": 0.7,
+   "duck_music": true
+  }
+ },
+ "sfx": {
+  "attuned": {
+   "file": "sfx/attuned.mp3",
+   "volume": 0.65
+  },
+  "egg-crack": {
+   "file": "sfx/egg-crack.mp3",
+   "volume": 0.65
+  },
+  "egg-wobble": {
+   "file": "sfx/egg-wobble.mp3",
+   "volume": 0.65
+  },
+  "error": {
+   "file": "sfx/error.mp3",
+   "volume": 0.65
+  },
+  "heart-lose": {
+   "file": "sfx/heart-lose.mp3",
+   "volume": 0.65
+  },
+  "hit-heavy": {
+   "file": "sfx/hit-heavy.mp3",
+   "volume": 0.9
+  },
+  "hit-light": {
+   "file": "sfx/hit-light.mp3",
+   "volume": 0.75
+  },
+  "ko": {
+   "file": "sfx/ko.mp3",
+   "volume": 0.85
+  },
+  "round-start": {
+   "file": "sfx/round-start.mp3",
+   "volume": 0.65
+  },
+  "stamp": {
+   "file": "sfx/stamp.mp3",
+   "volume": 0.8
+  },
+  "surge": {
+   "file": "sfx/surge.mp3",
+   "volume": 0.65
+  },
+  "token-place": {
+   "file": "sfx/token-place.mp3",
+   "volume": 0.65
+  },
+  "token-remove": {
+   "file": "sfx/token-remove.mp3",
+   "volume": 0.65
+  },
+  "tx-confirmed": {
+   "file": "sfx/tx-confirmed.mp3",
+   "volume": 0.65
+  },
+  "tx-sent": {
+   "file": "sfx/tx-sent.mp3",
+   "volume": 0.65
+  },
+  "ui-back": {
+   "file": "sfx/ui-back.mp3",
+   "volume": 0.65
+  },
+  "ui-click": {
+   "file": "sfx/ui-click.mp3",
+   "volume": 0.6
+  },
+  "ui-close": {
+   "file": "sfx/ui-close.mp3",
+   "volume": 0.65
+  },
+  "ui-hover": {
+   "file": "sfx/ui-hover.mp3",
+   "volume": 0.35
+  },
+  "ui-open": {
+   "file": "sfx/ui-open.mp3",
+   "volume": 0.65
+  },
+  "ui-toggle": {
+   "file": "sfx/ui-toggle.mp3",
+   "volume": 0.65
+  }
+ }
+}

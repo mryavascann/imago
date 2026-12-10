@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { uiPart, uiUrl, useUi } from "../../art/ui";
 import { StatIcon } from "./drawn";
+import { playSound } from "../../sound";
 
 export function StatRail({
   stat,
@@ -23,6 +24,12 @@ export function StatRail({
   disabled?: boolean;
   onChange: (value: number) => void;
 }) {
+  // the player's own changes sound (a token placed or taken back), only when the clamped value really changes
+  const asked = useRef(-1e9);
+  const ask = (v: number) => {
+    asked.current = performance.now();
+    onChange(v);
+  };
   const ui = useUi();
   const rail = uiPart(ui, "socket-rail");
   const railUrl = uiUrl(ui, "socket-rail");
@@ -38,6 +45,7 @@ export function StatRail({
   const prev = useRef(value);
   const [leaving, setLeaving] = useState<{ to: number; id: number } | null>(null);
   useEffect(() => {
+    if (value !== prev.current && performance.now() - asked.current < 500) playSound(value > prev.current ? "token-place" : "token-remove");
     if (value < prev.current) {
       setLeaving({ to: prev.current, id: Date.now() });
       const t = setTimeout(() => setLeaving(null), 260);
@@ -62,14 +70,14 @@ export function StatRail({
     if (disabled) return;
     const k = socketAt(e.clientX);
     // tapping the last token takes it back; any other socket fills the rail up to it
-    onChange(k === value - 1 ? k : k + 1);
+    ask(k === value - 1 ? k : k + 1);
     dragging.current = true;
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (!dragging.current || disabled) return;
     const k = socketAt(e.clientX);
-    if (k + 1 !== value) onChange(k + 1);
+    if (k + 1 !== value) ask(k + 1);
   };
   const up = () => {
     dragging.current = false;
@@ -79,7 +87,7 @@ export function StatRail({
     const next = { ArrowRight: value + 1, ArrowUp: value + 1, ArrowLeft: value - 1, ArrowDown: value - 1, Home: 0, End: 8 }[e.key];
     if (next === undefined) return;
     e.preventDefault();
-    onChange(Math.max(0, next));
+    ask(Math.max(0, next));
   };
 
   return (
@@ -94,7 +102,7 @@ export function StatRail({
         tabIndex={-1}
         aria-label={`Less ${label}`}
         disabled={disabled || value <= 0}
-        onClick={() => onChange(Math.max(0, value - 1))}
+        onClick={() => ask(Math.max(0, value - 1))}
       >
         {minus ? <img src={minus} alt="" draggable={false} /> : <span aria-hidden="true">−</span>}
       </button>
@@ -135,7 +143,7 @@ export function StatRail({
         tabIndex={-1}
         aria-label={`More ${label}`}
         disabled={disabled || value >= max}
-        onClick={() => onChange(value + 1)}
+        onClick={() => ask(value + 1)}
       >
         {plus ? <img src={plus} alt="" draggable={false} /> : <span aria-hidden="true">+</span>}
       </button>

@@ -46,6 +46,28 @@ img { -webkit-user-drag: none; }
 .fs-glyph { width: 20px; height: 20px; border: 3px solid var(--ink); border-radius: 4px; }
 .motion-glyph { font: 700 calc(var(--icon-h) * 0.9) / 1 var(--font-display); color: var(--ink); }
 .motion-btn.off .motion-glyph { opacity: 0.5; }
+/* sound: the drawn speaker toggles the sound; turning it on opens the levels panel under the header's right end
+   (positioned on the header, not on the button, so it never runs off a phone screen) */
+.header .sound { height: var(--icon-h); display: flex; align-items: center; }
+.hud-btn .icon + .sound-glyph { display: none; }
+.sound-glyph { font: 700 calc(var(--icon-h) * 0.8) / 1 var(--font-display); color: var(--ink); }
+.sound-btn.off .sound-glyph { opacity: 0.5; }
+.sound-menu { right: var(--hdr-gap); top: calc(100% - 2px); min-width: 0; width: min(280px, calc(100vw - 1rem)); display: grid; gap: 0.35rem; padding-block: 0.6rem; }
+.sound-row { display: flex; align-items: center; gap: 0.5rem; }
+.sound-music, .sound-row-gap { flex: none; width: 40px; height: 40px; }
+.sound-music { border-radius: 10px; }
+.sound-music .icon { width: 34px; height: 34px; vertical-align: 0; }
+.sound-music.off .icon { opacity: 0.85; }
+.sound-level { flex: 1; min-width: 0; display: grid; grid-template-columns: 4.2rem 1fr; align-items: center; gap: 0.4rem; font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.02em; }
+.sound-level input { width: 100%; min-width: 0; margin: 0; height: 32px; accent-color: #c8741f; cursor: pointer; }
+.sound-level input:disabled { opacity: 0.45; cursor: default; }
+/* the drawn slider: the track (3-slice, caps 40 of 900x93) and the knob (79x96) */
+.sound-level.drawn input { -webkit-appearance: none; appearance: none; background: transparent; }
+.sound-level.drawn input::-webkit-slider-runnable-track { height: 16px; border-style: solid; border-width: 0 8px; border-image: var(--track) 0 40 fill / 0 8px stretch; }
+.sound-level.drawn input::-moz-range-track { height: 16px; border-style: solid; border-width: 0 8px; border-image: var(--track) 0 40 fill / 0 8px stretch; }
+.sound-level.drawn input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 27px; margin-top: -6px; border: 0; background: var(--knob) center / contain no-repeat; }
+.sound-level.drawn input::-moz-range-thumb { width: 22px; height: 27px; border: 0; border-radius: 0; background: var(--knob) center / contain no-repeat; }
+.sound-level input:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; border-radius: 8px; }
 .header .wallet { height: var(--pill-h); }
 .header .wallet-btn { height: var(--pill-h); padding-block: 0; gap: 0.3rem; font-family: var(--font-display); font-weight: 400; font-size: calc(var(--wood) * 0.34); letter-spacing: 0.02em; }
 .header .wallet-btn .icon { width: calc(var(--pill-h) * 0.8); height: calc(var(--pill-h) * 0.8); vertical-align: 0; }
@@ -469,6 +491,10 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
   :root { --header-h: 56px; }
   .header .wallet-text { display: none !important; }
   .header .wallet-btn { padding-inline: 0.15rem; }
+}
+/* the narrowest phones (360-380 px) carry six controls: the one gap (and the inset from the end) is a little smaller */
+@media (max-width: 380px) {
+  .header { --hdr-gap: calc(var(--wood) * 0.24); }
 }
 
 /* ---- the encryption warm-up line (FheStatus) ---- */

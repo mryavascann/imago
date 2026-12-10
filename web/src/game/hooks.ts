@@ -6,6 +6,7 @@ import type { ConnectedWallet } from "../wallet/wallet";
 import { noteOwnReceipt } from "./chain";
 import { explainError, type Explained } from "./errors";
 import { confirm, prepareGameTx, sendPrepared } from "./tx";
+import { playSound } from "../sound/engine";
 
 export type Async<T> = { data: T | undefined; error: unknown; loading: boolean; reload: () => void };
 
@@ -70,12 +71,14 @@ export function useTx(): TxRunner {
       const hash = await sendPrepared(w, prepared);
       s = advance(s, "sent", { txHash: hash });
       setStatus(s);
+      playSound("tx-sent");
       const receipt = await confirm(hash);
       // reads that follow (the new creature, the settled battle, the published card) see this block at least
       noteOwnReceipt(receipt.blockNumber);
       s = advance(s, "confirmed", { blockNumber: receipt.blockNumber });
       s = advance(s, "done");
       setStatus(s);
+      playSound("tx-confirmed");
       return receipt;
     } catch (err) {
       const ex = explainError(err);

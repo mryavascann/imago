@@ -6,6 +6,7 @@ import { encryptValues } from "../fhe/api";
 import { classifyError } from "../fhe/errors";
 import { withRead } from "../chain/rpc";
 import { createStore } from "../lib/store";
+import { playSound } from "../sound/engine";
 import { advance, fail, isTerminal, pendingSlot, startAction, type ActionStatus } from "../tx/status";
 import type { ConnectedWallet } from "../wallet/wallet";
 import { setupCache } from "./cache";
@@ -77,8 +78,10 @@ export async function startBattle(
   note(true, reuse ? "Reusing your sealed setup…" : "Encrypting your setup in the browser…");
   try {
     const fromBlock = await withRead((p) => p.getBlockNumber());
+    const id = crypto.randomUUID();
+    live.add(id);
     save({
-      id: crypto.randomUUID(),
+      id,
       creatureId: input.creatureId,
       player: w.account,
       fromBlock,
@@ -112,6 +115,7 @@ export async function startBattle(
     note(true, "Confirm the battle in your wallet…");
     const hash = await sendPrepared(w, prepared);
     patch((r) => ({ ...r, action: advance(r.action, "sent", { txHash: hash }) }));
+    playSound("tx-sent");
   } catch (err) {
     failWith(err);
     note(false);
@@ -141,6 +145,7 @@ export async function confirmBattle(): Promise<number | null> {
     if (hv) rememberBattleHandles(parseBattleHandles(hv));
     setupCache.set(battleId, { stats: r.stats, focus: r.focus, evolve: r.evolve });
     patch((x) => ({ ...x, battleId, action: advance(x.action, "confirmed", { blockNumber: receipt.blockNumber }) }));
+    if (live.has(r.id)) playSound("tx-confirmed");
     return battleId;
   } catch (err) {
     failWith(err);
@@ -164,6 +169,8 @@ export function failBattle(battleId: number, message: string, kind?: string) {
 }
 
 const resumed = new Set<string>();
+/** Attempts started in this page (their steps sound); an attempt picked up after a reload stays silent. */
+const live = new Set<string>();
 
 /**
  * After a reload: continues the persisted attempt from chain state.

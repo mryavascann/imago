@@ -46,6 +46,7 @@ import { lessonFor, type TutorialControl } from "../../game/model/tutorial";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature } from "../../game/types";
 import { loadSigns } from "../../game/signs";
 import { useStore } from "../../lib/store";
+import { usePanelSound } from "../../sound";
 import { invalidateMine } from "../../game/useMine";
 import { isTerminal } from "../../tx/status";
 
@@ -189,6 +190,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   // --- other transactions: rematch, settle (+ retire)
   const tx = useTx();
   const [help, setHelp] = useState(false);
+  usePanelSound(help);
   const fhe = useFheView();
   const rivalGone = !rival || rival.status !== "active";
   const careerOver = projected.status !== "active" || projected.battlesPlayed >= LIFESPAN;

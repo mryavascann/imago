@@ -285,7 +285,7 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
     <BattleScene arena={b.arena} title={title} bare>
       {showIntro ? (
         <div className="evo-intro scene-enter">
-          <EvolutionReveal after={challengerArt.ref} cls={evo!.cls} element={evo!.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }} />
+          <EvolutionReveal sound after={challengerArt.ref} cls={evo!.cls} element={evo!.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }} />
           <button className="primary big" onClick={() => setIntroSeen(true)}>
             To the battle →
           </button>

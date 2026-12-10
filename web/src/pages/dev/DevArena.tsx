@@ -139,6 +139,7 @@ export function DevArena() {
           {battle.note && <p className="notice">{battle.note}</p>}
           {battle.evolution && evolvedRef && (
             <EvolutionReveal
+              sound
               key={`evo-${key}`}
               after={evolvedRef}
               cls={battle.evolution.cls}

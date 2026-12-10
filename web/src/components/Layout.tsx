@@ -14,6 +14,8 @@ import { DrawnIcon, DrawnPart } from "./game/drawn";
 import { motionToggle, setReducedMotion, usePrefersReducedMotion, useSystemReducedMotion } from "./game/motion";
 import { useManifest } from "./Sprite";
 import { arenaUrl } from "../art/manifest";
+import { installSound, playError, routeChanged, setMusicScene, usePanelSound } from "../sound";
+import { SoundButton } from "./SoundButton";
 
 /** The drawn skin (panels, buttons, pills, tooltip, header band) from ui.json, as one style element. */
 function UiSkin() {
@@ -30,6 +32,16 @@ export function Layout() {
   useEffect(() => {
     document.documentElement.classList.toggle("rm", reduced);
   }, [reduced]);
+  // sound: the scene picks the music; a page change the player made sounds (back, open)
+  useEffect(() => installSound(), []);
+  const lastScene = useRef<Scene["id"] | null>(null);
+  const lastPath = useRef<string | null>(null);
+  useEffect(() => {
+    setMusicScene(scene.id);
+    if (lastPath.current !== null && lastPath.current !== pathname) routeChanged(lastScene.current ?? scene.id, scene.id);
+    lastScene.current = scene.id;
+    lastPath.current = pathname;
+  }, [pathname, scene.id]);
   return (
     <div className="shell skin" ref={shell}>
       <UiSkin />
@@ -44,6 +56,7 @@ export function Layout() {
           </NavLink>
         </nav>
         <div className="header-right">
+          <SoundButton />
           <MotionButton />
           <FullscreenButton target={shell} />
           <WalletButton />
@@ -159,6 +172,7 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export function WalletButton() {
   const w = useStore(walletStore);
   const [open, setOpen] = useState(false);
+  usePanelSound(open);
   const ref = useRef<HTMLDivElement | null>(null);
   // a tap outside closes the menu (touch screens have no hover)
   useEffect(() => {
@@ -237,6 +251,9 @@ export function WalletButton() {
 /** Wallet messages float over the scene (they never push it down). */
 function WalletNotices() {
   const w = useStore(walletStore);
+  useEffect(() => {
+    if (w.error) playError();
+  }, [w.error]);
   const items = [];
   if (w.error)
     items.push(

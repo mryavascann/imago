@@ -22,6 +22,7 @@ const MIME: Record<string, string> = {
   ".json": "application/json",
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
+  ".mp3": "audio/mpeg",
 };
 
 /**

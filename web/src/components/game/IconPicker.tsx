@@ -1,6 +1,7 @@
 // A choice of one among a few, as drawn icon buttons (focus, element and affinity guesses). A radio group: arrow keys
 // move the choice, every button is at least 40 px.
 import type { KeyboardEvent, ReactNode } from "react";
+import { playSound } from "../../sound";
 
 export function IconPicker({
   label,
@@ -15,12 +16,16 @@ export function IconPicker({
   disabled?: boolean;
   onChange: (i: number) => void;
 }) {
+  const pick = (i: number) => {
+    if (i !== value) playSound("ui-toggle");
+    onChange(i);
+  };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (!d || disabled) return;
     e.preventDefault();
     const next = (value + d + options.length) % options.length;
-    onChange(next);
+    pick(next);
     (e.currentTarget.querySelectorAll("button")[next] as HTMLButtonElement | undefined)?.focus();
   };
   return (
@@ -36,7 +41,7 @@ export function IconPicker({
             tabIndex={value === i ? 0 : -1}
             className={`icon-btn pick ${value === i ? "on" : ""}`}
             disabled={disabled}
-            onClick={() => onChange(i)}
+            onClick={() => pick(i)}
           >
             {o.icon}
             <span className="pick-name">{o.name}</span>

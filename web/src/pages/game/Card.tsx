@@ -20,6 +20,7 @@ import type { Element } from "../../art/manifest";
 import { classMeaning, EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
 import { uiUrl, useUi } from "../../art/ui";
 import { usePrefersReducedMotion } from "../../components/game/motion";
+import { playSound, usePanelSound } from "../../sound";
 import { markCardSeen } from "../../game/localState";
 import { artOf, careerOverEyebrow, FLED_TEXT, formatX2, heartsView, isFirstGame, lossesOf } from "../../game/model/career";
 import { summarize } from "../../game/model/verify";
@@ -109,6 +110,8 @@ function Flipbook({ prefix, frames, className }: { prefix: string; frames: numbe
 }
 
 const REVEAL_STEP_MS = 320;
+/** Each battle's check-off sounds a little higher than the one before. */
+const CHECK_RISE = 0.05;
 
 function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<ReturnType<typeof findRetired>>; own: boolean }) {
   const reduced = usePrefersReducedMotion();
@@ -127,7 +130,15 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
   const [phase, setPhase] = useState(reduced ? 3 : 0);
   useEffect(() => {
     if (reduced) return;
-    const t = [setTimeout(() => setPhase(1), 500), setTimeout(() => setPhase(2), 1300), setTimeout(() => setPhase(3), 2100)];
+    const stamped = !!(c.evoClass !== "none" || c.popped);
+    const t = [
+      setTimeout(() => {
+        setPhase(1);
+        if (stamped) playSound("stamp");
+      }, 500),
+      setTimeout(() => setPhase(2), 1300),
+      setTimeout(() => setPhase(3), 2100),
+    ];
     return () => t.forEach(clearTimeout);
   }, [reduced]);
   const rows = v.data?.rows ?? [];
@@ -140,6 +151,7 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
     const t = setInterval(() => {
       k += 1;
       setChecked(k);
+      if (k <= rows.length) playSound("check-tick", { rate: 1 + (k - 1) * CHECK_RISE, vary: false });
       if (k >= rows.length) clearInterval(t);
     }, REVEAL_STEP_MS);
     return () => clearInterval(t);
@@ -155,6 +167,22 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
     if (verifiedCount !== null && totalCount !== null) verifiedCache.set(c.id, { verified: verifiedCount, total: totalCount });
   }, [c.id, verifiedCount, totalCount]);
   const score = useCountUp(c.scoreX2 / 2, 900, phase >= 2);
+  const shownScore = Number.isInteger(c.scoreX2 / 2) ? String(Math.round(score)) : score.toFixed(1);
+  // the count-up ticks as the number changes (live only: a reduced-motion reveal shows it at once)
+  const lastScore = useRef(shownScore);
+  useEffect(() => {
+    if (lastScore.current === shownScore) return;
+    lastScore.current = shownScore;
+    if (!reduced) playSound("score-tick");
+  }, [shownScore, reduced]);
+  // the six-of-six seal lands: once per career shown
+  const sealed = useRef(false);
+  useEffect(() => {
+    if (!sixOfSix || sealed.current) return;
+    sealed.current = true;
+    playSound("sting-verified");
+  }, [sixOfSix]);
+  usePanelSound(evidence);
   const cls = c.evoClass !== "none" ? c.evoClass : null;
   const evolvedLine = cls
     ? c.evolvedAt > LIFESPAN
@@ -230,7 +258,7 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
               </p>
             )}
             <div className={`reveal-score ${phase >= 2 ? "in" : ""}`} aria-label={`Career score ${formatX2(c.scoreX2)}`}>
-              <span className="score-num">{Number.isInteger(c.scoreX2 / 2) ? Math.round(score) : score.toFixed(1)}</span>
+              <span className="score-num">{shownScore}</span>
               <span className="score-parts">
                 career score = {c.wins} {c.wins === 1 ? "win" : "wins"} + card {formatX2(c.cardX2)}
               </span>

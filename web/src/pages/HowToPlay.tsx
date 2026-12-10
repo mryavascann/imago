@@ -315,6 +315,9 @@ export function HowToPlay() {
               · Fonts: Lilita One and Fredoka, SIL Open Font License 1.1 (<a href="/licenses/lilita-one-OFL.txt">Lilita One</a>,{" "}
               <a href="/licenses/fredoka-OFL.txt">Fredoka</a>).
             </p>
+            <p>
+              Sound effects: <a href="/licenses/kenney-CC0.txt">Kenney (CC0)</a>.
+            </p>
             {import.meta.env.DEV && (
               <p>
                 Dev: <Link to="/dev/pipeline">Pipeline check</Link> · <Link to="/dev/diagnostics">Diagnostics</Link> · <Link to="/dev/arena">Arena playground</Link> ·{" "}

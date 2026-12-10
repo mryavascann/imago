@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { uiUrl, useUi } from "../../art/ui";
 import { usePrefersReducedMotion } from "./motion";
+import { playSound } from "../../sound";
 
 export type EggStage = 1 | 2 | 3 | 4;
 
@@ -23,6 +24,12 @@ export function EggSequence({ stage, idle = true, className = "", onDone }: { st
   const [sparkle, setSparkle] = useState(0);
   const done = useRef(onDone);
   done.current = onDone;
+  // sounds: a wobble before each crack, the crack, and the hatch jingle when it breaks open (once per stage reached)
+  const wobbled = useRef(0);
+  const crack = (next: EggStage) => {
+    playSound("egg-crack");
+    if (next === 4) playSound("sting-hatch");
+  };
 
   // preload every frame so a crack never shows a blank
   useEffect(() => {
@@ -42,15 +49,21 @@ export function EggSequence({ stage, idle = true, className = "", onDone }: { st
       return;
     }
     if (shown > stage || reduced) {
+      if (stage > shown) crack(stage);
       setShown(stage);
       return;
     }
     // wobble, then the next crack
     setWobble(true);
+    if (wobbled.current !== shown) {
+      wobbled.current = shown;
+      playSound("egg-wobble");
+    }
     const t = setTimeout(() => {
       setWobble(false);
       const next = (shown + 1) as EggStage;
       setShown(next);
+      crack(next);
       if (next === 4) setSparkle((n) => n + 1);
     }, WOBBLE_MS);
     return () => clearTimeout(t);

@@ -24,6 +24,7 @@ import { finished, inPlay, rowState, type Row } from "../../game/myCreatures";
 import { useFirstGameOpen, useMine } from "../../game/useMine";
 import { LIFESPAN } from "../../game/types";
 import { useStore } from "../../lib/store";
+import { playHover, playSound, usePanelSound } from "../../sound";
 import { isTerminal } from "../../tx/status";
 
 const NAMES: Record<Place, string> = { nest: "Nest", arena: "Arena", lab: "Lab", notes: "Notes", hall: "Hall", rankedGate: "Ranked" };
@@ -58,6 +59,7 @@ export function Village() {
   const art = useVillageArt(portrait);
   const { manifest } = useManifest();
   const [ranked, setRanked] = useState(false);
+  usePanelSound(ranked);
 
   const rows = mine.data ?? [];
   const current = inPlay(rows)[0] ?? null;
@@ -75,7 +77,10 @@ export function Village() {
   const go = (place: Place) => {
     if (place === "rankedGate") return setRanked((r) => !r);
     const to = placeHref(place, current?.c.id ?? null);
-    if (to) navigate(to, { viewTransition: true });
+    if (to) {
+      playSound("ui-open");
+      navigate(to, { viewTransition: true });
+    }
   };
 
   // back to front by the foot point: the DOM order, the tab order and the drawing order
@@ -94,7 +99,10 @@ export function Village() {
         onPointerMove={(e) => {
           if (e.pointerType !== "mouse") return;
           const p = hit.at(e.clientX, e.clientY);
-          if (p !== hover) setHover(p);
+          if (p !== hover) {
+            setHover(p);
+            if (p) playHover();
+          }
         }}
         onPointerLeave={() => setHover(null)}
         onClick={(e) => {

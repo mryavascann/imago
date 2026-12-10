@@ -209,7 +209,7 @@ export function DevTutorial() {
       {phase !== "before" && battle && (
         <>
           {battle.evolution && evolvedRef && (
-            <EvolutionReveal after={evolvedRef} cls={battle.evolution.cls} element={battle.evolution.element} guesses={{ element: battle.evolution.guessElement, affinity: battle.evolution.guessAffinity }} />
+            <EvolutionReveal sound after={evolvedRef} cls={battle.evolution.cls} element={battle.evolution.element} guesses={{ element: battle.evolution.guessElement, affinity: battle.evolution.guessAffinity }} />
           )}
           <BattlePlayback
             key={`${n}-${seed}`}
