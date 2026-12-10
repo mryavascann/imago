@@ -1,0 +1,136 @@
+{
+  "kind": "season-run-close",
+  "at": "2026-12-10T21:27:17.581Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [
+    {
+      "label": "closeSeason(0, 3 tickets)",
+      "function": "closeSeason",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x8deb608d5375a4d8f9fbb03a060fa5a2fb0231801efb6de89b5752f79d84badf",
+      "block": 12311450,
+      "status": 1,
+      "gasEstimate": 4630128,
+      "gasUsed": 4543871,
+      "effectiveGasPrice": "154768",
+      "costWei": "703245826928",
+      "seconds": 8.644,
+      "at": "2026-12-10T21:27:37.349Z"
+    }
+  ],
+  "season": 0,
+  "ranking": [
+    {
+      "wallet": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "score": 6,
+      "radiant": 0,
+      "scarred": 0,
+      "order": 1
+    },
+    {
+      "wallet": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "score": 2,
+      "radiant": 0,
+      "scarred": 0,
+      "order": 2
+    },
+    {
+      "wallet": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "score": 2,
+      "radiant": 0,
+      "scarred": 0,
+      "order": 3
+    }
+  ],
+  "poolBefore": "25500000",
+  "nextPoolBefore": "1500000",
+  "treasuryDueBefore": "3000000",
+  "close": {
+    "tx": "0x8deb608d5375a4d8f9fbb03a060fa5a2fb0231801efb6de89b5752f79d84badf",
+    "gasUsed": 4543871
+  },
+  "prizes": [
+    {
+      "rank": 1,
+      "wallet": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "amount": "12750000"
+    },
+    {
+      "rank": 2,
+      "wallet": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "amount": "7650000"
+    },
+    {
+      "rank": 3,
+      "wallet": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "amount": "5100000"
+    }
+  ],
+  "treasury": [
+    {
+      "to": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "amount": "3000000"
+    }
+  ],
+  "closed": [
+    {
+      "tickets": 3,
+      "pool": "25500000",
+      "paid": "25500000",
+      "carried": "0"
+    }
+  ],
+  "winners": [
+    {
+      "wallet": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "amount": "12750000"
+    },
+    {
+      "wallet": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "amount": "7650000"
+    },
+    {
+      "wallet": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "amount": "5100000"
+    }
+  ],
+  "nextPoolAfter": "1500000",
+  "balances": [
+    {
+      "name": "PLAYER2",
+      "wallet": "0xbee462bf16f85c1a283fd53993b998eecd58c505",
+      "before": "40000000",
+      "after": "52750000",
+      "rose": "12750000",
+      "expected": "12750000",
+      "ok": true
+    },
+    {
+      "name": "PLAYER3",
+      "wallet": "0x83cb0dc3c1731b6f47c03a7a29374bf6e3c84c53",
+      "before": "40000000",
+      "after": "47650000",
+      "rose": "7650000",
+      "expected": "7650000",
+      "ok": true
+    },
+    {
+      "name": "PLAYER4",
+      "wallet": "0x51f867b129acfa90cb7afc9627b72cc27b027393",
+      "before": "40000000",
+      "after": "45100000",
+      "rose": "5100000",
+      "expected": "5100000",
+      "ok": true
+    },
+    {
+      "name": "DEPLOYER",
+      "wallet": "0x34f7afcf693e0f28f244fd2f145d2eab78f74484",
+      "before": "0",
+      "after": "3000000",
+      "rose": "3000000",
+      "expected": "3000000",
+      "ok": true
+    }
+  ]
+}

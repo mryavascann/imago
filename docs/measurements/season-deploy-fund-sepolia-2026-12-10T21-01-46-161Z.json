@@ -1,0 +1,50 @@
+{
+  "kind": "season-deploy-fund",
+  "at": "2026-12-10T21:01:46.160Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [
+    {
+      "label": "USDTMock mint 15000",
+      "function": "mint",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x8723391b0bb217f86133c7929286bbfea8b11b31ea9c37c61a5c53319c588445",
+      "block": 12311328,
+      "status": 1,
+      "gasEstimate": 142134,
+      "gasUsed": 140992,
+      "effectiveGasPrice": "22775",
+      "costWei": "3211092800",
+      "seconds": 16.778,
+      "at": "2026-12-10T21:02:03.182Z"
+    },
+    {
+      "label": "USDTMock approve(cUSDT, 15000)",
+      "function": "approve",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xa35288602c820ea59358d59d3d250c8f75de1e8cdb833254ee13a3dc45bcdbb9",
+      "block": 12311329,
+      "status": 1,
+      "gasEstimate": 129725,
+      "gasUsed": 128632,
+      "effectiveGasPrice": "23960",
+      "costWei": "3082022720",
+      "seconds": 12.707,
+      "at": "2026-12-10T21:02:16.065Z"
+    },
+    {
+      "label": "cUSDT wrap(faucet, 15000)",
+      "function": "wrap",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xc2c0512d43a0e5d5a578356fc5ebdcbd3b05a0b0fd8185b07d309af07e504087",
+      "block": 12311330,
+      "status": 1,
+      "gasEstimate": 966169,
+      "gasUsed": 925545,
+      "effectiveGasPrice": "24186",
+      "costWei": "22385231370",
+      "seconds": 20.831,
+      "at": "2026-12-10T21:02:36.986Z"
+    }
+  ],
+  "faucetBalanceHandle": "0x79bf5714bcf188425f04e89dda0d701ac1d3b503b2ff0000000000aa36a70500"
+}

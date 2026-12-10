@@ -1,0 +1,17 @@
+{
+  "kind": "season-deploy-deploy",
+  "at": "2026-12-10T20:59:45.378Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [
+    {
+      "label": "Faucet",
+      "tx": "0x9de6feed89c6352be19aaa39b0a7a9936695c63f564bc1daf5a909fd8e7cdc22",
+      "address": "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7",
+      "block": 12311317,
+      "gasUsed": 2841594,
+      "effectiveGasPrice": "29163",
+      "seconds": 4.6
+    }
+  ],
+  "fatal": "SeasonVault (trial): estimate 22920264 too high"
+}

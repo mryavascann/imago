@@ -1,0 +1,103 @@
+{
+  "kind": "season-run-ticket",
+  "at": "2026-12-10T21:03:34.189Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [
+    {
+      "label": "PLAYER3 drip",
+      "function": "drip",
+      "from": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "tx": "0x448b8d9a4e02478abc0ba5977fcaa11b1af00bc46158e683086bc48d5ff7b356",
+      "block": 12311336,
+      "status": 1,
+      "gasEstimate": 1296935,
+      "gasUsed": 1252362,
+      "effectiveGasPrice": "21496",
+      "costWei": "26920773552",
+      "seconds": 16.82,
+      "at": "2026-12-10T21:03:52.540Z"
+    },
+    {
+      "label": "PLAYER3 setOperator(vault, +1h)",
+      "function": "setOperator",
+      "from": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "tx": "0x9174a7799d99cb01495ce3a644588769381e58ed2c88b1e183e144b873574ba0",
+      "block": 12311337,
+      "status": 1,
+      "gasEstimate": 135776,
+      "gasUsed": 133549,
+      "effectiveGasPrice": "20817",
+      "costWei": "2780089533",
+      "seconds": 8.809,
+      "at": "2026-12-10T21:04:05.072Z"
+    },
+    {
+      "label": "PLAYER3 buyTicket",
+      "function": "buyTicket",
+      "from": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "tx": "0x9e0079977604989aa05f95d8e98fd93010f8d66b29660c75d3a9110ebfa118be",
+      "block": 12311338,
+      "status": 1,
+      "gasEstimate": 2121934,
+      "gasUsed": 2104064,
+      "effectiveGasPrice": "20464",
+      "costWei": "43057565696",
+      "seconds": 8.838,
+      "at": "2026-12-10T21:04:14.046Z"
+    },
+    {
+      "label": "PLAYER3 confirm(2)",
+      "function": "confirm",
+      "from": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "tx": "0x297c58a4b9b03716fa7864a24b3e82ee55556ef8e2a5959dacfb55ffc653c2fb",
+      "block": 12311340,
+      "status": 1,
+      "gasEstimate": 606517,
+      "gasUsed": 545274,
+      "effectiveGasPrice": "18965",
+      "costWei": "10341121410",
+      "seconds": 20.851,
+      "at": "2026-12-10T21:04:39.770Z"
+    }
+  ],
+  "buyToDecryptableStartedAt": 31376.6345,
+  "wallet": {
+    "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+    "drip": {
+      "tx": "0x448b8d9a4e02478abc0ba5977fcaa11b1af00bc46158e683086bc48d5ff7b356",
+      "gasUsed": 1252362
+    },
+    "balanceAfterDrip": "50000000",
+    "operatorTx": "0x9174a7799d99cb01495ce3a644588769381e58ed2c88b1e183e144b873574ba0",
+    "buy": {
+      "season": 0,
+      "tx": "0x9e0079977604989aa05f95d8e98fd93010f8d66b29660c75d3a9110ebfa118be",
+      "gasUsed": 2104064,
+      "depositId": 2,
+      "paid": "0x85c8bb9dbbc68ec89521cb321a535b04ec2a1d8adeff0000000000aa36a70000",
+      "order": 2,
+      "startIndex": 1
+    },
+    "buyReceiptAt": 1796936654049,
+    "proof": {
+      "value": true,
+      "secondsFromStart": 4.71,
+      "attempts": 1,
+      "secondsFromBuyReceipt": 4.8
+    },
+    "confirm": {
+      "tx": "0x297c58a4b9b03716fa7864a24b3e82ee55556ef8e2a5959dacfb55ffc653c2fb",
+      "gasUsed": 545274,
+      "paid": true
+    },
+    "ticketDone": {
+      "0": true
+    },
+    "final": {
+      "season": 0,
+      "state": "Pending",
+      "inTicketList": true
+    }
+  },
+  "fatal": "ticket not confirmed"
+}

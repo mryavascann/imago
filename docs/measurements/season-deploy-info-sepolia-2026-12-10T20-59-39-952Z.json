@@ -1,0 +1,37 @@
+{
+  "kind": "season-deploy-info",
+  "at": "2026-12-10T20:59:39.951Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "cusdt": {
+    "decimals": 6,
+    "underlying": "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0",
+    "rate": "1"
+  },
+  "usdt": {
+    "decimals": 6,
+    "deployerBalance": "0",
+    "allowanceToCusdt": "0"
+  },
+  "deployerEth": "0.609828413042984056",
+  "feeData": {
+    "gasPrice": "30004",
+    "maxFeePerGas": "60006",
+    "maxPriorityFeePerGas": "2"
+  },
+  "record": {
+    "kind": "season-trial",
+    "chainId": 11155111,
+    "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+    "token": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+    "underlying": "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0",
+    "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+    "params": {
+      "price": "10000000",
+      "careers": 3,
+      "firstLength": 1500,
+      "length": 1500,
+      "maxTickets": 32
+    }
+  }
+}

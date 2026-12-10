@@ -1021,3 +1021,76 @@ node free-play-run.mjs --deployment final --player DEPLOYER_PRIVATE_KEY
 node gas-split.mjs --record ../../docs/measurements/<record>.json
 node first-game-report.mjs --run <a> --run <b1> --run <b2> --free <free play>
 ```
+
+## Season trial on Sepolia (trial SeasonVault, real cUSDT)
+
+2026-12-10, 20:59–21:52 UTC. Purpose: the whole ranked-season loop on Sepolia with the real confidential test stablecoin before players see it: faucet → operator → ticket → public-decryption proof → confirm → play → close → prizes in encrypted balances, and a wallet without tokens that cannot get a ticket. This is a TRIAL vault (1500 s seasons), not the public instance. Scripts: `tools/e2e/season-deploy.mjs`, `tools/e2e/season-run.mjs` (resumable from `tools/e2e/deployments/sepolia-season-trial.json`); raw records: `docs/measurements/season-*-sepolia-2026-12-10T*.json` and the three `free-play-sepolia-final-2026-12-10T21-0*.json`.
+
+### Contracts
+
+| Contract | Address | Creation tx | Gas |
+|---|---|---|---|
+| Faucet (trial) | [`0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7`](https://sepolia.etherscan.io/address/0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7) | [`0x9de6feed…`](https://sepolia.etherscan.io/tx/0x9de6feed89c6352be19aaa39b0a7a9936695c63f564bc1daf5a909fd8e7cdc22) | 2,841,594 |
+| SeasonVault (trial) | [`0x8f902059d5759453F54Dd56D39922948FbA181F6`](https://sepolia.etherscan.io/address/0x8f902059d5759453F54Dd56D39922948FbA181F6) | [`0xbc0a2125…`](https://sepolia.etherscan.io/tx/0xbc0a2125da43426e3ef6bb59cb0efbb7be9bbfc40a40cbebfdced3df35b1a317) | 22,738,631 |
+
+Vault parameters: game `0xdF034c5B…AF7db` (final deployment), token cUSDTMock `0x4E7B06D7…54491` (6 decimals, underlying USDTMock `0xa7dA08Fa…e9b0`, rate 1), treasury = deployer, price 10 cUSDT, 3 careers, genesis 1796936484 (the deployment), first season and later seasons 1500 s, 32 tickets, `LIST_GAS` 80,000. Both creations are mostly code-deposit state gas (EIP-8037, ~1,542 gas per runtime byte; see above): SeasonVault 14,348 bytes, Faucet 1,482 bytes. The faucet was funded with 15,000 cUSDT: USDTMock `mint` 140,992 gas, `approve` 128,632, cUSDT `wrap(faucet, …)` 925,545.
+
+### Gas per function (Sepolia, gasUsed = execution + state gas)
+
+| Function | n | gasUsed | Note |
+|---|---|---|---|
+| `Faucet.drip` | 3 | 1,252,362 – 1,252,366 | 50 cUSDT to a wallet that never held cUSDT (new balance + ACL slots) |
+| `cUSDT.setOperator(vault, now + 1 h)` | 4 | 133,549 | |
+| `SeasonVault.buyTicket` | 4 | 2,104,064 – 2,406,325 | first ticket of the season 2,406,325 (season slots created); no-token wallet 2,175,083 |
+| `SeasonVault.confirm` (paid ticket) | 3 | 545,274 – 839,046 | first confirm 839,046 (pool / treasury / next-season slots created) |
+| `SeasonVault.confirm` (unpaid: ticket deleted) | 1 | 385,315 | |
+| `SeasonVault.closeSeason` (3 tickets, 3 prizes + treasury) | 1 | 4,543,871 | 4 encrypted transfers, 3 standings read from the game |
+| `SeasonVault.closeSeason` (0 tickets, roll-over) | 1 | 149,600 | |
+
+Every transaction is far below 2^24. Cost of the whole trial (deploys, funding, 3 drips, 4 operators, 4 tickets, 4 confirms, 2 closes) at 0.00002–0.00015 gwei: 0.0000017 ETH; the 9 free-play transactions came on top at the same prices.
+
+### Times
+
+- Each transaction: 4.5–20.9 s from send to the first confirmation (median about 9 s).
+- `paid` handle publicly decryptable after `buyTicket`: 4.7–4.8 s from the buy receipt for the three paid tickets (first or second relayer attempt). The unpaid ticket's proof was fetched after a script restart (first attempt succeeded, 23.4 s after the receipt; the restart, not the relayer, set that time).
+- Player loop with a fresh wallet: drip → operator → ticket → proof → confirm in about 50–60 s of wall time.
+
+### The four wallets
+
+| Wallet | Role | Season | Outcome |
+|---|---|---|---|
+| PLAYER2 `0xBEE4…C505` | ticket (order 1) | 0 | drip 50 cUSDT, paid = true, confirmed; free career 3 battles (3 wins), `standing` 6 = game `scoreX2` 6; rank 1, prize 12.75 cUSDT |
+| PLAYER3 `0x83Cb…4C53` | ticket (order 2) | 0 | paid = true, confirmed; 2 battles (1 win, 1 loss), standing 2 = game 2; rank 2, prize 7.65 cUSDT |
+| PLAYER4 `0x51f8…7393` | ticket (order 3) | 0 | paid = true, confirmed; 1 battle (win), standing 2 = game 2; rank 3 (tie with PLAYER3 on score, cards; earlier ticket wins), prize 5.10 cUSDT |
+| PLAYER5 `0x1003…247D` | no cUSDT at all | 0 | `buyTicket` did not revert; proof decrypted to **false**; `confirm` deleted the ticket (`ticketOf` None, not in `ticketList`); no pool changed |
+
+All four had a finished first game on the final deployment (creatures 19, 22, 25, 29, retired) before the trial; the counted careers are the new free-play creatures 85, 89, 90.
+
+### Closing and payments
+
+- Season 0 (3 tickets): pool 25.5 cUSDT (3 × 8.5), paid 12.75 / 7.65 / 5.10 (50/30/20, no rounding remainder), treasury 3.0 cUSDT (3 × 1), carried 0; season 1's pool 1.5 cUSDT (3 × 0.5). Close tx [`0x8deb608d…`](https://sepolia.etherscan.io/tx/0x8deb608d5375a4d8f9fbb03a060fa5a2fb0231801efb6de89b5752f79d84badf).
+- Encrypted balances, user-decrypted by each wallet with its own permit before and after the close: PLAYER2 40.00 → 52.75, PLAYER3 40.00 → 47.65, PLAYER4 40.00 → 45.10, treasury (deployer) 0 → 3.00: every balance rose by exactly its `PrizePaid` / `TreasuryPaid` amount.
+- Season 1 (no tickets): closed with an empty ranking, its 1.5 cUSDT rolled over to season 2 (pool 0 → 1.5). Close tx [`0xcd1b5a74…`](https://sepolia.etherscan.io/tx/0xcd1b5a74f3241cc975d91aafc24f683cfbf21baed91191c0fbe52cb321c9c7b7).
+
+### Signatures a player needs
+
+Four transactions for a fresh wallet: `drip`, `setOperator`, `buyTicket`, `confirm` (anyone may send `confirm`, so a page or a server can take that one), plus one EIP-712 permit to read the own encrypted balance. Public decryption of the `paid` proof needs no signature.
+
+### Real token compared with the local mock
+
+No behavioural difference found. A wallet that never held cUSDT does not revert in `confidentialTransferFrom`: it moves zero and the proof says false (the mock was changed to this before the trial). The operator route, the transient allowance on the vault's own amount handles, the `transferred` handle returned to the vault, and plain `confidentialTransfer` payouts behave as on the mock.
+
+### Commands
+
+```bash
+cd tools/e2e
+node season-deploy.mjs --step info
+node season-deploy.mjs --step deploy
+node season-deploy.mjs --step fund --tokens 15000
+node season-run.mjs --step ticket --player PLAYER2_PRIVATE_KEY      # also PLAYER3, PLAYER4
+node season-run.mjs --step noticket --player PLAYER5_PRIVATE_KEY
+node free-play-run.mjs --deployment final --player PLAYER2_PRIVATE_KEY --battles 3   # PLAYER3 2, PLAYER4 1
+node season-run.mjs --step standing
+node season-run.mjs --step close --season 0
+node season-run.mjs --step close --season 1
+```

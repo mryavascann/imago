@@ -1,0 +1,29 @@
+{
+  "kind": "season-deploy-deploy",
+  "at": "2026-12-10T21:01:27.159Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [
+    {
+      "label": "SeasonVault (trial)",
+      "tx": "0xbc0a2125da43426e3ef6bb59cb0efbb7be9bbfc40a40cbebfdced3df35b1a317",
+      "address": "0x8f902059d5759453F54Dd56D39922948FbA181F6",
+      "block": 12311326,
+      "gasUsed": 22738631,
+      "effectiveGasPrice": "24471",
+      "seconds": 12.8
+    }
+  ],
+  "check": {
+    "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+    "token": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+    "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+    "price": "10000000",
+    "genesis": 1796936484,
+    "length": 1500,
+    "listGas": 80000
+  },
+  "links": {
+    "faucet": "https://sepolia.etherscan.io/address/0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7",
+    "vault": "https://sepolia.etherscan.io/address/0x8f902059d5759453F54Dd56D39922948FbA181F6"
+  }
+}

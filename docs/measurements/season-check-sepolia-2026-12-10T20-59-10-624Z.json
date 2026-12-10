@@ -1,0 +1,59 @@
+{
+  "kind": "season-run-check",
+  "at": "2026-12-10T20:59:10.623Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "players": {
+    "PLAYER2": {
+      "address": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "eth": "0.049907592128729142",
+      "firstGameOpen": false,
+      "creatures": 1,
+      "firstCreature": 19,
+      "firstMode": 0,
+      "firstStatus": "Retired",
+      "cusdtHandle": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "PLAYER3": {
+      "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "eth": "0.049948211973864499",
+      "firstGameOpen": false,
+      "creatures": 1,
+      "firstCreature": 22,
+      "firstMode": 0,
+      "firstStatus": "Retired",
+      "cusdtHandle": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "PLAYER4": {
+      "address": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "eth": "0.019962385739087731",
+      "firstGameOpen": false,
+      "creatures": 1,
+      "firstCreature": 25,
+      "firstMode": 0,
+      "firstStatus": "Retired",
+      "cusdtHandle": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "PLAYER5": {
+      "address": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+      "eth": "0.019999990967878207",
+      "firstGameOpen": false,
+      "creatures": 1,
+      "firstCreature": 29,
+      "firstMode": 0,
+      "firstStatus": "Retired",
+      "cusdtHandle": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "DEPLOYER": {
+      "address": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "eth": "0.609828413042984056",
+      "firstGameOpen": false,
+      "creatures": 1,
+      "firstCreature": 28,
+      "firstMode": 1,
+      "firstStatus": "Active",
+      "cusdtHandle": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "blockTime": 1796936340
+}

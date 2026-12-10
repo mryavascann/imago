@@ -1,0 +1,53 @@
+{
+  "kind": "season-run-close",
+  "at": "2026-12-10T21:51:44.043Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [
+    {
+      "label": "closeSeason(1, 0 tickets)",
+      "function": "closeSeason",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xcd1b5a74f3241cc975d91aafc24f683cfbf21baed91191c0fbe52cb321c9c7b7",
+      "block": 12311564,
+      "status": 1,
+      "gasEstimate": 150777,
+      "gasUsed": 149600,
+      "effectiveGasPrice": "637752",
+      "costWei": "95407699200",
+      "seconds": 12.656,
+      "at": "2026-12-10T21:52:02.095Z"
+    }
+  ],
+  "season": 1,
+  "ranking": [],
+  "poolBefore": "1500000",
+  "nextPoolBefore": "0",
+  "treasuryDueBefore": "0",
+  "close": {
+    "tx": "0xcd1b5a74f3241cc975d91aafc24f683cfbf21baed91191c0fbe52cb321c9c7b7",
+    "gasUsed": 149600
+  },
+  "prizes": [],
+  "treasury": [],
+  "closed": [
+    {
+      "tickets": 0,
+      "pool": "1500000",
+      "paid": "0",
+      "carried": "1500000"
+    }
+  ],
+  "winners": [],
+  "nextPoolAfter": "1500000",
+  "balances": [
+    {
+      "name": "DEPLOYER",
+      "wallet": "0x34f7afcf693e0f28f244fd2f145d2eab78f74484",
+      "before": "3000000",
+      "after": "3000000",
+      "rose": "0",
+      "expected": "0",
+      "ok": true
+    }
+  ]
+}

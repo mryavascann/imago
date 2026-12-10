@@ -1,0 +1,44 @@
+{
+  "kind": "season-run-ticket",
+  "at": "2026-12-10T21:06:05.442Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "wallet": {
+    "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+    "drip": {
+      "tx": "0x448b8d9a4e02478abc0ba5977fcaa11b1af00bc46158e683086bc48d5ff7b356",
+      "gasUsed": 1252362
+    },
+    "balanceAfterDrip": "50000000",
+    "operatorTx": "0x9174a7799d99cb01495ce3a644588769381e58ed2c88b1e183e144b873574ba0",
+    "buy": {
+      "season": 0,
+      "tx": "0x9e0079977604989aa05f95d8e98fd93010f8d66b29660c75d3a9110ebfa118be",
+      "gasUsed": 2104064,
+      "depositId": 2,
+      "paid": "0x85c8bb9dbbc68ec89521cb321a535b04ec2a1d8adeff0000000000aa36a70000",
+      "order": 2,
+      "startIndex": 1
+    },
+    "buyReceiptAt": 1796936654049,
+    "proof": {
+      "value": true,
+      "secondsFromStart": 4.71,
+      "attempts": 1,
+      "secondsFromBuyReceipt": 4.8
+    },
+    "confirm": {
+      "tx": "0x297c58a4b9b03716fa7864a24b3e82ee55556ef8e2a5959dacfb55ffc653c2fb",
+      "gasUsed": 545274,
+      "paid": true
+    },
+    "ticketDone": {
+      "0": true
+    },
+    "final": {
+      "season": 0,
+      "state": "Confirmed",
+      "inTicketList": true
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "kind": "season-run-standing",
+  "at": "2026-12-10T21:10:53.801Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "standings": [
+    {
+      "wallet": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "scoreX2": 6,
+      "radiant": 0,
+      "scarred": 0,
+      "counted": [
+        85
+      ],
+      "gameScoreX2Sum": 6,
+      "equal": true
+    },
+    {
+      "wallet": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "scoreX2": 2,
+      "radiant": 0,
+      "scarred": 0,
+      "counted": [
+        89
+      ],
+      "gameScoreX2Sum": 2,
+      "equal": true
+    },
+    {
+      "wallet": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "scoreX2": 2,
+      "radiant": 0,
+      "scarred": 0,
+      "counted": [
+        90
+      ],
+      "gameScoreX2Sum": 2,
+      "equal": true
+    }
+  ]
+}

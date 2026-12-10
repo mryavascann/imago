@@ -1,0 +1,57 @@
+{
+  "kind": "season-run-noticket",
+  "at": "2026-12-10T21:05:26.149Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [
+    {
+      "label": "PLAYER5 setOperator(vault, +1h)",
+      "function": "setOperator",
+      "from": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+      "tx": "0x69427ce67aac140353b28fb16615095fbb24b2104ae2559626f2cb91f9099466",
+      "block": 12311345,
+      "status": 1,
+      "gasEstimate": 135776,
+      "gasUsed": 133549,
+      "effectiveGasPrice": "28059",
+      "costWei": "3747251391",
+      "seconds": 12.697,
+      "at": "2026-12-10T21:05:40.610Z"
+    },
+    {
+      "label": "PLAYER5 buyTicket",
+      "function": "buyTicket",
+      "from": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+      "tx": "0x98916d8e60e739cf55b221d982263d2489b87f1f0fa7f20c15eca58ee5d86d39",
+      "block": 12311346,
+      "status": 1,
+      "gasEstimate": 2193517,
+      "gasUsed": 2175083,
+      "effectiveGasPrice": "27263",
+      "costWei": "59299287829",
+      "seconds": 8.677,
+      "at": "2026-12-10T21:05:49.368Z"
+    }
+  ],
+  "buyToDecryptableStartedAt": 14975.3385,
+  "wallet": {
+    "address": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+    "noTokens": true,
+    "operatorTx": "0x69427ce67aac140353b28fb16615095fbb24b2104ae2559626f2cb91f9099466",
+    "buy": {
+      "season": 0,
+      "tx": "0x98916d8e60e739cf55b221d982263d2489b87f1f0fa7f20c15eca58ee5d86d39",
+      "gasUsed": 2175083,
+      "depositId": 4,
+      "paid": "0xc0b0432176dc103bc9d3d317da6f2eb665782b40e4ff0000000000aa36a70000",
+      "order": 4,
+      "startIndex": 1
+    },
+    "buyReceiptAt": 1796936749371,
+    "final": {
+      "season": 0,
+      "state": "Pending",
+      "inTicketList": false
+    }
+  },
+  "fatal": "an unpaid wallet kept a ticket"
+}

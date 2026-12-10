@@ -1,0 +1,206 @@
+{
+  "kind": "season-trial",
+  "chainId": 11155111,
+  "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+  "token": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+  "underlying": "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0",
+  "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "params": {
+    "price": "10000000",
+    "careers": 3,
+    "firstLength": 1500,
+    "length": 1500,
+    "maxTickets": 32
+  },
+  "faucet": {
+    "label": "Faucet",
+    "tx": "0x9de6feed89c6352be19aaa39b0a7a9936695c63f564bc1daf5a909fd8e7cdc22",
+    "address": "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7",
+    "block": 12311317,
+    "gasUsed": 2841594,
+    "effectiveGasPrice": "29163",
+    "seconds": 4.6
+  },
+  "vault": {
+    "label": "SeasonVault (trial)",
+    "tx": "0xbc0a2125da43426e3ef6bb59cb0efbb7be9bbfc40a40cbebfdced3df35b1a317",
+    "address": "0x8f902059d5759453F54Dd56D39922948FbA181F6",
+    "block": 12311326,
+    "gasUsed": 22738631,
+    "effectiveGasPrice": "24471",
+    "seconds": 12.8,
+    "genesis": 1796936484
+  },
+  "funding": [
+    {
+      "amount": "15000000000",
+      "txs": [
+        "0x8723391b0bb217f86133c7929286bbfea8b11b31ea9c37c61a5c53319c588445",
+        "0xa35288602c820ea59358d59d3d250c8f75de1e8cdb833254ee13a3dc45bcdbb9",
+        "0xc2c0512d43a0e5d5a578356fc5ebdcbd3b05a0b0fd8185b07d309af07e504087"
+      ]
+    }
+  ],
+  "wallets": {
+    "PLAYER2": {
+      "address": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "drip": {
+        "tx": "0xaea60930dc98251072c3ceed85478657e88c8cc798174a02f2fcca32fdf67131",
+        "gasUsed": 1252366
+      },
+      "balanceAfterDrip": "50000000",
+      "operatorTx": "0x10014756b2d0ea8bdac83cccd9b156c0dd160a694f5d0d2a29628030e27d9d8b",
+      "buy": {
+        "season": 0,
+        "tx": "0xbaa528970e0e56680cac69e1e7b046e1f60c9f598fa1e0e61ceab8483424464a",
+        "gasUsed": 2406325,
+        "depositId": 1,
+        "paid": "0xa2dee5420b6a5bc6044872c0887bbbf7e84e99be5bff0000000000aa36a70000",
+        "order": 1,
+        "startIndex": 1
+      },
+      "buyReceiptAt": 1796936595208,
+      "proof": {
+        "value": true,
+        "secondsFromStart": 4.695,
+        "attempts": 1,
+        "secondsFromBuyReceipt": 4.8
+      },
+      "confirm": {
+        "tx": "0x32dda50db90346259d6ffbb411d30f03f7cf69f7babf45484dd39ef734d88094",
+        "gasUsed": 839046,
+        "paid": true
+      },
+      "ticketDone": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      }
+    },
+    "PLAYER3": {
+      "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "drip": {
+        "tx": "0x448b8d9a4e02478abc0ba5977fcaa11b1af00bc46158e683086bc48d5ff7b356",
+        "gasUsed": 1252362
+      },
+      "balanceAfterDrip": "50000000",
+      "operatorTx": "0x9174a7799d99cb01495ce3a644588769381e58ed2c88b1e183e144b873574ba0",
+      "buy": {
+        "season": 0,
+        "tx": "0x9e0079977604989aa05f95d8e98fd93010f8d66b29660c75d3a9110ebfa118be",
+        "gasUsed": 2104064,
+        "depositId": 2,
+        "paid": "0x85c8bb9dbbc68ec89521cb321a535b04ec2a1d8adeff0000000000aa36a70000",
+        "order": 2,
+        "startIndex": 1
+      },
+      "buyReceiptAt": 1796936654049,
+      "proof": {
+        "value": true,
+        "secondsFromStart": 4.71,
+        "attempts": 1,
+        "secondsFromBuyReceipt": 4.8
+      },
+      "confirm": {
+        "tx": "0x297c58a4b9b03716fa7864a24b3e82ee55556ef8e2a5959dacfb55ffc653c2fb",
+        "gasUsed": 545274,
+        "paid": true
+      },
+      "ticketDone": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      }
+    },
+    "PLAYER4": {
+      "address": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "drip": {
+        "tx": "0x6b91fb1641522935a071982a9ac95b504b89c6400ff37097714bd51896f6c18f",
+        "gasUsed": 1252366
+      },
+      "balanceAfterDrip": "50000000",
+      "operatorTx": "0xf9e96f513557e5063a29af0dacad73915d3f0033c46e7990a45b65e5aa26437e",
+      "buy": {
+        "season": 0,
+        "tx": "0x3b4ba02e5f51ad599111c23bb8b8f744c4410ad0b90556870f596c0f667bf47d",
+        "gasUsed": 2104068,
+        "depositId": 3,
+        "paid": "0xc80ad9f3620794bfebd7c24b92d17c8b4927fedf09ff0000000000aa36a70000",
+        "order": 3,
+        "startIndex": 1
+      },
+      "buyReceiptAt": 1796936716169,
+      "proof": {
+        "value": true,
+        "secondsFromStart": 4.61,
+        "attempts": 2,
+        "secondsFromBuyReceipt": 4.7
+      },
+      "confirm": {
+        "tx": "0xdd23bbe8f9f5c381c52ef57535878a71981be9e80f0829f7dd2995b8b4cf8cce",
+        "gasUsed": 545286,
+        "paid": true
+      },
+      "ticketDone": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      }
+    },
+    "PLAYER5": {
+      "address": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+      "noTokens": true,
+      "operatorTx": "0x69427ce67aac140353b28fb16615095fbb24b2104ae2559626f2cb91f9099466",
+      "buy": {
+        "season": 0,
+        "tx": "0x98916d8e60e739cf55b221d982263d2489b87f1f0fa7f20c15eca58ee5d86d39",
+        "gasUsed": 2175083,
+        "depositId": 4,
+        "paid": "0xc0b0432176dc103bc9d3d317da6f2eb665782b40e4ff0000000000aa36a70000",
+        "order": 4,
+        "startIndex": 1
+      },
+      "buyReceiptAt": 1796936749371,
+      "final": {
+        "season": 0,
+        "state": "None",
+        "inTicketList": false
+      },
+      "proof": {
+        "value": false,
+        "secondsFromStart": 3.11,
+        "attempts": 1,
+        "secondsFromBuyReceipt": 23.4
+      },
+      "confirm": {
+        "tx": "0x581340ab6251204211c481745b1c9a3a16628977f7714db4cb73e1cd4278814c",
+        "gasUsed": 385315,
+        "paid": false
+      },
+      "ticketDone": {
+        "0": true
+      }
+    }
+  },
+  "closes": {
+    "0": {
+      "tx": "0x8deb608d5375a4d8f9fbb03a060fa5a2fb0231801efb6de89b5752f79d84badf",
+      "gasUsed": 4543871,
+      "file": "C:\\Users\\Buğra\\Desktop\\projeler\\imago\\docs\\measurements\\season-close-sepolia-2026-12-10T21-27-17-582Z.json"
+    },
+    "1": {
+      "tx": "0xcd1b5a74f3241cc975d91aafc24f683cfbf21baed91191c0fbe52cb321c9c7b7",
+      "gasUsed": 149600,
+      "file": "C:\\Users\\Buğra\\Desktop\\projeler\\imago\\docs\\measurements\\season-close-sepolia-2026-12-10T21-51-44-044Z.json"
+    }
+  }
+}

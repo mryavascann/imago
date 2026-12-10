@@ -1,0 +1,7 @@
+{
+  "kind": "season-run-close",
+  "at": "2026-12-10T21:10:58.622Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "fatal": "season 0 ends at 1796937984 (in 936s)"
+}
