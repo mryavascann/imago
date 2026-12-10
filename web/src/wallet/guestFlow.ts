@@ -4,7 +4,7 @@ import type { ActionPhase } from "../tx/status";
 
 export const DRIP_URL = "/api/drip";
 export const GUEST_CLOSED_TEXT = "Guest play is closed right now. Connect a wallet to play.";
-export const GUEST_FUNDING_TEXT = "Getting test gas for your guest wallet…";
+export const GUEST_FUNDING_TEXT = "Playing as a guest: no wallet needed. Getting a little test ETH…";
 
 export type Gate = { open: boolean; reason: string };
 export type Drip = { ok: true; tx: string; amount: string } | { ok: false; reason: string };

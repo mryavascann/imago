@@ -158,6 +158,6 @@ describe("words: a real wallet reads today's text, a guest is never asked to con
 
   it("the guest sentences are plain", () => {
     expect(GUEST_CLOSED_TEXT).toBe("Guest play is closed right now. Connect a wallet to play.");
-    expect(GUEST_FUNDING_TEXT).toBe("Getting test gas for your guest wallet…");
+    expect(GUEST_FUNDING_TEXT).toBe("Playing as a guest: no wallet needed. Getting a little test ETH…");
   });
 });
