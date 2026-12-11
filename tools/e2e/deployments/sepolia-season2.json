@@ -74,5 +74,109 @@
         "gasUsed": 485922
       }
     }
+  },
+  "wallets": {
+    "PLAYER2": {
+      "address": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "balanceBefore": "87200000",
+      "operator": {
+        "tx": "0x8207ba823299dac817394edae7dc985d57c4eed094db5b3865078ad039812eae",
+        "gasUsed": 133549
+      },
+      "buy": {
+        "season": 0,
+        "tx": "0x49b393d0b1ede2f3c637c27cd8a0e6e75c5bd41396bdabbbc81cf52357d8838c",
+        "gasUsed": 2106216,
+        "depositId": 3,
+        "order": 1,
+        "startIndex": 5,
+        "at": 1796996225754
+      },
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 2.674,
+        "attempts": 1,
+        "tx": "0x1edb4d9ffa563296cafbd9309fe675ad9e7899a913d66381c3e93a876e5c1883",
+        "gasUsed": 741162
+      },
+      "proofSecondsFromBuy": 11.6,
+      "done": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      },
+      "balanceAfter": "84200000"
+    },
+    "PLAYER3": {
+      "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "balanceBefore": "115000001",
+      "operator": {
+        "tx": "0x01f2c66d13089cae1ef778022627dd043db31184a6b8c4c341edcafa392d1d41",
+        "gasUsed": 133549
+      },
+      "buy": {
+        "season": 0,
+        "tx": "0x8913ec15d187fa39f0a7eff9a183ad98a45963e94a2d8c4cf1013a7885b4caa8",
+        "gasUsed": 2106749,
+        "depositId": 5,
+        "order": 3,
+        "startIndex": 6,
+        "at": 1796996269440
+      },
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 4.745,
+        "attempts": 1,
+        "tx": "0xb289944805c3d57da6d2db5b7dfaed134ed6a89c2637dab50bd9339340eb8716",
+        "gasUsed": 545334
+      },
+      "proofSecondsFromBuy": 13.6,
+      "done": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      },
+      "balanceAfter": "112000001"
+    },
+    "PLAYER4": {
+      "address": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "balanceBefore": "88797368",
+      "operator": {
+        "tx": "0x0c281fe729e582065e0e95e20fccdf3f6ee5eb515d2e28abe7ca1802e74d8ff7",
+        "gasUsed": 133549
+      },
+      "buy": {
+        "season": 0,
+        "tx": "0x35036f16ef5dc5652a43db8cc009fa853ef0bc878e1b7bbcc64bb714a045723a",
+        "gasUsed": 2106220,
+        "depositId": 6,
+        "order": 4,
+        "startIndex": 5,
+        "at": 1796996331027
+      },
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 2.503,
+        "attempts": 1,
+        "tx": "0x2196c1bcc59e2962f543075ac615597e522708a72f72c9d5cbd32265488ad3cf",
+        "gasUsed": 545310
+      },
+      "proofSecondsFromBuy": 11.7,
+      "done": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      },
+      "balanceAfter": "85797368"
+    }
   }
 }
