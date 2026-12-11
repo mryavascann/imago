@@ -20,6 +20,7 @@ import { EggSequence } from "../../components/game/EggSequence";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { usePrefersReducedMotion } from "../../components/game/motion";
 import { NatureButton } from "../../components/game/NatureButton";
+import { WAY_ICON, WayLink, Ways } from "../../components/game/Ways";
 import { PoppedStamp } from "../../components/game/Popped";
 import { TutorialIntro } from "../../components/game/tutorial/Tutorial";
 import { Sprite, Still, useManifest } from "../../components/Sprite";
@@ -538,11 +539,13 @@ function CreatureRow({ row }: { row: Row }) {
               {action.label}
             </Link>
           )}
-          <Link className="button" to={`/card/${c.id}`}>
-            Card
-          </Link>
           {c.status === "active" && !c.seed && <NatureButton creatureId={c.id} owner={c.owner} />}
         </div>
+        <Ways>
+          <WayLink to={`/card/${c.id}`} icon={WAY_ICON.card}>
+            Card
+          </WayLink>
+        </Ways>
       </div>
     </article>
   );

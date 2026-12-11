@@ -15,6 +15,7 @@ import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { NatureButton } from "../../components/game/NatureButton";
 import { NatureGuide } from "../../components/game/NatureGuide";
 import { PoppedSequence, PoppedStamp } from "../../components/game/Popped";
+import { Fact, Facts, WAY_ICON, WayButton, WayLink, Ways } from "../../components/game/Ways";
 import { StatusBar } from "../../components/StatusBar";
 import { battleFlow, failBattle, markBattle, recordFor, resumeBattle } from "../../game/battleFlow";
 import { setupCache } from "../../game/cache";
@@ -434,10 +435,13 @@ function AfterBattle({
       {tx.status && <StatusBar title={first ? "Finish" : "Retire"} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {isLast && fled && <p className="notice fled">{FLED_TEXT}</p>}
       {isLast && (
-        <p>
-          <HeartsDisplay view={hearts} /> · {projected?.wins ?? c.wins} won of {projected?.battlesPlayed ?? c.battlesPlayed} ·{" "}
-          {fled ? "Its career is over." : careerOver ? "Career over." : `Next: battle ${b.battleNo + 1}.`}
-        </p>
+        <Facts>
+          <HeartsDisplay view={hearts} />
+          <Fact icon={WAY_ICON.card}>
+            {projected?.wins ?? c.wins} won of {projected?.battlesPlayed ?? c.battlesPlayed}
+          </Fact>
+          <Fact strong>{fled ? "Its career is over" : careerOver ? "Career over" : `Next: battle ${b.battleNo + 1}`}</Fact>
+        </Facts>
       )}
       <div className="row after-actions">
         {isLast && !careerOver && c.status === "active" && (
@@ -463,20 +467,20 @@ function AfterBattle({
           your browser checks all six battles.
         </p>
       )}
-      <div className="row after-links">
-        <button type="button" onClick={onBack}>
-          ‹ The battle again
-        </button>
-        <Link className="button" to={`/card/${c.id}`}>
+      <Ways>
+        <WayButton onClick={onBack} icon={WAY_ICON.replay}>
+          The battle again
+        </WayButton>
+        <WayLink to={`/card/${c.id}`} icon={WAY_ICON.card}>
           Card
-        </Link>
-        <Link className="button" to="/notes">
+        </WayLink>
+        <WayLink to="/notes" icon={WAY_ICON.notes}>
           Notes
-        </Link>
-        <Link className="button" to="/" viewTransition>
+        </WayLink>
+        <WayLink to="/" icon={WAY_ICON.village} viewTransition>
           Village
-        </Link>
-      </div>
+        </WayLink>
+      </Ways>
       {tx.busy && tx.status?.phase === "sent" && <Waiting text="Waiting for Sepolia to include your transaction (about 12 s)…" since={tx.status.enteredAt} />}
       {tx.error && <ErrorBox error={tx.error} onRetry={() => void finish()} />}
     </div>

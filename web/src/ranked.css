@@ -51,8 +51,8 @@
 /* "Your part": its buttons are one column of the panel's full width, one line each, in the game's display face like
    every other drawn button (the base button inherits the running-text face); the size follows the panel's width */
 .ranked-you { container-type: inline-size; }
-.ranked-you button.ranked-wide {
-  width: 100%; white-space: nowrap; font-family: var(--font-display); font-weight: 400; letter-spacing: 0.03em;
+.ranked-you button.ranked-wide, .ranked-you a.button.ranked-wide {
+  box-sizing: border-box; width: 100%; white-space: nowrap; font-family: var(--font-display); font-weight: 400; letter-spacing: 0.03em;
   font-size: clamp(0.9rem, 6.4cqi, 1.08rem); min-height: 46px; padding-inline: 0.5rem; gap: 0.4rem;
 }
 .ranked-you button.ranked-wide:not(.primary) { color: var(--ink); }

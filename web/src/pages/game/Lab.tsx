@@ -7,7 +7,8 @@ import { cardValueX2, evolutionEffect } from "@imago/rules";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { BackToNest, CreatureStill, ErrorBox, Waiting, useArtName, useWalletReady } from "../../components/game/bits";
-import { ClassStamp, ElementIcon, StatIcon } from "../../components/game/drawn";
+import { ClassStamp, DrawnIcon, ElementIcon, StatIcon } from "../../components/game/drawn";
+import { Fact, Facts, WAY_ICON } from "../../components/game/Ways";
 import { GateBanner } from "../../components/game/GateBanner";
 import { IconPicker } from "../../components/game/IconPicker";
 import { NatureGuide } from "../../components/game/NatureGuide";
@@ -114,6 +115,7 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
   const shown = view.career;
   const evolved = shown.evolution && shown.evolution.class !== "none" ? shown.evolution.class : c.evoClass !== "none" ? c.evoClass : null;
   const toWatch = view.toWatch && view.marker ? { ...view.toWatch, marker: view.marker } : null;
+  const changed = !!armed && (armed.guessElement !== el || armed.guessAffinity !== aff || armed.when !== when) && canArm;
 
   return (
     <section className="page lab">
@@ -123,22 +125,28 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
           <h2>
             {name} #{c.id}
           </h2>
-          <p className="small">
-            <HeartsDisplay view={view.hearts} compact /> ·&nbsp;{view.wins} won of {shown.battlesPlayed}
+          <Facts>
+            <HeartsDisplay view={view.hearts} compact />
+            <Fact icon={WAY_ICON.card}>
+              {view.wins} won of {shown.battlesPlayed}
+            </Fact>
             {toWatch ? (
-              <>
-                {" · "}
-                <Link className="to-watch" to={`/arena/${toWatch.battleId}`}>
-                  {toWatch.marker}
-                </Link>
-              </>
+              <Link className="to-watch" to={`/arena/${toWatch.battleId}`}>
+                {toWatch.marker}
+              </Link>
             ) : (
-              projected.status === "active" && projected.battlesPlayed < LIFESPAN && ` · next: battle ${nextBattle} of ${LIFESPAN}`
+              projected.status === "active" &&
+              projected.battlesPlayed < LIFESPAN && (
+                <Fact strong>
+                  next: battle {nextBattle} of {LIFESPAN}
+                </Fact>
+              )
             )}
-          </p>
+          </Facts>
         </div>
         {isOwner && c.status === "active" && projected.battlesPlayed < LIFESPAN && (
-          <Link className="button" to={`/setup/${c.id}`} viewTransition>
+          <Link className="button game-btn" to={`/setup/${c.id}`} viewTransition>
+            <DrawnIcon name={WAY_ICON.arena} />
             To the Arena →
           </Link>
         )}
@@ -205,15 +213,17 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
                     <strong>{armed.when === "now" ? "Evolution armed" : "End-of-life guesses set"}:</strong> {guessText(armed)} — for battle {nextBattle}.
                   </p>
                   <div className="row">
-                    {(armed.guessElement !== el || armed.guessAffinity !== aff || armed.when !== when) && canArm && (
+                    {changed && (
                       <button className="primary" onClick={() => armEvolution({ creatureId: c.id, forBattle: nextBattle, guessElement: el, guessAffinity: aff, when })}>
                         Change to {ELEMENT_NAMES[el]} / {STAT_NAMES[aff]}
                       </button>
                     )}
-                    <Link className="button primary" to={`/setup/${c.id}`} viewTransition>
+                    {/* one primary at a time: the change while there is one to save, else the way on */}
+                    <Link className={changed ? "button game-btn" : "button primary game-btn"} to={`/setup/${c.id}`} viewTransition>
+                      <DrawnIcon name={WAY_ICON.arena} />
                       To the Arena →
                     </Link>
-                    {!endOfLife && <button onClick={() => disarmEvolution(c.id)}>Disarm</button>}
+                    {!endOfLife && <button className="game-btn" onClick={() => disarmEvolution(c.id)}>Disarm</button>}
                   </div>
                 </div>
               ) : (

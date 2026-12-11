@@ -113,6 +113,25 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .badge.ok { color: var(--ok); }
 .badge.warn { color: var(--warn); }
 
+/* ---- the face of the secondary game buttons and of the ways out: the display face, like the primary (the base button
+   inherits the running-text face); a drawn icon before the word, centred on it ---- */
+.game-btn, .way { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.03em; }
+.game-btn { font-size: 1.02rem; white-space: nowrap; }
+.game-btn .icon { width: 1.5em; height: 1.5em; margin: -0.25em 0; vertical-align: middle; flex: none; }
+
+/* ---- ways out of a panel (components/game/Ways.tsx): no pill, quieter than the actions, on their own line ---- */
+.ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.1rem 0.35rem; margin: 0.6rem 0 0; padding-top: 0.35rem; border-top: 2px dashed var(--line); }
+.ways .way { color: var(--ink); text-decoration: none; font-size: 1rem; white-space: nowrap; min-height: 44px; padding: 0 0.6rem 0 0.35rem; gap: 0.35rem; border-radius: 12px; }
+.ways .way:hover { background: rgba(74, 46, 30, 0.08); }
+.ways .way:hover .icon { transform: translateY(-2px) rotate(-4deg); }
+.ways .way:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.ways .way .icon { width: 30px; height: 30px; vertical-align: middle; flex: none; transition: transform 0.15s ease; }
+
+/* ---- a status line as separate short facts (hearts, record, next battle) ---- */
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; margin: 0.35rem 0 0.5rem; }
+.fact .icon { width: 1.3em; height: 1.3em; margin: -0.2em 0; vertical-align: middle; }
+.fact.fact-strong { font-family: var(--font-display); font-weight: 400; font-size: 0.92rem; letter-spacing: 0.02em; }
+
 /* ---- shell: game header (drawn band, brand, drawn icon buttons, wallet), quiet footer ---- */
 .shell { min-height: 100vh; display: flex; flex-direction: column; }
 .header {

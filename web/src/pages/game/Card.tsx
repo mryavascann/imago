@@ -6,6 +6,7 @@ import { BackToNest, CopyNote, ErrorBox, Waiting, useArtName, useWalletReady } f
 import { GameNav, type NextStep } from "../../components/game/GameNav";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { PoppedStamp } from "../../components/game/Popped";
+import { WAY_ICON, WayLink, Ways } from "../../components/game/Ways";
 import { CardFrame } from "../../components/game/CardFrame";
 import { ClassStamp, DrawnIcon, DrawnPart, ElementIcon, Encrypted, Lock, VerdictMark } from "../../components/game/drawn";
 import { useManifest } from "../../components/Sprite";
@@ -319,19 +320,21 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
             )}
             {v.data?.published && s && <p className="ok-text small">{publishedNote(s, LIFESPAN)}</p>}
             <div className="row reveal-actions">
-              <button className={allChecked ? "primary" : ""} disabled={!v.data} onClick={() => setEvidence((e) => !e)} aria-expanded={evidence}>
+              <button className={allChecked ? "primary game-btn" : "game-btn"} disabled={!v.data} onClick={() => setEvidence((e) => !e)} aria-expanded={evidence}>
                 {evidence ? "Hide the evidence" : "See the evidence"}
               </button>
-              <Link className="button" to={`/watch?creature=${c.id}`}>
-                Replays
-              </Link>
-              <Link className="button" to="/hall">
-                Hall
-              </Link>
-              <Link className="button" to="/" viewTransition>
-                Village
-              </Link>
             </div>
+            <Ways>
+              <WayLink to={`/watch?creature=${c.id}`} icon={WAY_ICON.replay}>
+                Replays
+              </WayLink>
+              <WayLink to="/hall" icon={WAY_ICON.hall}>
+                Hall
+              </WayLink>
+              <WayLink to="/" icon={WAY_ICON.village} viewTransition>
+                Village
+              </WayLink>
+            </Ways>
             {retired && (
               <p className="muted small">
                 {retired.reason !== "fled" && END_TEXT[retired.reason]}{" "}

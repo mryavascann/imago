@@ -4,6 +4,7 @@ import { useState } from "react";
 import { tryDecryptNature, type NatureAttempt } from "../../game/decrypt";
 import { describeError } from "../../lib/time";
 import { useWalletReady } from "./bits";
+import { DrawnIcon } from "./drawn";
 
 /** The answer to "Decrypt my nature": the relayer's real refusal, explained. */
 export function NotEntitledNotice({ message }: { message?: string }) {
@@ -27,6 +28,7 @@ export function NatureButton({ creatureId, owner }: { creatureId: number; owner:
   return (
     <div className="nature">
       <button
+        className="nature-btn game-btn"
         disabled={!ready || busy}
         onClick={async () => {
           setBusy(true);
@@ -40,7 +42,8 @@ export function NatureButton({ creatureId, owner }: { creatureId: number; owner:
           }
         }}
       >
-        {busy ? "Asking the relayer…" : "Decrypt my nature"}
+        <DrawnIcon name="icon-lock-closed" />
+        <span>{busy ? "Asking the relayer…" : "Decrypt my nature"}</span>
       </button>
       {result?.outcome === "not-entitled" && <NotEntitledNotice message={result.message} />}
       {result?.outcome === "error" && (

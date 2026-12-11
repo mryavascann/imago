@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { BackToNest, CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { GameNav } from "../../components/game/GameNav";
 import { DrawnIcon, DrawnPart, Encrypted, Lock, StatIcon } from "../../components/game/drawn";
+import { WAY_ICON } from "../../components/game/Ways";
 import { IconPicker } from "../../components/game/IconPicker";
 import { armedFor, armedSummary, evolveRequestFor, guessBlocker } from "../../game/model/armed";
 import { disarmEvolution, draftStore, markLessonSeen, useArmed, useLessonSeen } from "../../game/localState";
@@ -323,11 +324,12 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                 <span className={`armed-line ${evolve || (endOfLife && armed) ? "" : guessMissing ? "missing" : "none"}`}>
                   {(evolve || (endOfLife && armed)) && <DrawnPart name="icon-log-first" className="flag-img" />}
                   <span>{armedSummary(armed, gate.open, endOfLife)}.</span>
-                  <Link className="button" to={`/lab/${c.id}`} viewTransition>
+                  <Link className="button game-btn" to={`/lab/${c.id}`} viewTransition>
+                    <DrawnIcon name={WAY_ICON.lab} />
                     {armed ? "Change" : "Lab"}
                   </Link>
                   {armed && !endOfLife && (
-                    <button type="button" onClick={() => disarmEvolution(c.id)}>
+                    <button type="button" className="game-btn" onClick={() => disarmEvolution(c.id)}>
                       Disarm
                     </button>
                   )}

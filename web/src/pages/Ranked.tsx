@@ -636,7 +636,7 @@ function StartCareer({ account }: { account: string }) {
   const running = mine.data.find((r) => r.c.status === "active" && !r.c.seed && !isFirstGame(r.c));
   if (running)
     return (
-      <Link className="button primary" to={`/setup/${running.c.id}`}>
+      <Link className="button primary ranked-wide" to={`/setup/${running.c.id}`}>
         Continue career #{running.c.id} →
       </Link>
     );
@@ -651,7 +651,7 @@ function StartCareer({ account }: { account: string }) {
       </p>
     );
   return (
-    <Link className="button primary" to="/nest">
+    <Link className="button primary ranked-wide" to="/nest">
       Start a career →
     </Link>
   );
