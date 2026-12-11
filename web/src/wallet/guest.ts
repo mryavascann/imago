@@ -4,33 +4,53 @@ import { useEffect } from "react";
 import { noteAccountFunded, withRead } from "../chain/rpc";
 import { createStore, useStore } from "../lib/store";
 import { sleep } from "../lib/time";
-import { askDrip, readGate, runGuestStart, topUpIfLow, type Gate, type GuestPhase } from "./guestFlow";
-import { guestAccount, setGuestBeforeSend } from "./guestWallet";
+import { askDrip, gateRetryDelay, readGate, runGuestStart, topUpIfLow, type Gate, type GuestPhase } from "./guestFlow";
+import { guestAccount, hasGuestKey, setGuestBeforeSend } from "./guestWallet";
 import { connectGuest, disconnect, isGuest, refreshBalance, walletStore } from "./wallet";
 
 export type GuestState = { gate?: Gate; phase: GuestPhase };
 export const guestStore = createStore<GuestState>({ phase: "idle" });
 
 let gateP: Promise<Gate> | null = null;
-/** Reads the endpoint's open/closed answer (once per page load unless `fresh`). */
+let gateTries = 0;
+let gateTimer: ReturnType<typeof setTimeout> | undefined;
+/** Reads the endpoint's open/closed answer (once per page load unless `fresh`; an "unavailable" answer is read again). */
 export function checkGuestGate(fresh = false): Promise<Gate> {
   if (!gateP || fresh) {
     gateP = readGate().then((gate) => {
       guestStore.set((s) => ({ ...s, gate }));
+      // network trouble: read again a few times with growing gaps; any real answer ends the retries
+      clearTimeout(gateTimer);
+      const delay = gateRetryDelay(gate, gateTries);
+      if (gate.open || gate.reason !== "unavailable") gateTries = 0;
+      else if (delay !== null) {
+        gateTries++;
+        gateTimer = setTimeout(() => void checkGuestGate(true), delay);
+      }
       return gate;
     });
   }
   return gateP;
 }
 
-/** The endpoint's answer (undefined until known); asks for it on first use. */
+let onVisible = false;
+/** The endpoint's answer (undefined until known); asks for it on first use, and again when the tab comes back after "unavailable". */
 export function useGuestGate(): Gate | undefined {
   const s = useStore(guestStore);
   useEffect(() => {
     if (!gateP) void checkGuestGate();
+    if (onVisible || typeof document === "undefined") return;
+    onVisible = true;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && guestStore.get().gate?.reason === "unavailable") void checkGuestGate(true);
+    });
   }, []);
   return s.gate;
 }
+
+/** Whether to offer guest play: the endpoint is open, or this browser already holds a guest (a returning guest with
+ * gas goes on without asking the endpoint; one without gas reads the closed sentence). */
+export const guestEntryOpen = (gate: Gate | undefined) => !!gate?.open || hasGuestKey();
 
 export function useIsGuest(): boolean {
   return isGuest(useStore(walletStore));

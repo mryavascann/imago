@@ -10,6 +10,7 @@ import {
   fleesIfLost,
   formatX2,
   freePlayHatchOpen,
+  nestHatchKind,
   gateFor,
   heartIcons,
   heartsView,
@@ -223,6 +224,16 @@ describe("Nest: free-play hatching waits until the first game is over", () => {
     expect(freePlayHatchOpen([creature({ status: "active" }), first({ status: "retired", endReason: "finished" })], false)).toBe(true);
     // a first-game rival (a seed) is not the wallet's own first game
     expect(freePlayHatchOpen([first({ seed: true, status: "active" })], false)).toBe(true);
+  });
+});
+
+describe("Nest: the free-play hatch is never offered while the first-game answer is unknown", () => {
+  it("is the first game without a wallet and while the answer is open or unknown; free play only on a known 'used'", () => {
+    expect(nestHatchKind(false, undefined)).toBe("first-game");
+    expect(nestHatchKind(true, true)).toBe("first-game");
+    // a failed read (RPC trouble) is NOT 'used': hatching for free play here would spend the first game for good
+    expect(nestHatchKind(true, undefined)).toBe("unknown");
+    expect(nestHatchKind(true, false)).toBe("free-play");
   });
 });
 

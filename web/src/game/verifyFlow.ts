@@ -127,7 +127,8 @@ export async function verifyCareer(c: Creature, onProgress?: (text: string) => v
 
   const rivals = new Map([...byId.values()].map((d) => [d.id, creatureFacts(d)]));
   const check = checkCareer(creatureFacts(c), battles.map(battleFacts), rivals, facts);
-  const txs = new Map((await findBattlesOf(c.id)).map((x) => [x.battleId, x.txHash]));
+  // only for the transaction links: a failed scan leaves the links out, the verification stands
+  const txs = new Map((await findBattlesOf(c.id).catch(() => [])).map((x) => [x.battleId, x.txHash]));
 
   const rows: BattleRow[] = battles.map((b, i) => {
     const d = byId.get(b.defender)!;

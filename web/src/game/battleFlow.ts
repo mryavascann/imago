@@ -2,18 +2,21 @@
 //   encrypting -> awaiting signature -> sent (hash) -> confirmed (battle id) -> decrypting -> done | failed
 // One transaction carries the setup, the optional evolution and the previous battle's settlement proof.
 // The Arena page drives "decrypting" (see arenaFlow.ts); this module owns everything up to the battle id.
+import type { TransactionReceipt } from "ethers";
 import { encryptValues } from "../fhe/api";
 import { classifyError } from "../fhe/errors";
 import { withRead } from "../chain/rpc";
 import { createStore } from "../lib/store";
+import { sleep } from "../lib/time";
 import { playSound } from "../sound/engine";
 import { advance, fail, isTerminal, pendingSlot, startAction, type ActionStatus } from "../tx/status";
 import { isGuest, playingAsGuest, type ConnectedWallet } from "../wallet/wallet";
 import { walletWords } from "../wallet/guestFlow";
+import { guestAccount } from "../wallet/guestWallet";
 import { setupCache } from "./cache";
 import { findBattlesOf, noteCreatedId, noteOwnReceipt, parseBattleHandles, rememberBattleHandles } from "./chain";
 import { GAME } from "./deployment";
-import { explainError } from "./errors";
+import { explainError, type Explained } from "./errors";
 import { sealSetup } from "./model/setup";
 import type { Settlement } from "./model/settlement";
 import { confirm, ensureSepolia, prepareGameTx, receiptEvents, sendPrepared } from "./tx";
@@ -34,6 +37,8 @@ export type PendingBattle = {
   battleId?: number;
   /** The encrypted setup (handles + input proof), kept so a rejected or failed wallet step can be retried as is. */
   sealed?: { handles: string[]; inputProof: string };
+  /** What the last failure means (its contract error code and the actions offered beside it: rematch, reload, get ETH). */
+  explained?: Explained;
 };
 
 export type BattleFlowState = { record: PendingBattle | null; busy: boolean; note?: string };
@@ -47,6 +52,12 @@ function save(record: PendingBattle | null) {
   battleFlow.set((s) => ({ ...s, record }));
 }
 const current = () => battleFlow.get().record;
+
+/** The record if it belongs to `account` (or while no wallet is connected yet); a record of another account is not shown. */
+export function recordFor(record: PendingBattle | null, account: string | undefined): PendingBattle | null {
+  if (!record) return null;
+  return !account || record.player.toLowerCase() === account.toLowerCase() ? record : null;
+}
 function patch(fn: (r: PendingBattle) => PendingBattle) {
   const r = current();
   if (r) save(fn(r));
@@ -55,8 +66,8 @@ const note = (busy: boolean, text?: string) => battleFlow.set((s) => ({ ...s, bu
 
 function failWith(err: unknown) {
   const kind = classifyError(err);
-  const { message } = explainError(err);
-  patch((r) => ({ ...r, action: fail(r.action, message, kind) }));
+  const explained = explainError(err);
+  patch((r) => ({ ...r, action: fail(r.action, explained.message, kind), explained }));
 }
 
 /**
@@ -135,7 +146,7 @@ export async function confirmBattle(): Promise<number | null> {
   if (r.action.phase !== "sent" || !r.action.txHash) return null;
   note(true, "Waiting for Sepolia to include your battle transaction (about 12 s)…");
   try {
-    const receipt = await confirm(r.action.txHash);
+    const receipt = await battleReceipt(r);
     const ev = receiptEvents(receipt, "BattleFought")[0];
     if (!ev) throw new Error("No BattleFought event in the receipt.");
     const battleId = Number(ev.battleId);
@@ -155,6 +166,53 @@ export async function confirmBattle(): Promise<number | null> {
     note(false);
   }
 }
+
+/** How often a battle waiting for its receipt also looks for its BattleFought event. */
+const REPLACED_POLL_MS = 30_000;
+
+/**
+ * The battle's receipt. A transaction the wallet replaced ("Speed up" sends the same battle under a new hash) never
+ * gets a receipt for the old hash: while waiting, the creature's BattleFought event since the attempt began is looked
+ * for too, and a battle found under another hash is followed instead.
+ */
+async function battleReceipt(r: PendingBattle): Promise<TransactionReceipt> {
+  const hash = r.action.txHash!;
+  const stop = new AbortController();
+  const replaced = (async () => {
+    for (;;) {
+      await sleep(REPLACED_POLL_MS, stop.signal);
+      const found = (await findBattlesOf(r.creatureId, r.fromBlock).catch(() => [])).at(-1);
+      if (found && found.txHash.toLowerCase() !== hash.toLowerCase()) return found.txHash;
+    }
+  })();
+  try {
+    return await Promise.race([
+      confirm(hash, { signal: stop.signal }),
+      replaced.then((h) => {
+        patch((x) => ({ ...x, action: advance(x.action, "sent", { txHash: h }) }));
+        return confirm(h);
+      }),
+    ]);
+  } finally {
+    stop.abort();
+  }
+}
+
+/** A guest's transaction still waiting in the mempool (its pending nonce ahead of the latest). False when unknown. */
+async function guestTxPending(player: string): Promise<boolean> {
+  if (guestAccount()?.toLowerCase() !== player.toLowerCase()) return false;
+  try {
+    const [pending, latest] = await Promise.all([
+      withRead((p) => p.getTransactionCount(player, "pending")),
+      withRead((p) => p.getTransactionCount(player, "latest")),
+    ]);
+    return pending > latest;
+  } catch {
+    return false;
+  }
+}
+const MEMPOOL_POLL_MS = 6_000;
+const MEMPOOL_TRIES = 20;
 
 /** Marks the record's decryption steps (driven by the Arena). */
 export function markBattle(battleId: number, phase: "decrypting" | "done") {
@@ -190,7 +248,14 @@ export async function resumeBattle(): Promise<void> {
     }
     if (r.action.phase === "awaiting-signature" && !r.action.txHash) {
       note(true, "Looking on-chain for a battle sent while the page was reloading…");
-      const found = (await findBattlesOf(r.creatureId, r.fromBlock)).at(-1);
+      let found = (await findBattlesOf(r.creatureId, r.fromBlock)).at(-1);
+      // a guest's battle broadcast just before the reload waits in the mempool: not "interrupted" while it is there
+      // (a "Try again" would send a second battle); look again until it is mined (bounded)
+      for (let k = 0; !found && k < MEMPOOL_TRIES; k++) {
+        if (!(await guestTxPending(r.player))) break;
+        await sleep(MEMPOOL_POLL_MS);
+        found = (await findBattlesOf(r.creatureId, r.fromBlock)).at(-1);
+      }
       if (found) patch((x) => ({ ...x, action: advance(x.action, "sent", { txHash: found.txHash }) }));
       else {
         patch((x) => ({

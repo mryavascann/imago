@@ -14,7 +14,7 @@ import { FheStatus } from "../../components/game/FheStatus";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { usePrefersReducedMotion } from "../../components/game/motion";
 import { Sprite, useManifest } from "../../components/Sprite";
-import { battleFlow } from "../../game/battleFlow";
+import { battleFlow, recordFor } from "../../game/battleFlow";
 import { armedFor } from "../../game/model/armed";
 import { artOf, isFirstGame } from "../../game/model/career";
 import { DISCLAIMER } from "../../game/model/disclaimer";
@@ -29,7 +29,7 @@ import { useStore } from "../../lib/store";
 import { playHover, playSound, usePanelSound } from "../../sound";
 import { isTerminal } from "../../tx/status";
 import { GuestChoice, GuestWaiting } from "../../components/game/GuestChoice";
-import { guestBusy, guestStore, useGuestGate } from "../../wallet/guest";
+import { guestBusy, guestEntryOpen, guestStore, useGuestGate } from "../../wallet/guest";
 
 const NAMES: Record<Place, string> = { nest: "Nest", arena: "Arena", lab: "Lab", notes: "Notes", hall: "Hall", rankedGate: "Ranked" };
 const PLACES: Place[] = ["nest", "arena", "lab", "notes", "hall", "rankedGate"];
@@ -67,7 +67,8 @@ export function Village() {
 
   const rows = mine.data ?? [];
   const current = inPlay(rows)[0] ?? null;
-  const inFlight = !!flow.record && !flow.record.battleId && !isTerminal(flow.record.action.phase);
+  const own = recordFor(flow.record, wallet?.account);
+  const inFlight = !!own && !own.battleId && !isTerminal(own.action.phase);
   const newCards = finished(rows).filter((r) => !seen.cards.includes(r.c.id)).length;
   const view = villageView({
     connected: !!wallet,
@@ -80,7 +81,7 @@ export function Village() {
   // no wallet and guest play open: the first game starts as a guest ("Connect wallet" beside it)
   const gate = useGuestGate();
   const guest = useStore(guestStore);
-  const offerGuest = !wallet && !!gate?.open && view.cta.place === "nest";
+  const offerGuest = !wallet && guestEntryOpen(gate) && view.cta.place === "nest";
   // the Nest opens the first game's intro once the wallet (guest or connected) is ready
   const toFirstGame = () => navigate("/nest", { state: { startFirstGame: true }, viewTransition: true });
 

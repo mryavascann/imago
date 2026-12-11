@@ -34,6 +34,18 @@ export async function readGate(fetchFn: Fetch = (u, i) => fetch(u, i), timeoutMs
   }
 }
 
+/** Gaps before the gate is read again after an "unavailable" answer (a few tries, growing gaps, then it stays). */
+export const GATE_RETRY_MS = [3_000, 8_000, 20_000] as const;
+
+/**
+ * When to read the gate again after `gate` (the `attempt`-th retry, from 0): only "unavailable" (no answer, or the
+ * endpoint could not reach the chain) is network trouble worth another read; a real "closed" answer stays.
+ */
+export function gateRetryDelay(gate: Gate, attempt: number): number | null {
+  if (gate.open || gate.reason !== "unavailable") return null;
+  return GATE_RETRY_MS[attempt] ?? null;
+}
+
 /** Asks the endpoint to send test gas to `address` (the only thing sent). */
 export async function askDrip(address: string, fetchFn: Fetch = (u, i) => fetch(u, i), timeoutMs = 45_000): Promise<Drip> {
   try {
@@ -155,7 +167,13 @@ export type TopUpDeps = {
  * top-up and not enough for this transaction (the caller shows the closed sentence).
  */
 export async function topUpIfLow(need: bigint, baseFee: bigint, d: TopUpDeps): Promise<"enough" | "topped" | "short"> {
-  const before = await d.balance();
+  // a failed read cannot tell: go on (the transaction then pays or fails as it would without this check)
+  let before: bigint;
+  try {
+    before = await d.balance();
+  } catch {
+    return "enough";
+  }
   const pays = before >= need;
   if (!isLow(before, baseFee) && pays) return "enough";
   const fallback = pays ? "enough" : "short";

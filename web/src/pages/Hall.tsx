@@ -19,6 +19,11 @@ export type WatchData = { careers: WatchCareer[]; best: WatchCareer | null; head
 
 let cached: WatchData | null = null;
 
+/** Forget the events read this visit (after a publish): the Hall reads them again on its next visit. */
+export function invalidateWatchData() {
+  cached = null;
+}
+
 /** The game's events read once per visit (Hall and Replays share them); "Read new blocks" reads again. */
 export function useWatchData(): Async<WatchData> & { progress: ScanProgress | null } {
   const [progress, setProgress] = useState<ScanProgress | null>(null);

@@ -88,11 +88,20 @@ export function pendingSlot<T>(name: string, version: number, storage: KV | unde
         return null;
       }
     },
+    // storage full or blocked: the record lives on in memory (the chain stays the source of truth)
     save(data: T) {
-      storage?.setItem(key, JSON.stringify({ v: version, data }, replacer));
+      try {
+        storage?.setItem(key, JSON.stringify({ v: version, data }, replacer));
+      } catch {
+        /* not persisted */
+      }
     },
     clear() {
-      storage?.removeItem(key);
+      try {
+        storage?.removeItem(key);
+      } catch {
+        /* not persisted */
+      }
     },
   };
 }

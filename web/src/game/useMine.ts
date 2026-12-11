@@ -36,11 +36,14 @@ export function useMine(account: string | undefined): Async<Row[]> {
 /** Whether the wallet can still start its first game (true without a wallet: a newcomer is shown the first game). */
 export function useFirstGameOpen(account: string | undefined): Async<boolean> & { known: boolean } {
   const a = useAsync(async () => {
-    if (!account) return true;
+    if (!account) return { account, open: true };
     const open = await readFirstGameOpen(account as `0x${string}`);
     lastFirst.set(account.toLowerCase(), open);
-    return open;
+    return { account, open };
   }, [account]);
+  // the answer of THIS account only (useAsync keeps the previous account's answer while a new read runs or fails)
+  const fresh = a.data && a.data.account === account ? a.data.open : undefined;
   const cached = account ? lastFirst.get(account.toLowerCase()) : true;
-  return { ...a, data: a.data ?? cached, known: a.data !== undefined || cached !== undefined };
+  const data = fresh ?? cached;
+  return { ...a, data, known: data !== undefined };
 }

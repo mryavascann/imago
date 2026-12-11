@@ -22,6 +22,13 @@ const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.
 /** One public decryption request (≤ 50 handles), with its own timeout. */
 const timedPublic = (handles: Hex[]) => withTimeout(decryptPublic(handles), PUBLIC_DECRYPT.requestTimeoutMs, "Public decryption request");
 const timedPublicClear = (handles: Hex[]) => withTimeout(decryptPublicClear(handles), PUBLIC_DECRYPT.requestTimeoutMs, "Public decryption request");
+/**
+ * One private decryption request, with its own timeout. Longer than the retry window: the first request may wait for
+ * the wallet's permit signature, and a first request that times out is not repeated (no second wallet prompt).
+ */
+const PRIVATE_REQUEST_TIMEOUT_MS = 120_000;
+const timedPrivate = (w: ConnectedWallet, handles: Hex[]) =>
+  withTimeout(decryptPrivate(w.ethereum, handles.map((x) => ({ handle: x, contractAddress: GAME }))), PRIVATE_REQUEST_TIMEOUT_MS, "Private decryption request");
 
 /**
  * Public decryption (with KMS proof) of a battle's settlement handles. Retries through the relayer's propagation
@@ -62,10 +69,7 @@ export async function getOwnView(
   const cached = viewCache.get(h.battleId, role);
   if (cached) return cached;
   const handles = viewHandles(h, role);
-  const res = await withDecryptRetry(
-    () => decryptPrivate(w.ethereum, handles.map((x) => ({ handle: x, contractAddress: GAME }))),
-    { onAttemptFailed: opts.onAttempt, signal: opts.signal },
-  );
+  const res = await withDecryptRetry(() => timedPrivate(w, handles), { onAttemptFailed: opts.onAttempt, signal: opts.signal });
   const [shared, own] = handles.map((x) => {
     const v = pickClear(res.value, x);
     if (v === undefined) throw new Error(`The relayer returned no value for ${x.slice(0, 10)}…`);

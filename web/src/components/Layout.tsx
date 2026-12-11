@@ -10,7 +10,7 @@ import { ART_BASE, FAUCET_URL, addressUrl } from "../config";
 import { sceneFor, type Scene } from "../game/model/scene";
 import { useStore } from "../lib/store";
 import { connect, disconnect, isGuest, isSepolia, switchToSepolia, walletStore } from "../wallet/wallet";
-import { guestBusy, guestStore, startGuest, useGuestGate } from "../wallet/guest";
+import { guestBusy, guestEntryOpen, guestStore, startGuest, useGuestGate } from "../wallet/guest";
 import { GuestClosed, GuestWaiting } from "./game/GuestChoice";
 import { DrawnIcon, DrawnPart } from "./game/drawn";
 import { motionToggle, setReducedMotion, usePrefersReducedMotion, useSystemReducedMotion } from "./game/motion";
@@ -288,7 +288,7 @@ export function WalletButton() {
       </button>
       {open && (
         <div className="menu panel slim pop-in" role="menu">
-          {gate?.open && (
+          {guestEntryOpen(gate) && (
             <button
               className="menu-item guest-item"
               onClick={() => {

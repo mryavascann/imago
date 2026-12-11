@@ -62,4 +62,13 @@ describe("pendingSlot", () => {
     kv.setItem("imago:pending:x", "{not json");
     expect(pendingSlot("x", 1, kv).load()).toBeNull();
   });
+
+  it("storage full or blocked: save and clear do not throw (the flow still ends its busy state)", () => {
+    const boom = () => {
+      throw new DOMException("QuotaExceededError");
+    };
+    const slot = pendingSlot<{ a: number }>("full", 1, { getItem: () => null, setItem: boom, removeItem: boom });
+    expect(() => slot.save({ a: 1 })).not.toThrow();
+    expect(() => slot.clear()).not.toThrow();
+  });
 });

@@ -1,7 +1,7 @@
 // Guest play: the gas endpoint's answers, the start flow (gate -> key -> gas -> funded) and the words a guest reads
 // where a real wallet would be asked to confirm.
 import { describe, expect, it, vi } from "vitest";
-import { GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT, TOP_UP_GAP_MS, askDrip, dripAmount, isLow, readGate, runGuestStart, topUpIfLow, walletWords, type Drip, type Gate } from "./guestFlow";
+import { GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT, TOP_UP_GAP_MS, askDrip, dripAmount, gateRetryDelay, isLow, readGate, runGuestStart, topUpIfLow, walletWords, type Drip, type Gate } from "./guestFlow";
 
 describe("topping a low guest up (GuestGasV2)", () => {
   const MIN = 300_000_000_000_000n;
@@ -44,6 +44,12 @@ describe("topping a low guest up (GuestGasV2)", () => {
     expect(h.asked).toHaveLength(1);
     expect(h.funded()).toBe(1);
     expect(h.phases).toEqual(["funding", "idle"]);
+  });
+
+  it("a failed first balance read does not fail the player's transaction: it goes on (cannot tell)", async () => {
+    const h = deps({ balance: vi.fn(async () => Promise.reject(new Error("rpc down"))) });
+    expect(await topUpIfLow(10n ** 12n, 26_000n, h.d)).toBe("enough");
+    expect(h.d.drip).not.toHaveBeenCalled();
   });
 
   it("a guest that is not low and can pay goes straight on (no request)", async () => {
@@ -96,6 +102,19 @@ describe("the gas endpoint, read by the app", () => {
     expect((await readGate(async () => new Response("nope", { status: 404 }))).open).toBe(false);
     expect((await readGate(async () => Promise.reject(new TypeError("Failed to fetch")))).open).toBe(false);
     expect((await readGate(async () => json({ open: "yes" }))).open).toBe(false);
+  });
+
+  it("an 'unavailable' answer (network trouble) is read again a few times with growing gaps; a real 'closed' answer stays", () => {
+    const unavailable = { open: false, reason: "unavailable" };
+    const delays = [0, 1, 2, 3, 4, 5].map((k) => gateRetryDelay(unavailable, k));
+    const tries = delays.filter((x): x is number => x !== null);
+    expect(tries.length).toBeGreaterThanOrEqual(2);
+    expect(tries.length).toBeLessThanOrEqual(5);
+    for (let k = 1; k < tries.length; k++) expect(tries[k]!).toBeGreaterThan(tries[k - 1]!);
+    expect(delays.at(-1)).toBeNull();
+    expect(gateRetryDelay({ open: false, reason: "not configured" }, 0)).toBeNull();
+    expect(gateRetryDelay({ open: false, reason: "daily cap reached" }, 0)).toBeNull();
+    expect(gateRetryDelay({ open: true, reason: "ok" }, 0)).toBeNull();
   });
 
   it("asks for gas with the address and nothing else", async () => {

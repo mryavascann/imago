@@ -326,6 +326,8 @@ export async function getContractLogs(address: Hex, iface: Interface, event: str
       }
       if (last) break;
       from = (to as number) + 1;
+      // a few hiccups spread over a long scan are not one failing window
+      hiccups = 0;
     } catch (err) {
       if (++hiccups <= 4) {
         if (step > 500 && /range|limit|too many|exceed|10000|response size/i.test(String((err as Error)?.message))) step = Math.floor(step / 5);

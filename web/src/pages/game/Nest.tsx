@@ -26,19 +26,19 @@ import { Sprite, Still, useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { preloadFhe } from "../../fhe/sdk";
 import { verifiedCache } from "../../game/cache";
-import { battleFlow } from "../../game/battleFlow";
+import { battleFlow, recordFor } from "../../game/battleFlow";
 import { noteCreatedId, readPoolCounts, readStock, readTotals } from "../../game/chain";
 import { rowState, type Row } from "../../game/myCreatures";
 import { invalidateMine, useFirstGameOpen, useMine } from "../../game/useMine";
 import { useAsync, useInterval, useTx } from "../../game/hooks";
-import { artOf, creatureLabel, FLED_TEXT, formatX2, freePlayHatchOpen, isFirstGame } from "../../game/model/career";
+import { artOf, creatureLabel, FLED_TEXT, formatX2, freePlayHatchOpen, isFirstGame, nestHatchKind } from "../../game/model/career";
 import { receiptEvents } from "../../game/tx";
 import { CLASS_LABEL, LIFESPAN, MODE_FIRST_GAME, MODE_FREE } from "../../game/types";
 import { useStore } from "../../lib/store";
 import { usePanelSound } from "../../sound";
 import { isTerminal } from "../../tx/status";
 import { GuestChoice, GuestWaiting } from "../../components/game/GuestChoice";
-import { guestBusy, guestStore, useGuestGate } from "../../wallet/guest";
+import { guestBusy, guestEntryOpen, guestStore, useGuestGate } from "../../wallet/guest";
 import { walletWords } from "../../wallet/guestFlow";
 import { isGuest } from "../../wallet/wallet";
 
@@ -83,12 +83,21 @@ export function Nest() {
     if (firstOpen.data === true) setIntro(true);
   }, [startAfterConnect, wallet, firstOpen.data]);
 
-  const inFlight = flow.record && !flow.record.battleId && !isTerminal(flow.record.action.phase) ? flow.record : null;
+  // a record of another account (started in this browser before a wallet switch) is not this player's battle
+  const own = recordFor(flow.record, wallet?.account);
+  const inFlight = own && !own.battleId && !isTerminal(own.action.phase) ? own : null;
   const active = (mine.data ?? []).filter((r) => r.c.status === "active" && !r.c.seed);
   const album = (mine.data ?? []).filter((r) => r.c.status !== "active" || r.c.seed);
   const [current, ...others] = active;
-  // no wallet yet: a newcomer is shown the first game (the wallet's own answer decides once it is connected)
-  const firstGame = !wallet || firstOpen.data === true;
+  // no wallet yet: a newcomer is shown the first game (the wallet's own answer decides once it is connected). While
+  // the answer is unknown (a failed read) the first game is still what is shown (as the village does), never the
+  // free-play hatch: pressing it waits for the answer and the intro opens once it says "open"
+  const hatchKind = nestHatchKind(!!wallet, firstOpen.data);
+  const firstGame = hatchKind !== "free-play";
+  const firstUnknown = hatchKind === "unknown";
+  // the broken egg shows for a moment before the first battle's screen (not after leaving the Nest)
+  const toSetup = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(toSetup.current), []);
 
   const onHatch = async (mode: number) => {
     if (!wallet) return;
@@ -104,7 +113,7 @@ export function Nest() {
     pool.reload();
     firstOpen.reload();
     // let the broken egg show for a moment before the first battle's screen
-    if (ev) setTimeout(() => navigate(`/setup/${Number(ev.id)}`, { viewTransition: true }), 2600);
+    if (ev) toSetup.current = setTimeout(() => navigate(`/setup/${Number(ev.id)}`, { viewTransition: true }), 2600);
   };
   const noRivals = hatch.error?.code === "NoRivals";
   // the egg follows the hatch transaction: whole while signing, cracking once sent, broken when confirmed
@@ -122,12 +131,20 @@ export function Nest() {
   const hatchButton = (primary: boolean) =>
     primary && guestBusy(guest.phase) ? (
       <GuestWaiting />
-    ) : !wallet && gate?.open ? (
+    ) : !wallet && guestEntryOpen(gate) ? (
       <GuestChoice label="Start your first game" primaryClass={primary ? "primary big" : ""} onReady={() => setStartAfterConnect(true)} onConnect={() => setStartAfterConnect(true)} />
     ) : !wallet ? (
       <ConnectButton label="Connect wallet to start" className={primary ? "primary big" : ""} onChoose={() => setStartAfterConnect(true)} />
     ) : firstGame ? (
-      <button className={primary ? "primary big" : ""} disabled={!ready || hatch.busy} onClick={() => setIntro(true)}>
+      <button
+        className={primary ? "primary big" : ""}
+        disabled={!ready || hatch.busy || (firstUnknown && firstOpen.loading)}
+        onClick={() => {
+          if (!firstUnknown) return setIntro(true);
+          setStartAfterConnect(true);
+          firstOpen.reload();
+        }}
+      >
         {hatch.busy ? "Hatching…" : "Start your first game"}
       </button>
     ) : (
@@ -269,10 +286,11 @@ export function Nest() {
       </div>
 
       {/* the transaction and its problems, over the scene */}
-      {!!(hatch.status || hatch.error || (wallet && !ready) || (wallet && mine.error)) && !intro && (
+      {!!(hatch.status || hatch.error || (wallet && !ready) || (wallet && mine.error) || (firstUnknown && firstOpen.error)) && !intro && (
         <div className="nest-status">
           {wallet && <WalletHint action="hatch an egg" />}
           {wallet && mine.error ? <ErrorBox error={mine.error} onRetry={mine.reload} /> : null}
+          {firstUnknown && firstOpen.error ? <ErrorBox error={firstOpen.error} onRetry={firstOpen.reload} /> : null}
           {hatch.status && !noRivals && <StatusBar title="Hatch" status={hatch.status} first="awaiting-signature" withDecrypt={false} />}
           {noRivals && (
             <div className="notice">
@@ -294,7 +312,7 @@ export function Nest() {
         </div>
       ) : null}
 
-      {intro && firstGame && !hatching && (
+      {intro && hatchKind === "first-game" && !hatching && (
         <div className="nest-overlay" role="presentation">
           <TutorialIntro onDone={() => void onHatch(MODE_FIRST_GAME)} />
         </div>

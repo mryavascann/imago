@@ -16,7 +16,7 @@ import { NatureButton } from "../../components/game/NatureButton";
 import { NatureGuide } from "../../components/game/NatureGuide";
 import { PoppedSequence, PoppedStamp } from "../../components/game/Popped";
 import { StatusBar } from "../../components/StatusBar";
-import { battleFlow, failBattle, markBattle, resumeBattle } from "../../game/battleFlow";
+import { battleFlow, failBattle, markBattle, recordFor, resumeBattle } from "../../game/battleFlow";
 import { setupCache } from "../../game/cache";
 import { findBattleTx, isZeroHandle, readBattle, readBattleHandles, readCreature, readWhen } from "../../game/chain";
 import { getOwnView, getSettlement, publicNumbers } from "../../game/decrypt";
@@ -55,10 +55,12 @@ export function Arena() {
 function PendingArena() {
   const flow = useStore(battleFlow);
   const navigate = useNavigate();
-  const r = flow.record;
+  const { wallet } = useWalletReady();
+  // a record of another account (started in this browser before a wallet switch) is not followed here
+  const r = recordFor(flow.record, wallet?.account);
   const words = walletWords(useIsGuest());
   useEffect(() => {
-    void resumeBattle();
+    if (r) void resumeBattle();
   }, [r?.id, r?.action.phase, flow.busy]);
   useEffect(() => {
     if (r?.battleId) navigate(`/arena/${r.battleId}`, { replace: true });
@@ -130,6 +132,8 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
   const account = wallet?.account.toLowerCase();
   const [introSeen, setIntroSeen] = useState(false);
   const [after, setAfter] = useState(false);
+  // the owner's signs could not be decrypted but the public result is known: the result and the next step anyway
+  const [skipped, setSkipped] = useState(false);
   const role: Role | "spectator" = account === c.owner.toLowerCase() ? "challenger" : account === d.owner.toLowerCase() ? "defender" : "spectator";
 
   // ---- public result (winner, validity, evolution bits): from chain once settled, else the public decryption
@@ -262,6 +266,35 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
   const title = role === "challenger" ? `Battle ${b.battleNo} of ${LIFESPAN}` : role === "defender" ? `A defence of #${d.id}` : `Battle #${b.id}`;
   const ready = !!script && won !== null;
   const showIntro = ready && b.evolved && !!evo && !introSeen;
+  const canSkip = role === "challenger" && !!privErr && won !== null;
+  const afterOverlay = (
+    <div className="after-overlay scene-enter">
+      <div className="after-card panel">
+        {skipped && myWin !== null && <p>{myWin ? "Your creature won this battle." : "Your creature lost this battle."}</p>}
+        {b.autoEvolve && <p className="notice">Your two end-of-life guesses are sealed into this battle. The evolution is applied when you finish the first game.</p>}
+        {rivalPopped && <PoppedSequence creature={rival.art.ref} look={rival.art.look} name={`Creature #${rival.id}`} />}
+        {ownPopped && <PoppedSequence creature={challengerArt.ref} look={challengerArt.look} name={`Your creature #${c.id}`} />}
+        {ownPopped && <PoppedStamp />}
+        <AfterBattle
+          c={c}
+          b={b}
+          settlement={settlement}
+          projected={projected}
+          careerOver={careerOver}
+          fled={fled}
+          reload={reload}
+          onBack={() => (skipped ? setSkipped(false) : setAfter(false))}
+        />
+      </div>
+    </div>
+  );
+
+  if (!ready && skipped && canSkip)
+    return (
+      <BattleScene arena={b.arena} title={title}>
+        {afterOverlay}
+      </BattleScene>
+    );
 
   if (!ready)
     return (
@@ -275,6 +308,16 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
           {handles.error && !handles.data ? <ErrorBox error={handles.error} onRetry={handles.reload} /> : null}
           {role !== "spectator" && handles.data && !view && !privErr && <Waiting text={privNote} />}
           {privErr ? <ErrorBox error={privErr} onRetry={() => setPrivTry((t) => t + 1)} /> : null}
+          {canSkip && (
+            <button
+              onClick={() => {
+                markBattleWatched(b.id);
+                setSkipped(true);
+              }}
+            >
+              Skip to the result
+            </button>
+          )}
           {role === "spectator" && (
             <>
               <p className="muted">Only the two owners can decrypt the signs of this battle; everyone can read the winner.</p>
@@ -328,17 +371,7 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
           )}
         </BattlePlayback>
       )}
-      {after && role === "challenger" && (
-        <div className="after-overlay scene-enter">
-          <div className="after-card panel">
-            {b.autoEvolve && <p className="notice">Your two end-of-life guesses are sealed into this battle. The evolution is applied when you finish the first game.</p>}
-            {rivalPopped && <PoppedSequence creature={rival.art.ref} look={rival.art.look} name={`Creature #${rival.id}`} />}
-            {ownPopped && <PoppedSequence creature={challengerArt.ref} look={challengerArt.look} name={`Your creature #${c.id}`} />}
-            {ownPopped && <PoppedStamp />}
-            <AfterBattle c={c} b={b} settlement={settlement} projected={projected} careerOver={careerOver} fled={fled} reload={reload} onBack={() => setAfter(false)} />
-          </div>
-        </div>
-      )}
+      {after && role === "challenger" && afterOverlay}
     </BattleScene>
   );
 }

@@ -27,6 +27,7 @@ import { markCardSeen } from "../../game/localState";
 import { artOf, careerOverEyebrow, FLED_TEXT, formatX2, heartsView, isFirstGame, lossesOf } from "../../game/model/career";
 import { summarize } from "../../game/model/verify";
 import { verifyCareer, type BattleRow, type Verification } from "../../game/verifyFlow";
+import { invalidateWatchData } from "../Hall";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature, type EndReason } from "../../game/types";
 
 const END_TEXT: Record<EndReason, string> = {
@@ -695,6 +696,7 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
       if (!(await tx.run(wallet, "publish", [x.creatureIds, x.battleIds, x.cleartexts, x.proof]))) return;
       setDone(k + 1);
     }
+    invalidateWatchData();
     onPublished();
   };
   return (

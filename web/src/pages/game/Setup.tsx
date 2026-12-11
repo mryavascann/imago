@@ -23,7 +23,7 @@ import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { FheStatus, useFheView } from "../../components/game/FheStatus";
 import { grantPermit, hasPermit } from "../../fhe/api";
-import { battleFlow, startBattle } from "../../game/battleFlow";
+import { battleFlow, recordFor, startBattle } from "../../game/battleFlow";
 import { readCreature, readPendingBattle } from "../../game/chain";
 import { getSettlement } from "../../game/decrypt";
 import { GAME } from "../../game/deployment";
@@ -208,11 +208,20 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const record = flow.record && flow.record.creatureId === c.id ? flow.record : null;
   const recordFailed = record && record.action.phase === "failed" && !record.battleId ? record : null;
   const inFlight = record && !record.battleId && !isTerminal(record.action.phase) ? record : null;
+  // a record left in flight by a closed tab (encrypting or signing, no hash): the Arena's pending page resumes it
+  const interrupted = !!inFlight && !flow.busy && !inFlight.action.txHash && !!recordFor(inFlight, wallet?.account) && !!wallet;
   useEffect(() => {
     // the battle scene follows the transaction from the first step (encrypting), so nothing waits below the fold
     if (record && flow.busy && !isTerminal(record.action.phase) && !record.battleId) navigate("/arena/pending", { viewTransition: true });
     else if (record?.action.txHash && !isTerminal(record.action.phase) && !record.battleId) navigate("/arena/pending");
-  }, [record?.action.txHash, record?.action.phase, record?.battleId, flow.busy, navigate]);
+    else if (interrupted) navigate("/arena/pending");
+  }, [record?.action.txHash, record?.action.phase, record?.battleId, flow.busy, navigate, interrupted]);
+  // a battle refused by the contract (a rival that left, a career already over): read the creature again
+  const failedCode = recordFailed?.explained?.code;
+  useEffect(() => {
+    if (failedCode) reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recordFailed?.id, failedCode]);
 
   // the ranked season: the last ten minutes' warning, and the lock while an ended season's ticket waits to be counted
   const season = useSeasonBattle(c.id, isOwner, reload);
@@ -448,7 +457,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
           {(inFlight || recordFailed) && record && <StatusBar title="Battle" status={record.action} detail={flow.note} />}
           {recordFailed && (
             <ErrorBox
-              error={explainError(new Error(recordFailed.action.error ?? "Failed."))}
+              error={recordFailed.explained ?? explainError(new Error(recordFailed.action.error ?? "Failed."))}
               retryLabel={recordFailed.sealed ? "Try again (same sealed setup)" : "Try again"}
               onRetry={() => void onSubmit()}
             />

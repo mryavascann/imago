@@ -277,6 +277,16 @@ export function pendingState(c: Pick<Creature, "battlesPlayed"> & Partial<Pick<C
 }
 
 /**
+ * What the Nest's hatch button starts: the first game (no wallet yet, or the wallet's first game is open), free play
+ * (the chain said the first game is used), or nothing yet ("unknown": the answer could not be read; a free-play hatch
+ * here would spend the wallet's first game for good).
+ */
+export function nestHatchKind(connected: boolean, firstGameOpen: boolean | undefined): "first-game" | "free-play" | "unknown" {
+  if (!connected || firstGameOpen === true) return "first-game";
+  return firstGameOpen === false ? "free-play" : "unknown";
+}
+
+/**
  * Whether the Nest offers free-play hatching beside the creature in play: only once the wallet's first game is over
  * (no first game left to start, and the first game's creature no longer active).
  */

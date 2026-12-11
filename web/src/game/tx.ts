@@ -57,8 +57,8 @@ export async function sendPrepared(w: ConnectedWallet, p: PreparedTx): Promise<s
 }
 
 /** Waits for the receipt; a reverted transaction becomes an error. */
-export async function confirm(hash: string): Promise<TransactionReceipt> {
-  const receipt = await waitForReceipt(hash);
+export async function confirm(hash: string, opts: { signal?: AbortSignal } = {}): Promise<TransactionReceipt> {
+  const receipt = await waitForReceipt(hash, { signal: opts.signal });
   void refreshBalance();
   if (receipt.status !== 1) throw new Error(`The transaction reverted in block ${receipt.blockNumber}.`);
   return receipt;

@@ -91,14 +91,15 @@ const vault = (cfg: SeasonConfig, fn: string, args: unknown[] = []) => readContr
 // ---- the chain's clock ------------------------------------------------------------------------------------------------
 
 const nowSec = () => Math.floor(Date.now() / 1000);
-/** Seconds the chain's clock (the latest block's timestamp, the vault's `block.timestamp`) is behind this device's. */
+/** Seconds the chain's clock (the latest block's timestamp, the vault's `block.timestamp`) is behind this device's (negative: ahead). */
 let chainLag = 0;
 /** Unix time by the chain's clock (as of the last `syncChainClock`). */
 export const chainNow = () => nowSec() - chainLag;
 /** Reads the latest block and sets the chain's clock from its timestamp. */
 export async function syncChainClock(): Promise<number> {
   const block = await withRead((p) => p.getBlock("latest"));
-  if (block) chainLag = Math.max(0, nowSec() - block.timestamp);
+  // negative when this device's clock is behind the chain: chainNow() still follows the latest block
+  if (block) chainLag = nowSec() - block.timestamp;
   return chainNow();
 }
 
