@@ -21,6 +21,20 @@ export const RPC_URLS: readonly string[] = list(env.VITE_RPC_URLS).length
       "https://sepolia.gateway.tenderly.co",
     ];
 
+function devLogRpcs(): string[] | null {
+  if (typeof window === "undefined") return null;
+  const key = "imago:logrpc-override";
+  try {
+    const q = new URLSearchParams(window.location.search).get("logrpc");
+    if (q === "off") sessionStorage.removeItem(key);
+    else if (q && list(q).length) sessionStorage.setItem(key, q);
+    const v = list(sessionStorage.getItem(key) ?? undefined);
+    return v.length ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Public keyless Sepolia RPCs asked for event logs, in order (chain/logRead.ts). The first serves the whole history in
  * one request; the next two serve it in windows (10,000 and 500 blocks); the read RPCs come last (the first of them
@@ -28,9 +42,12 @@ export const RPC_URLS: readonly string[] = list(env.VITE_RPC_URLS).length
  */
 export const LOG_RPC_URLS: readonly string[] = [
   ...new Set(
-    list(env.VITE_LOG_RPC_URLS).length
+    // DEV builds only: `?logrpc=<url,url>` replaces the list for this tab (kept in sessionStorage), `?logrpc=off`
+    // forgets it; e.g. the pruning node alone, to see the site's saved copy of the events at work
+    (import.meta.env.DEV ? devLogRpcs() : null) ??
+    (list(env.VITE_LOG_RPC_URLS).length
       ? list(env.VITE_LOG_RPC_URLS)
-      : ["https://sepolia.gateway.tenderly.co", "https://11155111.rpc.thirdweb.com", "https://rpc.sentio.xyz/sepolia", ...RPC_URLS],
+      : ["https://sepolia.gateway.tenderly.co", "https://11155111.rpc.thirdweb.com", "https://rpc.sentio.xyz/sepolia", ...RPC_URLS]),
   ),
 ];
 

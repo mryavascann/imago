@@ -4,7 +4,7 @@
 // verification and every battle replayed). Ranked seasons are "Coming next" and not shown here.
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { CreatureStill, ErrorBox, Waiting, useArtName, useWalletReady } from "../components/game/bits";
+import { CopyNote, CreatureStill, ErrorBox, Waiting, useArtName, useWalletReady } from "../components/game/bits";
 import { ClassStamp, DrawnIcon, DrawnPart } from "../components/game/drawn";
 import { uiUrl, useUi } from "../art/ui";
 import { useAsync, type Async } from "../game/hooks";
@@ -15,7 +15,7 @@ import { scanWatchEvents, type ScanProgress } from "../game/watchData";
 import { Watch } from "./Watch";
 import { SEASON } from "../game/season/config";
 
-export type WatchData = { careers: WatchCareer[]; best: WatchCareer | null; head: number };
+export type WatchData = { careers: WatchCareer[]; best: WatchCareer | null; head: number; /** the saved copy's last block when it was used */ copyTo: number | null };
 
 let cached: WatchData | null = null;
 
@@ -32,7 +32,7 @@ export function useWatchData(): Async<WatchData> & { progress: ScanProgress | nu
     if (cached && fresh === 0) return cached;
     const scan = await scanWatchEvents(setProgress);
     const careers = careersFromEvents(scan.events);
-    cached = { careers, best: showcase(careers), head: scan.head };
+    cached = { careers, best: showcase(careers), head: scan.head, copyTo: scan.copyTo };
     return cached;
   }, [fresh]);
   return { ...a, reload: () => setFresh((n) => n + 1), progress };
@@ -116,6 +116,7 @@ function Ranking({ data }: { data: ReturnType<typeof useWatchData> }) {
         Finished careers whose six battles were all recomputed in your browser from published chain data and matched the chain. Ranked by career score (wins
         + card); on a tie, the career that finished first ranks higher.
       </p>
+      {data.data.copyTo !== null && <CopyNote toBlock={data.data.copyTo} />}
       <div className="row filter-row" role="group" aria-label="Mode">
         {FILTERS.map(([f, label]) => (
           <button key={f} className={filter === f ? "on" : ""} aria-pressed={filter === f} onClick={() => setFilter(f)}>

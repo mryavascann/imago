@@ -2,7 +2,7 @@
 // and, after retirement, the browser's recomputation of each battle from the publicly revealed values.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { BackToNest, ErrorBox, Waiting, useArtName, useWalletReady } from "../../components/game/bits";
+import { BackToNest, CopyNote, ErrorBox, Waiting, useArtName, useWalletReady } from "../../components/game/bits";
 import { GameNav, type NextStep } from "../../components/game/GameNav";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { PoppedStamp } from "../../components/game/Popped";
@@ -305,6 +305,7 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
               </li>
             </ol>
             {v.error ? <ErrorBox error={v.error} onRetry={v.reload} /> : null}
+            {v.data && allChecked && v.data.copyTo != null && <CopyNote toBlock={v.data.copyTo} />}
             {v.data && allChecked && !v.data.published && !evidence && (
               <p className="publish-hint pop-in">
                 <strong>Put it in the Hall:</strong> publish the proof on-chain (one optional transaction), then anyone can verify this career from chain data
@@ -352,11 +353,12 @@ function Evidence({ data, onPublished, onChanged }: { data: Verification; onPubl
       <p className="muted">
         Every battle is recomputed in your browser with the game's rule module from the values the chain made public, and compared with the winner the
         chain recorded.{" "}
-        {data.source === "events"
-          ? "All values come from the contract's publication events: chain data alone."
-          : "The revealed values were read by public decryption (with the KMS proof the contract checks)."}
+        {data.source !== "events"
+          ? "The revealed values were read by public decryption (with the KMS proof the contract checks)."
+          : data.copyTo == null && "All values come from the contract's publication events: chain data alone."}
         {data.evolution && <> Evolution class {data.evolution.ok ? "matches" : "does NOT match"} the guesses.</>}
       </p>
+      {data.copyTo != null && <CopyNote toBlock={data.copyTo} />}
       <PublishBox v={data} onPublished={onPublished} />
       <div className="table-scroll">
         <table className="kv verify-table stack rows">
@@ -642,10 +644,11 @@ function VerificationPanel({ c, onResult }: { c: Creature; onResult: (r: { verif
       <p className="muted">
         Every battle is recomputed in your browser with the game's rule module from the values the chain made public, and compared with the winner the
         chain recorded.{" "}
-        {v.data.source === "events"
-          ? "All values come from the contract's publication events: chain data alone."
-          : "The revealed values were read by public decryption (with the KMS proof the contract checks)."}
+        {v.data.source !== "events"
+          ? "The revealed values were read by public decryption (with the KMS proof the contract checks)."
+          : v.data.copyTo == null && "All values come from the contract's publication events: chain data alone."}
       </p>
+      {v.data.copyTo != null && <CopyNote toBlock={v.data.copyTo} />}
       <PublishBox v={v.data} onPublished={() => setAfterPublish((n) => n + 1)} />
       <details className="verify-details">
         <summary>Battle by battle: setups, dice and hits</summary>
@@ -686,7 +689,7 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
   if (v.published)
     return (
       <p className="ok-text" data-testid="published">
-        Published on-chain: anyone can verify this career from chain data alone (<Link to="/watch">Replays</Link>).
+        Published on-chain{v.copyTo == null && ": anyone can verify this career from chain data alone"} (<Link to="/watch">Replays</Link>).
       </p>
     );
   const calls = v.publishCalls;

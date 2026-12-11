@@ -6,6 +6,7 @@
 // group writes them on-chain, so anyone can verify the career later from chain data alone.
 import { pickClear, type PublicDecryption } from "../fhe/api";
 import { PUBLIC_DECRYPT } from "../config";
+import { logCopyUsed } from "../chain/logSnapshot";
 import { findBattlesOf, findPublished, readBattle, readCreature, readPublishHandles } from "./chain";
 import { publicProof } from "./decrypt";
 import { sleep } from "../lib/time";
@@ -39,6 +40,8 @@ export type Verification = {
   published: boolean;
   /** Ready-to-send publication of what is not published yet (empty when `published`). */
   publishCalls: PublishCall[];
+  /** Set when some events came from the site's saved copy (chain/logSnapshot.ts): the copy's last block. */
+  copyTo?: number | null;
 };
 
 export const creatureFacts = (c: Creature): CreatureFacts => ({
@@ -73,6 +76,7 @@ export const OPENING_TEXT = "Opening the sealed values: waiting for the decrypti
  */
 export async function verifyCareer(c: Creature, onProgress?: (text: string) => void, { expectPublished = false }: { expectPublished?: boolean } = {}): Promise<Verification> {
   const say = (t: string) => onProgress?.(t);
+  const copyUses = logCopyUsed.get()?.uses ?? 0;
   say("Reading the battles of this career from Sepolia…");
   const ids = c.battles.slice(0, c.battlesPlayed).filter(Boolean);
   const battles = await Promise.all(ids.map((id) => readBattle(id)));
@@ -157,6 +161,7 @@ export async function verifyCareer(c: Creature, onProgress?: (text: string) => v
     source: fromEvents && fromRelayer ? "both" : fromRelayer ? "relayer" : "events",
     published: !fromRelayer,
     publishCalls,
+    copyTo: (logCopyUsed.get()?.uses ?? 0) > copyUses ? logCopyUsed.get()!.toBlock : null,
   };
 }
 

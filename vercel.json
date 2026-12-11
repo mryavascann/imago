@@ -12,7 +12,7 @@
   },
   "rewrites": [
     {
-      "source": "/((?!api/|art/|assets/|licenses/|fhe/).*)",
+      "source": "/((?!api/|art/|assets/|licenses/|fhe/|history/).*)",
       "destination": "/index.html"
     }
   ],

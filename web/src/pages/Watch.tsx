@@ -9,7 +9,7 @@ import { Link, useSearchParams } from "react-router";
 import type { CreatureRef, Element } from "../art/manifest";
 import { BattlePlayback } from "../components/game/arena/BattlePlayback";
 import { EvolutionReveal } from "../components/game/arena/EvolutionReveal";
-import { ErrorBox, Waiting, useArtName } from "../components/game/bits";
+import { CopyNote, ErrorBox, Waiting, useArtName } from "../components/game/bits";
 import { CardFrame } from "../components/game/CardFrame";
 import { ClassStamp, DrawnIcon, DrawnPart, Lock, VerdictMark } from "../components/game/drawn";
 import { useManifest } from "../components/Sprite";
@@ -52,7 +52,7 @@ export function Watch({ data }: { data: ReturnType<typeof useWatchData> }) {
       </section>
     );
 
-  const { careers, best } = data.data;
+  const { careers, best, copyTo } = data.data;
   const published = careers.filter((c) => c.published);
   const selected = careers.find((c) => c.creature.id === selectedId) ?? best;
   const select = (id: number) => setParams({ creature: String(id) });
@@ -62,18 +62,27 @@ export function Watch({ data }: { data: ReturnType<typeof useWatchData> }) {
       <h1 className="page-title">
         <DrawnIcon name="icon-nav-watch" className="title-icon" /> Watch
       </h1>
-      <p className="lead">
-        Finished careers, replayed and checked in your browser. Every value below comes from the contract's events on Sepolia; every battle is recomputed
-        with the game's rule module. No wallet needed.
-      </p>
-      <p className="notice ok" data-testid="no-relayer-note">
-        <Lock open title="Opened" />{" "}
-        <strong>{NO_RELAYER_NOTE}</strong> Contract{" "}
-        <a href={addressUrl(GAME)} target="_blank" rel="noreferrer" className="mono">
-          {GAME}
-        </a>{" "}
-        on Etherscan.
-      </p>
+      {copyTo === null ? (
+        <>
+          <p className="lead">
+            Finished careers, replayed and checked in your browser. Every value below comes from the contract's events on Sepolia; every battle is
+            recomputed with the game's rule module. No wallet needed.
+          </p>
+          <p className="notice ok" data-testid="no-relayer-note">
+            <Lock open title="Opened" />{" "}
+            <strong>{NO_RELAYER_NOTE}</strong> Contract{" "}
+            <a href={addressUrl(GAME)} target="_blank" rel="noreferrer" className="mono">
+              {GAME}
+            </a>{" "}
+            on Etherscan.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="lead">Finished careers, replayed and checked in your browser. Every battle is recomputed with the game's rule module. No wallet needed.</p>
+          <CopyNote toBlock={copyTo} />
+        </>
+      )}
 
       {published.length === 0 ? (
         <div className="card" data-testid="watch-empty">
@@ -92,6 +101,7 @@ export function Watch({ data }: { data: ReturnType<typeof useWatchData> }) {
               career={selected}
               isShowcase={selected === best}
               link={selected.creature.id === link.creature ? link : null}
+              fromCopy={copyTo !== null}
             />
           )}
           <h2>Finished careers</h2>
@@ -155,7 +165,7 @@ function evolvedRef(c: WatchCareer["creature"]): CreatureRef {
   return { kind: "creature", element: (c.element & 3) as Element, path: PATH_OF_AFFINITY[c.guessAffinity] ?? "attack" };
 }
 
-function CareerStory({ career, isShowcase, link }: { career: WatchCareer; isShowcase: boolean; link: WatchLink | null }) {
+function CareerStory({ career, isShowcase, link, fromCopy }: { career: WatchCareer; isShowcase: boolean; link: WatchLink | null; fromCopy: boolean }) {
   const c = career.creature;
   const evoCls = c.evoClass === "none" ? null : c.evoClass;
   const evolved = !!evoCls;
@@ -271,7 +281,7 @@ function CareerStory({ career, isShowcase, link }: { career: WatchCareer; isShow
       <p>
         {career.wins} won of {career.battles.length} · card value {formatX2(c.cardX2)} · score <strong>{formatX2(c.retired?.scoreX2 ?? 0)}</strong>.
       </p>
-      <p className="muted small">{NO_RELAYER_NOTE}</p>
+      {!fromCopy && <p className="muted small">{NO_RELAYER_NOTE}</p>}
     </article>
   );
 }

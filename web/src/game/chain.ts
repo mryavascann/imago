@@ -1,6 +1,7 @@
 // Chain reads of the game contract over the public RPC (never the wallet): views, block-pinned reads and events.
 import { Interface, type Log, type Result } from "ethers";
 import artifact from "../abi/ImagoGame.json";
+import { withLogCopy } from "../chain/logSnapshot";
 import { noteOwnBlock, withLogRead, withRead } from "../chain/rpc";
 import { createStore } from "../lib/store";
 import { sleep } from "../lib/time";
@@ -292,7 +293,7 @@ export async function getContractLogs(address: Hex, iface: Interface, event: str
   const ev = iface.getEvent(event);
   if (!ev) throw new Error(`Unknown event ${event}`);
   const topics = iface.encodeFilterTopics(ev, args);
-  const parse = (log: Log): ParsedLog | null => {
+  const parse = (log: Pick<Log, "topics" | "data" | "transactionHash" | "blockNumber" | "index">): ParsedLog | null => {
     try {
       const p = iface.parseLog({ topics: [...log.topics], data: log.data });
       return p ? { name: p.name, args: p.args, txHash: log.transactionHash, blockNumber: log.blockNumber, logIndex: log.index } : null;
@@ -312,33 +313,39 @@ export async function getContractLogs(address: Hex, iface: Interface, event: str
     }
     chainCatchingUp.set(false);
   }
-  const out: ParsedLog[] = [];
-  let step = 50_000;
-  let hiccups = 0;
-  for (let from = fromBlock; ; ) {
-    // the last window ends at "latest": a load-balanced RPC may answer from a node a block behind `head`
-    const last = from + step - 1 >= head;
-    const to: number | "latest" = last ? "latest" : from + step - 1;
-    try {
-      const logs = await withLogRead((p) => p.getLogs({ address, topics, fromBlock: from, toBlock: to }));
-      for (const l of logs) {
-        const parsed = parse(l);
-        if (parsed) out.push(parsed);
+  /** [start, latest] over the history RPCs, in windows. */
+  const scan = async (start: number): Promise<ParsedLog[]> => {
+    const out: ParsedLog[] = [];
+    if (start > head) return out;
+    let step = 50_000;
+    let hiccups = 0;
+    for (let from = start; ; ) {
+      // the last window ends at "latest": a load-balanced RPC may answer from a node a block behind `head`
+      const last = from + step - 1 >= head;
+      const to: number | "latest" = last ? "latest" : from + step - 1;
+      try {
+        const logs = await withLogRead((p) => p.getLogs({ address, topics, fromBlock: from, toBlock: to }));
+        for (const l of logs) {
+          const parsed = parse(l);
+          if (parsed) out.push(parsed);
+        }
+        if (last) break;
+        from = (to as number) + 1;
+        // a few hiccups spread over a long scan are not one failing window
+        hiccups = 0;
+      } catch (err) {
+        if (++hiccups <= 4) {
+          if (step > 500 && /range|limit|too many|exceed|10000|response size/i.test(String((err as Error)?.message))) step = Math.floor(step / 5);
+          await sleep(800 * hiccups);
+          continue;
+        }
+        throw err;
       }
-      if (last) break;
-      from = (to as number) + 1;
-      // a few hiccups spread over a long scan are not one failing window
-      hiccups = 0;
-    } catch (err) {
-      if (++hiccups <= 4) {
-        if (step > 500 && /range|limit|too many|exceed|10000|response size/i.test(String((err as Error)?.message))) step = Math.floor(step / 5);
-        await sleep(800 * hiccups);
-        continue;
-      }
-      throw err;
     }
-  }
-  return out;
+    return out;
+  };
+  // when the history RPCs fail, the old part comes from the site's saved copy (chain/logSnapshot.ts)
+  return (await withLogCopy({ address, topics, fromBlock, scan, fromCopy: parse })).logs;
 }
 
 /** Ids of the creatures hatched by `owner` (seeds included), oldest first (the contract's `creaturesOf`). */

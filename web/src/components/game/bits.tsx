@@ -1,6 +1,7 @@
 // Small shared pieces of the game screens. Styling lives in styles.css (game section) via class names only.
 import { useEffect, type ReactNode } from "react";
 import { FAUCET_URL } from "../../config";
+import { copyNote } from "../../chain/logSnapshot";
 import { creatureEntry, type CreatureRef, type Look } from "../../art/manifest";
 import { DEPLOYMENT_ERROR } from "../../game/deployment";
 import { chainCatchingUp } from "../../game/chain";
@@ -116,4 +117,13 @@ export function WalletHint({ action }: { action: string }) {
 /** Game navigation without a next step (error and loading screens). */
 export function BackToNest() {
   return <GameNav />;
+}
+
+/** The screen's events came (in part) from the site's saved copy, not from the history nodes (chain/logSnapshot.ts). */
+export function CopyNote({ toBlock }: { toBlock: number }) {
+  return (
+    <p className="notice" data-testid="log-copy-note">
+      {copyNote(toBlock)}
+    </p>
+  );
 }
