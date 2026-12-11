@@ -12,7 +12,7 @@ import { StatusBar } from "../components/StatusBar";
 import { addressUrl, txUrl } from "../config";
 import { isZeroHandle, noteOwnReceipt } from "../game/chain";
 import { useAsync, useElapsed, useInterval, useTx } from "../game/hooks";
-import { freePlayHatchOpen } from "../game/model/career";
+import { freePlayHatchOpen, isFirstGame } from "../game/model/career";
 import { SEASON } from "../game/season/config";
 import {
   chainNow,
@@ -623,6 +623,14 @@ function StartCareer({ account }: { account: string }) {
   const mine = useMine(account);
   const first = useFirstGameOpen(account);
   if (!mine.data || first.data === undefined) return null;
+  // a career already running: on with it (its battles are what the ticket counts)
+  const running = mine.data.find((r) => r.c.status === "active" && !r.c.seed && !isFirstGame(r.c));
+  if (running)
+    return (
+      <Link className="button primary" to={`/setup/${running.c.id}`}>
+        Continue career #{running.c.id} →
+      </Link>
+    );
   const canHatch = freePlayHatchOpen(
     mine.data.map((r) => r.c),
     first.data,

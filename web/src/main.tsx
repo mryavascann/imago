@@ -69,6 +69,17 @@ if (import.meta.env.DEV) void import("./wallet/devWallet").then((m) => m.install
 startDiscovery();
 installGuest();
 
+// A new deploy replaces the hashed chunks: a page loaded before it would fail on a chunk that is gone. Load the new
+// page once instead (at most once a minute, so a chunk that is really missing cannot loop).
+window.addEventListener("vite:preloadError", (e) => {
+  const KEY = "imago:chunk-reload";
+  const last = Number(sessionStorage.getItem(KEY) ?? 0);
+  if (Date.now() - last < 60_000) return;
+  sessionStorage.setItem(KEY, String(Date.now()));
+  e.preventDefault();
+  window.location.reload();
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <RouterProvider router={router} />

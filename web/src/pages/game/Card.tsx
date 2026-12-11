@@ -394,8 +394,9 @@ function CardPlain({ c, retired, pending, own }: { c: Creature; retired: Awaited
   const ownActive = own && c.status === "active" && !c.seed;
   const view = useOwnView(c, ownActive ? pending : 0, ownActive && pending ? (settlementCache.get(pending)?.values ?? null) : null, ownActive);
   const toWatch = view.toWatch && view.marker ? { ...view.toWatch, marker: view.marker } : null;
+  // only the owner can go on with it (a visitor's "Continue" would lead to a setup screen that is not theirs)
   const next: NextStep | null =
-    c.status === "active" && !c.seed
+    ownActive
       ? { label: c.battlesPlayed >= LIFESPAN ? (isFirstGame(c) ? "Finish" : "Retire") : "Continue the career", to: `/setup/${c.id}` }
       : null;
   return (

@@ -92,5 +92,7 @@ export function explainError(err: unknown): Explained {
   if (kind === "timeout") return { message: `${text} The network is slow right now.`, actions: ["retry"] };
   if (kind === "not-entitled") return { message: `The relayer says this value is not decryptable yet (${text}).`, actions: ["retry"] };
   if (kind === "transient") return { message: `Network trouble: ${text}`, actions: ["retry"] };
+  // an RPC error the provider library could not classify (a node's own refusal, e.g. history it has pruned)
+  if (/could not coalesce|UNKNOWN_ERROR|pruned history/i.test(text)) return { message: "A Sepolia node could not answer this request. Try again in a moment.", actions: ["retry"] };
   return { message: text, actions: ["retry"] };
 }
