@@ -31,3 +31,6 @@ contracts/types/
 .claude/
 .stable/
 .vercel/
+
+# Simulation outputs (reproducible: node tools/sim/season-economy.mjs --seed 1)
+tools/sim/out/
