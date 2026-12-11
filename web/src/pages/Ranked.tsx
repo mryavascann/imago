@@ -7,14 +7,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ErrorBox, Waiting, useWalletReady } from "../components/game/bits";
-import { DrawnIcon } from "../components/game/drawn";
+import { DrawnIcon, DrawnPart } from "../components/game/drawn";
 import { StatusBar } from "../components/StatusBar";
-import { addressUrl } from "../config";
-import { useAsync, useInterval, useTx } from "../game/hooks";
+import { addressUrl, txUrl } from "../config";
+import { isZeroHandle, noteOwnReceipt } from "../game/chain";
+import { useAsync, useElapsed, useInterval, useTx } from "../game/hooks";
 import { freePlayHatchOpen } from "../game/model/career";
 import { SEASON } from "../game/season/config";
 import {
   chainNow,
+  readBalanceHandle,
   readClaimed,
   readDripAmount,
   readIsOperator,
@@ -37,12 +39,24 @@ import {
   type StandingWithTicket,
   type VaultParams,
 } from "../game/season/chain";
-import { closeSeason, depositFromReceipt, faucetTarget, ownBalance, paidProof, tokenTarget, untilVisible, vaultTarget, type CloseProgress } from "../game/season/flows";
+import {
+  closeSeason,
+  depositFromReceipt,
+  faucetTarget,
+  ownBalance,
+  paidProof,
+  prepareWhenVisible,
+  runTicket,
+  tokenTarget,
+  vaultTarget,
+  type CloseProgress,
+  type TicketRunDeps,
+  type TicketTx,
+} from "../game/season/flows";
 import {
   closePlan,
   countdownText,
   formatToken,
-  initialTicketFlow,
   lastCallText,
   lastFinishedSeason,
   myTicketState,
@@ -55,14 +69,21 @@ import {
   seasonAt,
   seasonStage,
   seasonWindow,
+  rejectedText,
   stageText,
-  ticketFlowStep,
+  TICKET_STEP_TEXT,
+  ticketPlan,
   ticketResume,
+  ticketRunMark,
+  ticketRunStart,
   type RankedRow,
   type SeasonConfig,
+  type StepState,
   type TicketFlow,
+  type TicketRunStep,
 } from "../game/season/model";
 import { useOwnCount } from "../game/season/useOwnCount";
+import { confirm, sendPrepared } from "../game/tx";
 import { useFirstGameOpen, useMine } from "../game/useMine";
 import { playSound } from "../sound";
 import { useIsGuest } from "../wallet/guest";
@@ -281,7 +302,7 @@ function Prizes({ prizes, confirmed }: { prizes: bigint[]; confirmed: number }) 
 
 // ---- your part -------------------------------------------------------------------------------------------------------
 
-type Mine = { claimed: boolean; isOperator: boolean; drip: bigint; flow: TicketFlow; past: string | null };
+type Mine = { claimed: boolean; drip: bigint; flow: TicketFlow; past: string | null };
 
 function YourPart({ cfg, ov, onChange }: { cfg: SeasonConfig; ov: Overview; onChange: () => void }) {
   const { wallet, ready, wrongNetwork } = useWalletReady();
@@ -318,14 +339,13 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
   const words = walletWords(guest);
   const [tick, setTick] = useState(0);
   const mine = useAsync(async (): Promise<Mine> => {
-    const [claimed, isOperator, drip, t, past] = await Promise.all([
+    const [claimed, drip, t, past] = await Promise.all([
       readClaimed(cfg, wallet.account),
-      readIsOperator(cfg, wallet.account),
       readDripAmount(cfg),
       readTicketOf(cfg, ov.season, wallet.account),
       ov.open ? pastLine(cfg, ov.season - 1, wallet.account) : Promise.resolve(null),
     ]);
-    return { claimed, isOperator, drip, flow: ticketResume(t), past };
+    return { claimed, drip, flow: ticketResume(t), past };
   }, [wallet.account, ov.season, tick]);
   const own = useOwnCount(cfg, wallet, ready);
   // a ticket was just counted: read the season lines again
@@ -340,10 +360,13 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
   }, [toCount, onChange]);
   const tx = useTx();
   const [busy, setBusy] = useState(false);
-  const [line, setLine] = useState<{ text: string; since?: number } | null>(null);
-  const [result, setResult] = useState<"confirmed" | "rejected" | null>(null);
+  /** The checklist of the last ticket run (kept after it ends, until the next action). */
+  const [steps, setSteps] = useState<TicketRunStep[] | null>(null);
+  const [since, setSince] = useState<number | undefined>(undefined);
+  const secs = useElapsed(busy ? since : undefined);
+  /** A payment that did not arrive: whether the faucet was already claimed (it decides what to do next). */
+  const [rejected, setRejected] = useState<{ claimed: boolean } | null>(null);
   const [err, setErr] = useState<unknown>(null);
-  const t0 = useRef(0);
   const [elapsed, setElapsed] = useState<number | null>(null);
   const refresh = () => {
     setTick((t) => t + 1);
@@ -368,6 +391,9 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
 
   const drip = async () => {
     setErr(null);
+    setSteps(null);
+    setRejected(null);
+    setElapsed(null);
     const r = await tx.run(wallet, "drip", [], faucetTarget(cfg));
     if (r) {
       setBalance(null);
@@ -375,59 +401,56 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
     }
   };
 
-  /** The proof, then `confirm`: from a buy just sent, or from a pending ticket found after a reload. */
-  const finish = async (s: TicketFlow) => {
-    setLine({ text: "Waiting for the proof that the payment arrived…", since: Date.now() });
-    const p = await paidProof(s.paid as `0x${string}`);
-    s = ticketFlowStep(s, { type: "proof", value: p.value });
-    setLine({ text: p.value ? "The payment arrived. Recording the ticket…" : "The payment did not arrive. Recording that…" });
-    const args = [s.depositId, p.cleartexts, p.proof];
-    await untilVisible(wallet, vaultTarget(cfg), "confirm", args, "UnknownDeposit");
-    const r = await tx.run(wallet, "confirm", args, vaultTarget(cfg));
-    if (!r) return;
-    s = ticketFlowStep(s, { type: "confirmed" });
-    setResult(s.step === "confirmed" ? "confirmed" : "rejected");
-    playSound(s.step === "confirmed" ? "stamp" : "error");
-    setElapsed(Math.round((Date.now() - t0.current) / 1000));
-    setBalance(null);
-    refresh();
-  };
-
-  const run = async (from: TicketFlow) => {
+  /**
+   * The whole ticket from what the chain shows now (so a retry continues where the last run stopped): the faucet if
+   * the wallet never held the token, the operator right, the buy, the proof and `confirm`; or only the proof of a
+   * pending ticket. A guest sends back to back, a browser wallet one transaction per receipt.
+   */
+  const buy = async () => {
+    const t0 = Date.now();
     setBusy(true);
     setErr(null);
-    setResult(null);
+    setRejected(null);
     setElapsed(null);
-    t0.current = Date.now();
+    setSince(t0);
+    setSteps(null);
+    tx.reset();
     try {
-      let s = from;
-      if (s.step === "operator") {
-        setLine({ text: "Letting the season take the ticket price from your balance (for one hour)…" });
-        const r = await tx.run(wallet, "setOperator", [cfg.vault, nowSec() + 3600], tokenTarget(cfg));
-        if (!r) return;
-        s = ticketFlowStep(s, { type: "operator-done" });
-        // a load-balanced RPC node may not have the operator block yet: the buy's estimate would say NotOperator
-        await untilVisible(wallet, vaultTarget(cfg), "buyTicket", [], "NotOperator");
-      }
-      if (s.step === "buying") {
-        setLine({ text: "Buying the ticket…" });
-        const r = await tx.run(wallet, "buyTicket", [], vaultTarget(cfg));
-        if (!r) return;
-        const dep = depositFromReceipt(cfg, r);
-        if (!dep) throw new Error("The ticket's receipt has no deposit.");
-        s = ticketFlowStep(s, { type: "bought", ...dep });
-      }
-      if (s.step === "proof") await finish(s);
+      const [claimed, isOperator, handle, t] = await Promise.all([
+        readClaimed(cfg, wallet.account),
+        readIsOperator(cfg, wallet.account),
+        readBalanceHandle(cfg, wallet.account),
+        readTicketOf(cfg, ov.season, wallet.account),
+      ]);
+      const flow = ticketResume(t);
+      const plan = ticketPlan({ ticket: flow, claimed, isOperator, hasBalanceHandle: !isZeroHandle(handle) });
+      if (plan.length === 0) return;
+      setSteps(ticketRunStart(plan));
+      const { paid } = await runTicket(plan, ticketDeps(cfg, wallet, guest, (id, state, hash) => setSteps((r) => r && ticketRunMark(r, id, state, hash))), flow.step === "proof" ? { depositId: flow.depositId!, paid: flow.paid as `0x${string}` } : undefined);
+      if (!paid) setRejected({ claimed: claimed || plan.includes("faucet") });
+      playSound(paid ? "stamp" : "error");
+      setElapsed(Math.round((Date.now() - t0) / 1000));
+      setBalance(null);
     } catch (e) {
       setErr(e);
     } finally {
       setBusy(false);
-      setLine(null);
+      refresh();
     }
   };
 
+  // a guest finishes its pending ticket by itself (once per visit; the button stays for a retry)
+  const autoFinish = useRef(false);
+  const pendingNow = mine.data?.flow.step === "proof";
+  useEffect(() => {
+    if (!guest || !ready || !ov.open || !pendingNow || busy || autoFinish.current) return;
+    autoFinish.current = true;
+    void buy();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guest, ready, ov.open, pendingNow, busy]);
+
   const m = mine.data;
-  const hasTicket = m?.flow.step === "confirmed" || result === "confirmed";
+  const hasTicket = m?.flow.step === "confirmed" || (!!steps && !busy && !err && !rejected && steps.every((x) => x.state === "done"));
   const pending = m?.flow.step === "proof";
   const myRow = ov.rows.find((r) => r.wallet.toLowerCase() === wallet.account.toLowerCase());
   const myPrize = myRow ? prizeNow(ov.prizes, myRow.rank) : null;
@@ -510,24 +533,87 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
           ) : ov.open ? (
             <div className="row">
               {pending && !busy ? (
-                <button className="primary" onClick={() => void run(m.flow)} disabled={!ready}>
+                <button className="primary" onClick={() => void buy()} disabled={!ready || tx.busy}>
                   Finish your ticket
                 </button>
               ) : (
-                <button className="primary" onClick={() => void run(initialTicketFlow({ ticket: "none", isOperator: m.isOperator }))} disabled={!ready || busy || tx.busy}>
+                <button className="primary" onClick={() => void buy()} disabled={!ready || busy || tx.busy}>
                   <DrawnIcon name="icon-ticket" className="btn-icon" /> {busy ? "Buying…" : `Buy a ticket (${formatToken(ov.params.price)} ${TOKEN})`}
                 </button>
               )}
             </div>
           ) : null}
-          {result === "rejected" && <p className="notice error">The payment did not arrive: no ticket. Get test cUSDT and try again.</p>}
         </>
       )}
-      {line && <Waiting text={line.text} since={line.since} />}
-      {tx.status && <StatusBar title={busy ? "Ticket" : "Transaction"} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
-      {!!err && <ErrorBox error={err} onRetry={() => setTick((t) => t + 1)} retryLabel="Read again" />}
+      {steps && <TicketSteps steps={steps} running={busy} secs={secs} />}
+      {rejected && <p className="notice error">{rejectedText(rejected.claimed)}</p>}
+      {tx.status && <StatusBar title="Get test cUSDT" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
+      {!!err && !busy && <ErrorBox error={err} onRetry={() => void buy()} />}
       {!!tx.error && !err && <ErrorBox error={tx.error} />}
       {elapsed !== null && <p className="small muted">Finished in {elapsed} s.</p>}
+    </div>
+  );
+}
+
+/** The chain calls of a ticket run for this wallet (game/season/flows.ts runTicket). */
+function ticketDeps(cfg: SeasonConfig, wallet: ConnectedWallet, guest: boolean, on: TicketRunDeps["on"]): TicketRunDeps {
+  const target = (x: TicketTx) => (x === "faucet" ? faucetTarget(cfg) : x === "operator" ? tokenTarget(cfg) : vaultTarget(cfg));
+  const call = (x: TicketTx, args: unknown[]): [string, unknown[]] =>
+    x === "faucet" ? ["drip", []] : x === "operator" ? ["setOperator", [cfg.vault, nowSec() + 3600]] : x === "buy" ? ["buyTicket", []] : ["confirm", args];
+  // a lagging node may not have our previous block yet: these errors are the ones that block removes
+  const lag: Record<TicketTx, string[]> = { faucet: [], operator: [], buy: ["NotOperator"], confirm: ["UnknownDeposit"] };
+  return {
+    backToBack: guest,
+    encode: (x, args) => {
+      const [fn, a] = call(x, args);
+      const t = target(x);
+      return { to: t.to, data: t.iface.encodeFunctionData(fn, a) };
+    },
+    prepare: (x, args) => {
+      const [fn, a] = call(x, args);
+      return prepareWhenVisible(wallet, target(x), fn, a, lag[x]);
+    },
+    send: async (p) => {
+      const hash = await sendPrepared(wallet, p);
+      playSound("tx-sent");
+      return hash;
+    },
+    receipt: async (hash) => {
+      const r = await confirm(hash);
+      // reads that follow (the ticket, the standings) see this block at least
+      noteOwnReceipt(r.blockNumber);
+      playSound("tx-confirmed");
+      return r;
+    },
+    deposit: (r) => depositFromReceipt(cfg, r),
+    proof: (paid) => paidProof(paid),
+    on,
+  };
+}
+
+const DOT: Record<StepState, string> = { done: "step-dot-done", active: "step-dot-active", failed: "step-dot-active", todo: "step-dot-todo" };
+const DOT_ALT: Record<StepState, string> = { done: "Done", active: "In progress", failed: "Failed", todo: "To do" };
+
+/** The ticket run as one checklist: a drawn dot per step, its transaction on Etherscan once sent, one clock. */
+function TicketSteps({ steps, running, secs }: { steps: TicketRunStep[]; running: boolean; secs: number }) {
+  return (
+    <div className="ticket-run" aria-live="polite">
+      <ol className="ticket-steps">
+        {steps.map((x) => (
+          <li key={x.id} className={`ticket-step ${x.state}`} aria-current={x.state === "active" ? "step" : undefined}>
+            <DrawnPart name={DOT[x.state]} alt={DOT_ALT[x.state]} className="ticket-dot" />
+            <span className="ticket-step-label">{TICKET_STEP_TEXT[x.id]}</span>
+            {x.hash && (
+              <a className="ticket-tx small mono" href={txUrl(x.hash)} target="_blank" rel="noreferrer" title="This transaction on Etherscan">
+                {short(x.hash)}
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="small muted ticket-run-note">
+        A few Sepolia blocks: about half a minute.{running && secs > 0 && <span className="ticket-clock"> {secs} s</span>}
+      </p>
     </div>
   );
 }

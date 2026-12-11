@@ -51,6 +51,25 @@
 .ranked-you .row { margin: 0.5rem 0; }
 .ranked-you .statusbar, .ranked-close .statusbar { margin: 0.5rem 0; }
 .ranked-ticket p { margin: 0.4rem 0; }
+/* the ticket run: one checklist of its steps (drawn step dots), each with its transaction once sent */
+.ticket-run { margin: 0.5rem 0; }
+.ticket-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.ticket-step { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; column-gap: 0.45rem; align-items: center; min-width: 0; }
+.ticket-step img.ticket-dot { grid-column: 1; width: 1.4rem; height: 1.4rem; justify-self: center; }
+.ticket-step.active img.ticket-dot { width: 1.6rem; height: 1.6rem; }
+.ticket-step.failed img.ticket-dot { filter: hue-rotate(-40deg) saturate(1.6); }
+.ticket-step-label { grid-column: 2; min-width: 0; overflow-wrap: anywhere; line-height: 1.2; color: var(--muted); }
+.ticket-step.active .ticket-step-label { color: var(--ink); font-weight: 600; }
+.ticket-step.done .ticket-step-label { color: var(--ok); }
+.ticket-step.failed .ticket-step-label { color: #8a1f3f; font-weight: 600; }
+.ticket-tx { grid-column: 3; white-space: nowrap; }
+.ticket-run-note { margin: 0.35rem 0 0; }
+.ticket-clock { font-weight: 600; color: var(--ink); margin-left: 0.3rem; }
+@media (max-width: 420px) {
+  /* a phone: the transaction link goes under its label */
+  .ticket-step { grid-template-columns: 1.6rem minmax(0, 1fr); }
+  .ticket-tx { grid-column: 2; }
+}
 .ranked-past-head { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; justify-content: space-between; }
 .ranked .notice { margin: 0.5rem 0; }
 @media (max-width: 760px) {

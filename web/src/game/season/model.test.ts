@@ -6,7 +6,6 @@ import {
   countsInOpenSeason,
   finalizeOrder,
   formatToken,
-  initialTicketFlow,
   lastCallText,
   lockText,
   myTicketState,
@@ -25,7 +24,11 @@ import {
   seasonStage,
   seasonWindow,
   stageText,
-  ticketFlowStep,
+  ticketPlan,
+  ticketRunMark,
+  ticketRunStart,
+  TICKET_STEP_TEXT,
+  rejectedText,
   ticketResume,
   trialConfig,
   type CloseInput,
@@ -211,30 +214,62 @@ describe("amounts (6 decimals)", () => {
   });
 });
 
-describe("ticket flow (none -> operator -> buying -> waiting for the proof -> confirming -> confirmed / rejected)", () => {
-  it("a fresh wallet: operator first, then buy, proof, confirm", () => {
-    let s = initialTicketFlow({ ticket: "none", isOperator: false });
-    expect(s.step).toBe("operator");
-    s = ticketFlowStep(s, { type: "operator-done" });
-    expect(s.step).toBe("buying");
-    s = ticketFlowStep(s, { type: "bought", depositId: 7, paid: "0xab" });
-    expect(s).toMatchObject({ step: "proof", depositId: 7, paid: "0xab" });
-    s = ticketFlowStep(s, { type: "proof", value: true });
-    expect(s).toMatchObject({ step: "confirming", paidValue: true });
-    expect(ticketFlowStep(s, { type: "confirmed" }).step).toBe("confirmed");
+describe("ticket plan (faucet -> operator -> buy -> proof, from what the chain shows)", () => {
+  const none = ticketResume({ state: 0, depositId: 0, paid: "0x00" });
+  const base = { ticket: none, claimed: false, isOperator: false, hasBalanceHandle: false };
+  it("a wallet that never held the token: faucet, operator, buy, proof", () => {
+    expect(ticketPlan(base)).toEqual(["faucet", "operator", "buy", "proof"]);
   });
-  it("an operator already set skips that step; a false proof ends as rejected", () => {
-    let s = initialTicketFlow({ ticket: "none", isOperator: true });
-    expect(s.step).toBe("buying");
-    s = ticketFlowStep(ticketFlowStep(s, { type: "bought", depositId: 3, paid: "0x01" }), { type: "proof", value: false });
-    expect(ticketFlowStep(s, { type: "confirmed" }).step).toBe("rejected");
+  it("the faucet only when the balance handle is zero and the faucet is not claimed yet", () => {
+    expect(ticketPlan({ ...base, hasBalanceHandle: true })).toEqual(["operator", "buy", "proof"]);
+    // claimed but never received (cannot top up from the faucet again): no faucet step, the proof tells
+    expect(ticketPlan({ ...base, claimed: true })).toEqual(["operator", "buy", "proof"]);
+    expect(ticketPlan({ ...base, claimed: true, hasBalanceHandle: true })).toEqual(["operator", "buy", "proof"]);
   });
-  it("resumes from the chain; ignores events of another step", () => {
-    expect(ticketResume({ state: 1, depositId: 9, paid: "0xcd" })).toMatchObject({ step: "proof", depositId: 9, paid: "0xcd" });
-    expect(ticketResume({ state: 2, depositId: 0, paid: "0x00" }).step).toBe("confirmed");
-    expect(ticketResume({ state: 0, depositId: 0, paid: "0x00" }).step).toBe("none");
-    const s = initialTicketFlow({ ticket: "none", isOperator: true });
-    expect(ticketFlowStep(s, { type: "confirmed" })).toBe(s);
+  it("the operator step only when the vault is not operator", () => {
+    expect(ticketPlan({ ...base, isOperator: true })).toEqual(["faucet", "buy", "proof"]);
+    expect(ticketPlan({ ...base, isOperator: true, claimed: true, hasBalanceHandle: true })).toEqual(["buy", "proof"]);
+  });
+  it("a pending ticket resumes at the proof; a confirmed one has nothing left", () => {
+    const pending = ticketResume({ state: 1, depositId: 9, paid: "0xcd" });
+    expect(pending).toMatchObject({ step: "proof", depositId: 9, paid: "0xcd" });
+    expect(ticketPlan({ ...base, ticket: pending })).toEqual(["proof"]);
+    const confirmed = ticketResume({ state: 2, depositId: 0, paid: "0x00" });
+    expect(confirmed.step).toBe("confirmed");
+    expect(ticketPlan({ ...base, ticket: confirmed })).toEqual([]);
+    expect(none.step).toBe("none");
+  });
+});
+
+describe("ticket run (one checklist of the plan's steps)", () => {
+  it("starts with every step to do, marks one step at a time, keeps a known hash", () => {
+    let r = ticketRunStart(["operator", "buy", "proof"]);
+    expect(r).toEqual([
+      { id: "operator", state: "todo" },
+      { id: "buy", state: "todo" },
+      { id: "proof", state: "todo" },
+    ]);
+    r = ticketRunMark(r, "operator", "active");
+    r = ticketRunMark(r, "operator", "active", "0xaa");
+    r = ticketRunMark(r, "operator", "done");
+    expect(r[0]).toEqual({ id: "operator", state: "done", hash: "0xaa" });
+    r = ticketRunMark(r, "buy", "failed", "0xbb");
+    expect(r[1]).toEqual({ id: "buy", state: "failed", hash: "0xbb" });
+    expect(r[2]).toEqual({ id: "proof", state: "todo" });
+    // a step not in the plan changes nothing
+    expect(ticketRunMark(r, "faucet", "done")).toEqual(r);
+  });
+  it("every step has a plain label", () => {
+    expect(TICKET_STEP_TEXT).toEqual({
+      faucet: "Free test cUSDT from the faucet",
+      operator: "Permission for the season to take the ticket price (one hour)",
+      buy: "Ticket bought",
+      proof: "Payment proven and recorded",
+    });
+  });
+  it("a payment that did not arrive: what to do depends on the faucet", () => {
+    expect(rejectedText(false)).toBe("The payment did not arrive: no ticket. Get test cUSDT and try again.");
+    expect(rejectedText(true)).toBe("The payment did not arrive: your balance is below the ticket price.");
   });
 });
 

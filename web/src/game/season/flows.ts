@@ -1,5 +1,5 @@
 // The ranked season's chain steps that are not plain view reads: the transaction targets with their errors in plain
-// sentences, the KMS proof of a deposit's `paid` handle, the wallet's own encrypted balance, the wait for a lagging
+// sentences, the ticket run (back to back for a guest, serial for a browser wallet), the KMS proof of a deposit's `paid` handle, the wallet's own encrypted balance, the wait for a lagging
 // node after our own transaction (`untilVisible`), the player's own seasons (for the lock and the warning), counting
 // the player's own ticket (settling an unsettled counted battle first), and closing a season in pages.
 import type { TransactionReceipt } from "ethers";
@@ -8,7 +8,7 @@ import { sleep } from "../../lib/time";
 import type { ConnectedWallet } from "../../wallet/wallet";
 import { isZeroHandle, readPendingBattle } from "../chain";
 import { getSettlement, publicProof } from "../decrypt";
-import { prepareGameTx, type TxTarget } from "../tx";
+import { prepareGameTx, type PreparedTx, type TxTarget } from "../tx";
 import {
   faucetInterface,
   readBalanceHandle,
@@ -28,7 +28,19 @@ import {
   tokenInterface,
   vaultInterface,
 } from "./chain";
-import { COUNT_PAGE, PAY_PAGE, finalizeOrder, ownLookBack, seasonAt, seasonWindow, type Hex, type SeasonConfig, type TicketView } from "./model";
+import {
+  COUNT_PAGE,
+  PAY_PAGE,
+  finalizeOrder,
+  ownLookBack,
+  seasonAt,
+  seasonWindow,
+  type Hex,
+  type SeasonConfig,
+  type StepState,
+  type TicketStepId,
+  type TicketView,
+} from "./model";
 
 const VAULT_ERRORS: Record<string, string> = {
   NoOpenSeason: "No season is open right now.",
@@ -123,6 +135,126 @@ async function wouldFail(w: ConnectedWallet, target: TxTarget | undefined, fn: s
     return null;
   } catch (e) {
     return (e as { code?: string }).code ?? null;
+  }
+}
+
+/**
+ * Like prepareGameTx, but while the estimate fails with one of `codes` (the error our own last block removes, on a
+ * node that does not have that block yet) it waits and estimates again, up to ~20 s. One estimate when nothing lags.
+ */
+export async function prepareWhenVisible(w: ConnectedWallet, target: TxTarget, fn: string, args: unknown[], codes: readonly string[]): Promise<PreparedTx> {
+  for (let k = 0; ; k++) {
+    try {
+      return await prepareGameTx(w, fn, args, target);
+    } catch (e) {
+      if (k >= 11 || !codes.includes((e as { code?: string }).code ?? "")) throw e;
+      await sleep(1_700);
+    }
+  }
+}
+
+// ---- buying a ticket --------------------------------------------------------------------------------------------------
+
+/**
+ * The gas of a `buyTicket` sent before the operator block of the same run is mined (its estimate would revert
+ * NotOperator then). Measured gasUsed on Sepolia: 2.10–2.20M; sendPrepared adds its 30 % on top.
+ */
+export const BUY_GAS_FIXED = 2_500_000n;
+
+/** A transaction of the ticket run (`confirm` belongs to the `proof` step). */
+export type TicketTx = "faucet" | "operator" | "buy" | "confirm";
+export type Deposit = { depositId: number; paid: Hex };
+
+export type TicketRunDeps = {
+  /** Send every planned transaction one right after the other (a guest wallet: no window, local nonces). */
+  backToBack: boolean;
+  /** The call without an estimate (for the fixed-gas buy). */
+  encode: (tx: TicketTx, args: unknown[]) => { to: string; data: string };
+  /** Encoded and estimated; throws the contract's error. `args` only for `confirm` (the others have fixed ones). */
+  prepare: (tx: TicketTx, args: unknown[]) => Promise<PreparedTx>;
+  /** Sends; returns the hash. */
+  send: (p: PreparedTx) => Promise<string>;
+  /** The receipt (a reverted one throws). */
+  receipt: (hash: string) => Promise<TransactionReceipt>;
+  /** The deposit a buy receipt recorded. */
+  deposit: (r: TransactionReceipt) => Deposit | null;
+  /** The KMS proof of the deposit's `paid` handle. */
+  proof: (paid: Hex) => Promise<{ value: boolean; cleartexts: Hex; proof: Hex }>;
+  /** A step changed state (with its transaction hash once known). */
+  on: (id: TicketStepId, state: StepState, hash?: string) => void;
+};
+
+/**
+ * Runs a ticket plan (model.ticketPlan). Back to back (a guest): the faucet, operator and buy transactions are sent
+ * one right after the other, a buy behind an unmined step of this run with BUY_GAS_FIXED instead of an estimate; then
+ * the receipts are awaited in order. Serial (a browser wallet, whose own simulation would warn about a buy sent
+ * before its operator block): each transaction waits for the previous receipt. Then the proof and `confirm`. A failed
+ * estimate, send, receipt or proof marks its step failed and sends nothing further (a transaction already sent keeps
+ * its own outcome); the error is thrown. `pending`: the deposit of a pending ticket when the plan starts at the proof.
+ */
+export async function runTicket(plan: readonly TicketStepId[], d: TicketRunDeps, pending?: Deposit): Promise<{ paid: boolean }> {
+  let deposit = pending ?? null;
+  const txSteps = plan.filter((s): s is Exclude<TicketStepId, "proof"> => s !== "proof");
+  const inFlight: { id: TicketStepId; hash: string }[] = [];
+  let current: TicketStepId | null = null;
+  // a transaction already sent whose receipt this run will not wait for any more still shows its outcome
+  const settleLater = (rest: { id: TicketStepId; hash: string }[]) => {
+    for (const x of rest)
+      d.receipt(x.hash).then(
+        () => d.on(x.id, "done", x.hash),
+        () => d.on(x.id, "failed", x.hash),
+      );
+  };
+  const took = (id: TicketStepId, r: TransactionReceipt, hash: string) => {
+    if (id === "buy") {
+      deposit = d.deposit(r);
+      if (!deposit) throw new Error("The ticket's receipt has no deposit.");
+    }
+    d.on(id, "done", hash);
+  };
+  try {
+    if (d.backToBack) {
+      for (const id of txSteps) {
+        current = id;
+        d.on(id, "active");
+        const p = id === "buy" && inFlight.length > 0 ? { ...d.encode("buy", []), gas: BUY_GAS_FIXED } : await d.prepare(id, []);
+        const hash = await d.send(p);
+        inFlight.push({ id, hash });
+        d.on(id, "active", hash);
+      }
+      while (inFlight.length > 0) {
+        const x = inFlight[0]!;
+        current = x.id;
+        const r = await d.receipt(x.hash);
+        inFlight.shift();
+        took(x.id, r, x.hash);
+      }
+    } else {
+      for (const id of txSteps) {
+        current = id;
+        d.on(id, "active");
+        const hash = await d.send(await d.prepare(id, []));
+        d.on(id, "active", hash);
+        took(id, await d.receipt(hash), hash);
+      }
+    }
+    if (!plan.includes("proof")) return { paid: false };
+    current = "proof";
+    d.on("proof", "active");
+    if (!deposit) throw new Error("The ticket has no payment to prove.");
+    const p = await d.proof(deposit.paid);
+    const hash = await d.send(await d.prepare("confirm", [deposit.depositId, p.cleartexts, p.proof]));
+    d.on("proof", "active", hash);
+    await d.receipt(hash);
+    d.on("proof", "done", hash);
+    return { paid: p.value };
+  } catch (e) {
+    if (current) {
+      const failed = inFlight.find((x) => x.id === current);
+      d.on(current, "failed", failed?.hash);
+      settleLater(inFlight.filter((x) => x.id !== current));
+    }
+    throw e;
   }
 }
 

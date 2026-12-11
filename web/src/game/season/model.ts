@@ -262,20 +262,10 @@ export function formatToken(amount: bigint): string {
 
 // ---- the guided ticket flow ---------------------------------------------------------------------------------------
 
-export type TicketStep = "none" | "operator" | "buying" | "proof" | "confirming" | "confirmed" | "rejected";
+export type TicketStep = "none" | "proof" | "confirmed";
 
-export type TicketFlow = { step: TicketStep; depositId?: number; paid?: string; paidValue?: boolean };
-
-export type TicketEvent =
-  | { type: "operator-done" }
-  | { type: "bought"; depositId: number; paid: string }
-  | { type: "proof"; value: boolean }
-  | { type: "confirmed" };
-
-/** Where "Buy a ticket" starts for a wallet without a ticket: the operator right first if the vault does not have it. */
-export function initialTicketFlow(s: { ticket: "none"; isOperator: boolean }): TicketFlow {
-  return { step: s.isOperator ? "buying" : "operator" };
-}
+/** The ticket as the chain shows it; a pending one carries the deposit its proof needs. */
+export type TicketFlow = { step: TicketStep; depositId?: number; paid?: string };
 
 /** The flow as the chain shows it after a reload (`ticketOf`: state 0 None, 1 Pending, 2 Confirmed). */
 export function ticketResume(t: { state: number; depositId: number; paid: string }): TicketFlow {
@@ -284,18 +274,43 @@ export function ticketResume(t: { state: number; depositId: number; paid: string
   return { step: "none" };
 }
 
-export function ticketFlowStep(s: TicketFlow, e: TicketEvent): TicketFlow {
-  switch (e.type) {
-    case "operator-done":
-      return s.step === "operator" ? { step: "buying" } : s;
-    case "bought":
-      return s.step === "buying" ? { step: "proof", depositId: e.depositId, paid: e.paid } : s;
-    case "proof":
-      return s.step === "proof" ? { ...s, step: "confirming", paidValue: e.value } : s;
-    case "confirmed":
-      return s.step === "confirming" ? { ...s, step: s.paidValue ? "confirmed" : "rejected" } : s;
-  }
+/** The steps of one "Buy a ticket" run: the faucet, the operator right, the buy, the proof with `confirm`. */
+export type TicketStepId = "faucet" | "operator" | "buy" | "proof";
+export type StepState = "todo" | "active" | "done" | "failed";
+export type TicketRunStep = { id: TicketStepId; state: StepState; hash?: string };
+
+export const TICKET_STEP_TEXT: Record<TicketStepId, string> = {
+  faucet: "Free test cUSDT from the faucet",
+  operator: "Permission for the season to take the ticket price (one hour)",
+  buy: "Ticket bought",
+  proof: "Payment proven and recorded",
+};
+
+/**
+ * The ordered steps of a ticket run from the chain's state: a pending ticket resumes at the proof, a confirmed one
+ * needs nothing; otherwise the faucet (only for a wallet that never received the token and has not claimed it yet),
+ * the operator right (only when the vault does not have it), the buy and the proof.
+ */
+export function ticketPlan(s: { ticket: TicketFlow; claimed: boolean; isOperator: boolean; hasBalanceHandle: boolean }): TicketStepId[] {
+  if (s.ticket.step === "proof") return ["proof"];
+  if (s.ticket.step === "confirmed") return [];
+  const out: TicketStepId[] = [];
+  if (!s.hasBalanceHandle && !s.claimed) out.push("faucet");
+  if (!s.isOperator) out.push("operator");
+  out.push("buy", "proof");
+  return out;
 }
+
+export const ticketRunStart = (plan: readonly TicketStepId[]): TicketRunStep[] => plan.map((id) => ({ id, state: "todo" }));
+
+/** The run with one step's state (and its hash, once known) changed. */
+export function ticketRunMark(run: readonly TicketRunStep[], id: TicketStepId, state: StepState, hash?: string): TicketRunStep[] {
+  return run.map((x) => (x.id === id ? { ...x, state, ...(hash ? { hash } : {}) } : x));
+}
+
+/** What a payment that did not arrive means, by whether the faucet is still there to fill the balance. */
+export const rejectedText = (claimed: boolean) =>
+  claimed ? "The payment did not arrive: your balance is below the ticket price." : "The payment did not arrive: no ticket. Get test cUSDT and try again.";
 
 // ---- closing --------------------------------------------------------------------------------------------------------
 
