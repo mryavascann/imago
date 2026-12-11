@@ -626,8 +626,8 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 
 /* ---- second round: drawn steps strip, verdict marks, toggle, rule cards ---- */
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.steps-strip { position: relative; list-style: none; margin: 0.4rem 0 2.4rem; padding: 0; width: 100%; max-width: 440px; overflow: visible; }
-.steps-strip-img { position: absolute; left: 0; top: 0; height: 100%; max-width: none; pointer-events: none; object-fit: fill; object-position: left; }
+.steps-strip { position: relative; list-style: none; margin: 0.4rem auto 2.4rem; padding: 0; width: 100%; max-width: 440px; overflow: visible; }
+.steps-strip-piece { position: absolute; top: 0; height: 100%; pointer-events: none; background-repeat: no-repeat; }
 .steps-strip { clip-path: inset(0 -2.6rem -2.6rem -2.6rem); }
 .statusbar { overflow: hidden; padding-inline: 1.2rem; }
 .strip-step { position: absolute; translate: -50% -50%; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; }

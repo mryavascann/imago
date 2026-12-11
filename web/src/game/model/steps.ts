@@ -35,3 +35,29 @@ export function stepSockets(phases: readonly ActionPhase[], status: ActionStatus
               : "todo",
   }));
 }
+
+/** A piece of the strip drawing: its columns `from`..`to` (drawing pixels), shown starting at `at` in the row. */
+export type StripPiece = { from: number; to: number; at: number };
+
+/**
+ * Where the drawn strip's pieces and the dots go for `count` sockets (drawing pixels). All sockets: the drawing as it
+ * is. Fewer: the first `count - 1` sockets with half of the bar after them, then the drawing's LAST socket with the
+ * half bar before it, so a short row still ends on the drawn end socket instead of a bar cut in the air.
+ */
+export function stripLayout(width: number, centres: readonly (readonly [number, number])[], count: number): { total: number; pieces: StripPiece[]; xs: number[] } {
+  const n = centres.length;
+  const xs = centres.map((c) => c[0]);
+  if (count >= n) return { total: width, pieces: [{ from: 0, to: width, at: 0 }], xs };
+  const mid = (i: number) => (xs[i]! + xs[i + 1]!) / 2;
+  if (count <= 1 || n < 2) return { total: n < 2 ? width : mid(0), pieces: [{ from: 0, to: n < 2 ? width : mid(0), at: 0 }], xs: xs.slice(0, 1) };
+  const cutLeft = mid(count - 2);
+  const cutRight = mid(n - 2);
+  return {
+    total: cutLeft + (width - cutRight),
+    pieces: [
+      { from: 0, to: cutLeft, at: 0 },
+      { from: cutRight, to: width, at: cutLeft },
+    ],
+    xs: [...xs.slice(0, count - 1), cutLeft + (xs[n - 1]! - cutRight)],
+  };
+}

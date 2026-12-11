@@ -4,6 +4,36 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Sprite, Still, useManifest } from "../../components/Sprite";
 import { arenaUrl, mirrorFor, type Action, type CreatureRef, type Element, type Look, type View } from "../../art/manifest";
+import { StatusBar } from "../../components/StatusBar";
+import { advance, startAction, type ActionPhase, type ActionStatus } from "../../tx/status";
+
+/** A status that walked to `phase` (or failed there), with made-up times, for the strip samples below. */
+function sampleStatus(first: ActionPhase, to: ActionPhase, failed = false): ActionStatus {
+  const order: ActionPhase[] = ["encrypting", "awaiting-signature", "sent", "confirmed", "decrypting", "done"];
+  let s = startAction(first, 0);
+  let at = 0;
+  for (const p of order.slice(order.indexOf(first) + 1, order.indexOf(to) + 1)) s = advance(s, p, { txHash: "0x5b713d62aa" }, (at += p === "done" ? 0 : 1400));
+  return failed ? advance(s, "failed", { error: "A sample error." }, at + 900) : s;
+}
+
+/** The transaction steps strip in its lengths and states: dots must sit in the middle of their sockets. */
+function StripSamples() {
+  return (
+    <>
+      <h2>Steps strip</h2>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12 }}>
+        <div className="panel"><StatusBar title="Three, first" status={sampleStatus("awaiting-signature", "awaiting-signature")} first="awaiting-signature" withDecrypt={false} /></div>
+        <div className="panel"><StatusBar title="Three, sent" status={sampleStatus("awaiting-signature", "sent")} first="awaiting-signature" withDecrypt={false} /></div>
+        <div className="panel"><StatusBar title="Three" status={sampleStatus("awaiting-signature", "done")} first="awaiting-signature" withDecrypt={false} /></div>
+        <div className="panel"><StatusBar title="Three, failed" status={sampleStatus("awaiting-signature", "sent", true)} first="awaiting-signature" withDecrypt={false} /></div>
+        <div className="panel"><StatusBar title="Four" status={sampleStatus("encrypting", "sent")} withDecrypt={false} /></div>
+        <div className="panel"><StatusBar title="Five" status={sampleStatus("encrypting", "confirmed")} /></div>
+        <div className="panel"><StatusBar title="Five" status={sampleStatus("encrypting", "done")} /></div>
+        <div className="panel"><StatusBar title="From sent" status={sampleStatus("sent", "decrypting")} first="sent" /></div>
+      </div>
+    </>
+  );
+}
 
 const REFS: CreatureRef[] = [
   { kind: "hatchling" },
@@ -116,6 +146,7 @@ export function ArtGallery() {
           </div>
         );
       })}
+      <StripSamples />
       <h2>Arenas</h2>
       <div className="sprites">
         {([0, 1, 2, 3] as Element[]).map((e) => (

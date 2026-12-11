@@ -188,6 +188,10 @@ used. For each part:
   540 px, other stickers 400 px; plates, fills, plaque, frames,
   buttons, card frames, eggs, stamps and the rail keep their drawn size, which is already at most ~2x). Parts not in
   the table keep their size up to 1024 px on the longest side. The battle stage is at most ~940 CSS px wide.
+- **Centre.** The step dots (`RECENTRE_PARTS`) are placed by the middle of their canvas, but two of them are drawn
+  to one side of it (`step-dot-done` ~9 px left, `step-dot-todo` ~10 px right on a 128 px canvas). Before scaling,
+  the drawing is moved by whole pixels so that the centre of its body (the centre of the largest circle inside the
+  opaque shape, so sparkles and glow do not count) is the canvas centre; `source.shift` in `ui.json` records the move.
 - **Alpha.** Pixels with alpha < 16 become fully transparent with RGB set to 0.
 - **Encoding.** 256-colour palette PNG (libimagequant, dither 1.0, effort 10) when that is visually lossless (mean
   alpha-weighted error <= 1.6 and peak <= 64 of 255, printed per part); otherwise full-colour PNG. Every part of the

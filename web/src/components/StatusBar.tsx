@@ -1,6 +1,6 @@
 import { uiPart, uiUrl, useUi } from "../art/ui";
 import { txUrl } from "../config";
-import { stepSockets } from "../game/model/steps";
+import { stepSockets, stripLayout } from "../game/model/steps";
 import { PHASE_LABEL, visiblePhases, type ActionPhase, type ActionStatus } from "../tx/status";
 import { useIsGuest } from "../wallet/guest";
 import { walletWords } from "../wallet/guestFlow";
@@ -14,7 +14,10 @@ type Props = {
   detail?: string;
 };
 
-const fmt = (ms: number | undefined) => (ms === undefined ? "" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
+// a phase that passed at once (the receipt that also ends the action) shows no time
+const fmt = (ms: number | undefined) => (ms === undefined || ms < 50 ? "" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
+/** Tallest the strip is drawn, in CSS px (its sockets are as tall as the strip). */
+const STRIP_MAX_HEIGHT = 72;
 
 /**
  * Shared transaction status: encrypting → awaiting signature → sent → confirmed → decrypting → done / failed, as dots
@@ -78,22 +81,39 @@ function StepsStrip({
   durations: Partial<Record<ActionPhase, number>>;
 }) {
   const ui = useUi();
-  // show the strip up to (and a little past) the last socket used
-  const last = centres[sockets.length - 1]![0];
-  const cut = sockets.length >= centres.length ? width : Math.min(width, last + (centres[1]![0] - centres[0]![0]) / 2);
-  const pct = (v: number) => `${(v / cut) * 100}%`;
+  // fewer sockets than the drawing has: its first ones, then its end socket (stripLayout), never a bar cut in the air
+  const { total, pieces, xs } = stripLayout(width, centres, sockets.length);
+  const pct = (v: number) => `${(v / total) * 100}%`;
   return (
-    <ol className="steps-strip" style={{ aspectRatio: `${cut} / ${height}` }}>
-      <img className="steps-strip-img" src={url} alt="" draggable={false} style={{ width: `${(width / cut) * 100}%` }} />
+    <ol className="steps-strip" style={{ aspectRatio: `${total} / ${height}`, maxWidth: `min(440px, ${Math.round((STRIP_MAX_HEIGHT * total) / height)}px)` }}>
+      {pieces.map((p, k) => {
+        const w = p.to - p.from;
+        // one drawing pixel of overlap hides the seam between two pieces
+        const more = k < pieces.length - 1 ? 1 : 0;
+        return (
+          <span
+            key={k}
+            className="steps-strip-piece"
+            aria-hidden="true"
+            style={{
+              left: pct(p.at),
+              width: pct(w + more),
+              backgroundImage: `url("${url}")`,
+              backgroundSize: `${(width / (w + more)) * 100}% 100%`,
+              backgroundPosition: `${width === w + more ? 0 : (p.from / (width - w - more)) * 100}% 0`,
+            }}
+          />
+        );
+      })}
       {sockets.map((x, i) => {
         const dot = uiUrl(ui, `step-dot-${x.state === "failed" ? "active" : x.state}`);
-        const [cx, cy] = centres[i]!;
+        const cy = centres[i]![1];
         return (
-          <li key={x.phase} className={`strip-step ${x.state}`} style={{ left: pct(cx), top: `${(cy / height) * 100}%`, width: pct(height * 0.7), height: "auto" }} aria-current={x.state === "active" ? "step" : undefined}>
+          <li key={x.phase} className={`strip-step ${x.state}`} style={{ left: pct(xs[i]!), top: `${(cy / height) * 100}%`, width: pct(height * 0.7), height: "auto" }} aria-current={x.state === "active" ? "step" : undefined}>
             {dot && <img className="step-dot" src={dot} alt="" draggable={false} />}
             <span className="strip-label">
               {x.label}
-              {durations[x.phase] !== undefined && <small> {fmt(durations[x.phase])}</small>}
+              {fmt(durations[x.phase]) && <small> {fmt(durations[x.phase])}</small>}
             </span>
             <span className="visually-hidden">{x.state === "failed" ? " (failed)" : x.state === "done" ? " (done)" : x.state === "active" ? " (now)" : ""}</span>
           </li>

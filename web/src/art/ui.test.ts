@@ -135,3 +135,75 @@ describe("drawn UI parts", () => {
     expect(small.width).toBeGreaterThanOrEqual(300);
   });
 });
+
+// ---- the step dots are drawn in the middle of their canvas -------------------------------------------------------
+
+import { inflateSync } from "node:zlib";
+
+/** Alpha of every pixel of a palette or RGBA PNG (8-bit RGBA, or a palette of any bit depth; no interlace). */
+function pngAlpha(file: string): { width: number; height: number; alpha: Uint8Array } {
+  const buf = readFileSync(file);
+  let at = 8;
+  let width = 0, height = 0, depth = 0, type = 0;
+  let trns: Uint8Array | null = null;
+  const idat: Buffer[] = [];
+  while (at < buf.length) {
+    const len = buf.readUInt32BE(at);
+    const name = buf.toString("latin1", at + 4, at + 8);
+    const data = buf.subarray(at + 8, at + 8 + len);
+    if (name === "IHDR") [width, height, depth, type] = [data.readUInt32BE(0), data.readUInt32BE(4), data[8]!, data[9]!];
+    else if (name === "tRNS") trns = new Uint8Array(data);
+    else if (name === "IDAT") idat.push(data);
+    at += 12 + len;
+  }
+  if (type !== 3 && !(type === 6 && depth === 8)) throw new Error(`unsupported PNG (type ${type}, depth ${depth}): ${file}`);
+  const raw = inflateSync(Buffer.concat(idat));
+  const bpp = type === 6 ? 4 : 1;
+  const stride = type === 6 ? width * 4 : Math.ceil((width * depth) / 8);
+  const rows = new Uint8Array(stride * height);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)]!;
+    for (let i = 0; i < stride; i++) {
+      const x = raw[y * (stride + 1) + 1 + i]!;
+      const a = i >= bpp ? rows[y * stride + i - bpp]! : 0;
+      const b = y > 0 ? rows[(y - 1) * stride + i]! : 0;
+      const c = i >= bpp && y > 0 ? rows[(y - 1) * stride + i - bpp]! : 0;
+      const p = a + b - c;
+      const paeth = Math.abs(p - a) <= Math.abs(p - b) && Math.abs(p - a) <= Math.abs(p - c) ? a : Math.abs(p - b) <= Math.abs(p - c) ? b : c;
+      rows[y * stride + i] = (x + (filter === 1 ? a : filter === 2 ? b : filter === 3 ? (a + b) >> 1 : filter === 4 ? paeth : 0)) & 255;
+    }
+  }
+  const alpha = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      if (type === 6) alpha[y * width + x] = rows[y * stride + x * 4 + 3]!;
+      else {
+        const bit = x * depth;
+        const index = (rows[y * stride + (bit >> 3)]! >> (8 - depth - (bit & 7))) & ((1 << depth) - 1);
+        alpha[y * width + x] = trns && index < trns.length ? trns[index]! : 255;
+      }
+    }
+  return { width, height, alpha };
+}
+
+describe("the transaction step dots", () => {
+  it("are drawn in the middle of their canvas (a dot is placed by its canvas centre in a socket of the strip)", () => {
+    for (const name of ["step-dot-done", "step-dot-todo", "step-dot-active"]) {
+      const part = uiPart(ui, name)!;
+      const { width, height, alpha } = pngAlpha(`${ASSETS}${part.file}`);
+      expect([width, height], name).toEqual([part.width, part.height]);
+      let sx = 0, sy = 0, n = 0;
+      for (let y = 0; y < height; y++)
+        for (let x = 0; x < width; x++)
+          if (alpha[y * width + x]! >= 128) {
+            sx += x + 0.5;
+            sy += y + 0.5;
+            n++;
+          }
+      expect(n, name).toBeGreaterThan(1000);
+      // the opaque body's centre of mass within a pixel of the canvas centre (it was 6 px off on an 80 px canvas)
+      expect(Math.abs(sx / n - width / 2), `${name} x`).toBeLessThan(1);
+      expect(Math.abs(sy / n - height / 2), `${name} y`).toBeLessThan(1);
+    }
+  });
+});

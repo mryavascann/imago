@@ -1799,7 +1799,11 @@
       "source": {
         "file": "step-dot-done.png",
         "width": 128,
-        "height": 128
+        "height": 128,
+        "shift": [
+          10,
+          0
+        ]
       }
     },
     "step-dot-todo": {
@@ -1809,7 +1813,11 @@
       "source": {
         "file": "step-dot-todo.png",
         "width": 128,
-        "height": 128
+        "height": 128,
+        "shift": [
+          -10,
+          1
+        ]
       }
     },
     "steps-strip": {

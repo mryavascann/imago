@@ -146,6 +146,53 @@ const DEFAULT_GEOMETRY = [
  * Both are written in fractions/pixels of the output image, so they need no scaling.
  */
 const MASK_PARTS = ["building-"];
+/**
+ * Parts drawn off-centre on their canvas that the app places by the canvas centre: the step dots (the "done" disc is
+ * drawn ~9 px left of the middle of its 128 px canvas, the "todo" disc ~10 px right, so in a socket of the steps strip
+ * they sat to one side). Before scaling, the drawing is shifted so that the centre of its body (the centre of the
+ * largest circle that fits in the opaque shape: sparkles and glow around it do not count) is the canvas centre.
+ */
+const RECENTRE_PARTS = ["step-dot-"];
+
+/** Centre of the largest circle inside the pixels with alpha >= 128 (chamfer distance transform). */
+function bodyCentre(raw, w, h) {
+  const d = new Float64Array(w * h);
+  for (let i = 0; i < w * h; i++) d[i] = raw[i * 4 + 3] >= 128 ? Infinity : 0;
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x]);
+  const D = Math.SQRT2;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (d[y * w + x]) d[y * w + x] = Math.min(d[y * w + x], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + D, at(x + 1, y - 1) + D);
+  for (let y = h - 1; y >= 0; y--)
+    for (let x = w - 1; x >= 0; x--)
+      if (d[y * w + x]) d[y * w + x] = Math.min(d[y * w + x], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + D, at(x - 1, y + 1) + D);
+  let max = 0;
+  for (const v of d) if (v > max) max = v;
+  let sx = 0, sy = 0, n = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (d[y * w + x] >= max - 1) {
+        sx += x + 0.5;
+        sy += y + 0.5;
+        n++;
+      }
+  return { x: sx / n, y: sy / n, radius: max };
+}
+
+/** The same RGBA canvas with its content moved by whole pixels (what leaves the canvas is cut, the rest is clear). */
+function shifted(raw, w, h, dx, dy) {
+  const out = Buffer.alloc(raw.length);
+  for (let y = 0; y < h; y++) {
+    const ty = y + dy;
+    if (ty < 0 || ty >= h) continue;
+    for (let x = 0; x < w; x++) {
+      const tx = x + dx;
+      if (tx < 0 || tx >= w) continue;
+      raw.copy(out, (ty * w + tx) * 4, (y * w + x) * 4, (y * w + x) * 4 + 4);
+    }
+  }
+  return out;
+}
 const MASK_COLS = 64;
 const MASK_ALPHA = 128;
 
@@ -276,7 +323,19 @@ async function main() {
   for (const [name, { file, older }] of best) {
     const meta = await sharp(join(SRC, file)).metadata();
     const size = targetSize(name, meta.width, meta.height);
-    const raw = await sharp(join(SRC, file)).ensureAlpha().resize(size.width, size.height, { fit: "fill", kernel: "lanczos3" }).raw().toBuffer();
+    let source = sharp(join(SRC, file)).ensureAlpha();
+    let recentred = null;
+    if (RECENTRE_PARTS.some((p) => name.startsWith(p))) {
+      const full = await source.raw().toBuffer();
+      const c = bodyCentre(full, meta.width, meta.height);
+      const dx = Math.round(meta.width / 2 - c.x);
+      const dy = Math.round(meta.height / 2 - c.y);
+      if (dx || dy) {
+        recentred = [dx, dy];
+        source = sharp(shifted(full, meta.width, meta.height, dx, dy), { raw: { width: meta.width, height: meta.height, channels: 4 } });
+      }
+    }
+    const raw = await source.resize(size.width, size.height, { fit: "fill", kernel: "lanczos3" }).raw().toBuffer();
     cleanAlpha(raw);
     const img = () => sharp(raw, { raw: { width: size.width, height: size.height, channels: 4 } });
     // painted village buildings: lossy WebP with exact alpha (a palette loses their gradients; full PNG is 4x the bytes)
@@ -296,10 +355,11 @@ async function main() {
     const sy = size.height / meta.height;
     const extra = { ...(DEFAULT_GEOMETRY.find(([p]) => name.startsWith(p))?.[1] ?? {}), ...(geo[name] ?? {}) };
     parts[name] = { file: `ui/${name}.${ext}`, width: size.width, height: size.height, source: { file, width: meta.width, height: meta.height }, ...scaleGeometry(extra, sx, sy) };
+    if (recentred) parts[name].source.shift = recentred; // source pixels the drawing was moved by (RECENTRE_PARTS)
     if (MASK_PARTS.some((p) => name.startsWith(p))) Object.assign(parts[name], hitMask(raw, size.width, size.height));
     review.push({ name, png, ...size });
     console.log(
-      `${name.padEnd(18)} ${file.padEnd(22)} ${meta.width}x${meta.height} -> ${size.width}x${size.height}  ${webp ? "webp   " : usePalette ? "palette" : "rgba   "}  ${(png.length / 1024).toFixed(0).padStart(4)} KB  err ${err.mean.toFixed(2)}/${Math.round(err.peak)}${older.length ? `  [not used: ${older.join(", ")}]` : ""}`,
+      `${name.padEnd(18)} ${file.padEnd(22)} ${meta.width}x${meta.height} -> ${size.width}x${size.height}  ${webp ? "webp   " : usePalette ? "palette" : "rgba   "}  ${(png.length / 1024).toFixed(0).padStart(4)} KB  err ${err.mean.toFixed(2)}/${Math.round(err.peak)}${recentred ? `  [moved ${recentred.join(", ")} px]` : ""}${older.length ? `  [not used: ${older.join(", ")}]` : ""}`,
     );
   }
   const manifest = {
