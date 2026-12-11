@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 const provider = { getBlockNumber: vi.fn(async () => 0), getLogs: vi.fn(async (_f?: unknown): Promise<unknown[]> => []) };
-vi.mock("../chain/rpc", () => ({ withRead: (fn: (p: unknown) => unknown) => fn(provider), noteOwnBlock: vi.fn() }));
+vi.mock("../chain/rpc", () => ({ withRead: (fn: (p: unknown) => unknown) => fn(provider), withLogRead: (fn: (p: unknown) => unknown) => fn(provider), noteOwnBlock: vi.fn() }));
 vi.mock("../lib/time", async (orig) => ({ ...(await orig<typeof import("../lib/time")>()), sleep: async () => {} }));
 
 const { getContractLogs, gameInterface } = await import("./chain");

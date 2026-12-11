@@ -1,7 +1,7 @@
 // Chain reads of the game contract over the public RPC (never the wallet): views, block-pinned reads and events.
 import { Interface, type Log, type Result } from "ethers";
 import artifact from "../abi/ImagoGame.json";
-import { noteOwnBlock, withRead } from "../chain/rpc";
+import { noteOwnBlock, withLogRead, withRead } from "../chain/rpc";
 import { createStore } from "../lib/store";
 import { sleep } from "../lib/time";
 import { createFreshness, justCreated, noteCreated, noteReceipt, pinFor, readFresh, type IdKind } from "./fresh";
@@ -300,14 +300,15 @@ export async function getContractLogs(address: Hex, iface: Interface, event: str
       return null;
     }
   };
-  let head = await withRead((p) => p.getBlockNumber());
+  // the head of the node the logs come from (the history RPCs, rpc.ts withLogRead)
+  let head = await withLogRead((p) => p.getBlockNumber());
   // right after one of our own transactions, wait until the node has its block (its events are in it)
   const pin = pinFor(freshness, Date.now());
   if (pin !== null && head < pin) {
     chainCatchingUp.set(true);
     for (let i = 0; head < pin && i < 30; i++) {
       await sleep(1_000);
-      head = await withRead((p) => p.getBlockNumber());
+      head = await withLogRead((p) => p.getBlockNumber());
     }
     chainCatchingUp.set(false);
   }
@@ -319,7 +320,7 @@ export async function getContractLogs(address: Hex, iface: Interface, event: str
     const last = from + step - 1 >= head;
     const to: number | "latest" = last ? "latest" : from + step - 1;
     try {
-      const logs = await withRead((p) => p.getLogs({ address, topics, fromBlock: from, toBlock: to }));
+      const logs = await withLogRead((p) => p.getLogs({ address, topics, fromBlock: from, toBlock: to }));
       for (const l of logs) {
         const parsed = parse(l);
         if (parsed) out.push(parsed);

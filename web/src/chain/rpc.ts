@@ -1,7 +1,8 @@
 // Read-only access to Sepolia over public RPCs (never the wallet), with a fallback list.
 import { FetchRequest, JsonRpcProvider, type TransactionReceipt } from "ethers";
-import { RPC_URLS, SEPOLIA_CHAIN_ID } from "../config";
+import { LOG_RPC_URLS, RPC_URLS, SEPOLIA_CHAIN_ID } from "../config";
 import { sleep, withTimeout } from "../lib/time";
+import { createLogReader } from "./logRead";
 import { createCatchUp, createLimiter, isTransient, noteFunded, noteOwnBlock as noteCatchUpBlock, retryBehind, retryTransient } from "./catchUp";
 
 export type ReadRpc = { provider: JsonRpcProvider; url: string };
@@ -121,6 +122,25 @@ async function attempt<T>(fn: (provider: JsonRpcProvider) => Promise<T>): Promis
       throw err;
     }
   });
+}
+
+// ---- event logs: the RPCs that keep the history (see logRead.ts) -----------------------------------------------------
+const logProviders = new Map<string, JsonRpcProvider>();
+const logReader = createLogReader({ urls: LOG_RPC_URLS, now: () => Date.now() });
+
+/**
+ * Runs an event-log read (`getLogs`, and the block number its scan ends at) against the history RPCs, in order, each
+ * falling through to the next (a node that prunes old logs or caps the range must not end the scan). Shares the
+ * in-flight limit of `withRead`.
+ */
+export function withLogRead<T>(fn: (provider: JsonRpcProvider) => Promise<T>): Promise<T> {
+  return limit(() =>
+    logReader.read((url) => {
+      let p = logProviders.get(url);
+      if (!p) logProviders.set(url, (p = make(url)));
+      return withTimeout(fn(p), 20_000);
+    }),
+  );
 }
 
 /** Polls the public RPC for a receipt until it appears (or `timeoutMs` passes). */

@@ -21,6 +21,19 @@ export const RPC_URLS: readonly string[] = list(env.VITE_RPC_URLS).length
       "https://sepolia.gateway.tenderly.co",
     ];
 
+/**
+ * Public keyless Sepolia RPCs asked for event logs, in order (chain/logRead.ts). The first serves the whole history in
+ * one request; the next two serve it in windows (10,000 and 500 blocks); the read RPCs come last (the first of them
+ * prunes logs older than ~10,000 blocks, which still covers a game played in the last day).
+ */
+export const LOG_RPC_URLS: readonly string[] = [
+  ...new Set(
+    list(env.VITE_LOG_RPC_URLS).length
+      ? list(env.VITE_LOG_RPC_URLS)
+      : ["https://sepolia.gateway.tenderly.co", "https://11155111.rpc.thirdweb.com", "https://rpc.sentio.xyz/sepolia", ...RPC_URLS],
+  ),
+];
+
 export const RELAYER_URL: string = env.VITE_RELAYER_URL || "https://relayer.testnet.zama.org";
 
 /** Deployed `Probe` test contract (contracts/contracts/Probe.sol). */

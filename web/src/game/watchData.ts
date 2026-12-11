@@ -2,7 +2,7 @@
 // windows from the deploy block (public RPCs cap the range: the window shrinks when one is refused), and cached in
 // localStorage per game address, so a return visit only reads the new blocks. No wallet, no decryption service.
 import type { Log } from "ethers";
-import { withRead } from "../chain/rpc";
+import { withLogRead } from "../chain/rpc";
 import { sleep } from "../lib/time";
 import { gameInterface } from "./chain";
 import { DEPLOYMENT, GAME } from "./deployment";
@@ -71,7 +71,7 @@ export type ScanProgress = { from: number; to: number; head: number; logs: numbe
  */
 export async function scanWatchEvents(onProgress?: (p: ScanProgress) => void): Promise<{ events: WatchEvent[]; head: number; cachedTo: number }> {
   const topic0 = WATCH_EVENTS.map((name) => gameInterface.getEvent(name)!.topicHash);
-  const head = await withRead((p) => p.getBlockNumber());
+  const head = await withLogRead((p) => p.getBlockNumber());
   const cached = loadCache();
   const safeTo = cached ? Math.max(DEPLOYMENT.deployBlock - 1, cached.toBlock - 12) : DEPLOYMENT.deployBlock - 1;
   const logs: RawLog[] = cached ? cached.logs.filter((l) => l.blockNumber <= safeTo) : [];
@@ -81,7 +81,7 @@ export async function scanWatchEvents(onProgress?: (p: ScanProgress) => void): P
     const to = Math.min(head, from + step - 1);
     onProgress?.({ from, to, head, logs: logs.length });
     try {
-      const got: Log[] = await withRead((p) => p.getLogs({ address: GAME, topics: [topic0], fromBlock: from, toBlock: to }));
+      const got: Log[] = await withLogRead((p) => p.getLogs({ address: GAME, topics: [topic0], fromBlock: from, toBlock: to }));
       for (const l of got)
         logs.push({ topics: [...l.topics], data: l.data, blockNumber: l.blockNumber, transactionHash: l.transactionHash, index: l.index });
       from = to + 1;
