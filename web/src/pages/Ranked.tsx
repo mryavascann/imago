@@ -57,6 +57,7 @@ import {
   closePlan,
   countdownText,
   formatToken,
+  formatTokenShort,
   lastCallText,
   lastFinishedSeason,
   myTicketState,
@@ -462,14 +463,17 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
     <div className="panel ranked-you">
       <h3>Your part</h3>
       <div className="ranked-balance">
-        <DrawnIcon name="icon-coin" className="ranked-line-icon" />
         {balance !== null ? (
-          <strong>
-            {formatToken(balance)} {TOKEN}
-          </strong>
+          <p className="ranked-balance-line">
+            <DrawnIcon name="icon-coin" className="ranked-line-icon" />
+            <strong>
+              {formatToken(balance)} {TOKEN}
+            </strong>
+          </p>
         ) : (
-          <button onClick={() => void showBalance()} disabled={balBusy}>
-            {balBusy ? "Decrypting…" : "Show my balance"}
+          <button className="ranked-wide" onClick={() => void showBalance()} disabled={balBusy}>
+            <DrawnIcon name="icon-coin" className="btn-icon" />
+            {balBusy ? "Decrypting…" : "Show balance"}
           </button>
         )}
         <span className="small muted">Only you can read your balance.</span>
@@ -503,8 +507,8 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
           {m.past && <p className="small ranked-past-line">{m.past}</p>}
           {!m.claimed && (
             <div className="row">
-              <button onClick={() => void drip()} disabled={!ready || busy || tx.busy}>
-                Get {formatToken(m.drip)} {TOKEN}
+              <button className="ranked-wide" onClick={() => void drip()} disabled={!ready || busy || tx.busy}>
+                Get {formatTokenShort(m.drip)} {TOKEN}
               </button>
             </div>
           )}
@@ -536,12 +540,14 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
           ) : ov.open ? (
             <div className="row">
               {pending && !busy ? (
-                <button className="primary" onClick={() => void buy()} disabled={!ready || tx.busy}>
+                <button className="primary ranked-wide" onClick={() => void buy()} disabled={!ready || tx.busy}>
+                  <DrawnIcon name="icon-ticket" className="btn-icon ranked-ticket-icon" />
                   Finish your ticket
                 </button>
               ) : (
-                <button className="primary" onClick={() => void buy()} disabled={!ready || busy || tx.busy}>
-                  <DrawnIcon name="icon-ticket" className="btn-icon" /> {busy ? "Buying…" : `Buy a ticket (${formatToken(ov.params.price)} ${TOKEN})`}
+                <button className="primary ranked-wide" onClick={() => void buy()} disabled={!ready || busy || tx.busy}>
+                  <DrawnIcon name="icon-ticket" className="btn-icon ranked-ticket-icon" />
+                  {busy ? "Buying…" : `Buy a ticket · ${formatTokenShort(ov.params.price)} cUSDT`}
                 </button>
               )}
             </div>
@@ -562,7 +568,7 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
 function ticketDeps(cfg: SeasonConfig, wallet: ConnectedWallet, guest: boolean, on: TicketRunDeps["on"]): TicketRunDeps {
   const target = (x: TicketTx) => (x === "faucet" ? faucetTarget(cfg) : x === "operator" ? tokenTarget(cfg) : vaultTarget(cfg));
   const call = (x: TicketTx, args: unknown[]): [string, unknown[]] =>
-    x === "faucet" ? ["drip", []] : x === "operator" ? ["setOperator", [cfg.vault, nowSec() + 3600]] : x === "buy" ? ["buyTicket", []] : ["confirm", args];
+    x === "faucet" ? ["drip", []] : x === "operator" ? ["setOperator", [cfg.vault, nowSec() + 30 * 24 * 3600]] : x === "buy" ? ["buyTicket", []] : ["confirm", args];
   // a lagging node may not have our previous block yet: these errors are the ones that block removes
   const lag: Record<TicketTx, string[]> = { faucet: [], operator: [], buy: ["NotOperator"], confirm: ["UnknownDeposit"] };
   return {

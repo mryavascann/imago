@@ -6,6 +6,7 @@ import {
   countsInOpenSeason,
   finalizeOrder,
   formatToken,
+  formatTokenShort,
   lastCallText,
   lockText,
   myTicketState,
@@ -213,6 +214,15 @@ describe("amounts (6 decimals)", () => {
     expect(formatToken(1n)).toBe("0.000001");
     expect(formatToken(1_500n)).toBe("0.0015");
   });
+  it("drops the needless .00 of a whole amount on a short label, keeps any other value as formatToken", () => {
+    expect(formatTokenShort(3_000_000n)).toBe("3");
+    expect(formatTokenShort(50_000_000n)).toBe("50");
+    expect(formatTokenShort(1_000_000_000n)).toBe("1,000");
+    expect(formatTokenShort(12_750_000n)).toBe("12.75");
+    expect(formatTokenShort(3_005_000n)).toBe("3.00");
+    expect(formatTokenShort(1_500n)).toBe("0.0015");
+    expect(formatTokenShort(0n)).toBe("0");
+  });
 });
 
 describe("ticket plan (faucet -> operator -> buy -> proof, from what the chain shows)", () => {
@@ -263,7 +273,7 @@ describe("ticket run (one checklist of the plan's steps)", () => {
   it("every step has a plain label", () => {
     expect(TICKET_STEP_TEXT).toEqual({
       faucet: "Free test cUSDT from the faucet",
-      operator: "Permission for the season to take the ticket price (one hour)",
+      operator: "Permission for the season to take the ticket price (30 days)",
       buy: "Ticket bought",
       proof: "Payment proven and recorded",
     });

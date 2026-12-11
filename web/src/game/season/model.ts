@@ -260,6 +260,11 @@ export function formatToken(amount: bigint): string {
   return `${neg ? "-" : ""}${whole.toLocaleString("en-US")}.${decimals}`;
 }
 
+/** The same for a short button label: a whole amount without its ".00" ("50", "3"); any other value as formatToken. */
+export function formatTokenShort(amount: bigint): string {
+  return amount % UNIT === 0n ? formatToken(amount).slice(0, -3) : formatToken(amount);
+}
+
 // ---- the guided ticket flow ---------------------------------------------------------------------------------------
 
 export type TicketStep = "none" | "proof" | "confirmed";
@@ -281,7 +286,7 @@ export type TicketRunStep = { id: TicketStepId; state: StepState; hash?: string 
 
 export const TICKET_STEP_TEXT: Record<TicketStepId, string> = {
   faucet: "Free test cUSDT from the faucet",
-  operator: "Permission for the season to take the ticket price (one hour)",
+  operator: "Permission for the season to take the ticket price (30 days)",
   buy: "Ticket bought",
   proof: "Payment proven and recorded",
 };
