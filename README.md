@@ -7,7 +7,7 @@ Runs on Sepolia, Ethereum's test network: test ETH only, no real money.
 
 ![Three frames from the app: an encrypted hunchling, a battle with "Attuned!", a Radiant and a Scarred card sealed "6/6 verified".](docs/three-frames.png)
 
-Live on Sepolia (block 12315927, 2026-12-11): 49 eggs hatched by 27 wallets · 172 battles settled · 20 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 216, web 399. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
+Live on Sepolia (block 12315927, 2026-12-11): 49 eggs hatched by 27 wallets · 172 battles settled · 20 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 216, web 441. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
 
 ## How it plays
 
