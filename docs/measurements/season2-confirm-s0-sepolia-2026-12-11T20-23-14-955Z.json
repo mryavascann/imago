@@ -1,0 +1,31 @@
+{
+  "kind": "season2-confirm",
+  "at": "2026-12-11T20:23:14.954Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+  "season": 0,
+  "pending": [
+    7
+  ],
+  "txs": [
+    {
+      "label": "confirm(7) from 0x9142b5B4E5D135475a95dC6373AE4df39E6fb5c9 [not paid]",
+      "function": "confirm",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xc72e31ba469d13aee471bc583f69d6706e4979bc572689a3b5cf34b469038b63",
+      "block": 12317843,
+      "status": 1,
+      "gasEstimate": 472840,
+      "gasUsed": 387445,
+      "effectiveGasPrice": "11",
+      "costWei": "4261895",
+      "seconds": 8.804,
+      "at": "2026-12-11T20:23:28.719Z"
+    }
+  ],
+  "after": {
+    "confirmed": "6",
+    "pendingTickets": "0",
+    "pool": "135300000"
+  }
+}
