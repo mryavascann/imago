@@ -255,6 +255,18 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .ms-name small { font-size: 0.65em; }
 .ms-name-rival { left: auto; right: 3%; }
 .ms-arena-name { position: absolute; left: 3%; bottom: 4%; font-family: var(--font-display); font-size: max(14px, 3cqw); color: var(--cream); -webkit-text-stroke: 0.17em var(--ink); paint-order: stroke fill; }
+/* the arena's name with the element it favours right under it (Setup's rival stage) */
+.ms-arena-block { position: absolute; left: 3%; bottom: 4%; display: grid; justify-items: start; gap: 0.1em; }
+.ms-arena-block .ms-arena-name { position: static; line-height: 1.1; }
+/* the element an arena favours: its drawn icon and "Grass +5" (ArenaHint) */
+.arena-hint { display: inline-flex; align-items: center; gap: 0.25em; white-space: nowrap; vertical-align: middle; }
+.arena-hint-icon.icon { width: 1.6em; height: 1.6em; flex: none; }
+.arena-hint-text { font-weight: 700; }
+.signs-arena { display: inline-flex; align-items: center; gap: 0.3em; flex-wrap: wrap; }
+.arena-legend .icon { width: 1.3em; height: 1.3em; }
+.ms-arena-hint { font-family: var(--font-display); font-size: max(14px, 3cqw); color: var(--cream); -webkit-text-stroke: 0.17em var(--ink); paint-order: stroke fill; }
+.ms-arena-hint .arena-hint-icon.icon { width: max(34px, 7cqw); height: max(34px, 7cqw); filter: drop-shadow(0 2px 0 var(--ink)); }
+.ms-arena-hint .arena-hint-text { font-weight: 400; }
 .ms-training-badge { position: absolute; right: 3%; top: calc(5% + max(17px, 4.6cqw) * 1.25); width: max(76px, 13cqw); height: auto; rotate: -2deg; }
 .ms-sealed { position: absolute; left: 3%; top: 6%; display: flex; gap: 2cqw; }
 .ms-sealed .sealed-tag-img { width: max(70px, 15cqw); }
@@ -649,12 +661,18 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .steps-strip-piece { position: absolute; top: 0; height: 100%; pointer-events: none; background-repeat: no-repeat; }
 .steps-strip { clip-path: inset(0 -2.6rem -2.6rem -2.6rem); }
 .statusbar { overflow: hidden; padding-inline: 1.2rem; }
+/* never a narrow side column: beside text and a button in a flex or grid row it takes a row of its own
+   (the card's publish box squeezed it to ~110 px and its labels printed over each other) */
+.statusbar { flex: 1 1 100%; grid-column: 1 / -1; min-width: 0; container: statusbar / inline-size; }/* inside a framed box it is part of that box, not a second frame */
+.publish-box > .statusbar, .skin .publish-box > .statusbar { border: 0; border-image: none; background: none; box-shadow: none; margin: 0.3rem 0 0; padding-block: 0; }
 .strip-step { position: absolute; translate: -50% -50%; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; }
 .step-dot { width: 100%; height: auto; display: block; }
 .strip-label { position: absolute; top: calc(100% + 1.1rem); white-space: nowrap; font-size: 0.75rem; font-weight: 600; color: var(--muted); line-height: 1.1; text-align: center; }
 .strip-label small { display: block; font-weight: 400; font-size: 0.68rem; }
 /* phones: five labels side by side ("Confirmed" next to "Decrypt") must not touch */
 @media (max-width: 420px) { .strip-label { font-size: 0.64rem; } .strip-label small { font-size: 0.6rem; } }
+/* a narrow bar (a 300 px phone): five labels side by side still keep apart */
+@container statusbar (max-width: 230px) { .strip-label { font-size: 0.56rem; } .strip-label small { font-size: 0.54rem; } }
 .strip-step.active .strip-label, .strip-step.failed .strip-label { color: var(--ink); }
 .strip-step.done .strip-label { color: var(--ok); }
 .strip-step.failed .step-dot { filter: hue-rotate(-40deg) saturate(1.6); }

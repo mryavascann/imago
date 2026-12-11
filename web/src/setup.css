@@ -178,7 +178,13 @@
   .sg-read .expected { line-height: 1.1; }
   .sg-help-btn { width: 32px; height: 32px; min-height: 32px; }
   .sg-side .ms-sealed .sealed-tag-img { width: max(44px, 15cqw); }
-  .sg-side .ms-sealed .sealed-tag-what, .sg-side .ms-arena-name { font-size: 11px; }
+  .sg-side .ms-sealed .sealed-tag-what, .sg-side .ms-arena-name, .sg-side .ms-arena-hint { font-size: 11px; }
+  /* the short stage: icon beside the two short lines (name over "Earth +5"), clear of the sealed tags above */
+  .sg-side .ms-arena-block { grid-template-columns: auto auto; column-gap: 3px; row-gap: 0; align-items: center; bottom: 3%; }
+  .sg-side .ms-arena-hint { display: contents; }
+  .sg-side .ms-arena-hint .arena-hint-icon.icon { grid-column: 1; grid-row: 1 / span 2; width: 24px; height: 24px; }
+  .sg-side .ms-arena-block .ms-arena-name { grid-column: 2; grid-row: 1; }
+  .sg-side .ms-arena-hint .arena-hint-text { grid-column: 2; grid-row: 2; line-height: 1.1; }
   .sg-side .ms-name { font-size: 13px; }
   .sg-side .ms-training-badge { width: 54px; }
   .sg-me { padding: 0.2rem 0.4rem; gap: 0.3rem; }

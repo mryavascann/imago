@@ -38,6 +38,8 @@ declare module "@imago/rules" {
     koRound: number;
     /** Challenger's effective Speed minus the defender's. */
     speedDiff: number;
+    /** Bonus on every hit of each side from the arena: RULE.arena when the arena is that side's element, else 0. */
+    arenaBonus: { challenger: number; defender: number };
     challengerWins: boolean;
     winner: "challenger" | "defender";
     privateView: PrivateView;

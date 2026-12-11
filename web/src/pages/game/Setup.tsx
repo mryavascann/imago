@@ -22,6 +22,8 @@ import { useSeasonBattle } from "../../components/game/SeasonBattle";
 import { Term } from "../../components/game/Term";
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
+import { ArenaHint } from "../../components/game/ArenaHint";
+import { arenaHint } from "../../game/model/arenaElement";
 import { FheStatus, useFheView } from "../../components/game/FheStatus";
 import { grantPermit, hasPermit } from "../../fhe/api";
 import { battleFlow, recordFor, startBattle } from "../../game/battleFlow";
@@ -571,11 +573,14 @@ function RivalPreview({ rival, arena }: { rival: Creature; arena: number }) {
   const evolved = rival.evoClass !== "none";
   return (
     <div className="rival-preview">
-      <MiniStage arena={arena} rival={{ ref: art.ref, look: art.look }} className="rival-stage" label={`Your rival ${name} #${rival.id} in the ${arenaName} arena`}>
+      <MiniStage arena={arena} rival={{ ref: art.ref, look: art.look }} className="rival-stage" label={`Your rival ${name} #${rival.id} in the ${arenaName} arena${manifest ? `. ${arenaHint(arena, arenaName).full}.` : ""}`}>
         <span className="ms-name ms-name-rival">
           {name} <small>#{rival.id}</small>
         </span>
-        <span className="ms-arena-name">{arenaName} arena</span>
+        <span className="ms-arena-block">
+          <span className="ms-arena-name">{arenaName} arena</span>
+          {manifest && <ArenaHint arena={arena} arenaName={arenaName} className="ms-arena-hint" />}
+        </span>
         {training && <DrawnPart name={["badge-training", "tag-training-rival"]} alt="Training rival" className="ms-training-badge" />}
         <span className="ms-sealed">
           {!evolved && <Encrypted what="Nature" />}
