@@ -60,6 +60,25 @@ export function summarize(verdicts: readonly BattleVerdict[]) {
   return { verified: count("verified"), pending: count("pending"), mismatch: count("mismatch"), total: verdicts.length };
 }
 
+/**
+ * The card's line once the proof is published. The Hall lists careers of six battles, all verified: only those are
+ * said to stand in it; six battles with some pending enter it once every battle can be verified.
+ */
+export function publishedNote(s: { verified: number; pending: number; mismatch: number; total: number }, lifespan: number): string {
+  if (s.total === lifespan && s.verified === s.total) return "Published on-chain: it stands in the Hall of verified careers.";
+  if (s.total === lifespan && s.mismatch === 0) return "Published on-chain. It enters the Hall of verified careers once every battle can be verified.";
+  return "Published on-chain: anyone can verify this career from chain data.";
+}
+
+/** Why some battles are pending, in one plain line (null when none is). */
+export function pendingNote(rows: readonly { status: VerifyStatus; rivalPlaying: boolean }[]): string | null {
+  const pending = rows.filter((r) => r.status === "pending");
+  if (!pending.length) return null;
+  if (pending.some((r) => r.rivalPlaying))
+    return "A rival's sealed setup opens when that rival's career ends. Nothing is wrong, and nothing is needed from you.";
+  return "Both creatures are retired: the dice can be revealed now (one transaction, anyone may send it, from the evidence).";
+}
+
 /** Checks the settled evolution class against the revealed nature and the public guesses. */
 export function verifyEvolution(x: { element: number; affinity: number; guessElement: number; guessAffinity: number; chainClass: EvolutionClass }): { ok: boolean; expected: EvolutionClass } {
   const expected = evolve(x).class;

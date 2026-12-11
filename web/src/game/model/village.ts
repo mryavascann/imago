@@ -33,6 +33,9 @@ export type VillageState = {
 };
 
 export type LabLook = "dim" | "glow" | "armed";
+/** The way to the Nest: a newcomer starts the first game, a returning player hatches an egg. */
+export const nestCtaLabel = (firstGameOpen: boolean) => (firstGameOpen ? "Start your first game" : "Hatch an egg");
+
 export type Cta = { place: Place; label: string; to: string };
 export type VillageView = { dots: Record<Place, boolean>; lab: LabLook; cta: Cta };
 
@@ -40,7 +43,7 @@ export function villageView(s: VillageState): VillageView {
   const c = s.current;
   let cta: Cta;
   if (s.inFlight) cta = { place: "arena", label: "Follow your battle", to: "/arena/pending" };
-  else if (!c) cta = { place: "nest", label: s.firstGameOpen ? "Start your first game" : "Hatch an egg", to: "/nest" };
+  else if (!c) cta = { place: "nest", label: nestCtaLabel(s.firstGameOpen), to: "/nest" };
   else if (c.unread) cta = { place: "arena", label: `Watch battle ${c.unread.battleNo}`, to: `/arena/${c.unread.battleId}` };
   else if (c.careerOver) cta = { place: "arena", label: c.fled ? "Retire" : c.firstGame ? "Finish the first game" : "Retire", to: `/setup/${c.id}` };
   else if (c.needsRival) cta = { place: "arena", label: "Pick a new rival", to: `/setup/${c.id}` };

@@ -26,6 +26,10 @@ export const isFirstGame = (c: Pick<Creature, "mode" | "seed">) => !c.seed && c.
 export const careerOverEyebrow = (c: Pick<Creature, "mode" | "seed">, own: boolean) =>
   isFirstGame(c) ? (own ? "Your first game is over" : "First game over") : "Career over";
 
+/** The career made guesses: an in-life evolution, or the first game's end-of-life guesses (else they are zeros). */
+export const carriedGuesses = (c: Pick<Creature, "evolvedAt" | "mode" | "seed">) =>
+  c.evolvedAt > 0 && (c.evolvedAt <= LIFESPAN || isFirstGame(c));
+
 /** Free-play hearts (the first game starts with one more). */
 export const MAX_HEARTS = MODES.free.hearts;
 

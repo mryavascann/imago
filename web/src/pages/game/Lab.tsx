@@ -133,7 +133,7 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
                 </Link>
               </>
             ) : (
-              projected.battlesPlayed < LIFESPAN && ` · next: battle ${nextBattle} of ${LIFESPAN}`
+              projected.status === "active" && projected.battlesPlayed < LIFESPAN && ` · next: battle ${nextBattle} of ${LIFESPAN}`
             )}
           </p>
         </div>

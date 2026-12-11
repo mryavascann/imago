@@ -5,6 +5,7 @@ import {
   artOf,
   careerFromChain,
   careerOverEyebrow,
+  carriedGuesses,
   classAtBattle,
   creatureLabel,
   fleesIfLost,
@@ -243,5 +244,19 @@ describe("the card's career-over line speaks to the owner only", () => {
     expect(careerOverEyebrow(creature({ mode: 0 }), false)).toBe("First game over");
     expect(careerOverEyebrow(creature({ mode: 1 }), true)).toBe("Career over");
     expect(careerOverEyebrow(creature({ mode: 1 }), false)).toBe("Career over");
+  });
+});
+
+describe("card: guesses are shown only when the career carried them", () => {
+  it("never evolved (free play, fled or finished): no guesses", () => {
+    expect(carriedGuesses(creature({ status: "retired", endReason: "fled", battlesPlayed: 5 }))).toBe(false);
+    expect(carriedGuesses(creature({ status: "retired", endReason: "finished", battlesPlayed: 6 }))).toBe(false);
+  });
+  it("an in-life evolution carried them", () => {
+    expect(carriedGuesses(creature({ evolvedAt: 3, evoClass: "radiant" }))).toBe(true);
+    expect(carriedGuesses(creature({ mode: 0, evolvedAt: 4, evoClass: "plain" }))).toBe(true);
+  });
+  it("a first game's end-of-life guesses carried them", () => {
+    expect(carriedGuesses(creature({ mode: 0, evolvedAt: 7, evoClass: "scarred", status: "retired" }))).toBe(true);
   });
 });

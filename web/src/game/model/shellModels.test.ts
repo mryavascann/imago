@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { armedFor, armedSummary, evolveRequestFor, guessBlocker, type ArmedEvolution } from "./armed";
 import { rankHall } from "./hall";
 import { placeHref, sceneFor } from "./scene";
-import { villageView, type VillageCreature, type VillageState } from "./village";
+import { nestCtaLabel, villageView, type VillageCreature, type VillageState } from "./village";
 import type { WatchCareer } from "./watch";
 import { NO_EVOLVE } from "../types";
 
@@ -148,5 +148,13 @@ describe("Hall of verified careers", () => {
     const all = [career(1, 10, 1, {}, 0), career(2, 12, 2, {}, 1)];
     expect(rankHall(all, "free").map((r) => [r.creatureId, r.mode, r.rank])).toEqual([[2, "free", 1]]);
     expect(rankHall(all, "firstGame").map((r) => r.mode)).toEqual(["firstGame"]);
+  });
+});
+
+describe("the way to the Nest: one wording for a newcomer and a returning player", () => {
+  it("first game still open (or unknown): start it; played already: hatch an egg", () => {
+    expect(nestCtaLabel(true)).toBe("Start your first game");
+    expect(nestCtaLabel(false)).toBe("Hatch an egg");
+    expect(villageView(village({ current: null, firstGameOpen: false })).cta.label).toBe(nestCtaLabel(false));
   });
 });

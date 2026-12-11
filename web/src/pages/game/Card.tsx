@@ -24,8 +24,8 @@ import { uiUrl, useUi } from "../../art/ui";
 import { usePrefersReducedMotion } from "../../components/game/motion";
 import { playSound, usePanelSound } from "../../sound";
 import { markCardSeen } from "../../game/localState";
-import { artOf, careerOverEyebrow, FLED_TEXT, formatX2, heartsView, isFirstGame, lossesOf } from "../../game/model/career";
-import { summarize } from "../../game/model/verify";
+import { artOf, careerOverEyebrow, carriedGuesses, FLED_TEXT, formatX2, heartsView, isFirstGame, lossesOf } from "../../game/model/career";
+import { pendingNote, publishedNote, summarize } from "../../game/model/verify";
 import { verifyCareer, type BattleRow, type Verification } from "../../game/verifyFlow";
 import { invalidateWatchData } from "../Hall";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature, type EndReason } from "../../game/types";
@@ -260,7 +260,8 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
             {nature && (
               <p className="reveal-line in">
                 <Lock open /> Its nature, now public: <ElementIcon element={nature.element} /> <strong>{ELEMENT_NAMES[nature.element]}</strong>, affinity{" "}
-                <strong>{STAT_NAMES[nature.affinity]}</strong> (guessed {ELEMENT_NAMES[c.guessElement]} / {STAT_NAMES[c.guessAffinity]}).
+                <strong>{STAT_NAMES[nature.affinity]}</strong>
+                {carriedGuesses(c) && ` (guessed ${ELEMENT_NAMES[c.guessElement]} / ${STAT_NAMES[c.guessAffinity]})`}.
               </p>
             )}
             <div className={`reveal-score ${phase >= 2 ? "in" : ""}`} aria-label={`Career score ${formatX2(c.scoreX2)}`}>
@@ -304,18 +305,19 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
                 )}
               </li>
             </ol>
+            {s && allChecked && s.pending > 0 && <p className="muted small pending-note">{pendingNote(rowsForNote(rows))}</p>}
             {v.error ? <ErrorBox error={v.error} onRetry={v.reload} /> : null}
             {v.data && allChecked && v.data.copyTo != null && <CopyNote toBlock={v.data.copyTo} />}
             {v.data && allChecked && !v.data.published && !evidence && (
               <p className="publish-hint pop-in">
-                <strong>Put it in the Hall:</strong> publish the proof on-chain (one optional transaction), then anyone can verify this career from chain data
+                <strong>{rows.length === LIFESPAN ? "Put it in the Hall:" : "Share the proof:"}</strong> publish the proof on-chain (one optional transaction), then anyone can verify this career from chain data
                 alone.{" "}
                 <button className="primary" onClick={() => setEvidence(true)}>
                   Publish…
                 </button>
               </p>
             )}
-            {v.data?.published && <p className="ok-text small">Published on-chain: it stands in the Hall of verified careers.</p>}
+            {v.data?.published && s && <p className="ok-text small">{publishedNote(s, LIFESPAN)}</p>}
             <div className="row reveal-actions">
               <button className={allChecked ? "primary" : ""} disabled={!v.data} onClick={() => setEvidence((e) => !e)} aria-expanded={evidence}>
                 {evidence ? "Hide the evidence" : "See the evidence"}
@@ -630,6 +632,7 @@ function VerificationPanel({ c, onResult }: { c: Creature; onResult: (r: { verif
         {s.pending > 0 && <small className="muted"> · {s.pending} pending</small>}
         {s.mismatch > 0 && <small> · {s.mismatch} mismatch</small>}
       </h2>
+      {s.pending > 0 && <p className="muted pending-note">{pendingNote(rowsForNote(v.data.rows))}</p>}
       {nature && (
         <p>
           Revealed nature: <strong>{ELEMENT_NAMES[nature.element]}</strong>, affinity <strong>{STAT_NAMES[nature.affinity]}</strong>.
@@ -685,8 +688,10 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
   const { wallet, ready } = useWalletReady();
   const tx = useTx();
   const [done, setDone] = useState(0);
+  // sent from here: stays "published" while the card reads the chain again (no second "Publish" meanwhile)
+  const [sent, setSent] = useState(false);
   if (v.rows.length === 0) return null;
-  if (v.published)
+  if (v.published || sent)
     return (
       <p className="ok-text" data-testid="published">
         Published on-chain{v.copyTo == null && ": anyone can verify this career from chain data alone"} (<Link to="/watch">Replays</Link>).
@@ -700,6 +705,7 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
       if (!(await tx.run(wallet, "publish", [x.creatureIds, x.battleIds, x.cleartexts, x.proof]))) return;
       setDone(k + 1);
     }
+    setSent(true);
     invalidateWatchData();
     onPublished();
   };
@@ -708,7 +714,7 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
       <p>
         <strong>Publish the proof on-chain (optional).</strong> One transaction{calls.length > 1 ? ` per part (${calls.length} parts)` : ""} writes these
         revealed values to the chain together with the decryption proof, which the contract checks. Then anyone can verify this career from chain data
-        alone, without a decryption service — it appears in the Hall and its Replays.
+        alone, without a decryption service — it appears in the Replays, and the Hall lists the careers whose {LIFESPAN} battles are all verified.
       </p>
       <button disabled={!ready || tx.busy || calls.length === 0} onClick={() => void publishAll()}>
         {tx.busy ? "Publishing…" : "Publish the proof on-chain"}
@@ -719,6 +725,9 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
     </div>
   );
 }
+
+/** The rows as the pending line needs them: is the rival of a pending battle still playing? */
+const rowsForNote = (rows: readonly BattleRow[]) => rows.map((r) => ({ status: r.verdict.status, rivalPlaying: r.defender.status !== "retired" }));
 
 const sideText = (s: { setup: number[]; focus: number } | null) => (s ? `${s.setup.join("-")} · ${STAT_NAMES[s.focus] ?? s.focus}` : "sealed");
 

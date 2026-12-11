@@ -634,6 +634,8 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .step-dot { width: 100%; height: auto; display: block; }
 .strip-label { position: absolute; top: calc(100% + 1.1rem); white-space: nowrap; font-size: 0.75rem; font-weight: 600; color: var(--muted); line-height: 1.1; text-align: center; }
 .strip-label small { display: block; font-weight: 400; font-size: 0.68rem; }
+/* phones: five labels side by side ("Confirmed" next to "Decrypt") must not touch */
+@media (max-width: 420px) { .strip-label { font-size: 0.64rem; } .strip-label small { font-size: 0.6rem; } }
 .strip-step.active .strip-label, .strip-step.failed .strip-label { color: var(--ink); }
 .strip-step.done .strip-label { color: var(--ok); }
 .strip-step.failed .step-dot { filter: hue-rotate(-40deg) saturate(1.6); }

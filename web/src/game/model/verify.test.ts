@@ -1,6 +1,6 @@
 import { battle, VALID_SETUPS } from "@imago/rules";
 import { describe, expect, it } from "vitest";
-import { diceFrom, sideFrom, summarize, verifyBattle, verifyEvolution, type BattleEvidence } from "./verify";
+import { diceFrom, pendingNote, publishedNote, sideFrom, summarize, verifyBattle, verifyEvolution, type BattleEvidence } from "./verify";
 
 function evidence(): { e: BattleEvidence; wins: boolean } {
   const challenger = sideFrom([...VALID_SETUPS[10]!, 2], { element: 0, affinity: 2 }, "none");
@@ -55,5 +55,41 @@ describe("verification", () => {
     expect(verifyEvolution({ element: 2, affinity: 1, guessElement: 0, guessAffinity: 1, chainClass: "scarred" }).ok).toBe(true);
     expect(() => diceFrom([1, 2])).toThrow();
     expect(() => sideFrom([1, 2, 3], { element: 0, affinity: 0 }, "none")).toThrow();
+  });
+});
+
+describe("card: the published line claims the Hall only when the career is in it", () => {
+  const s = (verified: number, pending: number, mismatch = 0) => ({ verified, pending, mismatch, total: verified + pending + mismatch });
+  it("six of six verified: it stands in the Hall", () => {
+    expect(publishedNote(s(6, 0), 6)).toBe("Published on-chain: it stands in the Hall of verified careers.");
+  });
+  it("six battles, some pending: it enters the Hall once every battle can be verified", () => {
+    expect(publishedNote(s(4, 2), 6)).toMatch(/^Published on-chain\. It enters the Hall of verified careers once every battle can be verified/);
+  });
+  it("a career that fled before battle 6 (the Hall lists six-battle careers): no Hall claim", () => {
+    for (const x of [s(5, 0), s(0, 5)]) {
+      expect(publishedNote(x, 6)).not.toMatch(/Hall/);
+      expect(publishedNote(x, 6)).toMatch(/^Published on-chain/);
+    }
+  });
+  it("a mismatch: no Hall claim", () => {
+    expect(publishedNote(s(5, 0, 1), 6)).not.toMatch(/Hall/);
+  });
+});
+
+describe("card: one plain line next to a pending count", () => {
+  it("nothing pending: no line", () => {
+    expect(pendingNote([{ status: "verified", rivalPlaying: false }])).toBeNull();
+  });
+  it("a rival still playing: its setup opens when its career ends, nothing to do", () => {
+    const t = pendingNote([
+      { status: "verified", rivalPlaying: false },
+      { status: "pending", rivalPlaying: true },
+    ])!;
+    expect(t).toMatch(/sealed setup opens when that rival's career ends/);
+    expect(t).toMatch(/nothing is needed from you/i);
+  });
+  it("rivals retired, dice still sealed: the dice can be revealed", () => {
+    expect(pendingNote([{ status: "pending", rivalPlaying: false }])).toMatch(/dice/);
   });
 });

@@ -37,6 +37,10 @@ import { CLASS_LABEL, LIFESPAN, MODE_FIRST_GAME, MODE_FREE } from "../../game/ty
 import { useStore } from "../../lib/store";
 import { usePanelSound } from "../../sound";
 import { isTerminal } from "../../tx/status";
+import { SEASON } from "../../game/season/config";
+import { readVaultParams } from "../../game/season/chain";
+import { readOwnSeasons } from "../../game/season/flows";
+import { ticketCountsLine } from "../../game/season/model";
 import { GuestChoice, GuestWaiting } from "../../components/game/GuestChoice";
 import { guestBusy, guestEntryOpen, guestStore, useGuestGate } from "../../wallet/guest";
 import { walletWords } from "../../wallet/guestFlow";
@@ -95,6 +99,12 @@ export function Nest() {
   const hatchKind = nestHatchKind(!!wallet, firstOpen.data);
   const firstGame = hatchKind !== "free-play";
   const firstUnknown = hatchKind === "unknown";
+  // the open season's confirmed ticket counts the wallet's next careers: the next hatch is one of them
+  const ticket = useAsync(
+    async () => (SEASON && wallet && !firstGame ? Promise.all([readOwnSeasons(SEASON, wallet.account), readVaultParams(SEASON)]) : null),
+    [wallet?.account, firstGame, mine.data?.length],
+  );
+  const ticketLine = ticket.data ? ticketCountsLine(ticket.data[0].open, ticket.data[1].careers) : null;
   // the broken egg shows for a moment before the first battle's screen (not after leaving the Nest)
   const toSetup = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(toSetup.current), []);
@@ -149,7 +159,7 @@ export function Nest() {
       </button>
     ) : (
       <button className={primary ? "primary big" : ""} disabled={!ready || hatch.busy || firstOpen.loading} onClick={() => void onHatch(MODE_FREE)}>
-        {hatch.busy ? "Hatching…" : primary ? "Hatch an egg" : "Hatch another egg (free play)"}
+        {hatch.busy ? "Hatching…" : primary ? "Hatch an egg" : ticketLine ? "Hatch another egg" : "Hatch another egg (free play)"}
       </button>
     );
 
@@ -192,7 +202,9 @@ export function Nest() {
             : "Hatching…"
           : firstGame
             ? "Six battles, a short lesson before each."
-            : "Free play: one transaction hatches the egg; your first rival is picked at once.",
+            : ticketLine
+              ? "One transaction hatches the egg; your first rival is picked at once."
+              : "Free play: one transaction hatches the egg; your first rival is picked at once.",
       }
     : null;
 
@@ -283,6 +295,9 @@ export function Nest() {
           )}
           {!loading && !hatchIsPrimary && wallet && freePlayHatchOpen((mine.data ?? []).map((r) => r.c), firstOpen.data) && hatchButton(false)}
         </div>
+        {ticketLine && !loading && !hatching && (hatchIsPrimary || freePlayHatchOpen((mine.data ?? []).map((r) => r.c), firstOpen.data)) && (
+          <p className="scene-line small nest-ticket-line">{ticketLine}</p>
+        )}
       </div>
 
       {/* the transaction and its problems, over the scene */}

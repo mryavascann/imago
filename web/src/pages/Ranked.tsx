@@ -251,10 +251,13 @@ function Standings({ rows, prizes, careers }: { rows: RankedRow<StandingWithTick
                     <td className="ranked-score">{r.scoreX2 / 2}</td>
                     <td>
                       {r.creatures.length}/{careers}{" "}
-                      {r.creatures.map((id) => (
-                        <Link key={id} to={`/card/${id}`} className="ranked-card-link">
-                          #{id}
-                        </Link>
+                      {r.creatures.map((id, i) => (
+                        <span key={id}>
+                          {i > 0 && " "}
+                          <Link to={`/card/${id}`} className="ranked-card-link">
+                            #{id}
+                          </Link>
+                        </span>
                       ))}
                     </td>
                     <td>{prize !== null && prize > 0n ? formatToken(prize) : "–"}</td>

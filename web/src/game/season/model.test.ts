@@ -24,6 +24,7 @@ import {
   seasonStage,
   seasonWindow,
   stageText,
+  ticketCountsLine,
   ticketPlan,
   ticketRunMark,
   ticketRunStart,
@@ -381,5 +382,19 @@ describe("configuration gate", () => {
     expect(seasonConfigFrom({}, "trial", null)).toBeNull();
     expect(seasonConfigFrom(dep, "trial", null)!.vault).toBe(dep.seasonVault);
     expect(seasonConfigFrom(dep, null, trial)!.vault).toBe(dep.seasonVault);
+  });
+});
+
+describe("Nest: the open season's ticket counts the next career", () => {
+  const open = (state: number, creatures: number[]) => ({ season: 2, ticket: { state }, creatures });
+  it("a confirmed ticket with careers left: one line, with how many so far", () => {
+    expect(ticketCountsLine(open(2, []), 3)).toBe("Your Season 2 ticket counts this career (1 of 3 so far).");
+    expect(ticketCountsLine(open(2, [214, 215]), 3)).toBe("Your Season 2 ticket counts this career (3 of 3 so far).");
+  });
+  it("no ticket, a ticket not confirmed yet, or every career counted already: no line", () => {
+    expect(ticketCountsLine(null, 3)).toBeNull();
+    expect(ticketCountsLine(open(0, []), 3)).toBeNull();
+    expect(ticketCountsLine(open(1, []), 3)).toBeNull();
+    expect(ticketCountsLine(open(2, [1, 2, 3]), 3)).toBeNull();
   });
 });
