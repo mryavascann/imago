@@ -1,0 +1,169 @@
+{
+  "kind": "season2-close",
+  "at": "2026-12-11T12:46:51.795Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xd05b13Cb04e1167f7bd97C343888804343bB3e48",
+  "season": 0,
+  "nextToFinalizeBefore": 0,
+  "nextToCloseBefore": {
+    "any": true,
+    "season": 0
+  },
+  "txs": [
+    {
+      "label": "count(0, 5 tickets)",
+      "function": "count",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x47f7b732d2aa47f6423614653e43ee28bac80edb0fdda58550ce05a8e9560e50",
+      "block": 12315713,
+      "status": 1,
+      "gasEstimate": 835886,
+      "gasUsed": 828146,
+      "effectiveGasPrice": "1629",
+      "costWei": "1349049834",
+      "seconds": 8.737,
+      "at": "2026-12-11T12:47:04.028Z"
+    },
+    {
+      "label": "finalize(0, 4 ranked)",
+      "function": "finalize",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xe0b1a513b82e9f7d251c62a91179fcd3e8f82532d1d8e1a1b8e064b3ca654122",
+      "block": 12315714,
+      "status": 1,
+      "gasEstimate": 1967738,
+      "gasUsed": 1934693,
+      "effectiveGasPrice": "1745",
+      "costWei": "3376039285",
+      "seconds": 8.708,
+      "at": "2026-12-11T12:47:13.748Z"
+    },
+    {
+      "label": "pay(0, 8)",
+      "function": "pay",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x6400b8127e6cae571c7cfac536597d6bda176dfd5fa05bb473f705f69cf2e23e",
+      "block": 12315715,
+      "status": 1,
+      "gasEstimate": 2053185,
+      "gasUsed": 2018804,
+      "effectiveGasPrice": "1658",
+      "costWei": "3347177032",
+      "seconds": 8.666,
+      "at": "2026-12-11T12:47:24.801Z"
+    }
+  ],
+  "projected": {
+    "seasonInfo": {
+      "start": "1796991672",
+      "end": "1796993172",
+      "confirmed": "5",
+      "pendingTickets": "0",
+      "pool": "132750000",
+      "seed": "20000000",
+      "finalized": "false",
+      "countedTickets": "5",
+      "playedTickets": "4",
+      "ranked": "0",
+      "paidRanks": "0"
+    },
+    "projectedSeed": "20000000",
+    "projectedCarry": "0",
+    "prizeTable": [
+      "64875000",
+      "39093750",
+      "28781250"
+    ],
+    "reserve": "60000000"
+  },
+  "finalize": [
+    {
+      "event": "Seeded",
+      "args": {
+        "season": "0",
+        "amount": "20000000",
+        "reserveLeft": "40000000"
+      }
+    },
+    {
+      "event": "Finalized",
+      "args": {
+        "season": "0",
+        "ranked": "4",
+        "paidRanks": "2",
+        "pool": "132750000",
+        "floor": "3000000",
+        "dust": "1"
+      }
+    },
+    {
+      "event": "TreasuryPaid",
+      "args": {
+        "season": "0",
+        "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+        "amount": "1500000"
+      }
+    }
+  ],
+  "paid": [
+    {
+      "rank": 1,
+      "wallet": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+      "amount": "83052631"
+    },
+    {
+      "rank": 2,
+      "wallet": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "amount": "49697368"
+    }
+  ],
+  "ranked": [
+    "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+    "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+    "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+    "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53"
+  ],
+  "prizes": [
+    "83052631",
+    "49697368",
+    "0",
+    "0"
+  ],
+  "seasonInfo": {
+    "start": "1796991672",
+    "end": "1796993172",
+    "confirmed": "5",
+    "pendingTickets": "0",
+    "pool": "132750000",
+    "seed": "20000000",
+    "finalized": "true",
+    "countedTickets": "5",
+    "playedTickets": "4",
+    "ranked": "4",
+    "paidRanks": "2"
+  },
+  "prizeTable": [
+    "83052631",
+    "49697368"
+  ],
+  "next": {
+    "start": "1796993172",
+    "end": "1796993652",
+    "confirmed": "0",
+    "pendingTickets": "0",
+    "pool": "20750001",
+    "seed": "20000000",
+    "finalized": "false",
+    "countedTickets": "0",
+    "playedTickets": "0",
+    "ranked": "0",
+    "paidRanks": "0"
+  },
+  "reserve": "40000000",
+  "skipped": [],
+  "nextToCloseAfter": {
+    "any": false,
+    "season": 0
+  },
+  "nextToFinalizeAfter": 1
+}

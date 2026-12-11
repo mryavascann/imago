@@ -1,0 +1,66 @@
+{
+  "kind": "season2-ticket",
+  "at": "2026-12-11T12:25:18.095Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xd05b13Cb04e1167f7bd97C343888804343bB3e48",
+  "txs": [
+    {
+      "label": "DEPLOYER buyTicket",
+      "function": "buyTicket",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x2c28ee5052c31a9e3f8cb7f580a8c8cd6dcb4e61b348cb5a99a89a235b71d37f",
+      "block": 12315608,
+      "status": 1,
+      "gasEstimate": 2121949,
+      "gasUsed": 2104083,
+      "effectiveGasPrice": "25204",
+      "costWei": "53031307932",
+      "seconds": 4.502,
+      "at": "2026-12-11T12:25:27.698Z"
+    },
+    {
+      "label": "DEPLOYER confirm(6)",
+      "function": "confirm",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xb6454109b27d5a59e58638b7f4618ac37b7ac67dbfa0503564dc78ba26f2b330",
+      "block": 12315609,
+      "status": 1,
+      "gasEstimate": 606590,
+      "gasUsed": 545346,
+      "effectiveGasPrice": "24176",
+      "costWei": "13184284896",
+      "seconds": 8.683,
+      "at": "2026-12-11T12:25:39.322Z"
+    }
+  ],
+  "wallet": {
+    "address": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+    "balanceBefore": "17000000",
+    "buy": {
+      "season": 0,
+      "tx": "0x2c28ee5052c31a9e3f8cb7f580a8c8cd6dcb4e61b348cb5a99a89a235b71d37f",
+      "gasUsed": 2104083,
+      "depositId": 6,
+      "order": 4,
+      "startIndex": 1,
+      "at": 1796991927701
+    },
+    "confirm": {
+      "paid": true,
+      "proofSeconds": 2.671,
+      "attempts": 1,
+      "tx": "0xb6454109b27d5a59e58638b7f4618ac37b7ac67dbfa0503564dc78ba26f2b330",
+      "gasUsed": 545346
+    },
+    "proofSecondsFromBuy": 11.6,
+    "done": {
+      "0": true
+    },
+    "final": {
+      "season": 0,
+      "state": "Confirmed",
+      "inTicketList": true
+    },
+    "balanceAfter": "14000000"
+  }
+}

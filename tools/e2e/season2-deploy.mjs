@@ -1,6 +1,6 @@
 // Deploys SeasonVaultV2 to Sepolia.
-//   node season2-deploy.mjs --instance trial
-//       genesis = now + ~3 min, firstLength = length = 40 min; record: tools/e2e/deployments/sepolia-season2-trial.json
+//   node season2-deploy.mjs --instance trial [--first-length <s>] [--length <s>]
+//       genesis = now + ~3 min, firstLength = length = 40 min unless given; record: tools/e2e/deployments/sepolia-season2-trial.json
 //       (never deployments/sepolia.json). Re-running does not deploy again.
 //   node season2-deploy.mjs --instance public --first-length <s> --length <s> [--genesis <unix>]
 //       the public instance: lengths have NO default (the owner decides); record:
@@ -46,8 +46,8 @@ try {
       out.vault = rec.vault;
       throw Object.assign(new Error("already deployed"), { done: true });
     }
-    firstLength = 2400;
-    length = 2400;
+    firstLength = Number(args["first-length"] ?? 2400);
+    length = Number(args.length ?? 2400);
     genesis = now + 180;
   } else {
     if (!args["first-length"] || !args.length) throw new Error("public: give --first-length <seconds> and --length <seconds> (no defaults)");

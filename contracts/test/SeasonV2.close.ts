@@ -117,7 +117,7 @@ describe("SeasonVaultV2: count, finalize, pay", function () {
     assert.deepEqual(await s.rankingV2(0), full);
     await rejectsWith(s.vault.pay(0, 10), s.vault, "NotFinalized");
     await setTime(conn, s.seasonEnd(1));
-    await rejectsWith(s.vault.finalize(1, []), s.vault, "PreviousSeasonOpen");
+    await rejectsWith(s.vault.finalize(1, []), s.vault, "PreviousSeasonOpen"); // season 0 has tickets: it blocks
     await s.tx(s.vault.connect(stranger).finalize(0, full));
     await rejectsWith(s.vault.finalize(0, full), s.vault, "SeasonFinalized");
     await rejectsWith(s.vault.count(0, [a.address]), s.vault, "SeasonFinalized");

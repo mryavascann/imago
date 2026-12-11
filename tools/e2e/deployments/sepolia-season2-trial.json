@@ -30,79 +30,232 @@
       0
     ],
     "seedPerSeason": "20000000",
-    "genesis": 1796985144,
-    "firstLength": 2400,
-    "length": 2400
+    "genesis": 1796991672,
+    "firstLength": 1500,
+    "length": 480
   },
   "vault": {
-    "address": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
-    "tx": "0x3a383be646ee92e1c8c9d34d62ca55eaf480fc86f81563dbabcd05f31bddc834",
-    "block": 12315087,
-    "gasUsed": 32487169,
-    "seconds": 12.9,
-    "genesis": 1796985144,
-    "firstLength": 2400,
-    "length": 2400
+    "address": "0xd05b13Cb04e1167f7bd97C343888804343bB3e48",
+    "tx": "0x146769acafddb2374ce4f0dd50edbf9ce77f8e3bc9ab70420a2f345962c33786",
+    "block": 12315577,
+    "gasUsed": 33295751,
+    "seconds": 17.1,
+    "genesis": 1796991672,
+    "firstLength": 1500,
+    "length": 480
   },
   "links": {
-    "vault": "https://sepolia.etherscan.io/address/0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A"
+    "vault": "https://sepolia.etherscan.io/address/0xd05b13Cb04e1167f7bd97C343888804343bB3e48"
   },
   "funding": {
     "wrapped": "163000000",
-    "wrapTxs": [
-      "0x93046eac591bda7f06284a2cb0a2831c34df4bfc8e0bab999f3a83f1ead58164",
-      "0x779fd01a95dcc7467edbb2fb1e0101e9179160081ac7766bae88429e9a421cea",
-      "0xd53f743eb16402d53b52fb228752246c266a5b3602207881102b4fca0860ea71"
-    ],
     "reserve": {
       "deposit": 1,
-      "tx": "0xe2ae2aab58e04b31b0906bb3cc2b2ace1dabd80682c7f391dece8c6ef4a9f416",
+      "tx": "0xa6747bb566fba8c3661a6b1cc5cf136ba3ce89c4b1b09cae6a6d161b57a887d8",
       "gasUsed": 2063366,
       "confirm": {
         "paid": true,
-        "proofSeconds": 3.199,
+        "proofSeconds": 3.204,
         "attempts": 1,
-        "tx": "0xcedfdc89dc68bfc5293cc63126bc9ca53e895811337cb58c3e992b8dfd43772b",
+        "tx": "0xc6bde0c5c7c44ffb4ae35f2b09369dbe7b19d78cf779d5559ffa05ede7c596cb",
         "gasUsed": 484087
       }
     },
     "sponsor": {
       "season": 0,
       "deposit": 2,
-      "tx": "0x6f66c2399db7d19df45084de5a95f1c9685a6f483b3cfe06045aa1197e69c43a",
-      "gasUsed": 1751392,
+      "tx": "0x0a371e98d67c8481873e3a57e05b79e2a34fef54644e9ef329d942f758e9a0bf",
+      "gasUsed": 1751388,
       "confirm": {
         "paid": true,
-        "proofSeconds": 5.435,
-        "attempts": 2,
-        "tx": "0x509751a1822df33670545747792dd40a705e2a90ca6dbfbc22a551d0e42d9719",
-        "gasUsed": 483915
+        "proofSeconds": 3.176,
+        "attempts": 1,
+        "tx": "0xbb88a2e4bcd595a07b732a57f958fcd6e30eae3024cc20d3f6317adb996d7b0a",
+        "gasUsed": 485910
       }
     }
   },
   "wallets": {
     "PLAYER2": {
       "address": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
-      "balanceBefore": "52750000",
+      "balanceBefore": "90200000",
       "operator": {
-        "tx": "0xdedc51150c1fa51cd59aab8a4b3bec25333b26cc2be28b4886d24c142f9a39df",
+        "tx": "0x48e4d4859af6973c7792de5bcc22f1856feb278afab856cde3802f6c00e6a571",
         "gasUsed": 133549
       },
       "buy": {
         "season": 0,
-        "tx": "0x3f5f2647523cfd1bf130db24cfb97744c0443790d1b5ad398031d0177d00f0b9",
-        "gasUsed": 2104620,
+        "tx": "0x4af9eb0bc7d9a050885d0ed7b868cf3e9e870e7e1a664288091e241bcf4a206e",
+        "gasUsed": 2105683,
         "depositId": 3,
         "order": 1,
-        "startIndex": 2,
-        "at": 1796985256463
+        "startIndex": 4,
+        "at": 1796991757454
       },
       "confirm": {
         "paid": true,
-        "proofSeconds": 2.515,
+        "proofSeconds": 4.71,
+        "attempts": 2,
+        "tx": "0xc259063e93f1cd4e91c9b43da42b0f4a32ec21e0c5276d55c065f9576d604994",
+        "gasUsed": 741162
+      },
+      "proofSecondsFromBuy": 25.8,
+      "done": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      },
+      "balanceAfter": "87200000"
+    },
+    "PLAYER3": {
+      "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "balanceBefore": "97700000",
+      "operator": {
+        "tx": "0x837b28545cd1c7fdb57a2fd01669a897e1a85d9b003803c53b8197b81bc6af5b",
+        "gasUsed": 133549
+      },
+      "buy": {
+        "season": 3,
+        "tx": "0x3c8fa266ad3431bd114b744f77591616a4d107fa6accc35e62d054446419c895",
+        "gasUsed": 2204485,
+        "depositId": 8,
+        "order": 1,
+        "startIndex": 5,
+        "at": 1796994160746
+      },
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 3.192,
         "attempts": 1,
-        "tx": "0xb31b11a1eb02247212703f34dee89bb8a7292259cd73c5421fa5fb8670aa8aaf",
-        "gasUsed": 741186
+        "tx": "0x64dc70c98cc57c772b0f6383e24917c7654437818d0ce721fd0c2ab2ccec243a",
+        "gasUsed": 741174
+      },
+      "proofSecondsFromBuy": 12.1,
+      "done": {
+        "0": true,
+        "3": true
+      },
+      "final": {
+        "season": 3,
+        "state": "Confirmed",
+        "inTicketList": true
+      },
+      "balanceAfter": "91700000",
+      "earlier": [
+        {
+          "buy": {
+            "season": 0,
+            "tx": "0xd877a5701df4bcd4c12f741b69c7a9e72f225d83e27c3c96382898ddd7b398a9",
+            "gasUsed": 2105683,
+            "depositId": 4,
+            "order": 2,
+            "startIndex": 4,
+            "at": 1796991818207
+          },
+          "confirm": {
+            "paid": true,
+            "proofSeconds": 4.644,
+            "attempts": 1,
+            "tx": "0xfc163fdbe8e12466a2acd29b69dd14beedf80bccce134cc671921f41902a6b5a",
+            "gasUsed": 545334
+          },
+          "final": {
+            "season": 0,
+            "state": "Confirmed",
+            "inTicketList": true
+          }
+        }
+      ]
+    },
+    "PLAYER5": {
+      "address": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+      "drip": {
+        "tx": "0xbcaeee945c90206bff5ee8b98900b31251d36ab75b0350dde74c1f397d404b51",
+        "gasUsed": 1145945
+      },
+      "balanceBefore": "50000000",
+      "operator": {
+        "tx": "0x60af58904aab1b269513187da15b0a78cf7bc9ae7d788790f63af98824d98f12",
+        "gasUsed": 133549
+      },
+      "buy": {
+        "season": 0,
+        "tx": "0x2d5c241f6fcac40133131c1cc06ef6c95f654383eac37775df1b44e56bdfa529",
+        "gasUsed": 2104087,
+        "depositId": 5,
+        "order": 3,
+        "startIndex": 1,
+        "at": 1796991888722
+      },
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 4.699,
+        "attempts": 2,
+        "tx": "0x9bd17f031fa3f059895a1fae0a9dc5a27bc801d20f70d99f171f409954332cd7",
+        "gasUsed": 545334
+      },
+      "proofSecondsFromBuy": 25.9,
+      "done": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      },
+      "balanceAfter": "47000000"
+    },
+    "DEPLOYER": {
+      "address": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "balanceBefore": "17000000",
+      "buy": {
+        "season": 0,
+        "tx": "0x2c28ee5052c31a9e3f8cb7f580a8c8cd6dcb4e61b348cb5a99a89a235b71d37f",
+        "gasUsed": 2104083,
+        "depositId": 6,
+        "order": 4,
+        "startIndex": 1,
+        "at": 1796991927701
+      },
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 2.671,
+        "attempts": 1,
+        "tx": "0xb6454109b27d5a59e58638b7f4618ac37b7ac67dbfa0503564dc78ba26f2b330",
+        "gasUsed": 545346
+      },
+      "proofSecondsFromBuy": 11.6,
+      "done": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      },
+      "balanceAfter": "14000000"
+    },
+    "PLAYER4": {
+      "address": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "balanceBefore": "42100000",
+      "buy": {
+        "season": 0,
+        "tx": "0xbdea4ef7b44fc42b2f154ee9293d7ebe8c4275afe41cf69c60b08928ca33feaa",
+        "gasUsed": 2105687,
+        "depositId": 7,
+        "order": 5,
+        "startIndex": 4,
+        "at": 1796991975674
+      },
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 2.605,
+        "attempts": 1,
+        "tx": "0xcdf96866b22fd4be5269d7486a41173642cc8272b2b9923d4175828cb4fb747e",
+        "gasUsed": 545322
       },
       "proofSecondsFromBuy": 11.4,
       "done": {
@@ -113,346 +266,553 @@
         "state": "Confirmed",
         "inTicketList": true
       },
-      "balanceAfter": "49750000"
-    },
-    "PLAYER3": {
-      "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
-      "balanceBefore": "47650000",
-      "operator": {
-        "tx": "0x2c328baa3fc0d07cd0d2a78efac4c1a242fad4bc9a8989de53ad8a6380026350",
-        "gasUsed": 133549
-      },
-      "buy": {
-        "season": 1,
-        "tx": "0x0b40d9ea46640f3ead5b67bed60ece1c5a667eca3b6df40cba61b5fe7b20a9f3",
-        "gasUsed": 2105499,
-        "depositId": 12,
-        "order": 1,
-        "startIndex": 3,
-        "at": 1796987740783
-      },
-      "confirm": {
-        "paid": true,
-        "proofSeconds": 3.117,
-        "attempts": 1,
-        "tx": "0xdc5838becdaa5a4ac6fc3db73156f6b9eadc1dac8f0948d3624519717052e4ec",
-        "gasUsed": 741174
-      },
-      "proofSecondsFromBuy": 11.9,
-      "done": {
-        "0": true,
-        "1": true
-      },
-      "final": {
-        "season": 1,
-        "state": "Confirmed",
-        "inTicketList": true
-      },
-      "balanceAfter": "71400000"
-    },
-    "PLAYER4": {
-      "address": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
-      "balanceBefore": "45100000",
-      "operator": {
-        "tx": "0xc1d10841621ca74b5482129c2a85b17903e5d77dd639a188811cf472c4214252",
-        "gasUsed": 133549
-      },
-      "buy": {
-        "season": 0,
-        "tx": "0x54159f722453d3e368b2b6d6a23b4e497481f6530db1b6dc754e0d2f1d805c2a",
-        "gasUsed": 2104616,
-        "depositId": 5,
-        "order": 3,
-        "startIndex": 2,
-        "at": 1796985376375
-      },
-      "confirm": {
-        "paid": true,
-        "proofSeconds": 5.044,
-        "attempts": 2,
-        "tx": "0xf2ddde9d67dc38004a57e2f593fcae5242e4b964226953defd6e622fd60ecb74",
-        "gasUsed": 545334
-      },
-      "proofSecondsFromBuy": 22.5,
-      "done": {
-        "0": true
-      },
-      "final": {
-        "season": 0,
-        "state": "Confirmed",
-        "inTicketList": true
-      },
-      "balanceAfter": "42100000"
-    },
-    "PLAYER6": {
-      "address": "0x737450ef4Fc7E0D6c8173F47BDA970AD82D22583",
-      "balanceBefore": "61250000",
-      "operator": {
-        "tx": "0x43ef3c2af1be8ea0cdfc4ec0faeddd5fc2a9f4e270cbc1705422f15332ae0a2a",
-        "gasUsed": 133549
-      },
-      "buy": {
-        "season": 0,
-        "tx": "0xbd38fccb52a990d13f3300886c4416c4b47e0e3b72c7e656a3969196749fca52",
-        "gasUsed": 2104087,
-        "depositId": 6,
-        "order": 4,
-        "startIndex": 1,
-        "at": 1796985433508
-      },
-      "confirm": {
-        "paid": true,
-        "proofSeconds": 4.716,
-        "attempts": 1,
-        "tx": "0x1184cea9eb499062d353f02415fde60ffdc91a1e633bb49e6cb04b0f69ff43eb",
-        "gasUsed": 545334
-      },
-      "proofSecondsFromBuy": 13.7,
-      "done": {
-        "0": true
-      },
-      "final": {
-        "season": 0,
-        "state": "Confirmed",
-        "inTicketList": true
-      },
-      "balanceAfter": "58250000"
-    },
-    "PLAYER7": {
-      "address": "0xEAE7c45E61c46e20446C33eFFe6Cdb1d64D80944",
-      "drip": {
-        "tx": "0x44677699912c12eda7d7ada9f32bd68edbb20cc48ec1f92d6ed5552777121378",
-        "gasUsed": 1145941
-      },
-      "balanceBefore": "50000000",
-      "operator": {
-        "tx": "0xdcab5594145e12c4034b47aed575ce1b7246ba1ba917ba6a94343e5beda9617e",
-        "gasUsed": 133549
-      },
-      "buy": {
-        "season": 1,
-        "tx": "0x3a48845d0a4fab082167a864bb770eda0bd1dd01998b02041d36893f51b2ac06",
-        "gasUsed": 2104965,
-        "depositId": 13,
-        "order": 2,
-        "startIndex": 2,
-        "at": 1796987763206
-      },
-      "confirm": {
-        "paid": true,
-        "proofSeconds": 3.195,
-        "attempts": 1,
-        "tx": "0xe180145177b4f2ad0a86a337229b2ca011269dee3e4afe6d2074be61e30d8e3c",
-        "gasUsed": 545334
-      },
-      "proofSecondsFromBuy": 12.2,
-      "done": {
-        "0": true,
-        "1": true
-      },
-      "final": {
-        "season": 1,
-        "state": "Confirmed",
-        "inTicketList": true
-      },
-      "balanceAfter": "44000000"
-    },
-    "PLAYER8": {
-      "address": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
-      "balanceBefore": "45200000",
-      "operator": {
-        "tx": "0x28d10821cde67b2a6d4ff9dc05c2bf9e702ad78354a7b8b9ce2b22a9ac4d12b5",
-        "gasUsed": 133549
-      },
-      "buy": {
-        "season": 0,
-        "tx": "0x37abd8683e72b1c20523b69f8b94127750af5c96be0f3ad16398d928e4058067",
-        "gasUsed": 2104083,
-        "depositId": 8,
-        "order": 6,
-        "startIndex": 1,
-        "at": 1796985566967
-      },
-      "confirm": {
-        "paid": true,
-        "proofSeconds": 4.679,
-        "attempts": 2,
-        "tx": "0x58c4bc7ffa5968202a6ee8d1b6e44e065882ce025ce0ea9ec6380816ae35a20a",
-        "gasUsed": 545322
-      },
-      "proofSecondsFromBuy": 25.7,
-      "done": {
-        "0": true
-      },
-      "final": {
-        "season": 0,
-        "state": "Confirmed",
-        "inTicketList": true
-      },
-      "balanceAfter": "42200000"
-    },
-    "PLAYER9": {
-      "address": "0x133CA2B472f44C93018b8E78308c6C3b30a46224",
-      "balanceBefore": "46050000",
-      "operator": {
-        "tx": "0xb55dbe589184904ad6a7ca536343a5b15a4da7cabcee32118857fba9b332409c",
-        "gasUsed": 133549
-      },
-      "buy": {
-        "season": 0,
-        "tx": "0x01b85702b6922fdddc3870787ffc7f4009e65ca6c3b3735471be466a036802ef",
-        "gasUsed": 2104087,
-        "depositId": 9,
-        "order": 7,
-        "startIndex": 1,
-        "at": 1796985626989
-      },
-      "confirm": {
-        "paid": true,
-        "proofSeconds": 4.698,
-        "attempts": 2,
-        "tx": "0x55a42d9ab2527a3c6563b605905de6034b7adb47a7c8ff1fa233a599cc8a401f",
-        "gasUsed": 545334
-      },
-      "proofSecondsFromBuy": 25.7,
-      "done": {
-        "0": true
-      },
-      "final": {
-        "season": 0,
-        "state": "Confirmed",
-        "inTicketList": true
-      },
-      "balanceAfter": "43050000"
-    },
-    "DEPLOYER": {
-      "address": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
-      "balanceBefore": "14000000",
-      "buy": {
-        "season": 0,
-        "tx": "0xf67b37d0398eb0895873cb3ba1abb643d2285966d89c3e7bafb9759247f0bacd",
-        "gasUsed": 2104083,
-        "depositId": 10,
-        "order": 8,
-        "startIndex": 1,
-        "at": 1796985674111
-      },
-      "confirm": {
-        "paid": true,
-        "proofSeconds": 4.612,
-        "attempts": 2,
-        "tx": "0x1fced826e1065bd86f19fcf6a0de743a108f6a6cc60f9f2b5d2ea99f64c57f01",
-        "gasUsed": 545322
-      },
-      "proofSecondsFromBuy": 13.5,
-      "done": {
-        "0": true
-      },
-      "final": {
-        "season": 0,
-        "state": "Confirmed",
-        "inTicketList": true
-      },
-      "balanceAfter": "11000000"
-    },
-    "PLAYER5": {
-      "address": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
-      "balanceBefore": "0",
-      "operator": {
-        "tx": "0xec18284cfcca6d8cbc47e9696b33707ab366471db7a72b1d7eac87a505fc9fab",
-        "gasUsed": 133549
-      },
-      "buy": {
-        "season": 0,
-        "tx": "0xef427ba04afea7d8499af915f6c2d689a05d3c90eca891af809f7fe13edb5c0d",
-        "gasUsed": 2104087,
-        "depositId": 11,
-        "order": 9,
-        "startIndex": 1,
-        "at": 1796985722459
-      },
-      "confirm": {
-        "paid": false,
-        "proofSeconds": 4.751,
-        "attempts": 2,
-        "tx": "0x1cb406699664b05b3eccc934043b9e1c3841c716c62e25c76e62b1739bb585ea",
-        "gasUsed": 387433
-      },
-      "proofSecondsFromBuy": 13.8,
-      "done": {
-        "0": true
-      },
-      "final": {
-        "season": 0,
-        "state": "None",
-        "inTicketList": false
-      }
+      "balanceAfter": "39100000"
     }
   },
   "balances": {
     "before": {
-      "at": "2026-12-11T10:49:55.047Z",
-      "PLAYER2": "49750000",
-      "PLAYER3": "44650000",
-      "PLAYER4": "42100000",
-      "PLAYER6": "58250000",
-      "PLAYER7": "47000000",
-      "PLAYER8": "42200000",
-      "PLAYER9": "43050000",
-      "DEPLOYER": "11000000",
-      "PLAYER5": "0"
-    },
-    "after-s0": {
-      "at": "2026-12-11T11:14:59.550Z",
-      "PLAYER2": "90200000",
-      "PLAYER3": "74400000",
-      "PLAYER4": "42100000",
-      "PLAYER6": "61250000",
-      "PLAYER7": "47000000",
-      "PLAYER8": "109400000",
-      "PLAYER9": "43050000",
-      "DEPLOYER": "13400000",
-      "PLAYER5": "0"
-    },
-    "before-s1": {
-      "at": "2026-12-11T11:17:46.912Z",
-      "PLAYER2": "90200000",
-      "PLAYER3": "71400000",
-      "PLAYER4": "42100000",
-      "PLAYER6": "61250000",
-      "PLAYER7": "44000000",
-      "PLAYER8": "109400000",
-      "PLAYER9": "43050000",
-      "DEPLOYER": "13400000",
-      "PLAYER5": "0"
-    },
-    "after-s1": {
-      "at": "2026-12-11T11:53:54.500Z",
-      "PLAYER2": "90200000",
-      "PLAYER3": "97700000",
-      "PLAYER4": "42100000",
-      "PLAYER6": "61250000",
-      "PLAYER7": "44000000",
-      "PLAYER8": "109400000",
-      "PLAYER9": "43050000",
+      "at": "2026-12-11T12:27:53.628Z",
+      "PLAYER2": "87200000",
+      "PLAYER3": "94700000",
+      "PLAYER5": "47000000",
       "DEPLOYER": "14000000",
-      "PLAYER5": "0"
+      "PLAYER4": "39100000"
+    },
+    "after-season-0": {
+      "at": "2026-12-11T12:48:04.561Z",
+      "PLAYER2": "87200000",
+      "PLAYER3": "94700000",
+      "PLAYER5": "130052631",
+      "DEPLOYER": "16400000",
+      "PLAYER4": "88797368"
+    },
+    "after-season-3": {
+      "at": "2026-12-11T13:11:52.847Z",
+      "PLAYER2": "87200000",
+      "PLAYER3": "115000001",
+      "PLAYER5": "130052631",
+      "DEPLOYER": "16700000",
+      "PLAYER4": "88797368"
     }
   },
-  "late": {
-    "creature": 179,
-    "tx": "0x15188691244e3c7fbc92f0ca61230781e4e78f85371d3e6f4eb07fb6c313d4c8",
-    "gasUsed": 8583617,
-    "block": 12315281,
-    "end": 1796987544,
-    "lastActive": 1796987604,
-    "standingBefore": {
-      "scoreX2": 4,
-      "played": true
+  "snapshots": {
+    "after-close-0": {
+      "label": "after-close-0",
+      "block": 12315716,
+      "time": 1796993256,
+      "nextToClose": {
+        "any": false,
+        "season": 0
+      },
+      "nextToFinalize": 1,
+      "reserve": "40000000",
+      "current": {
+        "open": "true",
+        "season": "1",
+        "start": "1796993172",
+        "end": "1796993652"
+      },
+      "seasons": {
+        "0": {
+          "info": {
+            "start": "1796991672",
+            "end": "1796993172",
+            "confirmed": "5",
+            "pendingTickets": "0",
+            "pool": "132750000",
+            "seed": "20000000",
+            "finalized": "true",
+            "countedTickets": "5",
+            "playedTickets": "4",
+            "ranked": "4",
+            "paidRanks": "2"
+          },
+          "phase": {
+            "p": "4",
+            "done": "2",
+            "total": "2"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "0",
+          "prizeTable": [
+            "83052631",
+            "49697368"
+          ]
+        },
+        "1": {
+          "info": {
+            "start": "1796993172",
+            "end": "1796993652",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "1",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "0",
+          "prizeTable": []
+        },
+        "2": {
+          "info": {
+            "start": "1796993652",
+            "end": "1796994132",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "0",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "750001",
+          "prizeTable": []
+        },
+        "3": {
+          "info": {
+            "start": "1796994132",
+            "end": "1796994612",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "0",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "750001",
+          "prizeTable": []
+        }
+      }
     },
-    "standingAfter": {
-      "scoreX2": 2,
-      "played": true
+    "season-3-start-before-ticket": {
+      "label": "season-3-start-before-ticket",
+      "block": 12315783,
+      "time": 1796994144,
+      "nextToClose": {
+        "any": false,
+        "season": 0
+      },
+      "nextToFinalize": 1,
+      "reserve": "40000000",
+      "current": {
+        "open": "true",
+        "season": "3",
+        "start": "1796994132",
+        "end": "1796994612"
+      },
+      "seasons": {
+        "1": {
+          "info": {
+            "start": "1796993172",
+            "end": "1796993652",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "2",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "0",
+          "prizeTable": []
+        },
+        "2": {
+          "info": {
+            "start": "1796993652",
+            "end": "1796994132",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "2",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "750001",
+          "prizeTable": []
+        },
+        "3": {
+          "info": {
+            "start": "1796994132",
+            "end": "1796994612",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "1",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "750001",
+          "prizeTable": []
+        }
+      }
+    },
+    "season-3-after-play": {
+      "label": "season-3-after-play",
+      "block": 12315792,
+      "time": 1796994252,
+      "nextToClose": {
+        "any": false,
+        "season": 0
+      },
+      "nextToFinalize": 1,
+      "reserve": "40000000",
+      "current": {
+        "open": "true",
+        "season": "3",
+        "start": "1796994132",
+        "end": "1796994612"
+      },
+      "seasons": {
+        "1": {
+          "info": {
+            "start": "1796993172",
+            "end": "1796993652",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "2",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "0",
+          "prizeTable": []
+        },
+        "2": {
+          "info": {
+            "start": "1796993652",
+            "end": "1796994132",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "2",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "750001",
+          "prizeTable": []
+        },
+        "3": {
+          "info": {
+            "start": "1796994132",
+            "end": "1796994612",
+            "confirmed": "1",
+            "pendingTickets": "0",
+            "pool": "23300001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "1",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "750001",
+          "prizeTable": [
+            "23300001"
+          ]
+        }
+      }
+    },
+    "season-3-ended-before-close": {
+      "label": "season-3-ended-before-close",
+      "block": 12315823,
+      "time": 1796994636,
+      "nextToClose": {
+        "any": true,
+        "season": 3
+      },
+      "nextToFinalize": 1,
+      "reserve": "40000000",
+      "current": {
+        "open": "true",
+        "season": "4",
+        "start": "1796994612",
+        "end": "1796995092"
+      },
+      "seasons": {
+        "1": {
+          "info": {
+            "start": "1796993172",
+            "end": "1796993652",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "2",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "0",
+          "prizeTable": []
+        },
+        "2": {
+          "info": {
+            "start": "1796993652",
+            "end": "1796994132",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20750001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "2",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "750001",
+          "prizeTable": []
+        },
+        "3": {
+          "info": {
+            "start": "1796994132",
+            "end": "1796994612",
+            "confirmed": "1",
+            "pendingTickets": "0",
+            "pool": "23300001",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "2",
+            "done": "0",
+            "total": "1"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "750001",
+          "prizeTable": [
+            "23300001"
+          ]
+        },
+        "4": {
+          "info": {
+            "start": "1796994612",
+            "end": "1796995092",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20150000",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "1",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "0",
+          "prizeTable": []
+        }
+      }
+    },
+    "after-close-3": {
+      "label": "after-close-3",
+      "block": 12315827,
+      "time": 1796994684,
+      "nextToClose": {
+        "any": false,
+        "season": 0
+      },
+      "nextToFinalize": 4,
+      "reserve": "20000000",
+      "current": {
+        "open": "true",
+        "season": "4",
+        "start": "1796994612",
+        "end": "1796995092"
+      },
+      "seasons": {
+        "1": {
+          "info": {
+            "start": "1796993172",
+            "end": "1796993652",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "0",
+            "seed": "0",
+            "finalized": "true",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "4",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "0",
+          "projectedCarry": "0",
+          "prizeTable": []
+        },
+        "2": {
+          "info": {
+            "start": "1796993652",
+            "end": "1796994132",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "0",
+            "seed": "0",
+            "finalized": "true",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "4",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "0",
+          "projectedCarry": "0",
+          "prizeTable": []
+        },
+        "3": {
+          "info": {
+            "start": "1796994132",
+            "end": "1796994612",
+            "confirmed": "1",
+            "pendingTickets": "0",
+            "pool": "23300001",
+            "seed": "20000000",
+            "finalized": "true",
+            "countedTickets": "1",
+            "playedTickets": "1",
+            "ranked": "1",
+            "paidRanks": "1"
+          },
+          "phase": {
+            "p": "4",
+            "done": "1",
+            "total": "1"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "0",
+          "prizeTable": [
+            "23300001"
+          ]
+        },
+        "4": {
+          "info": {
+            "start": "1796994612",
+            "end": "1796995092",
+            "confirmed": "0",
+            "pendingTickets": "0",
+            "pool": "20150000",
+            "seed": "20000000",
+            "finalized": "false",
+            "countedTickets": "0",
+            "playedTickets": "0",
+            "ranked": "0",
+            "paidRanks": "0"
+          },
+          "phase": {
+            "p": "1",
+            "done": "0",
+            "total": "0"
+          },
+          "projectedSeed": "20000000",
+          "projectedCarry": "0",
+          "prizeTable": []
+        }
+      }
     }
   }
 }

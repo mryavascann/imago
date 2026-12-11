@@ -148,6 +148,7 @@ try {
         const { rec: x } = await sent(token.connect(w), `${n} setOperator(vault, +6h)`, "setOperator", [rec.vault.address, Math.floor(Date.now() / 1000) + 6 * 3600]);
         r.operator = { tx: x.tx, gasUsed: x.gasUsed };
       }
+      if (r.buy && r.buy.season !== s.season) (r.earlier ??= []).push({ buy: r.buy, confirm: r.confirm, final: r.final }); // a later season's ticket
       const { rec: x, receipt } = await sent(vault.connect(w), `${n} buyTicket`, "buyTicket", []);
       const ev = parseLogs(vault, receipt).find((e) => e.name === "Deposited");
       r.buy = { season: s.season, tx: x.tx, gasUsed: x.gasUsed, depositId: Number(ev.args.depositId), order: Number(ev.args.order), startIndex: Number(ev.args.startIndex), at: Date.now() };

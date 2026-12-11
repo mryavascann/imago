@@ -1,0 +1,23 @@
+{
+  "kind": "season2-ticket",
+  "at": "2026-12-11T12:23:55.456Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xd05b13Cb04e1167f7bd97C343888804343bB3e48",
+  "txs": [
+    {
+      "label": "PLAYER4 setOperator(vault, +6h)",
+      "function": "setOperator",
+      "from": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "tx": "0xca12e11ef4d58a9c862b118cd98f41c648c8d5ec93ea40ce50d6c5c3cb0ccd99",
+      "block": 12315602,
+      "status": 1,
+      "gasEstimate": 135776,
+      "gasUsed": 133549,
+      "effectiveGasPrice": "28385",
+      "costWei": "3790788365",
+      "seconds": 12.735,
+      "at": "2026-12-11T12:24:13.598Z"
+    }
+  ],
+  "fatal": "PLAYER4 buyTicket: estimate failed: NotOperator(0x51f867B129AcFa90cB7AfC9627b72cC27b027393)"
+}

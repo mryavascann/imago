@@ -1,0 +1,28 @@
+{
+  "kind": "season2-deploy-trial",
+  "at": "2026-12-11T12:18:14.691Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [
+    {
+      "label": "SeasonVaultV2 deploy",
+      "address": "0xd05b13Cb04e1167f7bd97C343888804343bB3e48",
+      "tx": "0x146769acafddb2374ce4f0dd50edbf9ce77f8e3bc9ab70420a2f345962c33786",
+      "block": 12315577,
+      "gasUsed": 33295751,
+      "seconds": 17.1,
+      "genesis": 1796991672,
+      "firstLength": 1500,
+      "length": 480
+    }
+  ],
+  "vault": {
+    "address": "0xd05b13Cb04e1167f7bd97C343888804343bB3e48",
+    "tx": "0x146769acafddb2374ce4f0dd50edbf9ce77f8e3bc9ab70420a2f345962c33786",
+    "block": 12315577,
+    "gasUsed": 33295751,
+    "seconds": 17.1,
+    "genesis": 1796991672,
+    "firstLength": 1500,
+    "length": 480
+  }
+}

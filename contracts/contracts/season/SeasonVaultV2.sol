@@ -13,7 +13,8 @@ import { IImagoGameReader, IConfidentialToken } from "./ISeason.sol";
 ///           the KMS public decryption of `paid = (transferred == price)`, that the full price arrived. A confirmed
 ///           ticket splits its price: 85% to its season's pool, 10% to the treasury, 5% to the next season's pool.
 ///           Only the treasury funds pools: `sponsor` (100% to the open season's pool) and `fundReserve` (a reserve
-///           that releases at most `seedPerSeason` into each season's pool when it is finalized); same proof.
+///           that releases at most `seedPerSeason` into the pool of each season finalized with at least one ranked
+///           ticket); same proof.
 ///         - Score of a ticket: the sum of the game's `scoreX2` over the first `careers` free-mode, non-seed
 ///           creatures the wallet hatched after buying it (among the first SCAN entries). A ticket is RANKED only if
 ///           at least one of those creatures fought a battle; unranked tickets get nothing and their money stays in
@@ -28,6 +29,9 @@ import { IImagoGameReader, IConfidentialToken } from "./ISeason.sol";
 ///         - Closing has three phases, each callable by anyone, so a season of a few hundred tickets closes in pages:
 ///           `count` (reads the game, any number of calls), `finalize` (checks the ranking against the stored keys,
 ///           pays the treasury, carries the dust), `pay` (prizes in rank order, a page at a time).
+///         - Empty seasons need no closing: a season with no ticket (confirmed or pending) is skipped by the next
+///           `finalize`, which moves the skipped seasons' pools into the finalized season's pool. A season counts as
+///           closed once it is below `nextToFinalize` (finalized or skipped). No keeper is needed.
 ///         No owner, no admin, no upgrade, no minting.
 contract SeasonVaultV2 is ZamaEthereumConfig {
     // ------------------------------------------------------------------------------------------------------
@@ -146,7 +150,7 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
     uint64 public treasuryDue;
     /// @notice Confirmed reserve not released yet (see `seedPerSeason`).
     uint64 public reserve;
-    /// @notice The first season not finalized yet (seasons finalize in order).
+    /// @notice The first season not closed yet: every season below it is finalized or was skipped (empty).
     uint256 public nextToFinalize;
 
     // ------------------------------------------------------------------------------------------------------
@@ -282,7 +286,7 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
     }
 
     /// @notice Treasury only: adds `amount` to the reserve, pending until `confirm`. The reserve releases at most
-    ///         `seedPerSeason` into each season's pool when that season is finalized. Allowed before genesis (the
+    ///         `seedPerSeason` into a season's pool when that season is finalized with a ranked ticket. Allowed before genesis (the
     ///         deposit is filed under season 0 for `pendingDeposits`).
     function fundReserve(uint64 amount) external returns (uint256 depositId) {
         if (msg.sender != treasury) revert NotTreasury();
@@ -319,7 +323,8 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
 
     /// @notice Resolves a deposit with the KMS public decryption of its `paid` handle; anyone, once per deposit.
     ///         Paid: a ticket is confirmed (85% pool, 10% treasury, 5% next season); a sponsor amount goes to its
-    ///         season's pool, or to the open season's if its own is finalized. Not paid: the deposit is deleted.
+    ///         season's pool, or to the open season's if its own is closed (finalized or skipped). Not paid: the
+    ///         deposit is deleted.
     function confirm(uint256 depositId, bytes calldata cleartexts, bytes calldata proof) external {
         Deposit memory d = _deposits[depositId];
         if (d.from == address(0)) revert UnknownDeposit(depositId);
@@ -351,7 +356,7 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
             emit ReserveFunded(depositId, d.amount, reserve);
         } else if (ok) {
             uint256 target = s;
-            if (se.finalized) (, target) = seasonAt(uint64(block.timestamp));
+            if (_closed(s)) (, target) = seasonAt(uint64(block.timestamp));
             _seasons[target].pool += d.amount;
         }
         emit Resolved(depositId, s, d.from, ok);
@@ -380,7 +385,7 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
         (, uint64 end) = seasonWindow(season);
         if (block.timestamp < end) revert SeasonNotEnded(season);
         Season storage se = _seasons[season];
-        if (se.finalized) revert SeasonFinalized(season);
+        if (_closed(season)) revert SeasonFinalized(season);
         for (uint256 i = 0; i < wallets.length; i++) {
             Ticket storage t = _tickets[season][wallets[i]];
             if (t.state != TicketState.Confirmed || t.counted) revert NotCountable(wallets[i]);
@@ -403,12 +408,16 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
     ///         the next season's pool and pays the treasury its due. `ranked` is exactly the played tickets, each
     ///         once, best first: score descending, then more radiant, then fewer scarred, then the earlier ticket.
     ///         With no played ticket the whole pool rolls over.
+    ///         Every earlier season not closed yet must be empty (no confirmed and no pending ticket; else
+    ///         `PreviousSeasonOpen(thatSeason)`): those seasons are skipped, their pools (5% shares, carried dust,
+    ///         sponsor deposits) are moved into this season's pool and zeroed. The reserve seed (at most
+    ///         `seedPerSeason`) is taken only when at least one ticket is ranked.
     function finalize(uint256 season, address[] calldata ranked) external {
         (, uint64 end) = seasonWindow(season);
         if (block.timestamp < end) revert SeasonNotEnded(season);
         Season storage se = _seasons[season];
-        if (se.finalized) revert SeasonFinalized(season);
-        if (season > 0 && !_seasons[season - 1].finalized) revert PreviousSeasonOpen(season);
+        if (_closed(season)) revert SeasonFinalized(season);
+        se.pool += _skipEmpty(season); // the skipped seasons' pools
         if (se.pendingTickets != 0) revert PendingTickets(season, se.pendingTickets);
         if (se.countedTickets != se.tickets.length) revert UncountedTickets(season, se.tickets.length - se.countedTickets);
         uint256 n = ranked.length;
@@ -425,7 +434,7 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
             se.order.push(ranked[i]);
         }
 
-        uint64 seed = reserve < seedPerSeason ? reserve : seedPerSeason;
+        uint64 seed = n == 0 ? 0 : (reserve < seedPerSeason ? reserve : seedPerSeason);
         reserve -= seed;
         uint64 pool = se.pool + seed;
         se.pool = pool;
@@ -447,11 +456,36 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
         }
     }
 
+    /// @dev Checks that every season in [nextToFinalize, season) is empty and moves their pools out (zeroed).
+    function _skipEmpty(uint256 season) private returns (uint64 carry) {
+        for (uint256 s = nextToFinalize; s < season; s++) {
+            Season storage sk = _seasons[s];
+            uint64 p = sk.pool;
+            if (sk.pendingTickets != 0 || sk.tickets.length != 0) revert PreviousSeasonOpen(s);
+            if (p != 0) {
+                carry += p;
+                sk.pool = 0;
+            }
+        }
+    }
+
+    /// @dev Closed = finalized or skipped. Every finalized season is below `nextToFinalize` (it only grows, to the
+    ///      finalized season + 1), so `season < nextToFinalize` alone is `finalized || season < nextToFinalize`.
+    function _closed(uint256 season) private view returns (bool) {
+        return season < nextToFinalize;
+    }
+
+    /// @dev A confirmed or pending ticket: the season needs counting and finalizing (it cannot be skipped).
+    function _hasTickets(uint256 season) private view returns (bool) {
+        Season storage se = _seasons[season];
+        return se.pendingTickets != 0 || se.tickets.length != 0;
+    }
+
     /// @notice Phase 3: pays the next unpaid ranks in order, at most `max` in this call. Zero prizes are skipped
-    ///         but counted as paid.
+    ///         but counted as paid. A skipped season has no paid rank (`AllPaid`).
     function pay(uint256 season, uint256 max) external {
         Season storage se = _seasons[season];
-        if (!se.finalized) revert NotFinalized(season);
+        if (!_closed(season)) revert NotFinalized(season);
         (uint256 k, uint256 floor, uint256 rest, uint256 sw, ) = _layout(se.ranked, se.prizePool);
         uint256 from = se.paidRanks;
         if (from >= k) revert AllPaid(season);
@@ -547,23 +581,49 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
         dust = pool - uint64(total);
     }
 
-    /// @notice The prize table of a season as it stands: finalized, its fixed prizes; otherwise the projection for
-    ///         the confirmed tickets so far (all assumed to play) and the current pool.
+    /// @notice The prize table of a season as it stands: closed, its fixed prizes (none for a skipped season);
+    ///         otherwise the projection for the confirmed tickets so far (all assumed to play) and the projected pool
+    ///         (stored pool + `projectedSeed` + `projectedCarry`).
     function prizeTable(uint256 season) external view returns (uint64[] memory prizes, uint64 dust) {
         Season storage se = _seasons[season];
-        if (se.finalized) return prizeList(se.ranked, se.prizePool);
-        return prizeList(se.tickets.length, se.pool + projectedSeed(season));
+        if (_closed(season)) return prizeList(se.ranked, se.prizePool);
+        return prizeList(se.tickets.length, se.pool + projectedSeed(season) + projectedCarry(season));
     }
 
-    /// @notice The reserve seed a season gets (finalized: what it got; otherwise the projection: what is left of the
-    ///         reserve after the unfinalized seasons before it take theirs, at most `seedPerSeason`).
+    /// @notice The reserve seed of a season. Closed: what it got (0 for a skipped season). Otherwise the
+    ///         projection: the reserve left after every earlier season not closed yet that has a ticket (confirmed
+    ///         or pending) takes `seedPerSeason`, capped at `seedPerSeason`. It assumes each of those seasons ends
+    ///         with a ranked ticket; a season finalized with none takes no seed, so later seeds can only be higher.
     function projectedSeed(uint256 season) public view returns (uint64) {
-        if (_seasons[season].finalized) return _seasons[season].seeded;
-        if (season < nextToFinalize) return 0;
-        uint256 before = uint256(seedPerSeason) * (season - nextToFinalize);
-        if (reserve <= before) return 0;
-        uint256 left = reserve - before;
+        if (_closed(season)) return _seasons[season].seeded;
+        uint256 left = reserve;
+        for (uint256 s = nextToFinalize; s < season && left > 0; s++) {
+            if (_hasTickets(s)) left = left > seedPerSeason ? left - seedPerSeason : 0;
+        }
         return uint64(left < seedPerSeason ? left : seedPerSeason);
+    }
+
+    /// @notice The pools a season not closed yet will take from the empty seasons directly before it (they are
+    ///         skipped when it is finalized): the stored pools of seasons season-1, season-2, ... down to the first
+    ///         one that has a ticket or is closed. 0 for a closed season.
+    function projectedCarry(uint256 season) public view returns (uint64 carry) {
+        if (_closed(season)) return 0;
+        uint256 first = nextToFinalize;
+        for (uint256 s = season; s > first; ) {
+            s--;
+            if (_hasTickets(s)) break;
+            carry += _seasons[s].pool;
+        }
+    }
+
+    /// @notice The earliest ended season not closed yet that has a ticket (confirmed or pending): the one to
+    ///         count and finalize next. `any` is false when there is none (empty ended seasons need no closing).
+    function nextToClose() external view returns (bool any, uint256 season) {
+        (bool open, uint256 current) = seasonAt(uint64(block.timestamp));
+        if (!open) return (false, 0);
+        for (uint256 s = nextToFinalize; s < current; s++) {
+            if (_hasTickets(s)) return (true, s);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------
@@ -658,10 +718,10 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
 
     /// @notice Phase of a season and its progress: UPCOMING / OPEN (done = total = 0); ENDED (nothing counted;
     ///         total = confirmed); COUNTING (done = counted of total = confirmed); FINALIZED (done = paid ranks of
-    ///         total = paid ranks k).
+    ///         total = paid ranks k; a skipped season: done = total = 0).
     function phase(uint256 season) external view returns (uint8 p, uint256 done, uint256 total) {
         Season storage se = _seasons[season];
-        if (se.finalized) {
+        if (_closed(season)) {
             (uint256 k, , , , ) = _layout(se.ranked, se.prizePool);
             return (PHASE_FINALIZED, se.paidRanks, k);
         }
@@ -677,23 +737,26 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
         uint64 end;
         uint256 confirmed;
         uint256 pendingTickets;
-        uint64 pool; // finalized: the prize pool (seed included); otherwise the PROJECTED pool (current + seed)
-        uint64 seed; // finalized: the seed taken; otherwise the projected seed
-        bool finalized;
+        uint64 pool; // closed: the prize pool (seed and carry included; 0 if skipped); otherwise PROJECTED (stored + seed + carry)
+        uint64 seed; // closed: the seed taken (0 if skipped); otherwise the projected seed
+        bool finalized; // closed: finalized or skipped
         uint256 countedTickets;
         uint256 playedTickets;
         uint256 ranked;
         uint256 paidRanks;
     }
 
+    /// @notice A season at a glance. `finalized` means closed (finalized, or skipped as empty: then pool, seed and
+    ///         ranked are 0). For a season not closed yet, `pool` is the projection: stored pool + `projectedSeed` +
+    ///         `projectedCarry`, and `seed` is `projectedSeed`.
     function seasonInfo(uint256 season) external view returns (SeasonView memory v) {
         Season storage se = _seasons[season];
         (v.start, v.end) = seasonWindow(season);
         v.confirmed = se.tickets.length;
         v.pendingTickets = se.pendingTickets;
         v.seed = projectedSeed(season);
-        v.finalized = se.finalized;
-        v.pool = se.finalized ? se.pool : se.pool + v.seed;
+        v.finalized = _closed(season);
+        v.pool = v.finalized ? se.pool : se.pool + v.seed + projectedCarry(season);
         v.countedTickets = se.countedTickets;
         v.playedTickets = se.playedTickets;
         v.ranked = se.ranked;
@@ -731,10 +794,10 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
         return _tickets[season][wallet].rank;
     }
 
-    /// @notice A wallet's prize in a finalized season (0 when unranked or below the paid ranks).
+    /// @notice A wallet's prize in a closed season (0 when unranked, below the paid ranks, or skipped).
     function prizeOf(uint256 season, address wallet) external view returns (uint64) {
         Season storage se = _seasons[season];
-        if (!se.finalized) return 0;
+        if (!_closed(season)) return 0;
         return prizeAt(se.ranked, se.prizePool, _tickets[season][wallet].rank);
     }
 

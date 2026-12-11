@@ -1,0 +1,104 @@
+{
+  "kind": "season2-standing",
+  "at": "2026-12-11T12:28:55.190Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xd05b13Cb04e1167f7bd97C343888804343bB3e48",
+  "txs": [],
+  "standings": [
+    {
+      "name": "PLAYER2",
+      "wallet": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "scoreX2": 2,
+      "withoutLateRule": 2,
+      "radiant": 0,
+      "scarred": 0,
+      "played": true,
+      "unsettled": 0,
+      "creatures": [
+        {
+          "id": 192,
+          "scoreX2": 2,
+          "battles": 3,
+          "evo": 0,
+          "lastActive": 1796992092,
+          "late": false,
+          "settled": true
+        }
+      ]
+    },
+    {
+      "name": "PLAYER3",
+      "wallet": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "scoreX2": 0,
+      "withoutLateRule": 0,
+      "radiant": 0,
+      "scarred": 0,
+      "played": true,
+      "unsettled": 0,
+      "creatures": [
+        {
+          "id": 191,
+          "scoreX2": 0,
+          "battles": 1,
+          "evo": 0,
+          "lastActive": 1796992032,
+          "late": false,
+          "settled": true
+        }
+      ]
+    },
+    {
+      "name": "PLAYER5",
+      "wallet": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+      "scoreX2": 6,
+      "withoutLateRule": 6,
+      "radiant": 0,
+      "scarred": 0,
+      "played": true,
+      "unsettled": 0,
+      "creatures": [
+        {
+          "id": 189,
+          "scoreX2": 6,
+          "battles": 3,
+          "evo": 0,
+          "lastActive": 1796992080,
+          "late": false,
+          "settled": true
+        }
+      ]
+    },
+    {
+      "name": "DEPLOYER",
+      "wallet": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "scoreX2": 0,
+      "withoutLateRule": 0,
+      "radiant": 0,
+      "scarred": 0,
+      "played": false,
+      "unsettled": 0,
+      "creatures": []
+    },
+    {
+      "name": "PLAYER4",
+      "wallet": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "scoreX2": 4,
+      "withoutLateRule": 4,
+      "radiant": 0,
+      "scarred": 0,
+      "played": true,
+      "unsettled": 0,
+      "creatures": [
+        {
+          "id": 190,
+          "scoreX2": 4,
+          "battles": 2,
+          "evo": 0,
+          "lastActive": 1796992056,
+          "late": false,
+          "settled": true
+        }
+      ]
+    }
+  ]
+}

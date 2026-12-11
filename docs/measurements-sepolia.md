@@ -1097,7 +1097,7 @@ node season-run.mjs --step close --season 1
 
 ## Season vault v2 trial on Sepolia
 
-2026-12-11, 10:29–11:53 UTC. A TRIAL instance of `SeasonVaultV2` (40-minute seasons, test wallets only; not the public instance): treasury sponsoring and reserve, tickets, a wallet without tokens, real free careers, an idle ticket, a battle after the season's end (late rule), closing in three phases (`count`, `finalize`, `pay`), and a second season closed with the reserve seed. Scripts: `tools/e2e/season2-deploy.mjs`, `tools/e2e/season2-run.mjs`, `tools/e2e/season2-close.mjs` (helpers in `season2-lib.mjs`); record: `tools/e2e/deployments/sepolia-season2-trial.json`; raw data: `docs/measurements/season2-*-sepolia-2026-12-11T*.json` and the `free-play-sepolia-final-2026-12-11T1*.json` records.
+2026-12-11, 10:29–11:53 UTC. A TRIAL instance of `SeasonVaultV2` (40-minute seasons, test wallets only; not the public instance): treasury sponsoring and reserve, tickets, a wallet without tokens, real free careers, an idle ticket, a battle after the season's end (late rule), closing in three phases (`count`, `finalize`, `pay`), and a second season closed with the reserve seed. Scripts: `tools/e2e/season2-deploy.mjs`, `tools/e2e/season2-run.mjs`, `tools/e2e/season2-close.mjs` (helpers in `season2-lib.mjs`); record: `tools/e2e/deployments/sepolia-season2-trial-1.json` (renamed from `sepolia-season2-trial.json` when the second trial took that name); raw data: `docs/measurements/season2-*-sepolia-2026-12-11T*.json` and the `free-play-sepolia-final-2026-12-11T1*.json` records.
 
 ### Contract and parameters
 
@@ -1170,4 +1170,91 @@ node season2-run.mjs --step balances --label before
 node season2-run.mjs --step late --player PLAYER2_PRIVATE_KEY --creature 179 --deployment final
 node season2-close.mjs --instance trial --season 0
 node season2-close.mjs --instance trial --season 1
+```
+
+## Season vault v2, second trial: empty seasons skipped
+
+2026-12-11, 12:18–13:11 UTC. A second TRIAL instance of `SeasonVaultV2`, built with the change that lets `finalize` skip empty seasons: a season with no ticket (confirmed or pending) needs no closing; the next `finalize` moves its pool into the finalized season's pool; the reserve seed goes only to a season with at least one ranked ticket; new views `projectedCarry(season)` and `nextToClose()`. Season 0 lasts 1,500 s, every later season 480 s. Test wallets only (deployer, PLAYER2–5); not the public instance. Scripts as in the first trial (`season2-deploy.mjs` now takes `--first-length` / `--length` for the trial; `season2-close.mjs` defaults to `nextToClose()`); record: `tools/e2e/deployments/sepolia-season2-trial.json` (the first trial's record is now `sepolia-season2-trial-1.json`); raw data: `docs/measurements/season2-*-sepolia-2026-12-11T12-1*.json` to `…T13-11-*.json`, the `free-play-sepolia-final-2026-12-11T12-26-*.json` and `…T13-03-00-364Z.json` records, and the view snapshots under `snapshots` in the record.
+
+### Contract and parameters
+
+SeasonVaultV2 (trial 2): [`0xd05b13Cb04e1167f7bd97C343888804343bB3e48`](https://sepolia.etherscan.io/address/0xd05b13Cb04e1167f7bd97C343888804343bB3e48), block 12315577, creation [`0x146769ac…`](https://sepolia.etherscan.io/tx/0x146769acafddb2374ce4f0dd50edbf9ce77f8e3bc9ab70420a2f345962c33786) (33,295,751 gas; 21,159 bytes of code). Game, token, faucet, treasury and every other parameter as in the first trial (price 3 cUSDT, 5 careers, 100 tickets, `paidBps` 5000, weights 60 / 35 / 25 then 12 / 7 / 4 / 2 / 0, `seedPerSeason` 20 cUSDT). Genesis 1796991672; season 0 ends 1796993172; seasons 1, 2, 3 end 1796993652, 1796994132, 1796994612.
+
+### Steps
+
+| Step | Result | Tx | Gas |
+|---|---|---|---|
+| Treasury: USDTMock mint 163, approve, `wrap(deployer)`, `setOperator` | done | [`0x2f857f73…`](https://sepolia.etherscan.io/tx/0x2f857f7376104e06815c3fb0f71452380a4b2d4831361cb3581e9b68784f46b4), [`0x8058fa1a…`](https://sepolia.etherscan.io/tx/0x8058fa1a6c2dfbba2dd628986a310611f7b8d53fa39e695b428934c6eee9faf1), [`0xe2bec22d…`](https://sepolia.etherscan.io/tx/0xe2bec22d3e195ae84e95f1c65364c1b377b00990a20bbd00ad525ae20508f825), [`0x36ae1640…`](https://sepolia.etherscan.io/tx/0x36ae164080e0f75a806d0e366da2e733a793afb2510b3fa6fa1b1ec0f023fa22) | 140,992 / 128,632 / 817,120 / 133,549 |
+| `fundReserve(60)` before genesis + `confirm` | reserve 60 | [`0xa6747bb5…`](https://sepolia.etherscan.io/tx/0xa6747bb566fba8c3661a6b1cc5cf136ba3ce89c4b1b09cae6a6d161b57a887d8), [`0xc6bde0c5…`](https://sepolia.etherscan.io/tx/0xc6bde0c5c7c44ffb4ae35f2b09369dbe7b19d78cf779d5559ffa05ede7c596cb) | 2,063,366 / 484,087 |
+| `sponsor(100)` into season 0 + `confirm` | season 0 projected pool 120 (100 + seed 20) | [`0x0a371e98…`](https://sepolia.etherscan.io/tx/0x0a371e98d67c8481873e3a57e05b79e2a34fef54644e9ef329d942f758e9a0bf), [`0xbb88a2e4…`](https://sepolia.etherscan.io/tx/0xbb88a2e4bcd595a07b732a57f958fcd6e30eae3024cc20d3f6317adb996d7b0a) | 1,751,388 / 485,910 |
+| Season 0: 5 tickets (PLAYER2, 3, 5, deployer, 4); PLAYER5 dripped 50 from the faucet first | all confirmed | e.g. PLAYER2 [`0x4af9eb0b…`](https://sepolia.etherscan.io/tx/0x4af9eb0bc7d9a050885d0ed7b868cf3e9e870e7e1a664288091e241bcf4a206e), [`0xc259063e…`](https://sepolia.etherscan.io/tx/0xc259063e93f1cd4e91c9b43da42b0f4a32ec21e0c5276d55c065f9576d604994); PLAYER5 drip [`0xbcaeee94…`](https://sepolia.etherscan.io/tx/0xbcaeee945c90206bff5ee8b98900b31251d36ab75b0350dde74c1f397d404b51) | `buyTicket` 2,104,083 – 2,105,687; `confirm` 545,322 – 741,162; drip 1,145,945 |
+| Season 0: free careers of PLAYER2–5 (one creature each, 3 / 1 / 2 / 3 battles); deployer idle | see the ranking table | battles 171–179 | battle 8.95–9.71 M |
+| Season 0: `count` (5 tickets, one call) | 4 played, 1 idle | [`0x47f7b732…`](https://sepolia.etherscan.io/tx/0x47f7b732d2aa47f6423614653e43ee28bac80edb0fdda58550ce05a8e9560e50) | 828,146 |
+| Season 0: `finalize` (4 ranked; seed 20; treasury 1.5 paid) | pool 132.75; reserve 60 → 40; dust 0.000001 to season 1 | [`0xe0b1a513…`](https://sepolia.etherscan.io/tx/0xe0b1a513b82e9f7d251c62a91179fcd3e8f82532d1d8e1a1b8e064b3ca654122) | 1,934,693 |
+| Season 0: `pay` (2 paid ranks, one call) | all paid | [`0x6400b812…`](https://sepolia.etherscan.io/tx/0x6400b8127e6cae571c7cfac536597d6bda176dfd5fa05bb473f705f69cf2e23e) | 2,018,804 |
+| Seasons 1 and 2: no ticket, no transaction to the vault | ended, not closed | — | — |
+| Season 3: PLAYER3 ticket, one free-play creature, 1 battle (win, battle 180) | 1 ticket, played | [`0x3c8fa266…`](https://sepolia.etherscan.io/tx/0x3c8fa266ad3431bd114b744f77591616a4d107fa6accc35e62d054446419c895), [`0x64dc70c9…`](https://sepolia.etherscan.io/tx/0x64dc70c98cc57c772b0f6383e24917c7654437818d0ce721fd0c2ab2ccec243a), battle [`0x9fea6620…`](https://sepolia.etherscan.io/tx/0x9fea6620f58ef220d060322ca1e80b9928dcad3912a40f473876709b1adacd95) | 2,204,485 / 741,174 / 9,608,365 |
+| Season 3: `season2-close.mjs --instance trial` (no `--season`: `nextToClose()` = 3): `count` (1) | counted | [`0xd65742b3…`](https://sepolia.etherscan.io/tx/0xd65742b34c2fd85cf7d78ad8fa204521a7770928e079964244eab31c571f9a58) | 200,233 |
+| Season 3: `finalize(3)` directly, skipping seasons 1 and 2 (1 ranked; seed 20; treasury 0.3 paid) | pool 23.300001 = 2.55 + seed 20 + carry 0.750001; reserve 40 → 20 | [`0x0df1ce38…`](https://sepolia.etherscan.io/tx/0x0df1ce38413edcbe2efe6ea3907da9659ef6b7afdfdd3611e82d5095a089fdcd) | 1,456,087 |
+| Season 3: `pay` (1) | paid 23.300001 | [`0xf7e589da…`](https://sepolia.etherscan.io/tx/0xf7e589da12459b20954ff02840f409257313c54200a4496efdebe79d8f3cb942) | 1,078,822 |
+| `season2-close.mjs --instance trial` once more | printed "nothing to close", exit 0, no transaction | — | — |
+
+### Season 0: ranking and prizes
+
+| Wallet | Ticket order | Played (battles: results) | Standing (x2) | Rank | Prize (cUSDT) | Decrypted balance change |
+|---|---|---|---|---|---|---|
+| PLAYER5 | 3 | creature 189, 3 battles: W W W | 6 | 1 | 83.052631 | +83.052631 |
+| PLAYER4 | 5 | creature 190, 2 battles: W W | 4 | 2 | 49.697368 | +49.697368 |
+| PLAYER2 | 1 | creature 192, 3 battles: L W L | 2 | 3 | 0 | 0 |
+| PLAYER3 | 2 | creature 191, 1 battle: L | 0 | 4 | 0 | 0 |
+| deployer | 4 | never played (idle) | 0 | unranked | 0 | +1.5 (treasury 10% of 5 tickets) |
+
+Pool: 100 sponsored + 5 × 2.55 + seed 20 = 132.75 cUSDT; N = 4, k = 2, floor 3, weights 60 / 35 → 83.052631 and 49.697368, equal to `prizeList(4, 132750000)` on chain; dust 0.000001 (1 unit), carried to season 1. Before `finalize`, `prizeTable(0)` showed the projection for 5 tickets (all assumed to play: 64.875 / 39.09375 / 28.78125); the projected pool 132.75 and seed 20 equalled the finalized ones.
+
+### Empty seasons: views before and after
+
+| Read | Season 1 | Season 2 | Season 3 | `nextToClose()` | `nextToFinalize` | `reserve` |
+|---|---|---|---|---|---|---|
+| after season 0 closed (time 1796993256, in season 1) | open; projected pool 20.750001 (stored 0.750001 + seed 20) | upcoming; seed 20, carry 0.750001 | upcoming; seed 20, carry 0.750001 | none | 1 | 40 |
+| season 3 started, before its ticket (1796994144) | ENDED (phase 2, 0 / 0), not finalized, pool 20.750001 | ENDED (2, 0 / 0), not finalized, carry 0.750001 | OPEN | none | 1 | 40 |
+| season 3 ended, before the close (1796994636) | ENDED, not finalized | ENDED, not finalized | ENDED (2, 0 / 1); projected seed 20, carry 0.750001, pool 23.300001, `prizeTable` [23.300001] | (true, 3) | 1 | 40 |
+| after the close (1796994684) | FINALIZED (4, 0 / 0); `seasonInfo`: finalized true, pool 0, seed 0, ranked 0 | FINALIZED (4, 0 / 0); finalized true, pool 0, seed 0, ranked 0 | FINALIZED (4, 1 / 1); pool 23.300001, seed 20, ranked 1 | none | 4 | 20 |
+
+Events of `finalize(3)`: `Seeded(3, 20, reserveLeft 20)`, `Finalized(3, ranked 1, paidRanks 1, pool 23.300001, floor 3, dust 0)`, `TreasuryPaid(3, 0.3)`. Season 4 after the close: stored pool 0.15 (5% of the season 3 ticket), projected seed 20. PLAYER3's decrypted balance went 91.7 → 115.000001 (+23.300001, its prize).
+
+### Gas per function on Sepolia (gasUsed)
+
+| Function | n | gasUsed |
+|---|---|---|
+| `buyTicket` | 6 | 2,104,083 – 2,105,687 (season 0); 2,204,485 (season 3, first ticket of the season) |
+| `confirm` (paid ticket) | 6 | 545,322 – 741,174 |
+| `fundReserve` / `sponsor` + `confirm` | 1 / 1 | 2,063,366 + 484,087 / 1,751,388 + 485,910 |
+| `count` | 2 | 828,146 for 5 tickets; 200,233 for 1 |
+| `finalize` | 2 | 1,934,693 (4 ranked + seed + treasury transfer); 1,456,087 (1 ranked + 2 skipped seasons + seed + treasury transfer) |
+| `pay` | 2 | 2,018,804 for 2 winners; 1,078,822 for 1 |
+
+Every call's gas is under 14 M (largest: a battle, 9.71 M). Deployer ETH 2.7798141406841341 → 2.779813196836111073 (0.00000094 ETH for the whole trial).
+
+### Verified and not verified
+
+Verified on chain: `finalize(3)` succeeded with seasons 1 and 2 never finalized; the 5% share and dust stored in season 1 (0.750001) landed in season 3's pool; the reserve fell 60 → 40 → 20, once for season 0 and once for season 3, nothing for seasons 1 and 2; the skipped seasons read as finalized in `seasonInfo` (pool, seed and ranked 0) and `phase` (4, 0 / 0); `nextToClose()` reported nothing while only empty seasons had ended, (true, 3) after season 3 ended, nothing after the close; `season2-close.mjs` without `--season` closed season 3 directly and printed "nothing to close" on the next run; the projected seed, carry and pool of season 3 equalled the finalized values; prizes equal to `prizeList`; winners' encrypted balances rising by exactly their prizes (user-decrypted before and after); treasury receiving 10% of each season's tickets.
+
+Not verified here: a ticketed or pending-ticket season blocking a later `finalize` (`PreviousSeasonOpen(thatSeason)`), a sponsor deposit confirmed after its season was skipped, a season with tickets but none ranked taking no seed, and skipping hundreds of seasons (covered on the mock in `contracts/test/SeasonV2.skip.ts`: `finalize` skipping 400 empty seasons, each with a pool, 2,780,226 execution gas); the public instance (not deployed).
+
+### Commands
+
+```bash
+cd tools/e2e
+node season2-deploy.mjs --instance trial --first-length 1500 --length 480
+node season2-run.mjs --step treasury --sponsor 100 --reserve 60
+node season2-run.mjs --step ticket --player PLAYER2_PRIVATE_KEY            # also PLAYER3, PLAYER5, DEPLOYER, PLAYER4
+node season2-run.mjs --step balances --label before
+node free-play-run.mjs --deployment final --player PLAYER2_PRIVATE_KEY --battles 3   # PLAYER3 1, PLAYER4 2, PLAYER5 3
+node season2-close.mjs --instance trial                                     # season 0 (nextToClose)
+# seasons 1 and 2 pass with no ticket
+node season2-run.mjs --step ticket --player PLAYER3_PRIVATE_KEY            # in season 3
+node free-play-run.mjs --deployment final --player PLAYER3_PRIVATE_KEY --battles 1
+node season2-close.mjs --instance trial                                     # season 3, skips 1 and 2
+node season2-close.mjs --instance trial                                     # nothing to close
+node season2-run.mjs --step balances --label after-season-3
 ```

@@ -6,6 +6,8 @@
 //   4. finalize with the played tickets ordered by their stored key (`ticketOf(...).key`, descending)
 //   5. pay in pages of 8
 // Usage: node season2-close.mjs --instance trial [--season n]      (public: --instance public reads deployments/sepolia.json)
+// Without --season: the vault's `nextToClose()` (the earliest ended season with a ticket; `finalize` skips the empty
+// seasons before it by itself), or the last finalized season if its prizes are not all paid; else "nothing to close".
 // Prints tx hashes and gas; record: docs/measurements/season2-close-*.json
 import { readFileSync } from "node:fs";
 import { connectProvider, deployerWallet, makeSdk, parseArgs, shortError, writeJson } from "./lib.mjs";
@@ -23,8 +25,19 @@ await assertSepolia(provider);
 const closer = deployerWallet(provider);
 const vault = new ethers.Contract(address, V2_ART.abi, closer);
 const game = new ethers.Contract(GAME, GAME_ABI, closer);
-const s = Number(args.season ?? (await vault.nextToFinalize()));
-const out = { kind: "season2-close", at: new Date().toISOString(), rpcUrl, vault: address, season: s, txs: [] };
+const toCloseBefore = await vault.nextToClose();
+const firstOpen = Number(await vault.nextToFinalize());
+let s;
+if (args.season != null) s = Number(args.season);
+else if (toCloseBefore.any) s = Number(toCloseBefore.season);
+else if (firstOpen > 0 && (await vault.phase(firstOpen - 1)).done < (await vault.phase(firstOpen - 1)).total) s = firstOpen - 1; // finish paying
+else {
+  console.log("nothing to close");
+  provider.destroy();
+  process.exit(0);
+}
+const plain = (r) => Object.fromEntries(Object.entries(r.toObject()).map(([k, v]) => [k, v.toString()]));
+const out = { kind: "season2-close", at: new Date().toISOString(), rpcUrl, vault: address, season: s, nextToFinalizeBefore: firstOpen, nextToCloseBefore: { any: toCloseBefore.any, season: Number(toCloseBefore.season) }, txs: [] };
 const outFile = measurementFile(`season2-close-s${s}`);
 const sent = async (c, label, method, params) => {
   const r = await send(out.txs, c, label, method, params);
@@ -60,7 +73,14 @@ try {
       const page = left.slice(i, i + COUNT_PAGE);
       await sent(vault, `count(${s}, ${page.length} tickets)`, "count", [s, page]);
     }
-    // 4. finalize
+    // 4. finalize (skips the empty seasons in [nextToFinalize, s) by itself); the projections it must match
+    out.projected = {
+      seasonInfo: plain(await at(vault, "seasonInfo", s)),
+      projectedSeed: (await at(vault, "projectedSeed", s)).toString(),
+      projectedCarry: (await at(vault, "projectedCarry", s)).toString(),
+      prizeTable: [...(await at(vault, "prizeTable", s)).prizes].map(String),
+      reserve: (await at(vault, "reserve")).toString(),
+    };
     const rows = [];
     for (const w of [...(await at(vault, "ticketList", s))]) {
       const t = await at(vault, "ticketOf", s, w);
@@ -81,11 +101,16 @@ try {
   out.ranked = [...(await at(vault, "rankedList", s))];
   out.prizes = await Promise.all(out.ranked.map(async (w) => (await at(vault, "prizeOf", s, w)).toString()));
   const fin = await at(vault, "seasonInfo", s);
-  out.seasonInfo = Object.fromEntries(Object.entries(fin.toObject()).map(([k, v]) => [k, v.toString()]));
-  const nxt = await at(vault, "seasonInfo", s + 1);
-  out.next = Object.fromEntries(Object.entries(nxt.toObject()).map(([k, v]) => [k, v.toString()]));
+  out.seasonInfo = plain(fin);
+  out.prizeTable = [...(await at(vault, "prizeTable", s)).prizes].map(String);
+  out.next = plain(await at(vault, "seasonInfo", s + 1));
   out.reserve = (await at(vault, "reserve")).toString();
-  console.log(JSON.stringify({ ranked: out.ranked, prizes: out.prizes, pool: out.seasonInfo.pool, seed: out.seasonInfo.seed, nextPool: out.next.pool, nextSeed: out.next.seed, reserve: out.reserve }, null, 2));
+  out.skipped = [];
+  for (let k = firstOpen; k < s; k++) out.skipped.push({ season: k, seasonInfo: plain(await at(vault, "seasonInfo", k)), phase: plain(await at(vault, "phase", k)) });
+  const toCloseAfter = await at(vault, "nextToClose");
+  out.nextToCloseAfter = { any: toCloseAfter.any, season: Number(toCloseAfter.season) };
+  out.nextToFinalizeAfter = Number(await at(vault, "nextToFinalize"));
+  console.log(JSON.stringify({ season: s, skipped: out.skipped.map((x) => x.season), ranked: out.ranked, prizes: out.prizes, pool: out.seasonInfo.pool, seed: out.seasonInfo.seed, nextPool: out.next.pool, nextSeed: out.next.seed, reserve: out.reserve, nextToCloseAfter: out.nextToCloseAfter }, null, 2));
 } catch (err) {
   out.fatal = shortError(err);
   console.error(`FATAL: ${out.fatal}`);

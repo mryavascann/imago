@@ -154,7 +154,9 @@ describe("SeasonVaultV2: tickets, proofs, sponsor, careers", function () {
     await s.confirm(no.id);
     await s.confirm(ok.id);
     assert.equal((await s.info(0)).pool, 7n * TOKEN);
-    assert.equal((await s.info(1)).pool, 0n);
+    // season 0 has no ticket: season 1 projects it as carry (skipped into season 1 at its finalize), nothing stored
+    assert.equal(BigInt(await s.vault.projectedCarry(1)), 7n * TOKEN);
+    assert.equal((await s.info(1)).pool, 7n * TOKEN);
     assert.equal(BigInt(await s.vault.treasuryDue()), 0n);
     const r = parseEvents(s.vault, (await s.tx(s.vault.connect(treasury).sponsor(1n))), "Deposited");
     assert.equal(r.length, 1);

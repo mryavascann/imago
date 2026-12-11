@@ -1,5 +1,5 @@
-// SeasonVaultV2 seeded reserve: the treasury funds a reserve that releases at most `seedPerSeason` into each
-// season's pool when the season is finalized; the season views show the projected pool (seed included).
+// SeasonVaultV2 seeded reserve: the treasury funds a reserve that releases at most `seedPerSeason` into the pool
+// of each season finalized with a ranked ticket; the season views show the projected pool (seed included).
 import assert from "node:assert/strict";
 import { network } from "hardhat";
 import { connectBattleChain } from "./helpers/battle.js";
@@ -26,7 +26,7 @@ describe("SeasonVaultV2: seeded reserve", function () {
     let sum = BigInt(await s.vault.reserve()) + BigInt(await s.vault.treasuryDue()) + unconfirmedPaid;
     for (let k = 0; k <= upTo; k++) {
       const i = await s.info(k);
-      if (!i.finalized) sum += i.pool - i.seed; // stored pool (the view adds the projected seed)
+      if (!i.finalized) sum += i.pool - i.seed - BigInt(await s.vault.projectedCarry(k)); // stored pool (the view adds the projected seed and carry)
       else {
         const list = [...(await s.vault.prizeList(i.ranked, i.pool)).prizes].map(BigInt);
         sum += list.slice(i.paidRanks).reduce((a, b) => a + b, 0n);
@@ -55,7 +55,7 @@ describe("SeasonVaultV2: seeded reserve", function () {
     assert.equal(await s.balance(await s.address), 70n * TOKEN);
   });
 
-  it("seed once per season, projected views equal the finalized values, the reserve runs out, unplayed seed rolls on", async function () {
+  it("seed once per season with a ranked ticket, projected views equal the finalized values, the reserve runs out, unplayed pool rolls on without a seed", async function () {
     const s = await deploySeasonV2(conn, treasury.address, { seedPerSeason: SEED });
     await s.fund(treasury, 70n * TOKEN);
     await s.confirm(s.depositEvent(await s.tx(s.vault.connect(treasury).fundReserve(70n * TOKEN))).id);
@@ -66,8 +66,8 @@ describe("SeasonVaultV2: seeded reserve", function () {
       await s.ticket(w);
       await s.tx(s.game.addPlayed(w.address, 1, false, EVO.plain, 10 + k, 1));
     }
-    // projections: 30, 30, 10, 0 for seasons 0..3
-    assert.deepEqual(await Promise.all([0, 1, 2, 3].map(async (k) => BigInt(await s.vault.projectedSeed(k)))), [SEED, SEED, 10n * TOKEN, 0n]);
+    // only season 0 has tickets so far: it takes 30, every later season sees the 40 left, capped at 30
+    assert.deepEqual(await Promise.all([0, 1, 2, 3].map(async (k) => BigInt(await s.vault.projectedSeed(k)))), [SEED, SEED, SEED, SEED]);
     const i0 = await s.info(0);
     assert.equal(i0.pool, 3n * 8_500_000n + SEED, "projected pool = stored pool + seed");
     const projected = [...(await s.vault.prizeTable(0)).prizes].map(BigInt);
@@ -88,26 +88,34 @@ describe("SeasonVaultV2: seeded reserve", function () {
     assert.equal(await owed(s, 1), await s.balance(await s.address), "conservation after pay");
     await rejectsWith(s.vault.finalize(0, []), s.vault, "SeasonFinalized"); // seed once
 
-    // season 1: one ticket that never plays; its pool and the seed roll on
+    // season 1: one ticket that never plays; no seed, its pool rolls on, the reserve stays
     await s.ticket(ws[3]);
     await setTime(conn, s.seasonEnd(1));
     await s.countAll(1);
-    const p1 = (await s.info(1)).pool;
+    const i1 = await s.info(1);
+    const p1 = i1.pool - i1.seed; // stored pool
     const next1 = (await s.info(2)).pool - (await s.info(2)).seed;
-    await s.tx(s.vault.finalize(1, []));
-    assert.equal((await s.info(1)).seed, SEED);
-    assert.equal((await s.info(2)).pool - (await s.info(2)).seed, next1 + p1, "unplayed pool + seed carried");
-    assert.equal(BigInt(await s.vault.reserve()), 10n * TOKEN);
+    const r1 = await s.tx(s.vault.finalize(1, []));
+    assert.equal(parseEvents(s.vault, r1, "Seeded").length, 0);
+    assert.equal((await s.info(1)).seed, 0n);
+    assert.equal((await s.info(2)).pool - (await s.info(2)).seed, next1 + p1, "unplayed pool carried, no seed");
+    assert.equal(BigInt(await s.vault.reserve()), 40n * TOKEN);
 
-    // season 2: the last, partial seed; season 3: nothing left
-    await setTime(conn, s.seasonEnd(2));
-    await s.tx(s.vault.finalize(2, []));
-    assert.equal((await s.info(2)).seed, 10n * TOKEN);
+    // season 2: a ranked ticket takes 30; season 3: the last, partial 10; season 4: nothing left
+    for (const [season, w] of [[2, ws[0]], [3, ws[1]]] as const) {
+      await s.ticket(w);
+      await s.tx(s.game.addPlayed(w.address, 1, false, EVO.plain, 5, 1));
+      await setTime(conn, s.seasonEnd(season));
+      await s.countAll(season);
+      await s.tx(s.vault.finalize(season, await s.rankingV2(season)));
+      await s.tx(s.vault.pay(season, 10));
+    }
+    assert.deepEqual([(await s.info(2)).seed, (await s.info(3)).seed], [SEED, 10n * TOKEN]);
     assert.equal(BigInt(await s.vault.reserve()), 0n);
-    assert.equal(BigInt(await s.vault.projectedSeed(3)), 0n);
-    await setTime(conn, s.seasonEnd(3));
-    const r3 = await s.tx(s.vault.finalize(3, []));
-    assert.equal(parseEvents(s.vault, r3, "Seeded").length, 0);
-    assert.equal(await owed(s, 4), await s.balance(await s.address), "conservation at the end");
+    assert.equal(BigInt(await s.vault.projectedSeed(4)), 0n);
+    await setTime(conn, s.seasonEnd(4));
+    const r4 = await s.tx(s.vault.finalize(4, []));
+    assert.equal(parseEvents(s.vault, r4, "Seeded").length, 0);
+    assert.equal(await owed(s, 5), await s.balance(await s.address), "conservation at the end");
   });
 });

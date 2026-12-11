@@ -1,0 +1,198 @@
+{
+  "kind": "season2-close",
+  "at": "2026-12-11T13:10:42.235Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xd05b13Cb04e1167f7bd97C343888804343bB3e48",
+  "season": 3,
+  "nextToFinalizeBefore": 1,
+  "nextToCloseBefore": {
+    "any": true,
+    "season": 3
+  },
+  "txs": [
+    {
+      "label": "count(3, 1 tickets)",
+      "function": "count",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xd65742b34c2fd85cf7d78ad8fa204521a7770928e079964244eab31c571f9a58",
+      "block": 12315824,
+      "status": 1,
+      "gasEstimate": 202989,
+      "gasUsed": 200233,
+      "effectiveGasPrice": "10424",
+      "costWei": "2087228792",
+      "seconds": 8.599,
+      "at": "2026-12-11T13:10:52.731Z"
+    },
+    {
+      "label": "finalize(3, 1 ranked)",
+      "function": "finalize",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x0df1ce38413edcbe2efe6ea3907da9659ef6b7afdfdd3611e82d5095a089fdcd",
+      "block": 12315825,
+      "status": 1,
+      "gasEstimate": 1508453,
+      "gasUsed": 1456087,
+      "effectiveGasPrice": "9938",
+      "costWei": "14470592606",
+      "seconds": 8.553,
+      "at": "2026-12-11T13:11:01.888Z"
+    },
+    {
+      "label": "pay(3, 8)",
+      "function": "pay",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xf7e589da12459b20954ff02840f409257313c54200a4496efdebe79d8f3cb942",
+      "block": 12315827,
+      "status": 1,
+      "gasEstimate": 1108716,
+      "gasUsed": 1078822,
+      "effectiveGasPrice": "9592",
+      "costWei": "10348060624",
+      "seconds": 24.871,
+      "at": "2026-12-11T13:11:29.093Z"
+    }
+  ],
+  "projected": {
+    "seasonInfo": {
+      "start": "1796994132",
+      "end": "1796994612",
+      "confirmed": "1",
+      "pendingTickets": "0",
+      "pool": "23300001",
+      "seed": "20000000",
+      "finalized": "false",
+      "countedTickets": "1",
+      "playedTickets": "1",
+      "ranked": "0",
+      "paidRanks": "0"
+    },
+    "projectedSeed": "20000000",
+    "projectedCarry": "750001",
+    "prizeTable": [
+      "23300001"
+    ],
+    "reserve": "40000000"
+  },
+  "finalize": [
+    {
+      "event": "Seeded",
+      "args": {
+        "season": "3",
+        "amount": "20000000",
+        "reserveLeft": "20000000"
+      }
+    },
+    {
+      "event": "Finalized",
+      "args": {
+        "season": "3",
+        "ranked": "1",
+        "paidRanks": "1",
+        "pool": "23300001",
+        "floor": "3000000",
+        "dust": "0"
+      }
+    },
+    {
+      "event": "TreasuryPaid",
+      "args": {
+        "season": "3",
+        "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+        "amount": "300000"
+      }
+    }
+  ],
+  "paid": [
+    {
+      "rank": 1,
+      "wallet": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "amount": "23300001"
+    }
+  ],
+  "ranked": [
+    "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53"
+  ],
+  "prizes": [
+    "23300001"
+  ],
+  "seasonInfo": {
+    "start": "1796994132",
+    "end": "1796994612",
+    "confirmed": "1",
+    "pendingTickets": "0",
+    "pool": "23300001",
+    "seed": "20000000",
+    "finalized": "true",
+    "countedTickets": "1",
+    "playedTickets": "1",
+    "ranked": "1",
+    "paidRanks": "1"
+  },
+  "prizeTable": [
+    "23300001"
+  ],
+  "next": {
+    "start": "1796994612",
+    "end": "1796995092",
+    "confirmed": "0",
+    "pendingTickets": "0",
+    "pool": "20150000",
+    "seed": "20000000",
+    "finalized": "false",
+    "countedTickets": "0",
+    "playedTickets": "0",
+    "ranked": "0",
+    "paidRanks": "0"
+  },
+  "reserve": "20000000",
+  "skipped": [
+    {
+      "season": 1,
+      "seasonInfo": {
+        "start": "1796993172",
+        "end": "1796993652",
+        "confirmed": "0",
+        "pendingTickets": "0",
+        "pool": "0",
+        "seed": "0",
+        "finalized": "true",
+        "countedTickets": "0",
+        "playedTickets": "0",
+        "ranked": "0",
+        "paidRanks": "0"
+      },
+      "phase": {
+        "p": "4",
+        "done": "0",
+        "total": "0"
+      }
+    },
+    {
+      "season": 2,
+      "seasonInfo": {
+        "start": "1796993652",
+        "end": "1796994132",
+        "confirmed": "0",
+        "pendingTickets": "0",
+        "pool": "0",
+        "seed": "0",
+        "finalized": "true",
+        "countedTickets": "0",
+        "playedTickets": "0",
+        "ranked": "0",
+        "paidRanks": "0"
+      },
+      "phase": {
+        "p": "4",
+        "done": "0",
+        "total": "0"
+      }
+    }
+  ],
+  "nextToCloseAfter": {
+    "any": false,
+    "season": 0
+  },
+  "nextToFinalizeAfter": 4
+}
