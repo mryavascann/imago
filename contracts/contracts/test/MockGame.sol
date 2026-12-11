@@ -33,6 +33,32 @@ contract MockGame is IImagoGameReader {
         for (uint256 i = 0; i < n; i++) add(owner, mode, seed, evoClass, scoreX2);
     }
 
+    /// @notice Sets how many battles a creature fought and whether its last battle is settled (the real game
+    ///         reports `lastBattleSettled == true` for a creature that has not fought yet).
+    function setPlay(uint256 id, uint8 battlesPlayed, bool lastBattleSettled) public {
+        if (id == 0 || id > creatureCount) revert UnknownCreature(id);
+        _creatures[id].battlesPlayed = battlesPlayed;
+        _creatures[id].lastBattleSettled = lastBattleSettled;
+    }
+
+    /// @notice `add` plus `setPlay`: a creature with a known number of battles (all settled).
+    function addPlayed(
+        address owner,
+        uint8 mode,
+        bool seed,
+        EvoClass evoClass,
+        int16 scoreX2,
+        uint8 battlesPlayed
+    ) external returns (uint32 id) {
+        id = add(owner, mode, seed, evoClass, scoreX2);
+        setPlay(id, battlesPlayed, true);
+    }
+
+    /// @notice `n` identical creatures that fought `battlesPlayed` battles (all settled).
+    function addManyPlayed(address owner, uint8 mode, bool seed, EvoClass evoClass, int16 scoreX2, uint8 battlesPlayed, uint256 n) external {
+        for (uint256 i = 0; i < n; i++) setPlay(add(owner, mode, seed, evoClass, scoreX2), battlesPlayed, true);
+    }
+
     /// @notice Lengthens `owner`'s list by `n` entries (the last creature's id, repeated) without creating
     ///         creatures: a cheap long list for cost and gas-cap tests.
     function pad(address owner, uint256 n) external {
