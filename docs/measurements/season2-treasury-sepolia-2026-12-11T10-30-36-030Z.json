@@ -1,0 +1,23 @@
+{
+  "kind": "season2-treasury",
+  "at": "2026-12-11T10:30:36.029Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
+  "txs": [
+    {
+      "label": "deployer setOperator(vault, +6h)",
+      "function": "setOperator",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xf38724a5324d0c7cf526433e527e7dbb36499e22c62952576bfa82109bb66643",
+      "block": 12315093,
+      "status": 1,
+      "gasEstimate": 135776,
+      "gasUsed": 133549,
+      "effectiveGasPrice": "1328",
+      "costWei": "177353072",
+      "seconds": 24.916,
+      "at": "2026-12-11T10:31:02.487Z"
+    }
+  ],
+  "fatal": "fundReserve(60000000): estimate failed: NotOperator(0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484)"
+}

@@ -1,0 +1,84 @@
+{
+  "kind": "season2-ticket",
+  "at": "2026-12-11T10:38:32.100Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
+  "txs": [
+    {
+      "label": "PLAYER8 setOperator(vault, +6h)",
+      "function": "setOperator",
+      "from": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+      "tx": "0x28d10821cde67b2a6d4ff9dc05c2bf9e702ad78354a7b8b9ce2b22a9ac4d12b5",
+      "block": 12315131,
+      "status": 1,
+      "gasEstimate": 135776,
+      "gasUsed": 133549,
+      "effectiveGasPrice": "2707",
+      "costWei": "361517143",
+      "seconds": 37.122,
+      "at": "2026-12-11T10:39:14.210Z"
+    },
+    {
+      "label": "PLAYER8 buyTicket",
+      "function": "buyTicket",
+      "from": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+      "tx": "0x37abd8683e72b1c20523b69f8b94127750af5c96be0f3ad16398d928e4058067",
+      "block": 12315132,
+      "status": 1,
+      "gasEstimate": 2121949,
+      "gasUsed": 2104083,
+      "effectiveGasPrice": "3001",
+      "costWei": "6314353083",
+      "seconds": 12.677,
+      "at": "2026-12-11T10:39:26.963Z"
+    },
+    {
+      "label": "PLAYER8 confirm(8)",
+      "function": "confirm",
+      "from": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+      "tx": "0x58c4bc7ffa5968202a6ee8d1b6e44e065882ce025ce0ea9ec6380816ae35a20a",
+      "block": 12315133,
+      "status": 1,
+      "gasEstimate": 606566,
+      "gasUsed": 545322,
+      "effectiveGasPrice": "3342",
+      "costWei": "1822466124",
+      "seconds": 20.822,
+      "at": "2026-12-11T10:39:52.697Z"
+    }
+  ],
+  "wallet": {
+    "address": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+    "balanceBefore": "45200000",
+    "operator": {
+      "tx": "0x28d10821cde67b2a6d4ff9dc05c2bf9e702ad78354a7b8b9ce2b22a9ac4d12b5",
+      "gasUsed": 133549
+    },
+    "buy": {
+      "season": 0,
+      "tx": "0x37abd8683e72b1c20523b69f8b94127750af5c96be0f3ad16398d928e4058067",
+      "gasUsed": 2104083,
+      "depositId": 8,
+      "order": 6,
+      "startIndex": 1,
+      "at": 1796985566967
+    },
+    "confirm": {
+      "paid": true,
+      "proofSeconds": 4.679,
+      "attempts": 2,
+      "tx": "0x58c4bc7ffa5968202a6ee8d1b6e44e065882ce025ce0ea9ec6380816ae35a20a",
+      "gasUsed": 545322
+    },
+    "proofSecondsFromBuy": 25.7,
+    "done": {
+      "0": true
+    },
+    "final": {
+      "season": 0,
+      "state": "Confirmed",
+      "inTicketList": true
+    },
+    "balanceAfter": "42200000"
+  }
+}

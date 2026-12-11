@@ -1,0 +1,38 @@
+{
+  "kind": "season2-late",
+  "at": "2026-12-11T11:13:05.129Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
+  "txs": [
+    {
+      "label": "PLAYER2 late battle (creature 179)",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x15188691244e3c7fbc92f0ca61230781e4e78f85371d3e6f4eb07fb6c313d4c8",
+      "block": 12315281,
+      "status": 1,
+      "gasEstimate": 8724233,
+      "gasUsed": 8583617,
+      "effectiveGasPrice": "14081",
+      "costWei": "120865910977",
+      "seconds": 8.654,
+      "at": "2026-12-11T11:13:25.342Z"
+    }
+  ],
+  "late": {
+    "creature": 179,
+    "tx": "0x15188691244e3c7fbc92f0ca61230781e4e78f85371d3e6f4eb07fb6c313d4c8",
+    "gasUsed": 8583617,
+    "block": 12315281,
+    "end": 1796987544,
+    "lastActive": 1796987604,
+    "standingBefore": {
+      "scoreX2": 4,
+      "played": true
+    },
+    "standingAfter": {
+      "scoreX2": 2,
+      "played": true
+    }
+  }
+}

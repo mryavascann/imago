@@ -1,0 +1,83 @@
+{
+  "kind": "season2-treasury",
+  "at": "2026-12-11T10:33:19.861Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
+  "txs": [
+    {
+      "label": "sponsor(100000000)",
+      "function": "sponsor",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x6f66c2399db7d19df45084de5a95f1c9685a6f483b3cfe06045aa1197e69c43a",
+      "block": 12315105,
+      "status": 1,
+      "gasEstimate": 1766459,
+      "gasUsed": 1751392,
+      "effectiveGasPrice": "2454",
+      "costWei": "4297915968",
+      "seconds": 4.502,
+      "at": "2026-12-11T10:33:27.069Z"
+    },
+    {
+      "label": "sponsor confirm(2)",
+      "function": "confirm",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x509751a1822df33670545747792dd40a705e2a90ca6dbfbc22a551d0e42d9719",
+      "block": 12315106,
+      "status": 1,
+      "gasEstimate": 533981,
+      "gasUsed": 483915,
+      "effectiveGasPrice": "2412",
+      "costWei": "1167202980",
+      "seconds": 4.525,
+      "at": "2026-12-11T10:33:37.340Z"
+    }
+  ],
+  "treasury": {
+    "wrapped": "163000000",
+    "wrapTxs": [
+      "0x93046eac591bda7f06284a2cb0a2831c34df4bfc8e0bab999f3a83f1ead58164",
+      "0x779fd01a95dcc7467edbb2fb1e0101e9179160081ac7766bae88429e9a421cea",
+      "0xd53f743eb16402d53b52fb228752246c266a5b3602207881102b4fca0860ea71"
+    ],
+    "reserve": {
+      "deposit": 1,
+      "tx": "0xe2ae2aab58e04b31b0906bb3cc2b2ace1dabd80682c7f391dece8c6ef4a9f416",
+      "gasUsed": 2063366,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 3.199,
+        "attempts": 1,
+        "tx": "0xcedfdc89dc68bfc5293cc63126bc9ca53e895811337cb58c3e992b8dfd43772b",
+        "gasUsed": 484087
+      }
+    },
+    "sponsor": {
+      "season": 0,
+      "deposit": 2,
+      "tx": "0x6f66c2399db7d19df45084de5a95f1c9685a6f483b3cfe06045aa1197e69c43a",
+      "gasUsed": 1751392,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 5.435,
+        "attempts": 2,
+        "tx": "0x509751a1822df33670545747792dd40a705e2a90ca6dbfbc22a551d0e42d9719",
+        "gasUsed": 483915
+      }
+    }
+  },
+  "reserveNow": "60000000",
+  "seasonInfo": {
+    "start": "1796985144",
+    "end": "1796987544",
+    "confirmed": "0",
+    "pendingTickets": "0",
+    "pool": "120000000",
+    "seed": "20000000",
+    "finalized": "false",
+    "countedTickets": "0",
+    "playedTickets": "0",
+    "ranked": "0",
+    "paidRanks": "0"
+  }
+}

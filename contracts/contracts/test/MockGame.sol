@@ -41,6 +41,12 @@ contract MockGame is IImagoGameReader {
         _creatures[id].lastBattleSettled = lastBattleSettled;
     }
 
+    /// @notice Sets a creature's `lastActive` (hatch time or its last own battle in the real game).
+    function setLastActive(uint256 id, uint64 t) external {
+        if (id == 0 || id > creatureCount) revert UnknownCreature(id);
+        _creatures[id].lastActive = t;
+    }
+
     /// @notice `add` plus `setPlay`: a creature with a known number of battles (all settled).
     function addPlayed(
         address owner,

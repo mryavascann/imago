@@ -57,4 +57,37 @@ describe("SeasonVaultV2 with the real ImagoGame", function () {
     assert.equal(ref.prizes[0], pool, "N = 1: k = 1 takes the whole pool");
     assert.equal(await s.balance(treasury.address), PRICE / 10n);
   });
+
+  it("a battle fought after the end makes the creature late: its earlier positive score is left out and it does not play", async function () {
+    const [player, seedOwner, stranger, treasury, other] = await ethers.getSigners();
+    const g = await deployGame(conn);
+    for (let i = 0; i < 3; i++) await g.hatchSeed(seedOwner, INVALID, i);
+    const s = await deploySeasonV2(conn, treasury.address, { game: g.address });
+    await setTime(conn, s.genesis);
+    for (const w of [player, other]) {
+      await s.fund(w, 20n * TOKEN);
+      await s.ticket(w);
+    }
+    const id = (await g.hatch(player, MODE.free)).id;
+    await g.battle(player, id, VALID, 0);
+    await g.battle(player, id, VALID, 1); // settles the first
+    await g.settle(Number(await g.game.pendingBattle(id)), stranger);
+    const o = (await g.hatch(other, MODE.free)).id;
+    await g.battle(other, o, VALID, 2);
+    await g.settle(Number(await g.game.pendingBattle(o)), stranger);
+    const end = s.seasonEnd(0);
+    await setTime(conn, end);
+    const before = await s.standing(0, player.address);
+    const onTime = (await g.creature(id)).scoreX2;
+    assert.deepEqual([before.scoreX2, before.played], [onTime, true], "at the end: the on-time score");
+    await g.battle(player, id, VALID, 3); // fought after the end
+    const c = await g.creature(id);
+    assert.ok(Number((await g.game.getCreature(id)).lastActive) >= end && c.scoreX2 > 0);
+    const after = await s.standing(0, player.address);
+    assert.deepEqual([after.scoreX2, after.played, after.unsettled], [0, false, 0], "late: no positive score, not played, its unsettled battle ignored");
+    await s.tx(s.vault.connect(stranger).count(0, [player.address, other.address])); // not blocked by the unsettled late battle
+    await s.tx(s.vault.finalize(0, [other.address]));
+    assert.equal(Number(await s.vault.rankOf(0, player.address)), 0);
+    console.log(`      on-time score ${onTime}, after a late battle: counted 0 (game shows ${c.scoreX2})`);
+  });
 });

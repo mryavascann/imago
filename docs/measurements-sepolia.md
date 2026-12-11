@@ -1094,3 +1094,80 @@ node season-run.mjs --step standing
 node season-run.mjs --step close --season 0
 node season-run.mjs --step close --season 1
 ```
+
+## Season vault v2 trial on Sepolia
+
+2026-12-11, 10:29–11:53 UTC. A TRIAL instance of `SeasonVaultV2` (40-minute seasons, test wallets only; not the public instance): treasury sponsoring and reserve, tickets, a wallet without tokens, real free careers, an idle ticket, a battle after the season's end (late rule), closing in three phases (`count`, `finalize`, `pay`), and a second season closed with the reserve seed. Scripts: `tools/e2e/season2-deploy.mjs`, `tools/e2e/season2-run.mjs`, `tools/e2e/season2-close.mjs` (helpers in `season2-lib.mjs`); record: `tools/e2e/deployments/sepolia-season2-trial.json`; raw data: `docs/measurements/season2-*-sepolia-2026-12-11T*.json` and the `free-play-sepolia-final-2026-12-11T1*.json` records.
+
+### Contract and parameters
+
+SeasonVaultV2 (trial): [`0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A`](https://sepolia.etherscan.io/address/0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A), block 12315087, creation [`0x3a383be6…`](https://sepolia.etherscan.io/tx/0x3a383be646ee92e1c8c9d34d62ca55eaf480fc86f81563dbabcd05f31bddc834) (32,487,169 gas, mostly code deposit for 20,636 bytes). Game `0xdF034c5B…AF7db`, token cUSDTMock `0x4E7B06D7…54491`, faucet = the v1 trial faucet `0xA128203A…BaE7`, treasury = deployer. Price 3 cUSDT, 5 careers per ticket (SCAN 10), 100 tickets, paid half (`paidBps` 5000), weights 60 / 35 / 25 then 12 / 7 / 4 / 2 / 0 at bands 1 / 5 / 10 / 30 / 50 %, `seedPerSeason` 20 cUSDT, genesis 1796985144, both seasons 2,400 s. The late rule is in this build (a creature active at or after the season's end adds at most 0).
+
+### Steps
+
+| Step | Result | Tx | Gas |
+|---|---|---|---|
+| Treasury: USDTMock mint 163, approve, `wrap(deployer)` | done | [`0x93046eac…`](https://sepolia.etherscan.io/tx/0x93046eac591bda7f06284a2cb0a2831c34df4bfc8e0bab999f3a83f1ead58164), [`0x779fd01a…`](https://sepolia.etherscan.io/tx/0x779fd01a95dcc7467edbb2fb1e0101e9179160081ac7766bae88429e9a421cea), [`0xd53f743e…`](https://sepolia.etherscan.io/tx/0xd53f743eb16402d53b52fb228752246c266a5b3602207881102b4fca0860ea71) | 140,992 / 128,632 / 817,124 |
+| `fundReserve(60)` before genesis + `confirm` | reserve 60 | [`0xe2ae2aab…`](https://sepolia.etherscan.io/tx/0xe2ae2aab58e04b31b0906bb3cc2b2ace1dabd80682c7f391dece8c6ef4a9f416), [`0xcedfdc89…`](https://sepolia.etherscan.io/tx/0xcedfdc89dc68bfc5293cc63126bc9ca53e895811337cb58c3e992b8dfd43772b) | 2,063,366 / 484,087 |
+| `sponsor(100)` into season 0 + `confirm` | season 0 projected pool 120 (100 + seed 20) | [`0x6f66c239…`](https://sepolia.etherscan.io/tx/0x6f66c2399db7d19df45084de5a95f1c9685a6f483b3cfe06045aa1197e69c43a), [`0x509751a1…`](https://sepolia.etherscan.io/tx/0x509751a1822df33670545747792dd40a705e2a90ca6dbfbc22a551d0e42d9719) | 1,751,392 / 483,915 |
+| 8 paid tickets (PLAYER2, 3, 4, 6, 7, 8, 9, deployer): `setOperator`, `buyTicket`, proof, `confirm` | all confirmed | e.g. PLAYER2 [`0x3f5f2647…`](https://sepolia.etherscan.io/tx/0x3f5f2647523cfd1bf130db24cfb97744c0443790d1b5ad398031d0177d00f0b9), [`0xb31b11a1…`](https://sepolia.etherscan.io/tx/0xb31b11a1eb02247212703f34dee89bb8a7292259cd73c5421fa5fb8670aa8aaf) | see below |
+| PLAYER5 (cUSDT balance 0) buys a ticket | no revert; proof false; `confirm` deleted it (state None, not listed) | [`0xef427ba0…`](https://sepolia.etherscan.io/tx/0xef427ba04afea7d8499af915f6c2d689a05d3c90eca891af809f7fe13edb5c0d), [`0x1cb40669…`](https://sepolia.etherscan.io/tx/0x1cb406699664b05b3eccc934043b9e1c3841c716c62e25c76e62b1739bb585ea) | 2,104,087 / 387,433 |
+| Free careers (`free-play-run.mjs`) | see the wallets table | battles 151–166 | battle 8.95–9.71 M |
+| PLAYER2's second creature (179) fights after the end (block 12315281, `lastActive` 1796987604 ≥ end 1796987544) | standing 4 → 2 | [`0x15188691…`](https://sepolia.etherscan.io/tx/0x15188691244e3c7fbc92f0ca61230781e4e78f85371d3e6f4eb07fb6c313d4c8) | 8,583,617 |
+| Season 0: `count` (8 tickets, one call; the late battle left unsettled did not block it) | 7 played, 1 idle | [`0x33120873…`](https://sepolia.etherscan.io/tx/0x331208732435b0a4873c271200ec9077fb6543c61feacbc935e5a492afac9a28) | 1,366,270 |
+| Season 0: `finalize` (7 ranked; seed 20 taken; treasury 2.4 paid) | reserve 60 → 40 | [`0xfe7e11cc…`](https://sepolia.etherscan.io/tx/0xfe7e11cccd88cadc09a2fd03d4ee279aef8adb8360f773918305f1d4b037af18) | 2,302,723 |
+| Season 0: `pay` (4 paid ranks, one call) | all paid | [`0x05d33358…`](https://sepolia.etherscan.io/tx/0x05d33358e070697c9438587afdca339b4f9f8f8f948ad02561d5811eacad4143) | 3,897,534 |
+| Season 1: PLAYER3 and PLAYER7 tickets; PLAYER3 plays 1 battle (win), PLAYER7 idle | — | [`0x0b40d9ea…`](https://sepolia.etherscan.io/tx/0x0b40d9ea46640f3ead5b67bed60ece1c5a667eca3b6df40cba61b5fe7b20a9f3), [`0x3a48845d…`](https://sepolia.etherscan.io/tx/0x3a48845d0a4fab082167a864bb770eda0bd1dd01998b02041d36893f51b2ac06) | |
+| Season 1: `count` (2), `finalize` (1 ranked, seed 20), `pay` | PLAYER3 got the whole pool 26.3; reserve 40 → 20 | [`0xecc10347…`](https://sepolia.etherscan.io/tx/0xecc1034756a0ca2deac19f12a7603ef4eb57fd2b38116c5fea1d3fecc79a9b10), [`0x9dc74ccd…`](https://sepolia.etherscan.io/tx/0x9dc74ccd37a41933b5749971962ca1cdc70938262891242b34359f0b60457eab), [`0x059e6e4a…`](https://sepolia.etherscan.io/tx/0x059e6e4a4d6467762ec14d93a90f80d579c563a786417fb28e7beea00c3f8ab6) | 332,372 / 1,450,069 / 1,076,820 |
+
+### Season 0: wallets, ranking and prizes
+
+| Wallet | Ticket order | Played (free careers, battles: results) | Standing (x2) | Rank | Prize (cUSDT) | Decrypted balance change |
+|---|---|---|---|---|---|---|
+| PLAYER8 | 7 | creature 185, 3 battles: W W W | 6 | 1 | 67.20 | +67.20 |
+| PLAYER2 | 1 | creature 178, 3 battles: W L L; creature 179, 1 battle: W, then a LATE battle after the end | 2 (4 without the late rule) | 2 | 40.45 | +40.45 |
+| PLAYER3 | 2 | creature 180, 2 battles: L W | 2 | 3 | 29.75 | +29.75 |
+| PLAYER6 | 4 | creature 182, 2 battles: W L | 2 | 4 | 3.00 (exactly the price: weight-0 band) | +3.00 |
+| PLAYER7 | 5 | creature 184, 1 battle: W | 2 | 5 | 0 | 0 |
+| PLAYER4 | 3 | creature 181, 1 battle: L; creature 183, 2 battles: L L | 0 | 6 | 0 | 0 |
+| PLAYER9 | 6 | creature 186, 1 battle: L | 0 | 7 | 0 | 0 |
+| deployer | 8 | never played (idle) | 0 | unranked | 0 | +2.40 (treasury 10% of 8 tickets) |
+| PLAYER5 | — | no tokens: ticket deleted | — | — | — | 0 |
+
+Ties on score 2 were ordered by ticket order (no Radiant or Scarred cards). Pool: 100 sponsored + 8 × 2.55 + seed 20 = 140.4 cUSDT; N = 7, k = 4, floor F = 3, rest R = 128.4, weights 60 / 35 / 25 / 0 → the prizes above, equal to `prizeList(7, 140.4)` on chain; dust 0. Season 1's pool after finalize: 8 × 0.15 = 1.2 stored + projected seed 20 = 21.2 (`seasonInfo`). The paid half got at least 3 cUSDT each, the podium the weighted bonus.
+
+### Gas per function on Sepolia (gasUsed)
+
+| Function | n | gasUsed |
+|---|---|---|
+| `buyTicket` | 11 | 2,104,083 – 2,105,499 |
+| `confirm` (paid ticket) | 9 | 545,322 – 741,186 (first confirm of a season higher) |
+| `confirm` (unpaid ticket, deleted) | 1 | 387,433 |
+| `fundReserve` / `sponsor` | 1 / 1 | 2,063,366 / 1,751,392 |
+| `count` | 2 | 1,366,270 for 8 tickets (≈ 170 k per ticket, 1–2 counted creatures each); 332,372 for 2 |
+| `finalize` | 2 | 2,302,723 (7 ranked + seed + treasury transfer); 1,450,069 (1 ranked + seed + treasury transfer) |
+| `pay` | 2 | 3,897,534 for 4 winners (≈ 0.97 M per winner); 1,076,820 for 1 |
+| `Faucet.drip` (PLAYER7) | 1 | 1,145,941 |
+
+Every call's gas is far under 14 M (largest: a battle, 9.71 M). ETH spent on the whole trial: deployer 2.779814297 → 2.779814141 ETH (0.00000016 ETH, base fee about 500–15,000 wei); the players' spends are of the same order; no top-ups were needed.
+
+### Verified and not verified
+
+Verified on chain: treasury-only funding of reserve and pool; reserve released 20 per finalized season (60 → 40 → 20) and shown in the projected pool beforehand; no free ticket for a wallet without tokens; idle ticket unranked with its money in the pool; the late rule (PLAYER2's standing 4 → 2 after one battle past the end; its unsettled late battle did not block `count`); the ranking by stored keys; prizes equal to `prizeList`; every winner's encrypted balance rising by exactly its prize (user-decrypted with each wallet's own permit before and after); treasury receiving 10% of each season's tickets; seasons closed in order; the close script ran without needing a settlement (every on-time battle was already settled).
+
+Not verified here: `count` and `pay` pages at the scale of the mock cost table (8 and 4 here); a season with a rounding dust above 0; a Radiant or Scarred card in a tie-break (no evolution in these careers); the public instance (not deployed).
+
+### Commands
+
+```bash
+cd tools/e2e
+node season2-deploy.mjs --instance trial
+node season2-run.mjs --step treasury --sponsor 100 --reserve 60
+node season2-run.mjs --step ticket --player PLAYER2_PRIVATE_KEY            # also PLAYER3, 4, 6, 7, 8, 9, DEPLOYER
+node season2-run.mjs --step noticket --player PLAYER5_PRIVATE_KEY
+node free-play-run.mjs --deployment final --player PLAYER2_PRIVATE_KEY --battles 3   # and the other careers above
+node season2-run.mjs --step balances --label before
+node season2-run.mjs --step late --player PLAYER2_PRIVATE_KEY --creature 179 --deployment final
+node season2-close.mjs --instance trial --season 0
+node season2-close.mjs --instance trial --season 1
+```

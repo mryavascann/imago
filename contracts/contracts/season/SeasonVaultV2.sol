@@ -17,7 +17,9 @@ import { IImagoGameReader, IConfidentialToken } from "./ISeason.sol";
 ///         - Score of a ticket: the sum of the game's `scoreX2` over the first `careers` free-mode, non-seed
 ///           creatures the wallet hatched after buying it (among the first SCAN entries). A ticket is RANKED only if
 ///           at least one of those creatures fought a battle; unranked tickets get nothing and their money stays in
-///           the pool.
+///           the pool. Late play never helps: a counted creature that hatched or fought at or after the season's end
+///           (`lastActive >= end`) is LATE: it adds min(scoreX2, 0), its Radiant card does not count, its Scarred card
+///           does, and it does not make the ticket played.
 ///         - Payout ("ticket back for the top half, weighted bonus towards the top"): with N ranked tickets,
 ///           k = ceil(N x paidBps / 10000) ranks are paid; each gets a floor F (the price, or pool / k when the pool
 ///           cannot pay every paid rank the price) plus a share of the rest R weighted by its band (three podium
@@ -371,8 +373,9 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
 
     /// @notice Phase 1, after the season's end, any number of calls by anyone: reads each wallet's confirmed ticket
     ///         from the game and stores its ranking key and whether it played. The score is what the game shows at
-    ///         the moment of counting (careers that go on afterwards do not change it). Every counted creature's last
-    ///         battle must be settled first (`Unsettled`: anyone can settle it in the game).
+    ///         the moment of counting, under the late rule: a creature active at or after the season's end adds at most
+    ///         0 and no Radiant card, so playing on after the end never raises a ticket. Every counted creature that is
+    ///         not late must have its last battle settled first (`Unsettled`: anyone can settle it in the game).
     function count(uint256 season, address[] calldata wallets) external {
         (, uint64 end) = seasonWindow(season);
         if (block.timestamp < end) revert SeasonNotEnded(season);
@@ -383,7 +386,8 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
             if (t.state != TicketState.Confirmed || t.counted) revert NotCountable(wallets[i]);
             (int256 score, uint256 radiant, uint256 scarred, , bool played, uint32 unsettled) = _standing(
                 wallets[i],
-                t.startIndex
+                t.startIndex,
+                end
             );
             if (unsettled != 0) revert Unsettled(unsettled);
             t.counted = true;
@@ -579,12 +583,16 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
     {
         Ticket storage t = _tickets[season][wallet];
         if (t.state == TicketState.None) revert NoTicket(season, wallet);
-        return _standing(wallet, t.startIndex);
+        (, uint64 end) = seasonWindow(season);
+        return _standing(wallet, t.startIndex, end);
     }
 
+    /// @dev A counted creature with `lastActive >= end` is late: min(scoreX2, 0), no Radiant, Scarred counts, not
+    ///      played, no settlement check. During the open season nothing can be late (lastActive <= now < end).
     function _standing(
         address wallet,
-        uint32 startIndex
+        uint32 startIndex,
+        uint64 end
     )
         private
         view
@@ -605,11 +613,15 @@ contract SeasonVaultV2 is ZamaEthereumConfig {
             IImagoGameReader.CreatureView memory c = game.getCreature(ids[i]);
             if (c.mode != MODE_FREE || c.seed) continue;
             found[k++] = ids[i];
+            if (c.evoClass == IImagoGameReader.EvoClass.Scarred) scarred++;
+            if (c.lastActive >= end) {
+                if (c.scoreX2 < 0) scoreX2 += c.scoreX2; // late: never a positive amount
+                continue;
+            }
             scoreX2 += c.scoreX2;
             if (c.battlesPlayed > 0) played = true;
             if (!c.lastBattleSettled && unsettled == 0) unsettled = ids[i];
             if (c.evoClass == IImagoGameReader.EvoClass.Radiant) radiant++;
-            else if (c.evoClass == IImagoGameReader.EvoClass.Scarred) scarred++;
         }
         creatures = new uint32[](k);
         for (uint256 i = 0; i < k; i++) creatures[i] = found[i];

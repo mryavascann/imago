@@ -1,0 +1,8 @@
+{
+  "kind": "season2-treasury",
+  "at": "2026-12-11T10:32:28.659Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
+  "txs": [],
+  "fatal": "sponsor needs an open season (wait for genesis)"
+}

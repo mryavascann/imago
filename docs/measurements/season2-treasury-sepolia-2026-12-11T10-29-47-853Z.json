@@ -1,0 +1,51 @@
+{
+  "kind": "season2-treasury",
+  "at": "2026-12-11T10:29:47.852Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
+  "txs": [
+    {
+      "label": "USDTMock mint 163000000",
+      "function": "mint",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x93046eac591bda7f06284a2cb0a2831c34df4bfc8e0bab999f3a83f1ead58164",
+      "block": 12315089,
+      "status": 1,
+      "gasEstimate": 142134,
+      "gasUsed": 140992,
+      "effectiveGasPrice": "922",
+      "costWei": "129994624",
+      "seconds": 12.706,
+      "at": "2026-12-11T10:30:02.554Z"
+    },
+    {
+      "label": "USDTMock approve(cUSDT)",
+      "function": "approve",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x779fd01a95dcc7467edbb2fb1e0101e9179160081ac7766bae88429e9a421cea",
+      "block": 12315090,
+      "status": 1,
+      "gasEstimate": 129725,
+      "gasUsed": 128632,
+      "effectiveGasPrice": "1031",
+      "costWei": "132619592",
+      "seconds": 12.706,
+      "at": "2026-12-11T10:30:15.425Z"
+    },
+    {
+      "label": "cUSDT wrap(deployer)",
+      "function": "wrap",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xd53f743eb16402d53b52fb228752246c266a5b3602207881102b4fca0860ea71",
+      "block": 12315091,
+      "status": 1,
+      "gasEstimate": 856031,
+      "gasUsed": 817124,
+      "effectiveGasPrice": "1159",
+      "costWei": "947046716",
+      "seconds": 8.59,
+      "at": "2026-12-11T10:30:28.285Z"
+    }
+  ],
+  "fatal": "TypeError Cannot create property 'wrapped' on string '0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484'"
+}

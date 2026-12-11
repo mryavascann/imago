@@ -1,0 +1,37 @@
+{
+  "kind": "season2-treasury",
+  "at": "2026-12-11T10:31:13.750Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
+  "txs": [
+    {
+      "label": "fundReserve(60000000)",
+      "function": "fundReserve",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xe2ae2aab58e04b31b0906bb3cc2b2ace1dabd80682c7f391dece8c6ef4a9f416",
+      "block": 12315097,
+      "status": 1,
+      "gasEstimate": 2080905,
+      "gasUsed": 2063366,
+      "effectiveGasPrice": "1670",
+      "costWei": "3445821220",
+      "seconds": 37.118,
+      "at": "2026-12-11T10:31:52.361Z"
+    },
+    {
+      "label": "reserve confirm(1)",
+      "function": "confirm",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xcedfdc89dc68bfc5293cc63126bc9ca53e895811337cb58c3e992b8dfd43772b",
+      "block": 12315098,
+      "status": 1,
+      "gasEstimate": 544481,
+      "gasUsed": 484087,
+      "effectiveGasPrice": "1840",
+      "costWei": "890720080",
+      "seconds": 8.534,
+      "at": "2026-12-11T10:32:04.256Z"
+    }
+  ],
+  "fatal": "sponsor needs an open season (wait for genesis)"
+}

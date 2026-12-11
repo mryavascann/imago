@@ -1,0 +1,120 @@
+{
+  "kind": "season2-close",
+  "at": "2026-12-11T11:52:55.556Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
+  "season": 1,
+  "txs": [
+    {
+      "label": "count(1, 2 tickets)",
+      "function": "count",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xecc1034756a0ca2deac19f12a7603ef4eb57fd2b38116c5fea1d3fecc79a9b10",
+      "block": 12315465,
+      "status": 1,
+      "gasEstimate": 336177,
+      "gasUsed": 332372,
+      "effectiveGasPrice": "7765",
+      "costWei": "2580868580",
+      "seconds": 4.471,
+      "at": "2026-12-11T11:53:01.875Z"
+    },
+    {
+      "label": "finalize(1, 1 ranked)",
+      "function": "finalize",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x9dc74ccd37a41933b5749971962ca1cdc70938262891242b34359f0b60457eab",
+      "block": 12315466,
+      "status": 1,
+      "gasEstimate": 1486944,
+      "gasUsed": 1450069,
+      "effectiveGasPrice": "8543",
+      "costWei": "12387939467",
+      "seconds": 8.56,
+      "at": "2026-12-11T11:53:12.860Z"
+    },
+    {
+      "label": "pay(1, 8)",
+      "function": "pay",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x059e6e4a4d6467762ec14d93a90f80d579c563a786417fb28e7beea00c3f8ab6",
+      "block": 12315467,
+      "status": 1,
+      "gasEstimate": 1106559,
+      "gasUsed": 1076820,
+      "effectiveGasPrice": "9316",
+      "costWei": "10031655120",
+      "seconds": 12.636,
+      "at": "2026-12-11T11:53:27.804Z"
+    }
+  ],
+  "finalize": [
+    {
+      "event": "Seeded",
+      "args": {
+        "season": "1",
+        "amount": "20000000",
+        "reserveLeft": "20000000"
+      }
+    },
+    {
+      "event": "Finalized",
+      "args": {
+        "season": "1",
+        "ranked": "1",
+        "paidRanks": "1",
+        "pool": "26300000",
+        "floor": "3000000",
+        "dust": "0"
+      }
+    },
+    {
+      "event": "TreasuryPaid",
+      "args": {
+        "season": "1",
+        "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+        "amount": "600000"
+      }
+    }
+  ],
+  "paid": [
+    {
+      "rank": 1,
+      "wallet": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "amount": "26300000"
+    }
+  ],
+  "ranked": [
+    "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53"
+  ],
+  "prizes": [
+    "26300000"
+  ],
+  "seasonInfo": {
+    "start": "1796987544",
+    "end": "1796989944",
+    "confirmed": "2",
+    "pendingTickets": "0",
+    "pool": "26300000",
+    "seed": "20000000",
+    "finalized": "true",
+    "countedTickets": "2",
+    "playedTickets": "1",
+    "ranked": "1",
+    "paidRanks": "1"
+  },
+  "next": {
+    "start": "1796989944",
+    "end": "1796992344",
+    "confirmed": "0",
+    "pendingTickets": "0",
+    "pool": "20300000",
+    "seed": "20000000",
+    "finalized": "false",
+    "countedTickets": "0",
+    "playedTickets": "0",
+    "ranked": "0",
+    "paidRanks": "0"
+  },
+  "reserve": "20000000"
+}

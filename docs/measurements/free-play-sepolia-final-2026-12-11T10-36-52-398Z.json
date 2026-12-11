@@ -1,0 +1,369 @@
+{
+  "kind": "free-play-run",
+  "deployment": "final",
+  "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+  "sdk": "@zama-fhe/sdk@4.0.0-alpha.15",
+  "at": "2026-12-11T10:36:52.398Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "player": {
+    "key": "PLAYER2",
+    "address": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505"
+  },
+  "battles": [
+    {
+      "battleId": 151,
+      "battleNo": 1,
+      "defender": 145,
+      "defenderKind": "player",
+      "defenderOwner": "0x625d7dA956708A5974790865963FD5AcF0709e28",
+      "arena": 2,
+      "setup": [
+        5,
+        3,
+        4,
+        4
+      ],
+      "focus": 1,
+      "settledInThisTx": null,
+      "tx": "0x81866645be4083574acb33e9c07e917b481ec6100ce7af0bd2b069e8583696c1",
+      "gasUsed": 9608311,
+      "encryptSeconds": 9.914,
+      "confirmSeconds": 4.449,
+      "publicDecryptSecondsFromReceipt": 9.34,
+      "userDecryptSecondsFromReceipt": 9.091,
+      "clickToResultWallSeconds": 24.044,
+      "winner": true,
+      "valid": true,
+      "packedCleartexts": {
+        "shared": "54050917980636677",
+        "ownChallenger": 47
+      },
+      "view": {
+        "hitView": [
+          5,
+          6,
+          5,
+          6,
+          6,
+          7
+        ],
+        "flags": 192,
+        "barsA": 47,
+        "extraA": 0
+      },
+      "decoded": {
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 6,
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "neutral",
+        "attunedShown": false,
+        "rounds": [
+          {
+            "round": 1,
+            "mine": "12–13",
+            "received": "10–11",
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "mine": "12–13",
+            "received": "10–11",
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "mine": "14–15",
+            "received": "12–13",
+            "bar": "halfToQuarter"
+          }
+        ]
+      },
+      "plausibility": {
+        "ok": true,
+        "problems": []
+      }
+    },
+    {
+      "battleId": 152,
+      "battleNo": 2,
+      "defender": 80,
+      "defenderKind": "player",
+      "defenderOwner": "0x72d419faA7B4bbc4Bfa1956C81597EDb750E0F4B",
+      "arena": 0,
+      "setup": [
+        4,
+        4,
+        5,
+        3
+      ],
+      "focus": 2,
+      "settledInThisTx": 151,
+      "tx": "0x50d5eb9d3dee574a98d8477ec005b1bd9fd21afefdc1f124d664872c675c5087",
+      "gasUsed": 8954863,
+      "encryptSeconds": 3.855,
+      "confirmSeconds": 8.558,
+      "publicDecryptSecondsFromReceipt": 11.329,
+      "userDecryptSecondsFromReceipt": 13.286,
+      "clickToResultWallSeconds": 25.923,
+      "winner": false,
+      "valid": true,
+      "packedCleartexts": {
+        "shared": "54330185327248644",
+        "ownChallenger": 175
+      },
+      "view": {
+        "hitView": [
+          4,
+          5,
+          3,
+          5,
+          4,
+          5
+        ],
+        "flags": 193,
+        "barsA": 47,
+        "extraA": 2
+      },
+      "decoded": {
+        "challengerFirst": true,
+        "surge": false,
+        "strikes": 6,
+        "bars": [
+          3,
+          3,
+          2
+        ],
+        "effectiveness": "weak",
+        "attunedShown": false,
+        "rounds": [
+          {
+            "round": 1,
+            "mine": "8–9",
+            "received": "10–11",
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "mine": "6–7",
+            "received": "10–11",
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 3,
+            "mine": "8–9",
+            "received": "10–11",
+            "bar": "halfToQuarter"
+          }
+        ]
+      },
+      "plausibility": {
+        "ok": true,
+        "problems": []
+      }
+    },
+    {
+      "battleId": 153,
+      "battleNo": 3,
+      "defender": 50,
+      "defenderKind": "player",
+      "defenderOwner": "0xEAE7c45E61c46e20446C33eFFe6Cdb1d64D80944",
+      "arena": 3,
+      "setup": [
+        6,
+        2,
+        4,
+        4
+      ],
+      "focus": 0,
+      "settledInThisTx": 152,
+      "tx": "0xbe2a3d1795b563b303059cad9907cf1a4a0e30ab27721864e91158a7420952a6",
+      "gasUsed": 8952555,
+      "encryptSeconds": 3.755,
+      "confirmSeconds": 8.545,
+      "publicDecryptSecondsFromReceipt": 10.452,
+      "userDecryptSecondsFromReceipt": 10.685,
+      "clickToResultWallSeconds": 23.207,
+      "winner": false,
+      "valid": true,
+      "packedCleartexts": {
+        "shared": "48413721815090185",
+        "ownChallenger": 71
+      },
+      "view": {
+        "hitView": [
+          9,
+          4,
+          11,
+          3,
+          6,
+          0
+        ],
+        "flags": 172,
+        "barsA": 7,
+        "extraA": 1
+      },
+      "decoded": {
+        "challengerFirst": false,
+        "surge": false,
+        "strikes": 5,
+        "bars": [
+          3,
+          1,
+          0
+        ],
+        "effectiveness": "superior",
+        "attunedShown": false,
+        "rounds": [
+          {
+            "round": 1,
+            "mine": "8–9",
+            "received": "18–19 crit",
+            "bar": "aboveHalf"
+          },
+          {
+            "round": 2,
+            "mine": "6–7",
+            "received": "22–23 crit",
+            "bar": "belowQuarter"
+          },
+          {
+            "round": 3,
+            "mine": "-",
+            "received": "12–13",
+            "bar": "fainted"
+          }
+        ]
+      },
+      "plausibility": {
+        "ok": true,
+        "problems": []
+      }
+    }
+  ],
+  "txs": [
+    {
+      "n": 1,
+      "label": "hatch(1) free play",
+      "function": "hatch",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x7bfcd2d66acbf7d1c94dbae3c82c40fd2874b67edcf9beb428e78bf1e66d8d90",
+      "block": 12315122,
+      "status": 1,
+      "gasEstimate": 975386,
+      "gasUsed": 959746,
+      "pctOfCapUsed": 5.7,
+      "effectiveGasPrice": "2456",
+      "costWei": "2357136176",
+      "confirmSeconds": 8.584,
+      "estimateSeconds": 0.086,
+      "creature": 178
+    },
+    {
+      "n": 2,
+      "label": "battle 1 free play vs player #145",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x81866645be4083574acb33e9c07e917b481ec6100ce7af0bd2b069e8583696c1",
+      "block": 12315123,
+      "status": 1,
+      "gasEstimate": 9764088,
+      "gasUsed": 9608311,
+      "pctOfCapUsed": 57.3,
+      "effectiveGasPrice": "2430",
+      "costWei": "23348195730",
+      "confirmSeconds": 4.449,
+      "estimateSeconds": 0.216,
+      "encryptSeconds": 9.914,
+      "battleNo": 1
+    },
+    {
+      "n": 3,
+      "label": "battle 2 free play (settles 151) vs player #80",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x50d5eb9d3dee574a98d8477ec005b1bd9fd21afefdc1f124d664872c675c5087",
+      "block": 12315125,
+      "status": 1,
+      "gasEstimate": 9085117,
+      "gasUsed": 8954863,
+      "pctOfCapUsed": 53.4,
+      "effectiveGasPrice": "2459",
+      "costWei": "22020008117",
+      "confirmSeconds": 8.558,
+      "estimateSeconds": 0.114,
+      "encryptSeconds": 3.855,
+      "battleNo": 2
+    },
+    {
+      "n": 4,
+      "label": "battle 3 free play (settles 152) vs player #50",
+      "function": "battle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0xbe2a3d1795b563b303059cad9907cf1a4a0e30ab27721864e91158a7420952a6",
+      "block": 12315127,
+      "status": 1,
+      "gasEstimate": 9096995,
+      "gasUsed": 8952555,
+      "pctOfCapUsed": 53.4,
+      "effectiveGasPrice": "2722",
+      "costWei": "24368854710",
+      "confirmSeconds": 8.545,
+      "estimateSeconds": 0.094,
+      "encryptSeconds": 3.755,
+      "battleNo": 3
+    },
+    {
+      "n": 5,
+      "label": "settle(153) free play (not final)",
+      "function": "settle",
+      "from": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "tx": "0x33a470c4571597e407d100cc73613e6c7168b00d533aab5add1e29cad1f5155e",
+      "block": 12315129,
+      "status": 1,
+      "gasEstimate": 414752,
+      "gasUsed": 405972,
+      "pctOfCapUsed": 2.4,
+      "effectiveGasPrice": "3038",
+      "costWei": "1233342936",
+      "confirmSeconds": 12.608,
+      "estimateSeconds": 0.188
+    }
+  ],
+  "creature": 178,
+  "lastSettle": {
+    "tx": "0x33a470c4571597e407d100cc73613e6c7168b00d533aab5add1e29cad1f5155e",
+    "gasUsed": 405972,
+    "settled": [
+      {
+        "battleId": 153,
+        "challengerWins": false,
+        "wins": 1,
+        "hearts": 2
+      }
+    ]
+  },
+  "seconds": 95.511,
+  "revealed": {
+    "creature": "Active",
+    "defenders": [
+      {
+        "id": 145,
+        "status": "Active"
+      },
+      {
+        "id": 80,
+        "status": "Active"
+      },
+      {
+        "id": 50,
+        "status": "Active"
+      }
+    ]
+  },
+  "engineComparison": "not possible: the free-play creature is active (nature not public); its seeds are active too"
+}

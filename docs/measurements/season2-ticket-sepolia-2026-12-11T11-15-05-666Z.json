@@ -1,0 +1,71 @@
+{
+  "kind": "season2-ticket",
+  "at": "2026-12-11T11:15:05.665Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xA240B4Ed382E8F124ccC2254D59F1Fbc5c79BC2A",
+  "txs": [
+    {
+      "label": "PLAYER3 buyTicket",
+      "function": "buyTicket",
+      "from": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "tx": "0x0b40d9ea46640f3ead5b67bed60ece1c5a667eca3b6df40cba61b5fe7b20a9f3",
+      "block": 12315292,
+      "status": 1,
+      "gasEstimate": 2123377,
+      "gasUsed": 2105499,
+      "effectiveGasPrice": "6254",
+      "costWei": "13167790746",
+      "seconds": 33.329,
+      "at": "2026-12-11T11:15:40.776Z"
+    },
+    {
+      "label": "PLAYER3 confirm(12)",
+      "function": "confirm",
+      "from": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "tx": "0xdc5838becdaa5a4ac6fc3db73156f6b9eadc1dac8f0948d3624519717052e4ec",
+      "block": 12315293,
+      "status": 1,
+      "gasEstimate": 805139,
+      "gasUsed": 741174,
+      "effectiveGasPrice": "5994",
+      "costWei": "4442596956",
+      "seconds": 8.547,
+      "at": "2026-12-11T11:15:52.705Z"
+    }
+  ],
+  "wallet": {
+    "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+    "balanceBefore": "47650000",
+    "operator": {
+      "tx": "0x2c328baa3fc0d07cd0d2a78efac4c1a242fad4bc9a8989de53ad8a6380026350",
+      "gasUsed": 133549
+    },
+    "buy": {
+      "season": 1,
+      "tx": "0x0b40d9ea46640f3ead5b67bed60ece1c5a667eca3b6df40cba61b5fe7b20a9f3",
+      "gasUsed": 2105499,
+      "depositId": 12,
+      "order": 1,
+      "startIndex": 3,
+      "at": 1796987740783
+    },
+    "confirm": {
+      "paid": true,
+      "proofSeconds": 3.117,
+      "attempts": 1,
+      "tx": "0xdc5838becdaa5a4ac6fc3db73156f6b9eadc1dac8f0948d3624519717052e4ec",
+      "gasUsed": 741174
+    },
+    "proofSecondsFromBuy": 11.9,
+    "done": {
+      "0": true,
+      "1": true
+    },
+    "final": {
+      "season": 1,
+      "state": "Confirmed",
+      "inTicketList": true
+    },
+    "balanceAfter": "71400000"
+  }
+}
