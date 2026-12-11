@@ -84,6 +84,28 @@ describe("battle playback timeline", () => {
     expect(BAR_FILL.fainted).toBe(0);
   });
 
+  it("starts the own bar full (its own maximum) and leaves full only on the rival's first hit", () => {
+    expect(BAR_FILL.full).toBe(1);
+    expect(BAR_COLOUR.full).toBe("green");
+    expect(BAR_FILL.full).toBeGreaterThan(BAR_FILL.aboveHalf);
+    for (const speed of ["me", "rival"] as const) {
+      const b = simulate({ ...ANY_SCENARIO, seed: 11, speed, end: "koMe3" })!;
+      const beats = timeline(b.steps);
+      expect(beats[0]!.bar).toBe("full");
+      const firstTaken = beats.findIndex((x) => x.pop?.on === "me" && x.barChanged);
+      expect(firstTaken).toBeGreaterThan(0);
+      for (let i = 0; i < firstTaken; i++) expect(beats[i]!.bar).toBe("full");
+      expect(beats[firstTaken]!.bar).not.toBe("full");
+      expect(beats.slice(firstTaken).some((x) => x.bar === "full")).toBe(false);
+    }
+  });
+
+  it("keeps the bar full when the rival never strikes", () => {
+    const b = simulate({ ...ANY_SCENARIO, seed: 2, speed: "me", end: "koRival1", rival: "pool" })!;
+    expect(b.steps.some((s) => s.kind === "strike" && s.by === "rival")).toBe(false);
+    expect(timeline(b.steps).every((x) => x.bar === "full")).toBe(true);
+  });
+
   it("changes the own bar on the impact of the rival's hit, never before", () => {
     const b = simulate({ ...ANY_SCENARIO, seed: 11, end: "koMe3" })!;
     const beats = timeline(b.steps);

@@ -1,7 +1,8 @@
 // Notes of past battles, laid out to compare: per battle the arena, focus, who struck first, expected vs. what you
 // hit, what you took, "Attuned!" and the element effect; under it the same signs added up per focus and per arena.
 import { Link } from "react-router";
-import { summarizeSigns, type BattleSigns } from "../../game/model/script";
+import { firstWords, summarizeSigns, type BattleSigns } from "../../game/model/script";
+import { FIRST_STRIKE_LINE } from "../../game/model/terms";
 import { STAT_NAMES } from "../../game/types";
 import { useManifest } from "../Sprite";
 import { Waiting } from "./bits";
@@ -34,7 +35,7 @@ export function SignsStrip({ signs, loading, toWatch }: { signs: BattleSigns[]; 
                 <th>
                   <Term k="focus">Focus</Term>
                 </th>
-                <th>First</th>
+                <th>First strike</th>
                 <th>
                   <Term k="expected">Expected</Term> → you hit
                 </th>
@@ -59,8 +60,8 @@ export function SignsStrip({ signs, loading, toWatch }: { signs: BattleSigns[]; 
                       <span className="muted">not on this device</span>
                     )}
                   </td>
-                  <td data-label="First">
-                    {s.first === "me" ? "you" : "rival"}
+                  <td data-label="First strike">
+                    {firstWords(s.first)}
                     {s.surge && <span className="tag"> Surge</span>}
                   </td>
                   <td data-label="Expected → you hit">
@@ -119,6 +120,7 @@ export function SignsStrip({ signs, loading, toWatch }: { signs: BattleSigns[]; 
         </div>
       )}
       <p className="muted small">↑ above expected · ↓ below · ! critical hit. One battle proves little: every hit carries a hidden die.</p>
+      {(signs.length > 0 || !!toWatch) && <p className="muted small">{FIRST_STRIKE_LINE}</p>}
     </div>
   );
 }

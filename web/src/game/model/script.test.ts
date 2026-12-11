@@ -1,6 +1,6 @@
 import { battle, bucketLabel, expectedRange, packOwnChallenger, packOwnDefender, packShared, VALID_SETUPS, type Side } from "@imago/rules";
 import { describe, expect, it } from "vitest";
-import { buildScript, ownerView, signsOf, summarizeSigns, toPrivateView, viewFromEngine, type DecryptedView, type Step } from "./script";
+import { buildScript, firstWords, ownerView, signsOf, summarizeSigns, toPrivateView, viewFromEngine, type DecryptedView, type Step } from "./script";
 
 let seed = 12345;
 const rnd = (n: number) => {
@@ -99,7 +99,23 @@ describe("battle script from the decrypted view", () => {
     expect(signs.myHits.length).toBe(strikes(steps).filter((s) => s.by === "me").length);
     expect(signs.expected).toBe(expected.label);
     expect(signs.first).toBe((steps[0] as { who: string }).who);
+    expect(firstWords(signs.first)).toBe(signs.first === "me" ? "You struck first" : "The rival struck first");
     expect(signs.taken.length).toBe(strikes(steps).filter((s) => s.by === "rival").length);
+  });
+
+  it("names who struck first in plain words, the same one as the playback's first sticker", () => {
+    expect(firstWords("me")).toBe("You struck first");
+    expect(firstWords("rival")).toBe("The rival struck first");
+    for (let k = 0; k < 40; k++) {
+      const { asChallenger } = sample();
+      const view = ownerView(asChallenger);
+      const steps = buildScript(view);
+      const signs = signsOf({ battleId: k, battleNo: 1, arena: 0, view, suppressAttuned: false });
+      expect(signs.first).toBe((steps[0] as Extract<Step, { kind: "first" }>).who);
+      // the strike order is the same in every round: the first striker opens each round
+      const opens = steps.filter((s, i) => s.kind === "strike" && steps[i - 1]?.kind === "round") as Extract<Step, { kind: "strike" }>[];
+      for (const s of opens) expect(s.by).toBe(signs.first);
+    }
   });
 
   it("summarizes the notes per focus and per arena", () => {

@@ -134,6 +134,12 @@ export type BattleSigns = {
   won?: boolean;
 };
 
+/**
+ * Who struck first, in the notes' words. The order is the same in every round (the faster side opens each one), so
+ * one line per battle; it is the order the playback shows with its first sticker.
+ */
+export const firstWords = (who: Who): string => (who === "me" ? "You struck first" : "The rival struck first");
+
 export function signsOf(input: {
   battleId: number;
   battleNo: number;

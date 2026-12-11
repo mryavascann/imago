@@ -7,11 +7,10 @@
 // drawn frames: the hit-stop holds a frame, the target's sprite box shakes and flashes on a hit, the stage shakes on a
 // crit or a faint. All durations come from game/model/playback.ts. Reduced motion: no shake, no flash, no hit effect,
 // numbers and stickers appear without a bounce, the idle loop holds its first frame.
-import type { BarLevel } from "@imago/rules";
 import type { CSSProperties, ReactNode } from "react";
 import { arenaUrl, creatureEntry, hasBack, mirrorFor, type ArtManifest, type CreatureRef, type Element, type Look, type View } from "../../../art/manifest";
 import { ELEMENT_FX, uiPart, uiUrl, useUi, type Rect, type UiManifest } from "../../../art/ui";
-import { BAR_COLOUR, BAR_FILL, STAGE_TIMING, type Beat, type FighterBeat, type Pop, type Sticker } from "../../../game/model/playback";
+import { BAR_COLOUR, BAR_FILL, STAGE_TIMING, type BarShown, type Beat, type FighterBeat, type Pop, type Sticker } from "../../../game/model/playback";
 import type { Who } from "../../../game/model/script";
 import { Sprite, useManifest } from "../../Sprite";
 
@@ -55,7 +54,7 @@ const TEXT_BOX: Record<string, Rect> = {
 /** Inset of a fill inside a plate's slot (the slot includes its dark outline), in the plate's pixels. */
 const SLOT_INSET = 3;
 
-const BAR_WORDS: Record<BarLevel, string> = { aboveHalf: "above half", halfToQuarter: "half to a quarter", belowQuarter: "below a quarter", fainted: "fainted" };
+const BAR_WORDS: Record<BarShown, string> = { full: "full", aboveHalf: "above half", halfToQuarter: "half to a quarter", belowQuarter: "below a quarter", fainted: "fainted" };
 
 const cq = (v: number) => `${Math.round(v * 1000) / 1000}cqw`;
 const pct = (v: number) => `${Math.round(v * 100000) / 1000}%`;
@@ -381,7 +380,7 @@ function RivalPlate({ ui, info, fainted }: { ui: UiManifest; info: FighterInfo; 
   );
 }
 
-function OwnPlate({ ui, info, bar, hearts, done }: { ui: UiManifest; info: FighterInfo; bar: BarLevel; hearts?: StageHearts; done: boolean }) {
+function OwnPlate({ ui, info, bar, hearts, done }: { ui: UiManifest; info: FighterInfo; bar: BarShown; hearts?: StageHearts; done: boolean }) {
   const part = uiPart(ui, "hp-plate-frame");
   if (!part) return null;
   const tr = textRect(ui, "hp-plate-frame");

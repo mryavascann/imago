@@ -16,6 +16,11 @@ const firstGame = MODES.firstGame;
  * still unevolved at the end evolves with the guesses of its last battle, even with no hearts left.
  */
 export const FIRST_GAME_HEARTS_LINE = `Battles 1–${firstGame.protectedBattles} are protected. From battle ${firstGame.protectedBattles + 1}, a loss cracks a heart. In your first game the hunchling never runs away: it always evolves by the end.`;
+/**
+ * Why one side strikes first, for the battle notes (your notes are of battles you started, so the rival is the
+ * defender): the effective Speed decides it for the whole battle.
+ */
+export const FIRST_STRIKE_LINE = `Who strikes first comes from Speed: the creature with more Speed strikes first in every round (a Speed focus that matches the affinity adds +${RULE.fB[2]}). On equal Speed the defender, your rival, strikes first.`;
 /** The hearts rule of free play, in one line: here an unevolved hunchling with no hearts left flees. */
 export const FREE_PLAY_HEARTS_LINE = `Battles 1–${free.protectedBattles} are protected; after that a loss costs a heart. A hunchling that runs out of hearts before it evolves flees: its career ends with an empty card. An evolved creature never flees.`;
 

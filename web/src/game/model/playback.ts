@@ -56,8 +56,8 @@ export type Beat = {
   round: number;
   me: FighterBeat;
   rival: FighterBeat;
-  /** Own HP state (the rival never shows one). */
-  bar: BarLevel;
+  /** Own HP state (the rival never shows one): "full" until the rival's first hit lands. */
+  bar: BarShown;
   /** The bar changed on this beat. */
   barChanged: boolean;
   pop: Pop | null;
@@ -129,10 +129,18 @@ export const STAGE_TIMING = {
   sticker: 320,
 } as const;
 
-/** Representative HP fill length per state (the exact HP is never shown): a share of the slot. */
-export const BAR_FILL: Record<BarLevel, number> = { aboveHalf: 0.82, halfToQuarter: 0.42, belowQuarter: 0.16, fainted: 0 };
+/**
+ * What the own bar shows: "full" before the rival's first hit (every creature starts at its own maximum HP, whatever
+ * its Vitality), then the range the battle view gives after each received hit.
+ */
+export type BarShown = BarLevel | "full";
+/**
+ * HP fill length per state, as a share of the slot: full is the whole slot (the creature's own maximum); after a hit
+ * a representative length of the range (the exact HP is never shown).
+ */
+export const BAR_FILL: Record<BarShown, number> = { full: 1, aboveHalf: 0.82, halfToQuarter: 0.42, belowQuarter: 0.16, fainted: 0 };
 /** Drawn fill colour per state (the fainted state shows the empty slot). */
-export const BAR_COLOUR: Record<BarLevel, "green" | "yellow" | "red" | null> = { aboveHalf: "green", halfToQuarter: "yellow", belowQuarter: "red", fainted: null };
+export const BAR_COLOUR: Record<BarShown, "green" | "yellow" | "red" | null> = { full: "green", aboveHalf: "green", halfToQuarter: "yellow", belowQuarter: "red", fainted: null };
 
 /** Impact frame of a drawn attack: about 60% into its frames (the drawings hit around frame 5 of 8). */
 export function impactMs(spec: { frames: number; frameMs: number }): number {
@@ -149,7 +157,7 @@ export function timeline(steps: Step[], pace: Pace = DEFAULT_PACE, rivalName = "
     round: 0,
     me: idle(key++),
     rival: idle(key++),
-    bar: "aboveHalf" as BarLevel,
+    bar: "full" as BarShown,
     log: 0,
   };
   const push = (ms: number, extra: Partial<Beat> = {}) => {
