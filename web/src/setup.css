@@ -86,6 +86,8 @@
 .sg-action-text .notice { margin: 0; padding: 0.25rem 0.6rem; font-size: 0.85rem; }
 .sg-action .warn-heart { color: #ffb0b8; font-weight: 600; }
 .sg-blocker { color: #ffe2a6; font-weight: 600; }
+/* the ranked season: the last ten minutes' warning (the lock uses .sg-blocker and .sg-seal) */
+.sg-season-warn { color: #ffe2a6; font-weight: 600; }
 .sg-action .waiting { margin: 0; }
 .sg-action .fhe-status { justify-self: start; }
 .sg-seal { white-space: nowrap; }

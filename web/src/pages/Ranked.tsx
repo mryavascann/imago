@@ -1,50 +1,68 @@
-// Ranked season (/ranked, behind the village's Ranked gate when a season vault is configured): the open season's
-// clock, pool and tickets, the rule in three lines, the standings exactly as the vault ranks them (with the prize each
-// paying rank would get from the pool right now), the player's own part (test cUSDT balance, faucet, the guided ticket,
-// the careers it counts), closing an ended season (anyone), and the closed seasons with their winners.
+// Ranked season (/ranked, behind the village's Ranked gate when a season vault is configured; SeasonVaultV2): the
+// open season's clock, projected pool and tickets, the rule in three lines, the standings exactly as the vault ranks
+// them (with what each rank would get now), the prize table for the field so far, the player's own part (test cUSDT
+// balance, faucet, the guided ticket, the careers it counts, locking in the score once the season has ended), closing
+// an ended season (anyone, in pages), and the last closed season with its prizes. Every number comes from the chain.
 // Everything but "your part" is readable without a wallet.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ErrorBox, Waiting, useWalletReady } from "../components/game/bits";
 import { DrawnIcon } from "../components/game/drawn";
 import { StatusBar } from "../components/StatusBar";
-import { txUrl } from "../config";
+import { addressUrl } from "../config";
 import { useAsync, useInterval, useTx } from "../game/hooks";
-import { prepareGameTx } from "../game/tx";
-import { sleep } from "../lib/time";
-import { withRead } from "../chain/rpc";
 import { freePlayHatchOpen } from "../game/model/career";
 import { SEASON } from "../game/season/config";
 import {
+  chainNow,
   readClaimed,
-  readClosedSeasons,
+  readDripAmount,
   readIsOperator,
+  readClosedWithTickets,
+  readNextToClose,
+  readNextToFinalize,
+  readProjectedCarry,
   readPendingDeposits,
-  readDepositHandle,
+  readPhase,
+  readPrizeOf,
+  readPrizeTable,
+  readRankedList,
   readSeasonInfo,
   readStandings,
   readTicketOf,
+  readUncounted,
   readVaultParams,
-  readWinners,
-  mapLimited,
-  type SeasonInfo,
+  syncChainClock,
+  type SeasonView,
+  type StandingWithTicket,
   type VaultParams,
 } from "../game/season/chain";
-import { depositFromReceipt, faucetTarget, ownBalance, paidProof, RANKING_CHANGED, tokenTarget, vaultTarget } from "../game/season/flows";
+import { closeSeason, depositFromReceipt, faucetTarget, ownBalance, paidProof, tokenTarget, untilVisible, vaultTarget, type CloseProgress } from "../game/season/flows";
 import {
+  closePlan,
   countdownText,
   formatToken,
   initialTicketFlow,
-  prizeSplit,
+  lastCallText,
+  lastFinishedSeason,
+  myTicketState,
+  myTicketText,
+  pickSeasonToClose,
+  poolNote,
+  prizeGroups,
+  prizeNow,
   rankStandings,
   seasonAt,
+  seasonStage,
   seasonWindow,
+  stageText,
   ticketFlowStep,
   ticketResume,
+  type RankedRow,
   type SeasonConfig,
-  type StandingRow,
   type TicketFlow,
 } from "../game/season/model";
+import { useOwnCount } from "../game/season/useOwnCount";
 import { useFirstGameOpen, useMine } from "../game/useMine";
 import { playSound } from "../sound";
 import { useIsGuest } from "../wallet/guest";
@@ -54,41 +72,39 @@ import "../ranked.css";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const nowSec = () => Math.floor(Date.now() / 1000);
-/**
- * Seconds the chain's clock (the latest block's timestamp, which the vault uses) is behind this device's clock: the
- * season turns over, and a close is offered, only when the chain agrees.
- */
-let chainLag = 0;
-const chainNow = () => nowSec() - chainLag;
 const TOKEN = "test cUSDT";
 
 type Overview = {
   params: VaultParams;
   open: boolean;
   season: number;
-  info: SeasonInfo;
-  rows: StandingRow[];
-  /** The oldest ended season that is not closed (seasons close in order), if any. */
-  toClose: SeasonInfo | null;
+  info: SeasonView;
+  rows: RankedRow<StandingWithTicket>[];
+  prizes: bigint[];
+  /** A closed season with prizes left to pay, else the vault's nextToClose (never an empty season). */
+  toClose: number | null;
+  /** The latest closed season that had tickets (skipped seasons never count; null beyond the look-back). */
+  lastFinal: number | null;
+  /** The pools of the empty seasons right before the open one, carried into it. */
+  carry: bigint;
 };
 
 async function loadOverview(cfg: SeasonConfig): Promise<Overview> {
-  const params = await readVaultParams(cfg);
-  const block = await withRead((p) => p.getBlock("latest"));
-  if (block) chainLag = Math.max(0, nowSec() - block.timestamp);
-  const at = seasonAt(chainNow(), params);
+  const [params, now] = await Promise.all([readVaultParams(cfg), syncChainClock()]);
+  const at = seasonAt(now, params);
   const season = at.season;
-  const [info, rows] = await Promise.all([readSeasonInfo(cfg, season), readStandings(cfg, season)]);
-  // the oldest unclosed season before this one: walk back until a closed one (or season 0)
-  let toClose: SeasonInfo | null = null;
-  if (at.open) {
-    for (let j = season - 1, k = 0; j >= 0 && k < 60; j--, k++) {
-      const s = await readSeasonInfo(cfg, j);
-      if (s.closed) break;
-      toClose = s;
-    }
-  }
-  return { params, open: at.open, season, info, rows: rankStandings(rows), toClose };
+  const [info, rows, prizes, next, nextClose, carry] = await Promise.all([
+    readSeasonInfo(cfg, season),
+    readStandings(cfg, season),
+    readPrizeTable(cfg, season),
+    readNextToFinalize(cfg),
+    at.open ? readNextToClose(cfg) : Promise.resolve(null),
+    readProjectedCarry(cfg, season),
+  ]);
+  // the last closed seasons that had tickets (bounded look-back; skipped seasons are remembered, not re-read)
+  const closed = await readClosedWithTickets(cfg, next);
+  const toClose = at.open ? pickSeasonToClose(closed, nextClose) : null;
+  return { params, open: at.open, season, info, rows: rankStandings(rows), prizes, toClose, lastFinal: lastFinishedSeason(closed), carry };
 }
 
 export function Ranked() {
@@ -105,8 +121,9 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
   const [now, setNow] = useState(chainNow());
   useInterval(() => setNow(chainNow()), 1000);
   const end = ov.data ? seasonWindow(ov.data.season, ov.data.params).end : 0;
-  // the season turns over: read the new one
-  const rolled = !!ov.data && ov.data.open && now >= end;
+  const start = ov.data ? ov.data.params.genesis : 0;
+  // the season turns over (or the first one opens): read the new one
+  const rolled = !!ov.data && (ov.data.open ? now >= end : now >= start);
   useEffect(() => {
     if (rolled) reload();
   }, [rolled, reload]);
@@ -114,15 +131,16 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
   if (ov.error && !ov.data) return <ErrorBox error={ov.error} onRetry={reload} />;
   if (!ov.data) return <Waiting reading text="Reading the season from Sepolia…" />;
   const d = ov.data;
-  const prizes = prizeSplit(d.info.pool, d.rows.length);
+  const lastCall = d.open ? lastCallText(end - now) : null;
+  const poolExtra = poolNote({ seed: d.info.seed, carry: d.carry, closed: false });
   return (
     <section className="page ranked">
       <header className="panel ranked-head">
         <h2>Ranked · Season {d.season}</h2>
         <div className="ranked-stats">
           <span className="ranked-stat">
-            <small>Time left</small>
-            <strong>{d.open ? countdownText(end - now) : "opens soon"}</strong>
+            <small>{d.open ? "Time left" : "Opens in"}</small>
+            <strong>{d.open ? countdownText(end - now) : countdownText(start - now).replace(/ left$/, "")}</strong>
           </span>
           <span className="ranked-stat">
             <DrawnIcon name="icon-coin" className="ranked-stat-icon" />
@@ -136,38 +154,49 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
             <small>Tickets</small>
             <strong>
               {d.info.confirmed}
+              <span className="unit"> of {d.params.maxTickets}</span>
               {d.info.pendingTickets > 0 && <span className="unit"> + {d.info.pendingTickets} waiting for proof</span>}
             </strong>
           </span>
         </div>
-        {cfg.trial && <p className="small muted ranked-trial">Trial instance (dev build): seasons of {Math.round(d.params.length / 60)} minutes.</p>}
+        {lastCall && (
+          <p className="ranked-lastcall" role="status">
+            {lastCall}.
+          </p>
+        )}
+        {d.open && poolExtra && <p className="small ranked-pool-note">Pool {poolExtra}.</p>}
+        <p className="small ranked-note">
+          <strong>Not real money: Sepolia test tokens.</strong>
+          {cfg.trial && <> Trial instance (dev build): seasons of {Math.round(d.params.length / 60)} minutes.</>}
+        </p>
       </header>
 
       <ul className="ranked-rule">
         <li>
-          Ticket: {formatToken(d.params.price)} {TOKEN}. 85% goes to the pool, 10% to the treasury, 5% to the next season.
+          One ticket per season ({formatToken(d.params.price)} {TOKEN}): your next {d.params.careers} careers count.
         </li>
-        <li>Your next {d.params.careers} careers after the ticket count. Prizes come only from tickets; nothing is minted.</li>
-        <li>
-          <strong>Not real money: Sepolia test tokens.</strong>
-        </li>
+        <li>The top half gets the ticket price back first; the rest of the pool goes to the top.</li>
+        <li>Battles after the season ends do not count.</li>
       </ul>
 
       <div className="ranked-grid">
-        <Standings rows={d.rows} prizes={prizes} careers={d.params.careers} />
-        <YourPart cfg={cfg} ov={d} onChange={reload} />
+        <Standings rows={d.rows} prizes={d.prizes} careers={d.params.careers} />
+        <div className="ranked-side">
+          <YourPart cfg={cfg} ov={d} onChange={reload} />
+          <Prizes prizes={d.prizes} confirmed={d.info.confirmed} />
+        </div>
       </div>
 
-      {d.toClose && <CloseSeason cfg={cfg} target={d.toClose} onDone={reload} />}
+      {d.toClose !== null && <CloseSeason key={d.toClose} cfg={cfg} season={d.toClose} onDone={reload} />}
 
-      <PastSeasons cfg={cfg} tick={tick} />
+      {d.lastFinal !== null && <LastSeason cfg={cfg} season={d.lastFinal} tick={tick} />}
     </section>
   );
 }
 
 // ---- standings -------------------------------------------------------------------------------------------------------
 
-function Standings({ rows, prizes, careers }: { rows: StandingRow[]; prizes: bigint[]; careers: number }) {
+function Standings({ rows, prizes, careers }: { rows: RankedRow<StandingWithTicket>[]; prizes: bigint[]; careers: number }) {
   const { wallet } = useWalletReady();
   const me = wallet?.account.toLowerCase();
   return (
@@ -188,24 +217,26 @@ function Standings({ rows, prizes, careers }: { rows: StandingRow[]; prizes: big
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => {
+              {rows.map((r) => {
                 const mine = me === r.wallet.toLowerCase();
+                const prize = prizeNow(prizes, r.rank);
                 return (
-                  <tr key={r.wallet} className={mine ? "mine" : ""}>
-                    <td className="ranked-rank">{i + 1}</td>
+                  <tr key={r.wallet} className={`${mine ? "mine" : ""} ${r.rank === null ? "unranked" : ""}`}>
+                    <td className="ranked-rank">{r.rank ?? "–"}</td>
                     <td>
                       <span className="mono">{short(r.wallet)}</span> {mine && <span className="tag you-tag">You</span>}
+                      {r.rank === null && <span className="ranked-not-yet muted">not ranked yet</span>}
                     </td>
                     <td className="ranked-score">{r.scoreX2 / 2}</td>
                     <td>
-                      {r.counted.length}/{careers}{" "}
-                      {r.counted.map((id) => (
+                      {r.creatures.length}/{careers}{" "}
+                      {r.creatures.map((id) => (
                         <Link key={id} to={`/card/${id}`} className="ranked-card-link">
                           #{id}
                         </Link>
                       ))}
                     </td>
-                    <td>{prizes[i] !== undefined ? `${formatToken(prizes[i]!)}` : "–"}</td>
+                    <td>{prize !== null && prize > 0n ? formatToken(prize) : "–"}</td>
                   </tr>
                 );
               })}
@@ -213,14 +244,44 @@ function Standings({ rows, prizes, careers }: { rows: StandingRow[]; prizes: big
           </table>
         </div>
       )}
-      <p className="small muted">Score: the game's career score summed over the counted careers. Ties: more Radiant cards, then fewer Scarred, then the earlier ticket.</p>
+      <p className="small muted">Score: the game's career score over the counted careers. Ties: more Radiant cards, then fewer Scarred, then the earlier ticket. A ticket ranks once one of its careers has fought.</p>
+    </div>
+  );
+}
+
+// ---- the prize table ---------------------------------------------------------------------------------------------------
+
+function Prizes({ prizes, confirmed }: { prizes: bigint[]; confirmed: number }) {
+  const groups = prizeGroups(prizes);
+  return (
+    <div className="panel ranked-prizes">
+      <h3>Prizes</h3>
+      {groups.length === 0 ? (
+        <p className="muted small">The table fills in as tickets are bought.</p>
+      ) : (
+        <>
+          <ol className="ranked-prize-list">
+            {groups.map((g) => (
+              <li key={g.label}>
+                <span className="ranked-prize-rank">{g.label}</span>
+                <span className="ranked-prize-amount">
+                  {formatToken(g.amount)} <span className="unit">{TOKEN}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="small muted">
+            {confirmed === 1 ? "If the one ticket so far plays" : `If all ${confirmed} tickets so far play`}, with the pool as it is now.
+          </p>
+        </>
+      )}
     </div>
   );
 }
 
 // ---- your part -------------------------------------------------------------------------------------------------------
 
-type Mine = { claimed: boolean; isOperator: boolean; flow: TicketFlow };
+type Mine = { claimed: boolean; isOperator: boolean; drip: bigint; flow: TicketFlow; past: string | null };
 
 function YourPart({ cfg, ov, onChange }: { cfg: SeasonConfig; ov: Overview; onChange: () => void }) {
   const { wallet, ready, wrongNetwork } = useWalletReady();
@@ -241,21 +302,49 @@ function YourPart({ cfg, ov, onChange }: { cfg: SeasonConfig; ov: Overview; onCh
   return <YourWallet key={wallet.account} cfg={cfg} ov={ov} wallet={wallet} ready={ready} onChange={onChange} />;
 }
 
+/** The player's ticket of the season before the open one, in one line (null without one). */
+async function pastLine(cfg: SeasonConfig, season: number, wallet: ConnectedWallet["account"]): Promise<string | null> {
+  if (season < 0) return null;
+  const [t, info] = await Promise.all([readTicketOf(cfg, season, wallet), readSeasonInfo(cfg, season)]);
+  if (t.state === 0) return null;
+  const prize = info.finalized && t.rank > 0 ? await readPrizeOf(cfg, season, wallet) : 0n;
+  const state = myTicketState(t, info, prize);
+  // a confirmed ticket not counted yet has its own "Lock in my score" line
+  return state.kind === "confirmed" ? null : myTicketText(season, state, TOKEN);
+}
+
 function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; ov: Overview; wallet: ConnectedWallet; ready: boolean; onChange: () => void }) {
   const guest = useIsGuest();
   const words = walletWords(guest);
   const [tick, setTick] = useState(0);
   const mine = useAsync(async (): Promise<Mine> => {
-    const [claimed, isOperator, t] = await Promise.all([readClaimed(cfg, wallet.account), readIsOperator(cfg, wallet.account), readTicketOf(cfg, ov.season, wallet.account)]);
-    return { claimed, isOperator, flow: ticketResume(t) };
+    const [claimed, isOperator, drip, t, past] = await Promise.all([
+      readClaimed(cfg, wallet.account),
+      readIsOperator(cfg, wallet.account),
+      readDripAmount(cfg),
+      readTicketOf(cfg, ov.season, wallet.account),
+      ov.open ? pastLine(cfg, ov.season - 1, wallet.account) : Promise.resolve(null),
+    ]);
+    return { claimed, isOperator, drip, flow: ticketResume(t), past };
   }, [wallet.account, ov.season, tick]);
+  const own = useOwnCount(cfg, wallet, ready);
+  // a ticket was just counted: read the season lines again
+  const toCount = own.toCount.length;
+  const prevToCount = useRef(toCount);
+  useEffect(() => {
+    if (toCount < prevToCount.current) {
+      setTick((t) => t + 1);
+      onChange();
+    }
+    prevToCount.current = toCount;
+  }, [toCount, onChange]);
   const tx = useTx();
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<{ text: string; since?: number } | null>(null);
   const [result, setResult] = useState<"confirmed" | "rejected" | null>(null);
   const [err, setErr] = useState<unknown>(null);
-  const [elapsed, setElapsed] = useState<number | null>(null);
   const t0 = useRef(0);
+  const [elapsed, setElapsed] = useState<number | null>(null);
   const refresh = () => {
     setTick((t) => t + 1);
     onChange();
@@ -293,7 +382,7 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
     s = ticketFlowStep(s, { type: "proof", value: p.value });
     setLine({ text: p.value ? "The payment arrived. Recording the ticket…" : "The payment did not arrive. Recording that…" });
     const args = [s.depositId, p.cleartexts, p.proof];
-    await untilVisible(wallet, cfg, "confirm", args, "UnknownDeposit");
+    await untilVisible(wallet, vaultTarget(cfg), "confirm", args, "UnknownDeposit");
     const r = await tx.run(wallet, "confirm", args, vaultTarget(cfg));
     if (!r) return;
     s = ticketFlowStep(s, { type: "confirmed" });
@@ -318,7 +407,7 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
         if (!r) return;
         s = ticketFlowStep(s, { type: "operator-done" });
         // a load-balanced RPC node may not have the operator block yet: the buy's estimate would say NotOperator
-        await untilVisible(wallet, cfg, "buyTicket", [], "NotOperator");
+        await untilVisible(wallet, vaultTarget(cfg), "buyTicket", [], "NotOperator");
       }
       if (s.step === "buying") {
         setLine({ text: "Buying the ticket…" });
@@ -338,9 +427,11 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
   };
 
   const m = mine.data;
-  const hasTicket = m?.flow.step === "confirmed";
+  const hasTicket = m?.flow.step === "confirmed" || result === "confirmed";
   const pending = m?.flow.step === "proof";
-  const myRow = ov.rows.findIndex((r) => r.wallet.toLowerCase() === wallet.account.toLowerCase());
+  const myRow = ov.rows.find((r) => r.wallet.toLowerCase() === wallet.account.toLowerCase());
+  const myPrize = myRow ? prizeNow(ov.prizes, myRow.rank) : null;
+  const careersDone = myRow?.creatures.length ?? 0;
   return (
     <div className="panel ranked-you">
       <h3>Your part</h3>
@@ -360,30 +451,61 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
       {balBusy && <Waiting text={words.permitBusy} />}
       {!!balErr && <ErrorBox error={balErr} onRetry={() => void showBalance()} />}
 
+      {/* tickets of ended seasons that wait to be counted: a guest's is counted by itself, a browser wallet's on a click */}
+      {own.toCount.map((s) => (
+        <div key={s.season} className="ranked-lockin">
+          <p>
+            Season {s.season} has ended. {own.guest ? "Your score is being locked in." : "Lock in your score before playing on."}
+          </p>
+          {!own.guest && (
+            <button className="primary" onClick={() => void own.count(s.season)} disabled={!ready || own.busy}>
+              {own.busy ? "Locking in…" : "Lock in my score"}
+            </button>
+          )}
+        </div>
+      ))}
+      {own.line && <Waiting text={own.line.text} since={own.line.since} />}
+      {own.tx.status && own.toCount.length > 0 && <StatusBar title="Lock in my score" status={own.tx.status} first="awaiting-signature" withDecrypt={false} />}
+      {!!own.tx.error && !own.busy && own.toCount.length > 0 && <ErrorBox error={own.tx.error} />}
+      {!!own.error && !own.busy && <ErrorBox error={own.error} onRetry={own.reload} />}
+
       {mine.error && !m ? <ErrorBox error={mine.error} onRetry={() => setTick((t) => t + 1)} /> : null}
       {!m ? (
         <Waiting reading text="Reading your ticket…" />
       ) : (
         <>
+          {m.past && <p className="small ranked-past-line">{m.past}</p>}
           {!m.claimed && (
             <div className="row">
               <button onClick={() => void drip()} disabled={!ready || busy || tx.busy}>
-                Get 50 {TOKEN}
+                Get {formatToken(m.drip)} {TOKEN}
               </button>
             </div>
           )}
-          {hasTicket || result === "confirmed" ? (
+          {hasTicket ? (
             <div className="ranked-ticket">
               <p>
                 <DrawnIcon name="icon-ticket" className="ranked-line-icon" /> <strong>Your ticket counts your next {ov.params.careers} careers.</strong>
-                {myRow >= 0 && (
+              </p>
+              <p>
+                {careersDone} of {ov.params.careers} careers so far
+                {myRow && myRow.rank !== null ? (
                   <>
                     {" "}
-                    Rank {myRow + 1} · score {ov.rows[myRow]!.scoreX2 / 2} · {ov.rows[myRow]!.counted.length}/{ov.params.careers} careers.
+                    · rank {myRow.rank} · score {myRow.scoreX2 / 2}
+                    {myPrize !== null && myPrize > 0n && (
+                      <>
+                        {" "}
+                        · now {formatToken(myPrize)} {TOKEN}
+                      </>
+                    )}
                   </>
+                ) : (
+                  myRow && " · not ranked yet: fight one battle"
                 )}
+                .
               </p>
-              <StartCareer account={wallet.account} />
+              {ov.open && careersDone < ov.params.careers && <StartCareer account={wallet.account} />}
             </div>
           ) : ov.open ? (
             <div className="row">
@@ -410,23 +532,6 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
   );
 }
 
-/**
- * Right after our own transaction a load-balanced RPC node may not have its block yet: an estimate there fails with
- * the error the new state removes (`NotOperator` before the operator block, `UnknownDeposit` before the buy block).
- * Waits (up to ~20 s) until the estimate of `fn` no longer fails with `code`; any other answer goes on to the send.
- */
-async function untilVisible(w: ConnectedWallet, cfg: SeasonConfig, fn: string, args: unknown[], code: string) {
-  for (let k = 0; k < 12; k++) {
-    try {
-      await prepareGameTx(w, fn, args, vaultTarget(cfg));
-      return;
-    } catch (e) {
-      if ((e as { code?: string }).code !== code) return;
-      await sleep(1_700);
-    }
-  }
-}
-
 /** The way to the next career: the Nest's free-play hatch, once the first game is over. */
 function StartCareer({ account }: { account: string }) {
   const mine = useMine(account);
@@ -451,135 +556,157 @@ function StartCareer({ account }: { account: string }) {
 
 // ---- closing -------------------------------------------------------------------------------------------------------
 
-function CloseSeason({ cfg, target, onDone }: { cfg: SeasonConfig; target: SeasonInfo; onDone: () => void }) {
+const STEP_TEXT: Record<CloseProgress["step"], string> = { confirm: "Proving payments", count: "Counting tickets", finalize: "Fixing the ranking", pay: "Paying prizes" };
+
+function CloseSeason({ cfg, season, onDone }: { cfg: SeasonConfig; season: number; onDone: () => void }) {
   const { wallet, ready } = useWalletReady();
+  const [tick, setTick] = useState(0);
+  const state = useAsync(async () => {
+    const [info, ph, pending, uncounted] = await Promise.all([readSeasonInfo(cfg, season), readPhase(cfg, season), readPendingDeposits(cfg, season), readUncounted(cfg, season)]);
+    const stage = seasonStage(ph, info.pendingTickets);
+    const plan = closePlan({
+      ended: true,
+      previousFinalized: true,
+      finalized: info.finalized,
+      pendingDeposits: pending.length,
+      uncounted: uncounted.length,
+      paidRanks: info.paidRanks,
+      payable: info.finalized ? ph.total : 0,
+    });
+    return { info, stage, plan };
+  }, [cfg.vault, season, tick]);
   const tx = useTx();
   const [busy, setBusy] = useState(false);
   const [line, setLine] = useState<{ text: string; since?: number } | null>(null);
+  const [progress, setProgress] = useState<CloseProgress | null>(null);
   const [err, setErr] = useState<unknown>(null);
-  const [changed, setChanged] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
 
   const close = async () => {
     if (!wallet) return;
     setBusy(true);
     setErr(null);
-    setChanged(false);
     try {
-      const pending = await readPendingDeposits(cfg, target.season);
-      for (const id of pending) {
-        setLine({ text: `Resolving a payment of season ${target.season}: waiting for its proof…`, since: Date.now() });
-        const p = await paidProof(await readDepositHandle(cfg, id));
-        setLine({ text: `Recording that payment (${p.value ? "it arrived" : "it did not arrive"})…` });
-        const r = await tx.run(wallet, "confirm", [id, p.cleartexts, p.proof], vaultTarget(cfg));
-        if (!r) return;
+      const ok = await closeSeason(
+        cfg,
+        wallet,
+        season,
+        tx.run,
+        (text, since) => setLine(text ? { text, since } : null),
+        setProgress,
+      );
+      if (ok) {
+        playSound("stamp");
+        onDone();
       }
-      setLine({ text: "Computing the ranking from the chain…" });
-      const ranked = rankStandings(await readStandings(cfg, target.season)).map((r) => r.wallet);
-      setLine({ text: `Closing season ${target.season} and paying the prizes…` });
-      const r = await tx.run(wallet, "closeSeason", [target.season, ranked], vaultTarget(cfg));
-      if (!r) return;
-      playSound("stamp");
-      setDone(r.hash);
-      onDone();
     } catch (e) {
       setErr(e);
     } finally {
       setBusy(false);
-      setLine(null);
+      setTick((t) => t + 1);
     }
   };
 
-  // the standings moved between the ranking and the close: offer it again with a fresh ranking
-  const code = tx.error?.code;
-  useEffect(() => {
-    if (code && RANKING_CHANGED.has(code)) setChanged(true);
-  }, [code]);
-
+  const s = state.data;
   return (
     <div className="panel ranked-close">
-      <h3>Season {target.season}: ended, waiting to be closed</h3>
-      <p>
-        Pool {formatToken(target.pool)} {TOKEN} · {target.confirmed} ticket{target.confirmed === 1 ? "" : "s"}
-        {target.pendingTickets > 0 ? ` · ${target.pendingTickets} waiting for proof` : ""}. Anyone can close it: the vault checks the ranking against the game and pays the prizes into the
-        winners' encrypted balances in the same transaction.
-      </p>
-      {wallet ? (
-        <button className="primary" onClick={() => void close()} disabled={!ready || busy || tx.busy}>
-          {busy ? "Closing…" : changed ? `Close season ${target.season} (ranking computed again)` : `Close season ${target.season}`}
-        </button>
+      <h3>Season {season} has ended</h3>
+      {!s ? (
+        state.error ? <ErrorBox error={state.error} onRetry={state.reload} /> : <Waiting reading text={`Reading season ${season}…`} />
       ) : (
-        <p className="muted small">Connect a wallet or play as a guest to close it.</p>
+        <>
+          <p>
+            {stageText(s.stage)} Pool {formatToken(s.info.pool)} {TOKEN}
+            {s.info.pendingTickets > 0 ? `, ${s.info.pendingTickets} ticket${s.info.pendingTickets === 1 ? "" : "s"} waiting for proof` : ""}. Anyone can close it: the vault checks the
+            ranking against the game and pays the prizes into the winners' encrypted balances.
+          </p>
+          {wallet ? (
+            <button className="primary" onClick={() => void close()} disabled={!ready || busy || tx.busy}>
+              {busy ? "Closing…" : `Close season ${season}`}
+            </button>
+          ) : (
+            <p className="muted small">Connect a wallet or play as a guest to close it.</p>
+          )}
+        </>
       )}
-      {changed && !busy && <p className="small">The standings changed while closing. The ranking will be computed again.</p>}
-      {line && <Waiting text={line.text} since={line.since} />}
-      {tx.status && <StatusBar title={`Close season ${target.season}`} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
-      {!!err && <ErrorBox error={err} onRetry={() => void close()} />}
-      {!!tx.error && !err && !changed && <ErrorBox error={tx.error} />}
-      {done && (
-        <p className="small">
-          Closed.{" "}
-          <a href={txUrl(done)} target="_blank" rel="noreferrer">
-            Closing transaction on Etherscan
-          </a>
+      {progress && (
+        <p className="small ranked-progress">
+          {STEP_TEXT[progress.step]}
+          {progress.step === "count" || progress.step === "pay" ? `: ${progress.done} of ${progress.total}` : ""}
         </p>
       )}
+      {line && <Waiting text={line.text} since={line.since} />}
+      {tx.status && <StatusBar title={`Close season ${season}`} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
+      {!!err && <ErrorBox error={err} onRetry={() => void close()} />}
+      {!!tx.error && !err && !busy && <ErrorBox error={tx.error} onRetry={() => void close()} />}
     </div>
   );
 }
 
-// ---- past seasons ------------------------------------------------------------------------------------------------------
+// ---- the last closed season ------------------------------------------------------------------------------------------
 
-const PAST_SHOWN = 8;
-
-function PastSeasons({ cfg, tick }: { cfg: SeasonConfig; tick: number }) {
+function LastSeason({ cfg, season, tick }: { cfg: SeasonConfig; season: number; tick: number }) {
   const { wallet } = useWalletReady();
   const me = wallet?.account.toLowerCase();
-  const past = useAsync(async () => {
-    const closed = (await readClosedSeasons(cfg)).slice(0, PAST_SHOWN);
-    const winners = await mapLimited(closed, 3, (c) => readWinners(cfg, c.season));
-    return closed.map((c, i) => ({ ...c, winners: winners[i]! }));
-  }, [cfg.vault, tick]);
+  const last = useAsync(async () => {
+    const [info, ranked, prizes] = await Promise.all([readSeasonInfo(cfg, season), readRankedList(cfg, season), readPrizeTable(cfg, season)]);
+    return { info, ranked, prizes };
+  }, [cfg.vault, season, tick]);
+  const d = last.data;
+  const note = d ? poolNote({ seed: d.info.seed, carry: 0n, closed: true }) : null;
   return (
     <div className="panel ranked-past">
-      <h3>Past seasons</h3>
-      {past.error && !past.data ? <ErrorBox error={past.error} onRetry={past.reload} /> : null}
-      {!past.data ? (
-        !past.error && <Waiting reading text="Reading the closed seasons…" />
-      ) : past.data.length === 0 ? (
-        <p className="muted">No season closed yet.</p>
+      <div className="ranked-past-head">
+        <h3>Season {season}: final</h3>
+        <a href={`${addressUrl(cfg.vault)}#events`} target="_blank" rel="noreferrer" className="small">
+          The vault's events on Etherscan
+        </a>
+      </div>
+      {last.error && !d ? <ErrorBox error={last.error} onRetry={last.reload} /> : null}
+      {!d ? (
+        !last.error && <Waiting reading text={`Reading season ${season}…`} />
       ) : (
-        <ol className="ranked-past-list">
-          {past.data.map((s) => (
-            <li key={s.season}>
-              <div className="ranked-past-head">
-                <strong>Season {s.season}</strong>
-                <span>
-                  {s.tickets} ticket{s.tickets === 1 ? "" : "s"} · pool {formatToken(s.pool)} {TOKEN}
-                </span>
-                <a href={txUrl(s.txHash)} target="_blank" rel="noreferrer" className="small">
-                  Closing transaction
-                </a>
-              </div>
-              {s.winners.length > 0 ? (
-                <ol className="ranked-winners">
-                  {s.winners.map((w, i) => (
-                    <li key={w.wallet}>
-                      {i + 1}. <span className="mono">{short(w.wallet)}</span> {me === w.wallet.toLowerCase() && <span className="tag you-tag">You</span>}{" "}
-                      <strong>
-                        {formatToken(w.amount)} {TOKEN}
-                      </strong>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="small muted">No ticket: the pool went on to the next season.</p>
-              )}
-            </li>
-          ))}
-        </ol>
+        <>
+          <p className="small">
+            Pool {formatToken(d.info.pool)} {TOKEN}
+            {note && <> ({note})</>}{" "}
+            · {d.info.confirmed} ticket{d.info.confirmed === 1 ? "" : "s"}, {d.info.ranked} ranked.
+          </p>
+          {d.ranked.length === 0 ? (
+            <p className="small muted">No ticket was ranked: the pool went on to the next season.</p>
+          ) : (
+            <div className="ranked-table-scroll">
+              <table className="kv rows ranked-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Wallet</th>
+                    <th>Prize</th>
+                    <th>Paid</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.ranked.map((w, i) => {
+                    const rank = i + 1;
+                    const prize = d.prizes[i] ?? 0n;
+                    const mine = me === w.toLowerCase();
+                    return (
+                      <tr key={w} className={mine ? "mine" : ""}>
+                        <td className="ranked-rank">{rank}</td>
+                        <td>
+                          <span className="mono">{short(w)}</span> {mine && <span className="tag you-tag">You</span>}
+                        </td>
+                        <td>{prize > 0n ? `${formatToken(prize)}` : "–"}</td>
+                        <td className="small">{prize === 0n ? "" : rank <= d.info.paidRanks ? "paid" : "waiting"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {d.ranked.length > 0 && <p className="small muted">Prizes are paid into the winners' encrypted balances.</p>}
+        </>
       )}
-      {past.data && past.data.some((s) => s.winners.length > 0) && <p className="small muted">Prizes were paid into the winners' encrypted balances.</p>}
     </div>
   );
 }

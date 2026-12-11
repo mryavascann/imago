@@ -1258,3 +1258,24 @@ node season2-close.mjs --instance trial                                     # se
 node season2-close.mjs --instance trial                                     # nothing to close
 node season2-run.mjs --step balances --label after-season-3
 ```
+
+## Season vault v2: the public instance
+
+2026-12-11, 13:21–13:27 UTC. Same build as the second trial (commit `6f4b287`, 21,159 bytes). Record: `tools/e2e/deployments/sepolia-season2.json`; raw data: `docs/measurements/season2-deploy-public-sepolia-2026-12-11T13-21-29-597Z.json` and the two `season2-treasury-sepolia-2026-12-11T13-2*.json` records.
+
+SeasonVaultV2: [`0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027`](https://sepolia.etherscan.io/address/0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027), block 12315876, creation [`0xd80d48b7…`](https://sepolia.etherscan.io/tx/0xd80d48b77f392f6c36579a4b51440f715be9c431445e8b6faa4ef258ee36dd73) (33,295,751 gas). Game `0xdF034c5B…AF7db`, token cUSDTMock `0x4E7B06D7…54491`, faucet `0xA128203A…BaE7`, treasury = deployer. Price 3 cUSDT, 5 careers per ticket, 100 tickets, paid half, weights 60 / 35 / 25 then 12 / 7 / 4 / 2 / 0 at bands 1 / 5 / 10 / 30 / 50 %, `seedPerSeason` 20 cUSDT. Genesis 1796995584 (2026-12-11 13:26:24 UTC); Season 0 lasts 172,800 s (ends 2026-12-13 13:26:24 UTC), every later season 86,400 s.
+
+| Step | Result | Tx | Gas |
+|---|---|---|---|
+| `fundReserve(200)` before genesis + `confirm` | reserve 200 | [`0xd94fe0b0…`](https://sepolia.etherscan.io/tx/0xd94fe0b0752f549d7fa7e9a815aff084d9d03fc8af02019b1a6784d2aedfbf2b), [`0x162d5da4…`](https://sepolia.etherscan.io/tx/0x162d5da454560e39aab9cd1b700cd05cf1868ccd486f292b70d283766db6a08d) | 2,063,362 / 484,111 |
+| `sponsor(100)` into Season 0 + `confirm` | Season 0 projected pool 120 (100 + seed 20) | [`0xa5b80a2c…`](https://sepolia.etherscan.io/tx/0xa5b80a2cd755ffcbc962e57f006728449231bf24996be451b8f06255dffc976f), [`0xa6890a40…`](https://sepolia.etherscan.io/tx/0xa6890a40d1fd07506dc8efcd16d353dd2b1fd28604a64caaf1d08e789420e28a) | 1,751,392 / 485,922 |
+
+Read back from the chain after funding: `reserve` 200, `seasonInfo(0).pool` 120, `nextToFinalize` 0, no ticket yet.
+
+```bash
+cd tools/e2e
+node season2-deploy.mjs --instance public --first-length 172800 --length 86400
+node season2-run.mjs --instance public --step treasury --sponsor 100 --reserve 200   # again after genesis for the sponsor
+node season2-deploy.mjs --instance public --publish
+node season2-close.mjs --instance public                                             # after a season's end
+```

@@ -1,0 +1,16 @@
+{
+  "kind": "season2-deploy-public",
+  "at": "2026-12-11T13:31:25.337Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "vault": {
+    "address": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+    "tx": "0xd80d48b77f392f6c36579a4b51440f715be9c431445e8b6faa4ef258ee36dd73",
+    "block": 12315876,
+    "gasUsed": 33295751,
+    "seconds": 9,
+    "genesis": 1796995584,
+    "firstLength": 172800,
+    "length": 86400
+  }
+}

@@ -10,7 +10,24 @@
 .ranked-stat:first-child small, .ranked-stat:first-child strong { grid-column: 1 / span 2; }
 .ranked-stat .unit { font: 500 0.8rem var(--font-body); color: var(--muted); }
 .ranked-stat-icon.icon { grid-column: 1; grid-row: 1 / span 2; width: 2.3rem; height: 2.3rem; }
-.ranked-trial { margin: 0.3rem 0 0; }
+.ranked-note { margin: 0.35rem 0 0; }
+.ranked-pool-note { margin: 0.3rem 0 0; color: var(--muted); }
+.ranked-lastcall { margin: 0.4rem 0 0; font: 400 1.05rem/1.2 var(--font-display); color: #8a1f3f; }
+.ranked-side { display: grid; min-width: 0; }
+.ranked-side > .panel { margin: 0.6rem 0; min-width: 0; }
+.ranked-prize-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
+.ranked-prize-list li { display: flex; justify-content: space-between; gap: 0.8rem; align-items: baseline; border-bottom: 1px dashed rgba(90, 60, 36, 0.25); padding: 0.1rem 0; }
+.ranked-prize-list li:last-child { border-bottom: 0; }
+.ranked-prize-rank { font: 400 1.05rem/1.1 var(--font-display); color: var(--ink); }
+.ranked-prize-amount { font-weight: 600; white-space: nowrap; }
+.ranked-prize-amount .unit { font-weight: 500; font-size: 0.8rem; color: var(--muted); }
+.ranked-prizes p { margin: 0.35rem 0 0; }
+.ranked-lockin { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; margin: 0.5rem 0; }
+.ranked-lockin p { margin: 0; flex: 1 1 12rem; font-weight: 600; }
+.ranked-past-line { margin: 0.4rem 0; }
+.ranked-progress { margin: 0.4rem 0 0; font-weight: 600; }
+.ranked-table tr.unranked td { opacity: 0.8; }
+.ranked-not-yet { display: block; line-height: 1.1; white-space: nowrap; font-size: 0.78rem; }
 .ranked-rule { list-style: none; margin: 0.4rem 0; padding: 0 0.2rem; display: grid; gap: 0.1rem; color: var(--on-table); font-size: 0.95rem; }
 .ranked-rule li::before { content: "•"; color: #f0a23a; margin-right: 0.45rem; }
 .ranked-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 0 0.8rem; align-items: start; }
@@ -34,16 +51,16 @@
 .ranked-you .row { margin: 0.5rem 0; }
 .ranked-you .statusbar, .ranked-close .statusbar { margin: 0.5rem 0; }
 .ranked-ticket p { margin: 0.4rem 0; }
-.ranked-past-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.ranked-past-head { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; }
-.ranked-winners { list-style: none; margin: 0.15rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.1rem 1.2rem; font-size: 0.9rem; }
+.ranked-past-head { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; justify-content: space-between; }
 .ranked .notice { margin: 0.5rem 0; }
 @media (max-width: 760px) {
   .ranked-grid { grid-template-columns: minmax(0, 1fr); }
   .ranked-head h2 { font-size: 1.35rem; }
   .ranked-stats { gap: 0.3rem 1rem; }
   .ranked-stat strong { font-size: 1.12rem; }
-  .ranked-table th:nth-child(5), .ranked-table td:nth-child(5) { white-space: nowrap; }
+  /* the creature links stay on wide screens; a phone keeps the count only */
+  .ranked-standings .ranked-card-link { display: none; }
+  .ranked-not-yet { font-size: 0.66rem; }
   .ranked .ranked-table td, .ranked .ranked-table th { padding: 0.22rem 0.2rem; }
   .ranked .ranked-table th:first-child, .ranked .ranked-table td:first-child { padding-left: 0.7rem; }
   .ranked .ranked-table th:last-child, .ranked .ranked-table td:last-child { padding-right: 0.7rem; }

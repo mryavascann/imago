@@ -150,7 +150,7 @@ export function Village() {
       {ranked && (
         <div className="village-pop panel slim pop-in" role="dialog" aria-label="Ranked">
           <p>
-            <strong>Coming next: ranked seasons.</strong> Seasons with tickets and a weekly pool are planned; they are not open yet.
+            <strong>Coming next: ranked seasons.</strong> Seasons with tickets and a prize pool are planned; they are not open yet.
           </p>
           <button onClick={() => setRanked(false)}>Close</button>
         </div>

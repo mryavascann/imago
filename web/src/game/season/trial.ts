@@ -1,8 +1,10 @@
-// DEV ONLY (config.ts passes it only when import.meta.env.DEV, so a production build drops it): the trial instance of
-// the season contracts on Sepolia, 25-minute seasons (tools/e2e/deployments/sepolia-season-trial.json).
+// DEV ONLY (config.ts reads it only when import.meta.env.DEV, so a production build drops it; keep this file a plain
+// literal with no code at module level, or the bundler keeps it): the trial instance of SeasonVaultV2 on Sepolia
+// (tools/e2e/deployments/sepolia-season2-trial.json). Faucet and token are the v1 trial's.
+// While `vault` is empty `?season=trial` does nothing.
 export const TRIAL_SEASON = {
-  vault: "0x8f902059d5759453F54Dd56D39922948FbA181F6",
+  vault: "0xd05b13Cb04e1167f7bd97C343888804343bB3e48",
   faucet: "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7",
   token: "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
-  deployBlock: 12311317,
-} as const;
+  deployBlock: 12315577,
+};

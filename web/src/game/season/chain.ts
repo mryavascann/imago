@@ -1,9 +1,11 @@
-// Chain reads of the ranked season (SeasonVault, Faucet, the confidential test token) over the public RPC, through
-// the game's read helper (game/chain.ts: same RPC fallback and freshness pin), and the vault's events from its
-// deploy block. Reads of many tickets run a few at a time (public RPCs rate-limit bursts).
+// Chain reads of the ranked season (SeasonVaultV2, the faucet, the confidential test token) over the public RPC,
+// through the game's read helper (game/chain.ts: same RPC fallback, freshness pin and catch-up after our own
+// transactions), the season clock from the latest block's timestamp (the vault's clock, not this device's), and the
+// vault's events. Reads of many tickets run a few at a time (public RPCs rate-limit bursts).
 import { Interface, type Result } from "ethers";
-import { getContractLogs, readContract } from "../chain";
-import type { SeasonConfig, SeasonClock, StandingRow } from "./model";
+import { withRead } from "../../chain/rpc";
+import { readContract } from "../chain";
+import type { SeasonConfig, SeasonClock, StandingRow, TicketView } from "./model";
 import type { Hex } from "../types";
 
 export const vaultInterface = new Interface([
@@ -13,36 +15,59 @@ export const vaultInterface = new Interface([
   "function price() view returns (uint64)",
   "function careers() view returns (uint8)",
   "function maxTickets() view returns (uint16)",
-  "function seasonInfo(uint256 season) view returns (uint64 start, uint64 end, uint256 confirmed, uint256 pendingTickets, uint64 pool, bool closed)",
+  "function paidBps() view returns (uint16)",
+  "function seedPerSeason() view returns (uint64)",
+  "function bands() view returns (uint16[8] weights, uint16[5] limitsBps)",
+  "function nextToFinalize() view returns (uint256)",
+  "function nextToClose() view returns (bool any, uint256 season)",
+  "function projectedSeed(uint256 season) view returns (uint64)",
+  "function projectedCarry(uint256 season) view returns (uint64)",
+  "function seasonInfo(uint256 season) view returns (tuple(uint64 start, uint64 end, uint256 confirmed, uint256 pendingTickets, uint64 pool, uint64 seed, bool finalized, uint256 countedTickets, uint256 playedTickets, uint256 ranked, uint256 paidRanks))",
+  "function phase(uint256 season) view returns (uint8 p, uint256 done, uint256 total)",
+  "function prizeTable(uint256 season) view returns (uint64[] prizes, uint64 dust)",
   "function ticketList(uint256 season) view returns (address[])",
-  "function ticketOf(uint256 season, address wallet) view returns (tuple(uint8 state, uint32 order, uint32 startIndex, uint64 depositId, bytes32 paid))",
-  "function standing(uint256 season, address wallet) view returns (int256 scoreX2, uint256 radiant, uint256 scarred, uint32[] counted)",
-  "function winners(uint256 season) view returns (tuple(address wallet, uint64 amount)[])",
+  "function uncounted(uint256 season) view returns (address[])",
+  "function rankedList(uint256 season) view returns (address[])",
+  "function ticketOf(uint256 season, address wallet) view returns (tuple(uint8 state, uint32 order, uint32 startIndex, uint64 depositId, bool counted, bool played, uint32 rank, bytes32 paid, uint256 key))",
+  "function standing(uint256 season, address wallet) view returns (int256 scoreX2, uint256 radiant, uint256 scarred, uint32[] creatures, bool played, uint32 unsettled)",
+  "function prizeOf(uint256 season, address wallet) view returns (uint64)",
   "function pendingDeposits(uint256 season) view returns (uint256[])",
-  "function getDeposit(uint256 depositId) view returns (tuple(address from, uint64 amount, uint32 season, bool ticket, uint32 pos, bytes32 paid))",
+  "function getDeposit(uint256 depositId) view returns (tuple(address from, uint64 amount, uint32 season, uint8 kind, uint32 pos, bytes32 paid))",
   "function buyTicket() returns (uint256 depositId)",
   "function confirm(uint256 depositId, bytes cleartexts, bytes proof)",
-  "function closeSeason(uint256 season, address[] ranked)",
-  "event Deposited(uint256 indexed depositId, uint256 indexed season, address indexed from, uint64 amount, bool ticket, uint32 order, uint32 startIndex, bytes32 paid)",
+  "function count(uint256 season, address[] wallets)",
+  "function finalize(uint256 season, address[] ranked)",
+  "function pay(uint256 season, uint256 max)",
+  "event Deposited(uint256 indexed depositId, uint256 indexed season, address indexed from, uint64 amount, uint8 kind, uint32 order, uint32 startIndex, bytes32 paid)",
   "event Resolved(uint256 indexed depositId, uint256 indexed season, address indexed from, bool paid)",
+  "event ReserveFunded(uint256 indexed depositId, uint64 amount, uint64 reserve)",
+  "event Seeded(uint256 indexed season, uint64 amount, uint64 reserveLeft)",
+  "event Counted(uint256 indexed season, address indexed wallet, int256 scoreX2, uint256 radiant, uint256 scarred, bool played)",
+  "event Finalized(uint256 indexed season, uint256 ranked, uint256 paidRanks, uint64 pool, uint64 floor, uint64 dust)",
   "event PrizePaid(uint256 indexed season, uint256 rank, address indexed wallet, uint64 amount)",
   "event TreasuryPaid(uint256 indexed season, address indexed treasury, uint64 amount)",
-  "event SeasonClosed(uint256 indexed season, uint256 tickets, uint64 pool, uint64 paid, uint64 carried)",
   "error NoOpenSeason()",
   "error NotOperator(address wallet)",
+  "error NotTreasury()",
   "error AlreadyHasTicket(uint256 season, address wallet)",
   "error SeasonFull(uint256 season)",
   "error ZeroAmount()",
   "error UnknownDeposit(uint256 depositId)",
   "error NoTicket(uint256 season, address wallet)",
   "error SeasonNotEnded(uint256 season)",
-  "error SeasonAlreadyClosed(uint256 season)",
+  "error SeasonFinalized(uint256 season)",
+  "error NotFinalized(uint256 season)",
   "error PreviousSeasonOpen(uint256 season)",
   "error PendingTickets(uint256 season, uint256 count)",
+  "error UncountedTickets(uint256 season, uint256 uncounted)",
+  "error NotCountable(address wallet)",
+  "error Unsettled(uint256 creatureId)",
   "error WrongTicketCount(uint256 expected, uint256 given)",
-  "error NotATicket(address wallet)",
+  "error NotRanked(address wallet)",
   "error WrongOrder(uint256 index)",
+  "error AllPaid(uint256 season)",
   "error LowGas(uint256 left, uint256 needed)",
+  "error BadParameters()",
 ]);
 
 export const faucetInterface = new Interface([
@@ -60,8 +85,26 @@ export const tokenInterface = new Interface([
 
 const n = (v: unknown) => Number(v);
 const big = (v: unknown) => BigInt(v as bigint);
+const addresses = (v: unknown) => [...(v as Iterable<unknown>)].map((a) => String(a) as Hex);
+const vault = (cfg: SeasonConfig, fn: string, args: unknown[] = []) => readContract(cfg.vault, vaultInterface, fn, args);
 
-export type VaultParams = SeasonClock & { price: bigint; careers: number; maxTickets: number };
+// ---- the chain's clock ------------------------------------------------------------------------------------------------
+
+const nowSec = () => Math.floor(Date.now() / 1000);
+/** Seconds the chain's clock (the latest block's timestamp, the vault's `block.timestamp`) is behind this device's. */
+let chainLag = 0;
+/** Unix time by the chain's clock (as of the last `syncChainClock`). */
+export const chainNow = () => nowSec() - chainLag;
+/** Reads the latest block and sets the chain's clock from its timestamp. */
+export async function syncChainClock(): Promise<number> {
+  const block = await withRead((p) => p.getBlock("latest"));
+  if (block) chainLag = Math.max(0, nowSec() - block.timestamp);
+  return chainNow();
+}
+
+// ---- parameters ---------------------------------------------------------------------------------------------------
+
+export type VaultParams = SeasonClock & { price: bigint; careers: number; maxTickets: number; paidBps: number; seedPerSeason: bigint; weights: number[]; limitsBps: number[] };
 
 const paramsCache = new Map<string, Promise<VaultParams>>();
 
@@ -70,13 +113,20 @@ export function readVaultParams(cfg: SeasonConfig): Promise<VaultParams> {
   let p = paramsCache.get(cfg.vault);
   if (!p) {
     const one = (fn: string) => readContract(cfg.vault, vaultInterface, fn, [], "latest").then((r) => r[0]);
-    p = Promise.all(["genesis", "firstLength", "length", "price", "careers", "maxTickets"].map(one)).then(([g, f, l, price, c, m]) => ({
+    p = Promise.all([
+      Promise.all(["genesis", "firstLength", "length", "price", "careers", "maxTickets", "paidBps", "seedPerSeason"].map(one)),
+      readContract(cfg.vault, vaultInterface, "bands", [], "latest"),
+    ]).then(([[g, f, l, price, c, m, paid, seed], b]) => ({
       genesis: n(g),
       firstLength: n(f),
       length: n(l),
       price: big(price),
       careers: n(c),
       maxTickets: n(m),
+      paidBps: n(paid),
+      seedPerSeason: big(seed),
+      weights: [...(b.weights as Iterable<unknown>)].map(n),
+      limitsBps: [...(b.limitsBps as Iterable<unknown>)].map(n),
     }));
     p.catch(() => paramsCache.delete(cfg.vault));
     paramsCache.set(cfg.vault, p);
@@ -84,19 +134,142 @@ export function readVaultParams(cfg: SeasonConfig): Promise<VaultParams> {
   return p;
 }
 
-export type SeasonInfo = { season: number; start: number; end: number; confirmed: number; pendingTickets: number; pool: bigint; closed: boolean };
-
-export async function readSeasonInfo(cfg: SeasonConfig, season: number): Promise<SeasonInfo> {
-  const r = await readContract(cfg.vault, vaultInterface, "seasonInfo", [season]);
-  return { season, start: n(r.start), end: n(r.end), confirmed: n(r.confirmed), pendingTickets: n(r.pendingTickets), pool: big(r.pool), closed: Boolean(r.closed) };
+export async function readDripAmount(cfg: SeasonConfig): Promise<bigint> {
+  return big((await readContract(cfg.faucet, faucetInterface, "DRIP", [], "latest"))[0]);
 }
 
-export type TicketView = { state: number; order: number; startIndex: number; depositId: number; paid: Hex };
+// ---- seasons ------------------------------------------------------------------------------------------------------
 
-const parseTicket = (t: Result): TicketView => ({ state: n(t.state), order: n(t.order), startIndex: n(t.startIndex), depositId: n(t.depositId), paid: String(t.paid) as Hex });
+/** SeasonVaultV2.SeasonView (`pool`: finalized, the prize pool; otherwise the projected pool, the seed included). */
+export type SeasonView = {
+  season: number;
+  start: number;
+  end: number;
+  confirmed: number;
+  pendingTickets: number;
+  pool: bigint;
+  seed: bigint;
+  finalized: boolean;
+  countedTickets: number;
+  playedTickets: number;
+  ranked: number;
+  paidRanks: number;
+};
+
+export async function readSeasonInfo(cfg: SeasonConfig, season: number): Promise<SeasonView> {
+  const v = (await vault(cfg, "seasonInfo", [season]))[0] as Result;
+  return {
+    season,
+    start: n(v.start),
+    end: n(v.end),
+    confirmed: n(v.confirmed),
+    pendingTickets: n(v.pendingTickets),
+    pool: big(v.pool),
+    seed: big(v.seed),
+    finalized: Boolean(v.finalized),
+    countedTickets: n(v.countedTickets),
+    playedTickets: n(v.playedTickets),
+    ranked: n(v.ranked),
+    paidRanks: n(v.paidRanks),
+  };
+}
+
+export async function readPhase(cfg: SeasonConfig, season: number): Promise<{ p: number; done: number; total: number }> {
+  const r = await vault(cfg, "phase", [season]);
+  return { p: n(r.p), done: n(r.done), total: n(r.total) };
+}
+
+/** The first season not closed yet: every season below it is finalized or was skipped (empty). */
+export async function readNextToFinalize(cfg: SeasonConfig): Promise<number> {
+  return n((await vault(cfg, "nextToFinalize"))[0]);
+}
+
+/** The earliest ENDED season not closed yet that has a ticket (confirmed or pending), or null. */
+export async function readNextToClose(cfg: SeasonConfig): Promise<number | null> {
+  const r = await vault(cfg, "nextToClose");
+  return Boolean(r.any) ? n(r.season) : null;
+}
+
+/** The pools an unclosed season takes from the empty seasons right before it (0 once closed). */
+export async function readProjectedCarry(cfg: SeasonConfig, season: number): Promise<bigint> {
+  return big((await vault(cfg, "projectedCarry", [season]))[0]);
+}
+
+/** How far back the screens look for closed seasons and for the player's own tickets (daily seasons: a month). */
+export const LOOK_BACK_SEASONS = 30;
+
+/** Closed seasons never change except their paid ranks; a closed season without a ticket (skipped) never changes. */
+const emptyClosed = new Set<string>();
+
+/**
+ * The closed seasons that had a ticket among the last LOOK_BACK_SEASONS below `next` (nextToFinalize), newest
+ * first, each with its phase (paid ranks of payable). Skipped seasons are remembered and not read again.
+ */
+export async function readClosedWithTickets(cfg: SeasonConfig, next: number): Promise<(SeasonView & { payable: number })[]> {
+  const list = Array.from({ length: Math.min(LOOK_BACK_SEASONS, next) }, (_, i) => next - 1 - i).filter((s) => !emptyClosed.has(`${cfg.vault}:${s}`));
+  const infos = await mapLimited(list, 4, (s) => readSeasonInfo(cfg, s));
+  const withTickets = infos.filter((v) => {
+    if (v.finalized && v.confirmed === 0 && v.pendingTickets === 0) {
+      emptyClosed.add(`${cfg.vault}:${v.season}`);
+      return false;
+    }
+    return v.finalized;
+  });
+  return mapLimited(withTickets, 4, async (v) => ({ ...v, payable: (await readPhase(cfg, v.season)).total }));
+}
+
+/** The prize of every paid rank (rank 1 first): fixed once finalized, else the projection for the tickets so far. */
+export async function readPrizeTable(cfg: SeasonConfig, season: number): Promise<bigint[]> {
+  return [...((await vault(cfg, "prizeTable", [season])).prizes as Iterable<unknown>)].map(big);
+}
+
+export async function readTicketList(cfg: SeasonConfig, season: number): Promise<Hex[]> {
+  return addresses((await vault(cfg, "ticketList", [season]))[0]);
+}
+
+export async function readUncounted(cfg: SeasonConfig, season: number): Promise<Hex[]> {
+  return addresses((await vault(cfg, "uncounted", [season]))[0]);
+}
+
+export async function readRankedList(cfg: SeasonConfig, season: number): Promise<Hex[]> {
+  return addresses((await vault(cfg, "rankedList", [season]))[0]);
+}
+
+export async function readPrizeOf(cfg: SeasonConfig, season: number, wallet: Hex): Promise<bigint> {
+  return big((await vault(cfg, "prizeOf", [season, wallet]))[0]);
+}
+
+// ---- tickets --------------------------------------------------------------------------------------------------------
+
+const parseTicket = (t: Result): TicketView => ({
+  state: n(t.state),
+  order: n(t.order),
+  startIndex: n(t.startIndex),
+  depositId: n(t.depositId),
+  counted: Boolean(t.counted),
+  played: Boolean(t.played),
+  rank: n(t.rank),
+  paid: String(t.paid) as Hex,
+  key: big(t.key),
+});
 
 export async function readTicketOf(cfg: SeasonConfig, season: number, wallet: Hex): Promise<TicketView> {
-  return parseTicket((await readContract(cfg.vault, vaultInterface, "ticketOf", [season, wallet]))[0] as Result);
+  return parseTicket((await vault(cfg, "ticketOf", [season, wallet]))[0] as Result);
+}
+
+export type Standing = Omit<StandingRow, "wallet" | "order">;
+
+/** The vault's live standing of a wallet's ticket (it reverts NoTicket for a wallet without one). */
+export async function readStanding(cfg: SeasonConfig, season: number, wallet: Hex): Promise<Standing> {
+  const st = await vault(cfg, "standing", [season, wallet]);
+  return {
+    scoreX2: n(st.scoreX2),
+    radiant: n(st.radiant),
+    scarred: n(st.scarred),
+    creatures: [...(st.creatures as Iterable<unknown>)].map(n),
+    played: Boolean(st.played),
+    unsettled: n(st.unsettled),
+  };
 }
 
 /** Runs `fn` over `items`, `limit` at a time, keeping the order. */
@@ -113,26 +286,31 @@ export async function mapLimited<T, U>(items: readonly T[], limit: number, fn: (
   return out;
 }
 
-/** Every confirmed ticket of a season with its live standing (the vault's own `standing`) and its ticket order. */
-export async function readStandings(cfg: SeasonConfig, season: number): Promise<StandingRow[]> {
-  const list = [...((await readContract(cfg.vault, vaultInterface, "ticketList", [season]))[0] as Iterable<unknown>)].map((a) => String(a) as Hex);
+export type StandingWithTicket = StandingRow & { ticket: TicketView };
+
+/** Every confirmed ticket of a season with its live standing (the vault's own `standing`) and its ticket. */
+export async function readStandings(cfg: SeasonConfig, season: number): Promise<StandingWithTicket[]> {
+  const list = await readTicketList(cfg, season);
   return mapLimited(list, 4, async (wallet) => {
-    const [st, t] = await Promise.all([readContract(cfg.vault, vaultInterface, "standing", [season, wallet]), readTicketOf(cfg, season, wallet)]);
-    return { wallet, scoreX2: n(st.scoreX2), radiant: n(st.radiant), scarred: n(st.scarred), order: t.order, counted: [...(st.counted as Iterable<unknown>)].map(n) };
+    const [st, t] = await Promise.all([readStanding(cfg, season, wallet), readTicketOf(cfg, season, wallet)]);
+    return { wallet, ...st, order: t.order, ticket: t };
   });
 }
 
-export async function readWinners(cfg: SeasonConfig, season: number): Promise<{ wallet: Hex; amount: bigint }[]> {
-  const r = (await readContract(cfg.vault, vaultInterface, "winners", [season]))[0] as Iterable<Result>;
-  return [...r].map((p) => ({ wallet: String(p.wallet) as Hex, amount: big(p.amount) }));
+/** The tickets of a season as `finalize` needs them (counted, played, the stored key). */
+export async function readTicketsForFinalize(cfg: SeasonConfig, season: number): Promise<{ wallet: Hex; counted: boolean; played: boolean; key: bigint }[]> {
+  const list = await readTicketList(cfg, season);
+  return mapLimited(list, 4, async (wallet) => ({ wallet, ...(await readTicketOf(cfg, season, wallet)) }));
 }
 
+// ---- deposits, faucet, token ----------------------------------------------------------------------------------------
+
 export async function readPendingDeposits(cfg: SeasonConfig, season: number): Promise<number[]> {
-  return [...((await readContract(cfg.vault, vaultInterface, "pendingDeposits", [season]))[0] as Iterable<unknown>)].map(n);
+  return [...((await vault(cfg, "pendingDeposits", [season]))[0] as Iterable<unknown>)].map(n);
 }
 
 export async function readDepositHandle(cfg: SeasonConfig, depositId: number): Promise<Hex> {
-  const d = (await readContract(cfg.vault, vaultInterface, "getDeposit", [depositId]))[0] as Result;
+  const d = (await vault(cfg, "getDeposit", [depositId]))[0] as Result;
   return String(d.paid) as Hex;
 }
 
@@ -146,14 +324,4 @@ export async function readIsOperator(cfg: SeasonConfig, wallet: Hex): Promise<bo
 
 export async function readBalanceHandle(cfg: SeasonConfig, wallet: Hex): Promise<Hex> {
   return String((await readContract(cfg.token, tokenInterface, "confidentialBalanceOf", [wallet]))[0]) as Hex;
-}
-
-export type ClosedSeason = { season: number; tickets: number; pool: bigint; paid: bigint; carried: bigint; txHash: string; blockNumber: number };
-
-/** Closed seasons from the vault's `SeasonClosed` events (newest first), with their closing transaction. */
-export async function readClosedSeasons(cfg: SeasonConfig): Promise<ClosedSeason[]> {
-  const logs = await getContractLogs(cfg.vault, vaultInterface, "SeasonClosed", [], cfg.deployBlock);
-  return logs
-    .map((l) => ({ season: n(l.args.season), tickets: n(l.args.tickets), pool: big(l.args.pool), paid: big(l.args.paid), carried: big(l.args.carried), txHash: l.txHash, blockNumber: l.blockNumber }))
-    .sort((a, b) => b.season - a.season);
 }

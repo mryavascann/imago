@@ -6,5 +6,9 @@
   "careerLib": "0xC64aE63f51f88c0d5ECD34290259b30e925942f6",
   "deployBlock": 12304475,
   "deployedAt": "2026-12-09T20:35:12.000Z",
-  "commit": "5a06b5ed4649077ecd7d0a1cd01e6d10ec04ecd1"
+  "commit": "5a06b5ed4649077ecd7d0a1cd01e6d10ec04ecd1",
+  "seasonVault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+  "seasonFaucet": "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7",
+  "seasonToken": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+  "seasonDeployBlock": 12315876
 }

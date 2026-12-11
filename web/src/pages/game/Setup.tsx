@@ -17,6 +17,7 @@ import { Highlight, LessonCard, LessonParchment } from "../../components/game/tu
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { FocusFeedback, NatureGuide } from "../../components/game/NatureGuide";
 import { SignsStrip } from "../../components/game/SignsStrip";
+import { useSeasonBattle } from "../../components/game/SeasonBattle";
 import { Term } from "../../components/game/Term";
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
@@ -213,7 +214,9 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
     else if (record?.action.txHash && !isTerminal(record.action.phase) && !record.battleId) navigate("/arena/pending");
   }, [record?.action.txHash, record?.action.phase, record?.battleId, flow.busy, navigate]);
 
-  const canSubmit = isOwner && ready && problems.length === 0 && (!pending || !!settlement) && !flow.busy && !inFlight && !rivalGone && !careerOver && !guessMissing;
+  // the ranked season: the last ten minutes' warning, and the lock while an ended season's ticket waits to be counted
+  const season = useSeasonBattle(c.id, isOwner, reload);
+  const canSubmit = !season.lock && isOwner && ready && problems.length === 0 && (!pending || !!settlement) && !flow.busy && !inFlight && !rivalGone && !careerOver && !guessMissing;
 
   const onSubmit = async () => {
     if (!wallet || !canSubmit) return;
@@ -403,34 +406,41 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
       {playing && (
         <div className="sg-action" id="seal">
           <div className="sg-action-text">
-            {lastHeartLine ? (
-              <p className="warn-heart">{lastHeartLine}</p>
-            ) : view.hearts.nextProtected ? (
-              <p className="sg-protected">
-                This battle is <Term k="protected">protected</Term>: losing it costs no heart.
-              </p>
-            ) : null}
-            {pending > 0 && !settlement && !settleErr && <Waiting text={settleNote} since={settleStart} />}
-            {permitBusy && <Waiting text={words.permitBusy} />}
-            {blocker && <p className="sg-blocker">{blocker}</p>}
-            {!blocker && isOwner && !(pending > 0 && !settlement) && (
-              <p className="seal-summary" data-testid="seal-summary">
-                <span className="sg-armed-sum">{armedSummary(armed, gate.open, endOfLife)}.</span>{" "}
-                {permit.data || !words.permitAsk ? null : (
-                  <span className="muted">
-                    <span className="sg-permit-why">Your wallet also asks once for a gasless permit: it {PERMIT_REASON}.</span>{" "}
-                    <button type="button" className="link" disabled={!ready} onClick={() => void askPermit()}>
-                      Sign it now
-                    </button>
-                  </span>
+            {season.lock && isOwner ? season.lock.text : null}
+            {!(season.lock && isOwner) && (
+              <>
+                {season.warning && <p className="sg-season-warn">{season.warning}</p>}
+                {lastHeartLine ? (
+                  <p className="warn-heart">{lastHeartLine}</p>
+                ) : view.hearts.nextProtected ? (
+                  <p className="sg-protected">
+                    This battle is <Term k="protected">protected</Term>: losing it costs no heart.
+                  </p>
+                ) : null}
+                {pending > 0 && !settlement && !settleErr && <Waiting text={settleNote} since={settleStart} />}
+                {permitBusy && <Waiting text={words.permitBusy} />}
+                {blocker && <p className="sg-blocker">{blocker}</p>}
+                {!blocker && isOwner && !(pending > 0 && !settlement) && (
+                  <p className="seal-summary" data-testid="seal-summary">
+                    <span className="sg-armed-sum">{armedSummary(armed, gate.open, endOfLife)}.</span>{" "}
+                    {permit.data || !words.permitAsk ? null : (
+                      <span className="muted">
+                        <span className="sg-permit-why">Your wallet also asks once for a gasless permit: it {PERMIT_REASON}.</span>{" "}
+                        <button type="button" className="link" disabled={!ready} onClick={() => void askPermit()}>
+                          Sign it now
+                        </button>
+                      </span>
+                    )}
+                  </p>
                 )}
-              </p>
+                {permitErr ? <ErrorBox error={permitErr} onRetry={() => void askPermit()} /> : null}
+                <WalletHint action="battle" />
+                {!fhe.ready && <FheStatus className="sg-fhe" />}
+              </>
             )}
-            {permitErr ? <ErrorBox error={permitErr} onRetry={() => void askPermit()} /> : null}
-            <WalletHint action="battle" />
-            {!fhe.ready && <FheStatus className="sg-fhe" />}
           </div>
-          {isOwner && (
+          {isOwner && season.lock?.button}
+          {isOwner && !season.lock && (
             <button className="primary big sg-seal" disabled={!canSubmit || permitBusy || (!fhe.ready && !fhe.failed)} onClick={() => void onSubmit()}>
               {sealLabel}
             </button>

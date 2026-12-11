@@ -1,0 +1,78 @@
+{
+  "kind": "season2-public",
+  "chainId": 11155111,
+  "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+  "token": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+  "faucet": "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7",
+  "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "params": {
+    "price": "3000000",
+    "careers": 5,
+    "maxTickets": 100,
+    "paidBps": 5000,
+    "podiumWeight": [
+      60,
+      35,
+      25
+    ],
+    "bandBps": [
+      100,
+      500,
+      1000,
+      3000,
+      5000
+    ],
+    "bandWeight": [
+      12,
+      7,
+      4,
+      2,
+      0
+    ],
+    "seedPerSeason": "20000000",
+    "genesis": 1796995584,
+    "firstLength": 172800,
+    "length": 86400
+  },
+  "vault": {
+    "address": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+    "tx": "0xd80d48b77f392f6c36579a4b51440f715be9c431445e8b6faa4ef258ee36dd73",
+    "block": 12315876,
+    "gasUsed": 33295751,
+    "seconds": 9,
+    "genesis": 1796995584,
+    "firstLength": 172800,
+    "length": 86400
+  },
+  "links": {
+    "vault": "https://sepolia.etherscan.io/address/0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027"
+  },
+  "funding": {
+    "wrapped": "303000000",
+    "reserve": {
+      "deposit": 1,
+      "tx": "0xd94fe0b0752f549d7fa7e9a815aff084d9d03fc8af02019b1a6784d2aedfbf2b",
+      "gasUsed": 2063362,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 3.061,
+        "attempts": 1,
+        "tx": "0x162d5da454560e39aab9cd1b700cd05cf1868ccd486f292b70d283766db6a08d",
+        "gasUsed": 484111
+      }
+    },
+    "sponsor": {
+      "season": 0,
+      "deposit": 2,
+      "tx": "0xa5b80a2cd755ffcbc962e57f006728449231bf24996be451b8f06255dffc976f",
+      "gasUsed": 1751392,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 3.144,
+        "attempts": 1,
+        "tx": "0xa6890a40d1fd07506dc8efcd16d353dd2b1fd28604a64caaf1d08e789420e28a",
+        "gasUsed": 485922
+      }
+    }
+  }
+}

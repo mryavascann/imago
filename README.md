@@ -7,7 +7,7 @@ Runs on Sepolia, Ethereum's test network: test ETH only, no real money.
 
 ![Three frames from the app: an encrypted hunchling, a battle with "Attuned!", a Radiant and a Scarred card sealed "6/6 verified".](docs/three-frames.png)
 
-Live on Sepolia (block 12312127, 2026-12-10): 32 eggs hatched by 27 wallets · 142 battles settled · 20 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 182, web 381. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
+Live on Sepolia (block 12315927, 2026-12-11): 49 eggs hatched by 27 wallets · 172 battles settled · 20 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 216, web 399. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
 
 ## How it plays
 
@@ -19,6 +19,8 @@ Live on Sepolia (block 12312127, 2026-12-10): 32 eggs hatched by 27 wallets · 1
 **What you need:** a browser. Press "Start your first game" and you play as a guest: the browser makes a game key that stays on your device, a little test ETH arrives by itself, and no wallet window opens at any point. The first battle result is on screen about 70 seconds after that click; a whole first game takes about five minutes. Prefer your own wallet? "Connect wallet" works too (tested: MetaMask, with a little Sepolia test ETH from a [faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia)).
 
 **Why it needs encryption:** if the nature were public there would be nothing to guess; if setups were public every defender could be countered; a game server could hide them, but then you would have to trust it. Here the game runs onchain and the checking runs in your browser.
+
+**Ranked · Season 0:** a 48-hour season (daily seasons after it). Entry is one ticket per wallet per season: 3 test cUSDT, an ERC-7984 confidential token on Sepolia, free from the faucet on the Ranked screen. A ticket counts your next five free-play careers. 85% of every ticket goes to the season pool; the team added 100 cUSDT to Season 0, and a reserve held in the contract releases up to 20 into every season that is played. The top half of the ranked tickets get their ticket price back first, then the rest of the pool is shared, weighted towards the top; prizes are paid straight into encrypted balances. Anyone can close a season: the contract reads the scores from the game contract and checks the ranking itself. Contract: [`SeasonVaultV2`](https://sepolia.etherscan.io/address/0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027). A full season already run end to end on Sepolia (trial vault, 5 tickets): [count](https://sepolia.etherscan.io/tx/0x47f7b732d2aa47f6423614653e43ee28bac80edb0fdda58550ce05a8e9560e50) · [finalize](https://sepolia.etherscan.io/tx/0xe0b1a513b82e9f7d251c62a91179fcd3e8f82532d1d8e1a1b8e064b3ca654122) · [payouts](https://sepolia.etherscan.io/tx/0x6400b8127e6cae571c7cfac536597d6bda176dfd5fa05bb473f705f69cf2e23e).
 
 This project is not audited, endorsed or operated by Zama. Use at your own risk. · [License: BSD-3-Clause-Clear](LICENSE) · Updates: https://x.com/play_imago
 
@@ -84,10 +86,10 @@ The FHE public key and CRS are also served from this site for a fast first encry
 
 | Path | What it holds |
 |---|---|
-| [`contracts/`](contracts) | `ImagoGame.sol` (hatch, seeds, matchmaking, battle entry, views) with its linked libraries `CareerLib.sol` (career flow, settlement, evolution, first-game rivals), `ExitLib.sol` (retirement, reveal, publication) and `BattleLib.sol` (the encrypted battle rule and packed layouts); `GameTypes.sol` (shared types and events); `Probe.sol` (round-trip probe used for the first Sepolia measurements). Hardhat tests on the FHEVM mock in `contracts/test/` |
+| [`contracts/`](contracts) | `ImagoGame.sol` (hatch, seeds, matchmaking, battle entry, views) with its linked libraries `CareerLib.sol` (career flow, settlement, evolution, first-game rivals), `ExitLib.sol` (retirement, reveal, publication) and `BattleLib.sol` (the encrypted battle rule and packed layouts); `GameTypes.sol` (shared types and events); `season/SeasonVaultV2.sol` (the ranked season: tickets, pool, ranking check and payouts in a confidential token) with its `Faucet.sol`; `Probe.sol` (round-trip probe used for the first Sepolia measurements). Hardhat tests on the FHEVM mock in `contracts/test/` |
 | [`packages/rules/`](packages/rules) | `@imago/rules`: the deterministic rules engine (battle, private-view encoding, expected range, evolution, career, seeds) used by the tests and the browser. `reference/` is the frozen reference simulation of the battle rule, kept byte for byte ([its README](packages/rules/reference/README.md)) |
-| [`web/`](web) | The game (Vite + React + TypeScript): Nest, Setup, Arena, Card, Watch and How to play; diagnostics at `/dev/diagnostics` |
-| [`tools/`](tools) | `tools/e2e/`: Sepolia scripts for deploys, seeds, first games, verification and measurements. `tools/art/`: `prepare-art.mjs` and `prepare-ui.mjs`, which turn the drawings and UI parts into the web-sized images, and `three-frames.mjs`, which builds the image above from screenshots of the running app |
+| [`web/`](web) | The game (Vite + React + TypeScript): Nest, Setup, Arena, Card, Ranked, Watch and How to play; diagnostics at `/dev/diagnostics` |
+| [`tools/`](tools) | `tools/e2e/`: Sepolia scripts for deploys, seeds, first games, ranked seasons, verification and measurements. `tools/sim/`: the season economy simulation on the rules engine. `tools/art/`: `prepare-art.mjs` and `prepare-ui.mjs`, which turn the drawings and UI parts into the web-sized images, and `three-frames.mjs`, which builds the image above from screenshots of the running app |
 | [`deployments/`](deployments) | Deployed addresses (`sepolia.json`) and ABIs (`abi/`) read by the web app at build time; earlier deployments alongside |
 | [`docs/`](docs) | Confidentiality, measurements (chain and local), browser check, art pipeline, deployment |
 | [`assets/`](assets) | Prepared drawings: the hunchling, eight evolved forms (embermoth, magmaback, thornspring, fungolem, quartzram, geodillo, riptide, shellwhale), four arenas, the drawn UI parts in `ui/`, `manifest.json` |
@@ -117,4 +119,4 @@ Music and jingles are AI-generated originals; sound effects are from Kenney's In
 
 ## Roadmap
 
-**Coming next:** random live matchmaking opens once there are enough players; a weekly ranked lane.
+**Coming next:** random live matchmaking opens once there are enough players.

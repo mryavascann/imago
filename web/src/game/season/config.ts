@@ -3,7 +3,7 @@
 // its "coming next" Ranked gate). DEV builds only: `?season=trial` points the app at the trial instance for this tab
 // (kept in sessionStorage across navigation), `?season=off` forgets it.
 import { deployment } from "virtual:imago-deployment";
-import { seasonConfigFrom, type SeasonConfig } from "./model";
+import { seasonConfigFrom, trialConfig, type SeasonConfig } from "./model";
 import { TRIAL_SEASON } from "./trial";
 
 const OVERRIDE_KEY = "imago:season-override";
@@ -20,4 +20,4 @@ function devOverride(): string | null {
   }
 }
 
-export const SEASON: SeasonConfig | null = seasonConfigFrom(deployment, devOverride(), import.meta.env.DEV ? TRIAL_SEASON : null);
+export const SEASON: SeasonConfig | null = seasonConfigFrom(deployment, devOverride(), import.meta.env.DEV ? trialConfig(TRIAL_SEASON) : null);

@@ -1,0 +1,78 @@
+{
+  "kind": "season2-treasury",
+  "at": "2026-12-11T13:26:44.704Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+  "txs": [
+    {
+      "label": "sponsor(100000000)",
+      "function": "sponsor",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xa5b80a2cd755ffcbc962e57f006728449231bf24996be451b8f06255dffc976f",
+      "block": 12315898,
+      "status": 1,
+      "gasEstimate": 1766455,
+      "gasUsed": 1751392,
+      "effectiveGasPrice": "2281",
+      "costWei": "3994925152",
+      "seconds": 4.501,
+      "at": "2026-12-11T13:26:50.837Z"
+    },
+    {
+      "label": "sponsor confirm(2)",
+      "function": "confirm",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xa6890a40d1fd07506dc8efcd16d353dd2b1fd28604a64caaf1d08e789420e28a",
+      "block": 12315899,
+      "status": 1,
+      "gasEstimate": 536016,
+      "gasUsed": 485922,
+      "effectiveGasPrice": "2564",
+      "costWei": "1245904008",
+      "seconds": 8.606,
+      "at": "2026-12-11T13:27:02.759Z"
+    }
+  ],
+  "treasury": {
+    "wrapped": "303000000",
+    "reserve": {
+      "deposit": 1,
+      "tx": "0xd94fe0b0752f549d7fa7e9a815aff084d9d03fc8af02019b1a6784d2aedfbf2b",
+      "gasUsed": 2063362,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 3.061,
+        "attempts": 1,
+        "tx": "0x162d5da454560e39aab9cd1b700cd05cf1868ccd486f292b70d283766db6a08d",
+        "gasUsed": 484111
+      }
+    },
+    "sponsor": {
+      "season": 0,
+      "deposit": 2,
+      "tx": "0xa5b80a2cd755ffcbc962e57f006728449231bf24996be451b8f06255dffc976f",
+      "gasUsed": 1751392,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 3.144,
+        "attempts": 1,
+        "tx": "0xa6890a40d1fd07506dc8efcd16d353dd2b1fd28604a64caaf1d08e789420e28a",
+        "gasUsed": 485922
+      }
+    }
+  },
+  "reserveNow": "200000000",
+  "seasonInfo": {
+    "start": "1796995584",
+    "end": "1797168384",
+    "confirmed": "0",
+    "pendingTickets": "0",
+    "pool": "120000000",
+    "seed": "20000000",
+    "finalized": "false",
+    "countedTickets": "0",
+    "playedTickets": "0",
+    "ranked": "0",
+    "paidRanks": "0"
+  }
+}

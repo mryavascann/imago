@@ -1,6 +1,8 @@
-// Ranked seasons, pure logic (contracts/contracts/season/SeasonVault.sol is the reference for every rule here):
-// the season clock, the ranking key, the prize split, the ticket's price split, amounts of the 6-decimal test token,
-// the guided ticket flow as a state machine, and the configuration gate (no vault configured: no season anywhere).
+// Ranked seasons, pure logic (contracts/contracts/season/SeasonVaultV2.sol is the reference for every rule here):
+// the configuration gate, the season clock, the season's stage (open / ended / counting / finalized), the player's
+// ticket state, the live standings in the vault's ranking order, the finalize order from the stored keys, the prize
+// table grouped into rank ranges, the 6-decimal test token, the guided ticket flow, the closing plan and the
+// front-end lock of careers that count for a ticket still waiting to be counted.
 
 export type Hex = `0x${string}`;
 
@@ -25,11 +27,17 @@ export function seasonConfigFrom(dep: SeasonFields | null | undefined, override:
   return { vault: seasonVault, faucet: seasonFaucet, token: seasonToken, deployBlock: seasonDeployBlock, trial: false };
 }
 
+/** The dev-only trial instance (trial.ts), or null while its vault or deploy block is not filled in. */
+export function trialConfig(t: { vault: string; faucet: string; token: string; deployBlock: number }): Omit<SeasonConfig, "trial"> | null {
+  if (!isAddress(t.vault) || !isAddress(t.faucet) || !isAddress(t.token) || !(t.deployBlock > 0)) return null;
+  return { vault: t.vault, faucet: t.faucet, token: t.token, deployBlock: t.deployBlock };
+}
+
 // ---- clock --------------------------------------------------------------------------------------------------------
 
 export type SeasonClock = { genesis: number; firstLength: number; length: number };
 
-/** SeasonVault.seasonAt: the season open at unix time `t` (`open` false before genesis). */
+/** SeasonVaultV2.seasonAt: the season open at unix time `t` (`open` false before genesis). */
 export function seasonAt(t: number, c: SeasonClock): { open: boolean; season: number } {
   if (t < c.genesis) return { open: false, season: 0 };
   const firstEnd = c.genesis + c.firstLength;
@@ -37,7 +45,7 @@ export function seasonAt(t: number, c: SeasonClock): { open: boolean; season: nu
   return { open: true, season: 1 + Math.floor((t - firstEnd) / c.length) };
 }
 
-/** SeasonVault.seasonWindow. */
+/** SeasonVaultV2.seasonWindow. */
 export function seasonWindow(season: number, c: SeasonClock): { start: number; end: number } {
   const firstEnd = c.genesis + c.firstLength;
   if (season === 0) return { start: c.genesis, end: firstEnd };
@@ -47,45 +55,190 @@ export function seasonWindow(season: number, c: SeasonClock): { start: number; e
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** Time left in a season, short; "ended, waiting to be closed" once over. */
+/** Time left in a season, short; "ended" once over. */
 export function countdownText(secondsLeft: number): string {
   const s = Math.floor(secondsLeft);
-  if (s <= 0) return "ended, waiting to be closed";
+  if (s <= 0) return "ended";
   if (s < 60) return `${s} s left`;
   if (s < 3600) return `${Math.floor(s / 60)} min ${pad2(s % 60)} s left`;
   if (s < 86_400) return `${Math.floor(s / 3600)} h ${pad2(Math.floor((s % 3600) / 60))} min left`;
   return `${Math.floor(s / 86_400)} d ${Math.floor((s % 86_400) / 3600)} h left`;
 }
 
-// ---- ranking and prizes -------------------------------------------------------------------------------------------
+/** The last ten minutes of a season. */
+export const LAST_CALL_SECONDS = 600;
 
-export type StandingRow = { wallet: string; scoreX2: number; radiant: number; scarred: number; order: number; counted: number[] };
-
-/** The vault's order (closeSeason / _key): score descending, then more Radiant, then fewer Scarred, then the earlier ticket. */
-export function compareStandings(a: StandingRow, b: StandingRow): number {
-  return b.scoreX2 - a.scoreX2 || b.radiant - a.radiant || a.scarred - b.scarred || a.order - b.order;
+/** The warning of the last ten minutes (whole minutes, as the countdown shows them), or null outside them. */
+export function lastCallText(secondsLeft: number): string | null {
+  const s = Math.floor(secondsLeft);
+  if (s <= 0 || s > LAST_CALL_SECONDS) return null;
+  const when = s < 60 ? "under a minute" : `${Math.floor(s / 60)} min`;
+  return `Season ends in ${when}: battles after that do not count`;
 }
 
-export function rankStandings<T extends StandingRow>(rows: readonly T[]): T[] {
-  return [...rows].sort(compareStandings);
+// ---- the season's stage ---------------------------------------------------------------------------------------------
+
+/** SeasonVaultV2 PHASE_* constants. */
+export const PHASE = { upcoming: 0, open: 1, ended: 2, counting: 3, finalized: 4 } as const;
+
+export type SeasonStage =
+  | { kind: "upcoming" }
+  | { kind: "open" }
+  /** Ended, nothing counted yet (`total` confirmed tickets). */
+  | { kind: "ended"; done: 0; total: number; pendingTickets: number }
+  /** Counting: `done` of `total` confirmed tickets counted. */
+  | { kind: "counting"; done: number; total: number; pendingTickets: number }
+  /** Finalized: `done` of `total` paid ranks paid. */
+  | { kind: "finalized"; done: number; total: number; allPaid: boolean };
+
+/** The season's stage from the vault's `phase(season)` and its pending tickets (`seasonInfo`). */
+export function seasonStage(phase: { p: number; done: number; total: number }, pendingTickets: number): SeasonStage {
+  switch (phase.p) {
+    case PHASE.upcoming:
+      return { kind: "upcoming" };
+    case PHASE.open:
+      return { kind: "open" };
+    case PHASE.ended:
+      return { kind: "ended", done: 0, total: phase.total, pendingTickets };
+    case PHASE.counting:
+      return { kind: "counting", done: phase.done, total: phase.total, pendingTickets };
+    default:
+      return { kind: "finalized", done: phase.done, total: phase.total, allPaid: phase.done >= phase.total };
+  }
 }
 
-export const BPS = 10_000n;
-const SPLITS: Record<number, bigint[]> = { 1: [10_000n], 2: [6_500n, 3_500n] };
-const TOP3 = [5_000n, 3_000n, 2_000n];
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** closeSeason's prizes for `tickets` tickets: 1 → 100%; 2 → 65/35; 3 or more → 50/30/20 to the top three; rounded down. */
-export function prizeSplit(pool: bigint, tickets: number): bigint[] {
-  if (tickets <= 0) return [];
-  const bps = SPLITS[tickets] ?? TOP3;
-  return bps.map((b) => (pool * b) / BPS);
+/** One short line for the stage of an ended season. */
+export function stageText(s: SeasonStage): string {
+  switch (s.kind) {
+    case "upcoming":
+      return "Not open yet.";
+    case "open":
+      return "Open.";
+    case "ended":
+      return s.total === 0 && s.pendingTickets === 0 ? "Ended with no ticket." : "Ended: waiting to be counted.";
+    case "counting":
+      return `Counting: ${s.done} of ${plural(s.total, "ticket")}.`;
+    case "finalized":
+      return s.total === 0 ? "Closed: no ranked ticket, the pool went on." : s.allPaid ? "Closed: every prize paid." : `Closed: ${s.done} of ${s.total} prizes paid.`;
+  }
 }
 
-/** A confirmed ticket's price: 85% to its season's pool, 10% to the treasury, 5% to the next season's pool. */
-export function ticketShares(price: bigint): { pool: bigint; treasury: bigint; next: bigint } {
-  const pool = (price * 8_500n) / BPS;
-  const treasury = (price * 1_000n) / BPS;
-  return { pool, treasury, next: price - pool - treasury };
+// ---- the player's ticket ----------------------------------------------------------------------------------------------
+
+/** SeasonVaultV2.Ticket (state 0 None, 1 Pending, 2 Confirmed). */
+export type TicketView = { state: number; order: number; startIndex: number; depositId: number; counted: boolean; played: boolean; rank: number; paid: Hex; key: bigint };
+
+export type MyTicket =
+  | { kind: "none" }
+  | { kind: "pending" }
+  /** Confirmed, not counted yet. */
+  | { kind: "confirmed" }
+  /** Counted, the season not finalized yet (`played` false: it will not be ranked). */
+  | { kind: "counted"; played: boolean }
+  /** Finalized and ranked ("placed"): `prize` fixed (0 below the paid ranks), `paid` once `pay` reached its rank. */
+  | { kind: "placed"; rank: number; prize: bigint; paid: boolean }
+  /** Finalized and not ranked (no counted career fought). */
+  | { kind: "unranked" };
+
+export function myTicketState(t: TicketView, season: { finalized: boolean; paidRanks: number }, prize: bigint): MyTicket {
+  if (t.state === 1) return { kind: "pending" };
+  if (t.state !== 2) return { kind: "none" };
+  if (season.finalized) return t.rank > 0 ? { kind: "placed", rank: t.rank, prize, paid: t.rank <= season.paidRanks } : { kind: "unranked" };
+  if (t.counted) return { kind: "counted", played: t.played };
+  return { kind: "confirmed" };
+}
+
+/** One line about the player's ticket in an ENDED season (null without a ticket). */
+export function myTicketText(season: number, t: MyTicket, unit: string): string | null {
+  const s = `Season ${season}:`;
+  switch (t.kind) {
+    case "none":
+      return null;
+    case "pending":
+      return `${s} your ticket waits for the proof of its payment.`;
+    case "confirmed":
+      return `${s} your ticket is not counted yet.`;
+    case "counted":
+      return t.played ? `${s} your score is locked in.` : `${s} none of your counted careers fought, so your ticket is not ranked.`;
+    case "unranked":
+      return `${s} not ranked (none of your counted careers fought).`;
+    case "placed":
+      if (t.prize === 0n) return `${s} rank ${t.rank}, no prize.`;
+      return `${s} rank ${t.rank}, ${formatToken(t.prize)} ${unit}, ${t.paid ? "paid" : "waiting to be paid"}.`;
+  }
+}
+
+// ---- ranking ------------------------------------------------------------------------------------------------------
+
+/** A confirmed ticket with its live standing (the vault's `standing`) and its ticket order. */
+export type StandingRow = {
+  wallet: string;
+  scoreX2: number;
+  radiant: number;
+  scarred: number;
+  order: number;
+  creatures: number[];
+  played: boolean;
+  unsettled: number;
+};
+
+const U32 = (1n << 32n) - 1n;
+
+/** SeasonVaultV2._key: bigger is better (score, then more Radiant, then fewer Scarred, then the earlier ticket). */
+export function rankKey(scoreX2: number | bigint, radiant: number, scarred: number, order: number): bigint {
+  return ((BigInt(scoreX2) + (1n << 40n)) << 96n) | (BigInt(radiant) << 64n) | ((U32 - BigInt(scarred)) << 32n) | (U32 - BigInt(order));
+}
+
+const desc = (a: bigint, b: bigint) => (a > b ? -1 : a < b ? 1 : 0);
+
+export type RankedRow<T> = T & { rank: number | null };
+
+/**
+ * The live standings: played tickets in the vault's order (its key, descending) with ranks 1, 2, …; then the tickets
+ * none of whose counted careers has fought yet (rank null: "not ranked yet"), in ticket order.
+ */
+export function rankStandings<T extends StandingRow>(rows: readonly T[]): RankedRow<T>[] {
+  const played = rows.filter((r) => r.played).sort((a, b) => desc(rankKey(a.scoreX2, a.radiant, a.scarred, a.order), rankKey(b.scoreX2, b.radiant, b.scarred, b.order)));
+  const rest = rows.filter((r) => !r.played).sort((a, b) => a.order - b.order);
+  return [...played.map((r, i) => ({ ...r, rank: i + 1 })), ...rest.map((r) => ({ ...r, rank: null }))];
+}
+
+/**
+ * The `ranked` argument of `finalize`: exactly the counted tickets that played, by their STORED key (`ticketOf.key`,
+ * written by `count`), descending. Throws if a ticket is not counted yet (finalize would refuse it).
+ */
+export function finalizeOrder(tickets: readonly { wallet: string; counted: boolean; played: boolean; key: bigint }[]): string[] {
+  const missing = tickets.find((t) => !t.counted);
+  if (missing) throw new Error(`The ticket of ${missing.wallet} is not counted yet.`);
+  return tickets
+    .filter((t) => t.played)
+    .sort((a, b) => desc(a.key, b.key))
+    .map((t) => t.wallet);
+}
+
+// ---- prizes -------------------------------------------------------------------------------------------------------
+
+export type PrizeGroup = { from: number; to: number; label: string; amount: bigint };
+
+/** The prize list (rank 1 first) grouped into rank ranges with equal prizes: "1", "2", "3", "4–5", "6–10", … */
+export function prizeGroups(prizes: readonly bigint[]): PrizeGroup[] {
+  const out: PrizeGroup[] = [];
+  prizes.forEach((amount, i) => {
+    const rank = i + 1;
+    const last = out[out.length - 1];
+    if (last && last.amount === amount) last.to = rank;
+    else out.push({ from: rank, to: rank, label: "", amount });
+  });
+  for (const g of out) g.label = g.from === g.to ? String(g.from) : `${g.from}–${g.to}`;
+  return out;
+}
+
+/** The prize of a live rank in the current projection (0 below the paid ranks; null while not ranked). */
+export function prizeNow(prizes: readonly bigint[], rank: number | null): bigint | null {
+  if (rank === null || rank < 1) return null;
+  return prizes[rank - 1] ?? 0n;
 }
 
 // ---- amounts ------------------------------------------------------------------------------------------------------
@@ -143,3 +296,97 @@ export function ticketFlowStep(s: TicketFlow, e: TicketEvent): TicketFlow {
       return s.step === "confirming" ? { ...s, step: s.paidValue ? "confirmed" : "rejected" } : s;
   }
 }
+
+// ---- closing --------------------------------------------------------------------------------------------------------
+
+/** Wallets per `count` call and ranks per `pay` call. */
+export const COUNT_PAGE = 20;
+export const PAY_PAGE = 8;
+
+export type CloseStep = "confirm" | "count" | "finalize" | "pay";
+
+export type CloseInput = {
+  /** The season has ended by the chain's clock. */
+  ended: boolean;
+  /** The season before it is finalized (or this is season 0). */
+  previousFinalized: boolean;
+  finalized: boolean;
+  /** Unresolved deposits of the season (`pendingDeposits`). */
+  pendingDeposits: number;
+  /** Confirmed tickets not counted yet. */
+  uncounted: number;
+  paidRanks: number;
+  /** Paid ranks k (`phase().total` once finalized). */
+  payable: number;
+};
+
+/**
+ * What closing the season still needs, in order (empty: nothing left). Pending deposits and counting are allowed
+ * before the season before it is finalized; finalize is not, so then the list stops before it ("blocked").
+ */
+export function closePlan(c: CloseInput): { steps: CloseStep[]; blocked: "not-ended" | "previous-open" | null } {
+  if (c.finalized) return { steps: c.paidRanks < c.payable ? ["pay"] : [], blocked: null };
+  if (!c.ended) return { steps: [], blocked: "not-ended" };
+  const steps: CloseStep[] = [];
+  if (c.pendingDeposits > 0) steps.push("confirm");
+  if (c.uncounted > 0) steps.push("count");
+  if (!c.previousFinalized) return { steps, blocked: "previous-open" };
+  steps.push("finalize", "pay");
+  return { steps, blocked: null };
+}
+
+/**
+ * The season the "Close season N" control works on: the oldest closed season with prizes still to pay
+ * (`closed`: closed seasons that had tickets, with paid ranks of payable), else the vault's `nextToClose()` (the
+ * earliest ended season with a ticket that is not closed yet; null when none). Empty seasons are never offered:
+ * the vault skips them.
+ */
+export function pickSeasonToClose(closed: readonly { season: number; paidRanks: number; payable: number }[], nextToClose: number | null): number | null {
+  const unpaid = closed.filter((c) => c.paidRanks < c.payable).sort((x, y) => x.season - y.season)[0];
+  return unpaid ? unpaid.season : nextToClose;
+}
+
+/** The latest closed season that had a ticket (for the "last finished season" panel), or null: skipped seasons never count. */
+export function lastFinishedSeason(closed: readonly { season: number; confirmed: number; finalized: boolean }[]): number | null {
+  const real = closed.filter((c) => c.finalized && c.confirmed > 0).map((c) => c.season);
+  return real.length ? Math.max(...real) : null;
+}
+
+/**
+ * What a season's pool holds besides its tickets, in words (null when nothing). Open season: the projected reserve
+ * seed goes to it only if a ticket ranks; the carry comes from the empty seasons just before it. Closed season: the
+ * seed it took (the carry is not shown by the vault once closed).
+ */
+export function poolNote(p: { seed: bigint; carry: bigint; closed: boolean }): string | null {
+  const parts: string[] = [];
+  if (p.seed > 0n) parts.push(`${formatToken(p.seed)} from the reserve${p.closed ? "" : " if a ticket ranks"}`);
+  if (!p.closed && p.carry > 0n) parts.push(`${formatToken(p.carry)} carried over`);
+  return parts.length ? `with ${parts.join(" and ")}` : null;
+}
+
+/**
+ * The ended seasons where the player's own uncounted ticket may be (newest first): those not closed yet
+ * (from `next`, the vault's nextToFinalize, up to the open season `current`), at most `lookBack` of them.
+ */
+export function ownLookBack(current: number, next: number, lookBack: number): number[] {
+  const out: number[] = [];
+  for (let s = current - 1; s >= Math.max(next, current - lookBack, 0); s--) out.push(s);
+  return out;
+}
+
+// ---- the front-end lock --------------------------------------------------------------------------------------------
+
+/**
+ * A career that counts for the player's ticket in an ENDED season that is not counted yet: its Battle action waits
+ * for the count (a battle now would be late play and could only lower the ticket).
+ */
+export function countLock(creatureId: number, s: { ended: boolean; ticket: Pick<TicketView, "state" | "counted">; creatures: readonly number[] }): boolean {
+  return s.ended && s.ticket.state === 2 && !s.ticket.counted && s.creatures.includes(creatureId);
+}
+
+/** Whether a confirmed or pending ticket in the OPEN season counts this career (for the last-ten-minutes warning). */
+export function countsInOpenSeason(creatureId: number, s: { ticket: Pick<TicketView, "state">; creatures: readonly number[] }): boolean {
+  return s.ticket.state !== 0 && s.creatures.includes(creatureId);
+}
+
+export const lockText = (season: number) => `Season ${season} is being counted: one moment, or count it now`;
