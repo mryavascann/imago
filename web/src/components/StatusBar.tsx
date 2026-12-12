@@ -92,7 +92,8 @@ function StepsStrip({
   const { total, pieces, xs } = stripLayout(width, centres, sockets.length);
   const pct = (v: number) => `${(v / total) * 100}%`;
   return (
-    <ol className="steps-strip" style={{ aspectRatio: `${total} / ${height}`, maxWidth: `min(440px, ${Math.round((STRIP_MAX_HEIGHT * total) / height)}px)` }}>
+    // --ratio: a smaller panel (the phone's warm-up) caps the strip's height through its width (warmup.css)
+    <ol className="steps-strip" style={{ aspectRatio: `${total} / ${height}`, maxWidth: `min(440px, ${Math.round((STRIP_MAX_HEIGHT * total) / height)}px)`, "--ratio": (total / height).toFixed(4) } as CSSProperties}>
       {pieces.map((p, k) => {
         const w = p.to - p.from;
         // one drawing pixel of overlap hides the seam between two pieces

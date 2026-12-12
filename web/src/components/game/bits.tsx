@@ -72,7 +72,7 @@ export function Waiting({ text, since, reading = false }: { text: string; since?
       <span className="pulse" aria-hidden="true" />
       <span className="waiting-text">
         {reading && catchingUp ? "Waiting for the chain to catch up with your last transaction…" : text}
-        {since !== undefined && secs > 0 && <span className="muted"> · {secs} s</span>}
+        {since !== undefined && secs > 0 && <span className="muted"> · {secs}{"\u00a0"}s</span>}
       </span>
     </p>
   );

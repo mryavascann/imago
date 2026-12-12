@@ -203,6 +203,22 @@ export async function topUpIfLow(need: bigint, baseFee: bigint, d: TopUpDeps): P
 export const CHOICE_GUEST = "Guest: no wallet windows; the key stays in this browser.";
 export const CHOICE_WALLET = "Your wallet: the creature belongs to your wallet, and your wallet confirms each move.";
 
+/** "Connect wallet" in a browser without any wallet: a desktop's sentence. */
+export const NO_WALLET_DESKTOP =
+  "No wallet found in this browser. On a phone, open this page in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet).";
+
+/**
+ * The same on a phone (a browser like Chrome on Android has no wallet extension): where to open the site instead, and
+ * the guest way when guest play is open (its button stands right beside the sentence). `host`: the site's own address.
+ */
+export function noWalletWords({ phone, host, guest }: { phone: boolean; host: string; guest: boolean }): string {
+  if (!phone) return NO_WALLET_DESKTOP;
+  return `No wallet app here. Open ${host} in your wallet app's own browser (MetaMask, Phantom)${guest ? ", or play as a guest" : ""}.`;
+}
+
+/** The one quiet line on narrow touch screens: the game is made for a desktop browser. */
+export const DESKTOP_NOTE = "Best on a desktop browser. On a phone, play as a guest.";
+
 /**
  * The words of the places that ask a real wallet to confirm. A real wallet reads today's text unchanged; a guest's
  * wallet signs at once in the browser, so it reads what is happening instead.

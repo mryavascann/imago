@@ -1,7 +1,7 @@
 // Guest play: the gas endpoint's answers, the start flow (gate -> key -> gas -> funded) and the words a guest reads
 // where a real wallet would be asked to confirm.
 import { describe, expect, it, vi } from "vitest";
-import { CHOICE_GUEST, CHOICE_WALLET, GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT, TOP_UP_GAP_MS, askDrip, dripAmount, gateRetryDelay, isLow, readGate, runGuestStart, topUpIfLow, walletWords, type Drip, type Gate } from "./guestFlow";
+import { CHOICE_GUEST, CHOICE_WALLET, DESKTOP_NOTE, GUEST_CLOSED_TEXT, NO_WALLET_DESKTOP, noWalletWords, GUEST_FUNDING_TEXT, TOP_UP_GAP_MS, askDrip, dripAmount, gateRetryDelay, isLow, readGate, runGuestStart, topUpIfLow, walletWords, type Drip, type Gate } from "./guestFlow";
 
 describe("topping a low guest up (GuestGasV2)", () => {
   const MIN = 300_000_000_000_000n;
@@ -267,5 +267,22 @@ describe("words: a real wallet reads today's text, a guest is never asked to con
   it("the guest sentences are plain", () => {
     expect(GUEST_CLOSED_TEXT).toBe("Guest play is closed right now. Connect a wallet to play.");
     expect(GUEST_FUNDING_TEXT).toBe("Playing as a guest: no wallet needed. Getting a little test ETH…");
+  });
+});
+
+describe("no wallet in this browser", () => {
+  it("a desktop keeps its sentence", () => {
+    expect(noWalletWords({ phone: false, host: "playimago.xyz", guest: true })).toBe(NO_WALLET_DESKTOP);
+    expect(NO_WALLET_DESKTOP).toBe("No wallet found in this browser. On a phone, open this page in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet).");
+  });
+  it("a phone is told where to open the site, and the guest way when it is open", () => {
+    expect(noWalletWords({ phone: true, host: "playimago.xyz", guest: true })).toBe("No wallet app here. Open playimago.xyz in your wallet app's own browser (MetaMask, Phantom), or play as a guest.");
+    expect(noWalletWords({ phone: true, host: "playimago.xyz", guest: false })).toBe("No wallet app here. Open playimago.xyz in your wallet app's own browser (MetaMask, Phantom).");
+  });
+  it("the phone sentence stays short: two lines of a narrow menu", () => {
+    expect(noWalletWords({ phone: true, host: "playimago.xyz", guest: true }).length).toBeLessThanOrEqual(120);
+  });
+  it("the desktop note is one short line", () => {
+    expect(DESKTOP_NOTE).toBe("Best on a desktop browser. On a phone, play as a guest.");
   });
 });

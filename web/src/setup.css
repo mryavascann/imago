@@ -305,6 +305,9 @@
   .sg-action-text { font-size: 0.76rem; }
   .sg-seal { width: 100%; min-height: 46px; }
   .sg-drawer { border-radius: 0; }
+  /* a failed attempt (its steps, the reason, "Try again") never takes the whole screen: the bar scrolls in at most
+     half of it, "Seal and battle" first, so the board and the way on both stay in view */
+  .sg-action { max-height: 50cqh; overflow-y: auto; overscroll-behavior: contain; }
 }
 /* a short phone (360 x 640): the creature's line breaks between its parts instead of being cut, and the "?" clears the
    first stat row's "+" */
@@ -327,4 +330,9 @@
   .sg-read { gap: 0; padding-top: 3px; }
   .sg-action { padding-block: 0.1rem; }
   .sg-board-head .sg-help-btn { top: 1px; width: 30px; height: 30px; min-height: 30px; font-size: 1.05rem; }
+}
+/* Android Chrome with its bars (about 360 x 550 of scene): the stage gives up height before the board does, so the
+   four rails, the focus picker (lesson 2 points at it) and the expected hit stay in view; the versus card turns flat */
+@container scene (max-width: 700px) and (max-height: 600px) {
+  .playing .sg-side > :first-child { min-height: 118px; }
 }

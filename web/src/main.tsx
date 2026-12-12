@@ -81,6 +81,10 @@ window.addEventListener("vite:preloadError", (e) => {
   window.location.reload();
 });
 
+// The running text's two weights are asked for at once (the page's first paint would only ask once text needs them), so
+// a slow or held font download shows the fallback for as short a time as possible (styles.css "Fredoka Fallback").
+for (const w of [400, 600]) void document.fonts?.load(`${w} 1em Fredoka`).catch(() => undefined);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <RouterProvider router={router} />

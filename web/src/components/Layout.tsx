@@ -11,7 +11,8 @@ import { sceneFor, type Scene } from "../game/model/scene";
 import { useStore } from "../lib/store";
 import { connect, disconnect, isGuest, isSepolia, switchToSepolia, walletStore } from "../wallet/wallet";
 import { guestBusy, guestEntryOpen, guestStore, startGuest, useGuestGate } from "../wallet/guest";
-import { CHOICE_GUEST, CHOICE_WALLET } from "../wallet/guestFlow";
+import { CHOICE_GUEST, CHOICE_WALLET, noWalletWords } from "../wallet/guestFlow";
+import { useTouchScreen } from "./game/touch";
 import { GuestClosed, GuestWaiting } from "./game/GuestChoice";
 import { DrawnIcon, DrawnPart } from "./game/drawn";
 import { motionToggle, setReducedMotion, usePrefersReducedMotion, useSystemReducedMotion } from "./game/motion";
@@ -237,6 +238,8 @@ const guestShort = (a: string) => `${a.slice(0, 4)}…${a.slice(-2)}`;
 export function WalletButton() {
   const w = useStore(walletStore);
   const gate = useGuestGate();
+  // a phone's browser has no wallet extension: the menu says where to open the site instead (desktop: unchanged)
+  const touch = useTouchScreen();
   const [open, setOpen] = useState(false);
   usePanelSound(open);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -294,7 +297,7 @@ export function WalletButton() {
         </span>
       </button>
       {open && (
-        <div className="menu panel slim pop-in" role="menu">
+        <div className={`menu panel slim pop-in ${touch && w.wallets.length === 0 ? "no-wallet" : ""}`} role="menu">
           {guestEntryOpen(gate) && (
             <button
               className="menu-item guest-item"
@@ -306,13 +309,13 @@ export function WalletButton() {
               Play as guest
             </button>
           )}
-          {guestEntryOpen(gate) && (
+          {guestEntryOpen(gate) && !(touch && w.wallets.length === 0) && (
             <p className="small muted menu-why">
               <span>{CHOICE_GUEST}</span> <span>{CHOICE_WALLET}</span>
             </p>
           )}
           {w.wallets.length === 0 && (
-            <p className="muted">No wallet found in this browser. On a phone, open this page in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet).</p>
+            <p className="muted no-wallet-line">{noWalletWords({ phone: touch, host: window.location.host, guest: guestEntryOpen(gate) })}</p>
           )}
           {w.wallets.map((wallet) => (
             <button

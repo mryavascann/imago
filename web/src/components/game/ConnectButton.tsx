@@ -5,9 +5,15 @@ import { useState } from "react";
 import { useStore } from "../../lib/store";
 import { usePanelSound } from "../../sound";
 import { connect, walletStore } from "../../wallet/wallet";
+import { noWalletWords } from "../../wallet/guestFlow";
+import { useTouchScreen } from "./touch";
 
-export function ConnectButton({ label, className = "", onChoose }: { label: string; className?: string; onChoose?: () => void }) {
+const NO_WALLET_LIST = "No wallet found in this browser. On a phone, open this page in your wallet app's browser.";
+
+/** `onGuest`: guest play is open here; a phone without a wallet offers it right beside the sentence. */
+export function ConnectButton({ label, className = "", onChoose, onGuest }: { label: string; className?: string; onChoose?: () => void; onGuest?: () => void }) {
   const w = useStore(walletStore);
+  const touch = useTouchScreen();
   const [choose, setChoose] = useState(false);
   usePanelSound(choose);
   const go = (i: number) => {
@@ -23,9 +29,25 @@ export function ConnectButton({ label, className = "", onChoose }: { label: stri
         {w.connecting ? "Connecting…" : label}
       </button>
       {choose && (
-        <span className="connect-list panel slim pop-in" role="menu">
-          {w.wallets.length === 0 ? (
-            <span className="muted small">No wallet found in this browser. On a phone, open this page in your wallet app's browser.</span>
+        <span className={`connect-list panel slim pop-in ${touch && w.wallets.length === 0 ? "no-wallet" : ""}`} role="menu">
+          {w.wallets.length === 0 && touch ? (
+            <>
+              <span className="muted small">{noWalletWords({ phone: true, host: window.location.host, guest: !!onGuest })}</span>
+              {onGuest && (
+                <button
+                  className="menu-item guest-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setChoose(false);
+                    onGuest();
+                  }}
+                >
+                  Play as guest
+                </button>
+              )}
+            </>
+          ) : w.wallets.length === 0 ? (
+            <span className="muted small">{NO_WALLET_LIST}</span>
           ) : (
             w.wallets.map((wallet, i) => (
               <button key={wallet.info.uuid} className="menu-item" role="menuitem" onClick={() => go(i)}>

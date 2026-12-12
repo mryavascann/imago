@@ -38,15 +38,17 @@
 
 @media (orientation: portrait) and (max-width: 900px) {
   /* out of the flow, so the stage stands exactly where the playback's stage will stand (no jump at the start); it sits
-     in the stage holder, fully under the square stage: the room there is half of what the centred square leaves
-     ((100cqh - 52px margin - the square) / 2; 50% is half the square), less a small gap above and below */
-  .warm-panel { left: 0.5rem; right: 0.5rem; top: calc(100% + 0.3rem); bottom: auto; width: auto; min-width: 0; max-height: calc((100cqh - 52px) / 2 - 50% - 0.6rem); padding: 0.1rem 0.6rem 0.3rem; }
+     in the stage holder, centred in the room under the stage (shell.css: the stage leaves --under for it), less a
+     small gap above and below */
+  .warm-panel { --room: calc(100cqh - var(--top) - var(--sh)); left: 0.5rem; right: 0.5rem; top: calc(100% + var(--room) / 2); bottom: auto; translate: 0 -50%; width: auto; min-width: 0; max-height: calc(var(--room) - 0.6rem); padding: 0.1rem 0.6rem 0.3rem; }
   .warmup .stage-holder > .warm-panel.panel { margin: 0; }
   .warm-panel h2 { display: none; }
   .warm-panel .statusbar-head { display: none; }
-  .warm-panel .waiting { font-size: 0.74rem; line-height: 1.25; }
-  /* the player has to read or press something: no strip, and the panel grows up over the stage from the same foot */
-  .warm-panel.needs-you { top: auto; bottom: calc(50% - 50cqh + 26px + 0.3rem); max-height: calc(50cqh - 26px - 0.6rem); padding-bottom: 0.6rem; }
+  .warm-panel .waiting { font-size: 0.78rem; line-height: 1.25; }
+  /* the strip at most 44 px tall (its width follows its drawing's ratio), so its labels, times and the line fit */
+  .warm-panel .steps-strip { width: min(calc(100% - 2 * var(--side)), calc(44px * var(--ratio, 6))); margin-top: 0.3rem; }
+  /* the player has to read or press something: no strip, and the panel grows up over the stage from the scene's foot */
+  .warm-panel.needs-you { top: auto; translate: none; bottom: calc(0.3rem - var(--room)); max-height: calc(100cqh - 60px - 0.6rem); padding-bottom: 0.6rem; }
   .warm-panel.needs-you .statusbar { display: none; }
   .warm-panel.needs-you .waiting { font-size: 0.86rem; }
 }

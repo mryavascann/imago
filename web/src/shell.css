@@ -350,6 +350,13 @@ a.to-watch { text-decoration: underline; text-underline-offset: 2px; }
 .setup-notes > summary { color: var(--on-table); }
 .past-list { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.35rem; }
 .past-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.7rem; align-items: center; margin: 0; }
+/* a phone: the name keeps the row's width (it broke word by word beside the stamp and the button); the stamp goes under it */
+@media (max-width: 520px) {
+  .past-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.1rem 0.5rem; }
+  .past-row .hall-stamp { grid-column: 2; grid-row: 2; width: 72px; }
+  .past-row > .button { grid-column: 3; grid-row: 1 / span 2; }
+  .past-row > :first-child { grid-row: 1 / span 2; }
+}
 
 /* ---- armed line on the setup ---- */
 .armed-line { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.4rem 0; padding: 0.35rem 0.6rem; border-radius: 12px; background: #fff3d1; color: var(--ink); border: 2px solid #f0a23a; }
@@ -421,24 +428,48 @@ a.to-watch { text-decoration: underline; text-underline-offset: 2px; }
 /* portrait phones: the stage on top, the result and the controls below it */
 @media (orientation: portrait) and (max-width: 900px) {
   .battle-scene.is-stage { display: flex; flex-direction: column; }
-  .scene-mode.stage-card { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; justify-content: center; }
-  .scene-mode.stage-card.is-done { justify-content: flex-start; }
-  .scene-mode .stage-holder { position: relative; inset: auto; flex: none; margin-top: 52px; }
-  /* a square stage so a phone held upright is not two empty bands around a strip: the 16:9 action (st-cam) sits
-     35cqw down; the arena behind it covers the whole square, its ground row (80%) where the fighters stand */
-  .scene-mode .st-wrap { position: relative; height: auto; aspect-ratio: 1; }
-  .scene-mode .stage-holder { width: min(100%, calc(100cqh - 170px)); margin-inline: auto; }
-  /* the result panel takes the room under a smaller square once the battle is over */
-  .scene-mode.is-done .stage-holder { width: min(100%, calc(100cqh - 350px)); margin-top: 8px; }
-  .scene-mode .st-cam { top: 35cqw; bottom: auto; height: 56.25cqw; }
-  .scene-mode .st-arena { top: -37cqw; height: 104cqw; }
-  .scene-mode .stage-skip { top: auto; bottom: -52px; right: 50%; translate: 50% 0; }
+  /* the card draws no frame here: its drawn panel (the skin's border-image, which fills its middle) covered the whole
+     scene and showed as an empty cream band over the stage wherever the stage did not cover it. The table shows
+     around the stage instead. The border-image is named again here on purpose: the production build's CSS minifier
+     dropped it from the general rule above (it cannot see the skin's own style element, which comes later). */
+  .scene-mode.stage-card, .skin .stage-card.scene-mode { display: flex; flex-direction: column; overflow: hidden; background: none; box-shadow: none; }
+  .skin .battle-scene .stage-card.scene-mode { border-image-source: none; border-width: 0; }
+  .scene-mode.stage-card.is-done { overflow-y: auto; }
+  /* the stage: the full width, right under the title bar (--top), as tall as the room the words under it (--under)
+     leave: from the 16:9 action itself (56.25cqw) to a little more than a square. Its top is cropped first (sky), so
+     the 16:9 action (st-cam) keeps its place on the ground; the arena behind it covers the whole stage, its ground row
+     where the fighters stand. The warm-up and the playback share it, so the battle starts on the spot. */
+  .scene-mode.stage-card { --top: 52px; --under: 176px; --sh: clamp(56.25cqw, 100cqh - var(--top) - var(--under), 120cqw); }
+  .scene-mode .stage-holder { position: relative; inset: auto; flex: none; width: 100%; margin: var(--top) 0 0; }
+  .scene-mode .st-wrap { position: relative; height: var(--sh); aspect-ratio: auto; }
+  .scene-mode .st-cam { top: max(0px, var(--sh) - 65cqw); bottom: auto; height: 56.25cqw; }
+  .scene-mode .st-arena { --ah: max(104cqw, var(--sh) + 4cqw); top: calc(67cqw - var(--ah)); height: var(--ah); }
+  /* the result panel takes the room under a lower stage once the battle is over */
+  .scene-mode.stage-card.is-done { --top: 8px; --under: 330px; }
+  /* centred by its margins, not a translate: a pressed button drops its translate, and the half-width jump took Skip
+     from under the finger before the tap ended (no click) */
+  .scene-mode .stage-skip { top: calc(100% + (100cqh - var(--top) - var(--sh) - 42px) / 2); bottom: auto; left: 0; right: 0; width: max-content; margin-inline: auto; translate: none; }
   .scene-mode .result-panel { position: relative; left: auto; bottom: auto; translate: none; width: auto; margin: 0.6rem; }
+  /* compact words, and the report and Replay side by side under Continue, so the whole result fits a short phone */
+  .scene-mode .result-panel { margin: 0.4rem 0.5rem; padding: 0.35rem 0.7rem 0.5rem; font-size: 0.88rem; line-height: 1.3; }
+  .scene-mode .result-panel h2 { font-size: 1.35rem; }
+  .scene-mode .result-panel .result-attuned { font-size: 0.8rem; margin: 0.15rem 0; }
+  .scene-mode .result-actions { column-gap: 0.4rem; row-gap: 0.35rem; }
+  .scene-mode .result-actions > :first-child { flex-basis: 100%; max-width: max-content; }
+  .scene-mode .result-actions > button:not(.primary) { min-height: 40px; padding: 0.1rem 0.8rem; font-size: 0.9rem; }
+  /* the report covers the whole scene (the scene box is its frame), wherever the result has been scrolled to */
+  .scene-mode .report-drawer { position: fixed; inset: 0; width: auto; }
   .is-stage .battle-bar { top: 6px; bottom: auto; }
   /* the waiting card stands below the Village chip (centred in the room under it), not over it */
   .is-waiting .wait-card { top: calc(50% + 28px); max-height: calc(100% - 68px); }
   .after-overlay { align-items: end; padding: 0; }
   .after-card { width: 100%; max-height: 88%; border-radius: 18px 18px 0 0; }
+  /* "Decrypt my nature" answers inside the action row, which stays at the panel's foot: the answer wraps within the
+     panel (its long relayer line ran off the left edge) and scrolls in a few lines, so the way on stays in view */
+  .after-actions > * { max-width: 100%; min-width: 0; }
+  .after-actions .nature-result { overflow-wrap: anywhere; font-size: 0.82rem; line-height: 1.3; max-height: 7.8em; overflow-y: auto; overscroll-behavior: contain; }
+  /* a damage number's note ("Not very effective vs the rival") wraps under the number instead of leaving the stage */
+  .scene-mode .st-note { white-space: normal; max-width: 40cqw; text-align: center; }
 }
 
 /* ---- the end of a career: the card reveal (Card.tsx) ---- */
@@ -561,6 +592,16 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
 @media (max-width: 380px) {
   .header { --hdr-gap: calc(var(--wood) * 0.24); }
 }
+/* phones: the wallet's menu spans the screen right under the header (anchored to the button's right edge and as wide
+   as its longest line, it ran off the screen's left edge); "Connect wallet" lists stay inside the screen too */
+@media (max-width: 520px) {
+  .header .wallet .menu { position: fixed; left: 0.5rem; right: 0.5rem; top: calc(var(--header-h) - 2px); width: auto; min-width: 0; max-height: calc(100dvh - var(--header-h) - 1rem); overflow-y: auto; }
+  .header .wallet .menu .menu-why, .header .wallet .menu .guest-note { max-width: none; }
+  .connect-list { min-width: 0; width: min(300px, calc(100vw - 1rem)); }
+  .connect-list .menu-item { white-space: normal; }
+  /* the village's "Connect wallet" stands at the screen's left edge: its list opens from there to the right */
+  .village .connect-list { left: 0; translate: none; }
+}
 
 /* ---- the encryption warm-up line (FheStatus) ---- */
 .fhe-status {
@@ -638,6 +679,21 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
 .village.portrait .guest-choice { gap: 0.3rem; }
 .village.portrait .guest-choice .cta-btn { font-size: 0.95rem; min-height: 46px; padding: 0.25rem 0.7rem; }
 .village.portrait .guest-choice .guest-alt { font-size: 0.78rem; min-height: 36px; padding: 0.1rem 0.5rem; white-space: nowrap; }
+/* a short phone (Android Chrome with its bars: about 360 x 550 of scene): the signs come first. The watch link keeps
+   its place without its two lines (the entry screen showed them), which covered the Nest's sign; the trade-off line
+   over the pair, which covered the Notes and Hall signs, stays in the header's wallet menu */
+@container scene (max-height: 700px) {
+  .village.portrait .village-watch .watch-invite-line { display: none; }
+  .village.portrait .guest-choice .guest-choice-why { display: none; }
+}
+/* the compact "Connect wallet" and "Watch a verified career" reach 44 px for a finger (invisibly, as in the header) */
+.village.portrait .guest-choice .guest-alt, .village.portrait .watch-invite-link { position: relative; }
+.village.portrait .guest-choice .guest-alt::after, .village.portrait .watch-invite-link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
+/* the narrowest phones (320 px): the pair still fits one row */
+@container scene (max-width: 340px) {
+  .village.portrait .guest-choice .cta-btn { font-size: 0.84rem; padding-inline: 0.5rem; }
+  .village.portrait .guest-choice .guest-alt { font-size: 0.72rem; padding-inline: 0.4rem; }
+}
 .nest-actions > .guest-choice { min-height: 0; font-size: inherit; padding: 0; }
 .guest-choice .connect-start { display: block; }
 .guest-alt { min-height: 40px; padding: 0.2rem 1.1rem; font-size: 0.95rem; box-shadow: 0 6px 16px rgba(20, 10, 0, 0.4); }
@@ -748,13 +804,19 @@ img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--c
 .nest-place.portrait .nest-plate-note { font-size: 0.76rem; line-height: 1.25; }
 .nest-place.portrait .nest-plate .hearts-caption { font-size: 0.7rem; line-height: 1.2; }
 .nest-place.portrait .nest-plate .nature button { min-height: 32px; font-size: 0.76rem; }
-/* phone touch targets reach past the drawn size (invisibly) to 44 px, as in the header */
-.nest-place.portrait .nest-plate .nature button, .nest-place.portrait .nest-actions > :not(.primary):not(.connect-start) { position: relative; }
-.nest-place.portrait .nest-plate .nature button::after, .nest-place.portrait .nest-actions > :not(.primary):not(.connect-start)::after {
+/* phone touch targets reach past the drawn size (invisibly) to 44 px, as in the header; never on the guest choice
+   itself: its reach covered its own two buttons, so "Start your first game" and "Connect wallet" took no tap */
+.nest-place.portrait .nest-plate .nature button, .nest-place.portrait .nest-actions > :not(.primary):not(.connect-start):not(.guest-choice) { position: relative; }
+.nest-place.portrait .nest-plate .nature button::after, .nest-place.portrait .nest-actions > :not(.primary):not(.connect-start):not(.guest-choice)::after {
   content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); translate: 0 -50%;
 }
 .nest-place.portrait .nest-words .scene-line { display: none; }
 .nest-place.portrait .nest-words .scene-title { font-size: clamp(1.2rem, 6cqw, 1.8rem); }
+/* a short phone: the trade-off line under "Start your first game" / "Connect wallet" pushed the title over the album
+   shelf's sign; it stays in the header's wallet menu */
+@container scene (max-height: 700px) {
+  .nest-place.portrait .nest-actions .guest-choice-why { display: none; }
+}
 @container scene (max-height: 520px) {
   .nest-plate { max-height: 46cqh; }
   .nest-words .scene-line { display: none; }

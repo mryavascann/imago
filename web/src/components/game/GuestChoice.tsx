@@ -22,19 +22,17 @@ export function GuestChoice({
   /** Go on at once while the guest's test ETH is still arriving (the next screen waits for it where it must). */
   eager?: boolean;
 }) {
+  const asGuest = async () => {
+    const started = startGuest();
+    if (eager) return onReady();
+    if ((await started) === "ready") onReady();
+  };
   return (
     <span className="guest-choice">
-      <button
-        className={primaryClass}
-        onClick={async () => {
-          const started = startGuest();
-          if (eager) return onReady();
-          if ((await started) === "ready") onReady();
-        }}
-      >
+      <button className={primaryClass} onClick={asGuest}>
         {label}
       </button>
-      <ConnectButton label="Connect wallet" className="guest-alt" onChoose={onConnect} />
+      <ConnectButton label="Connect wallet" className="guest-alt" onChoose={onConnect} onGuest={() => void asGuest()} />
       <span className="guest-choice-why small muted" data-testid="guest-choice-why">
         <span>{CHOICE_GUEST}</span> <span>{CHOICE_WALLET}</span>
       </span>

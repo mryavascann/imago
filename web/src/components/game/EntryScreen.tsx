@@ -48,6 +48,17 @@ import { usePrefersReducedMotion } from "./motion";
 import { Wordmark } from "./Wordmark";
 import { DISCLAIMER } from "../../game/model/disclaimer";
 import { ProgramLine } from "./ProgramLine";
+import { DESKTOP_NOTE } from "../../wallet/guestFlow";
+import { useTouchScreen } from "./touch";
+
+/** Narrow touch screens only: the game is made for a desktop browser; a phone plays as a guest. */
+function DesktopNote() {
+  return (
+    <p className="entry-desktop-note" data-testid="desktop-note">
+      {DESKTOP_NOTE}
+    </p>
+  );
+}
 import { WatchInvite } from "./WatchInvite";
 
 /** The intro starts when its drawings are loaded, or after this long whatever is missing (it never waits longer). */
@@ -73,6 +84,7 @@ export function EntryScreen({ onLeaving, onGone, onWatch }: { onLeaving: (from: 
   const view = useViewport();
   const touch = useMemo(() => typeof window !== "undefined" && !!window.matchMedia?.("(hover: none)").matches, []);
   const L =useMemo(() => introLayout(view.width, view.height), [view.width, view.height]);
+  const phone = useTouchScreen(true);
   const [state, dispatch] = useReducer(entryStep, reduced, initialEntry);
   const phase = useRef(state.phase);
   phase.current = state.phase;
@@ -269,15 +281,18 @@ export function EntryScreen({ onLeaving, onGone, onWatch }: { onLeaving: (from: 
       )}
       {/* the way in without a wallet, from the first moment: secondary, in the corner, away from the name and the button */}
       {/* portrait: the program line under it (the bottom has no line to spare), else over the disclaimer */}
+      {/* a phone: one quiet line that the game is made for a desktop browser, under the corner's lines */}
       {state.phase !== "leaving" && state.phase !== "gone" &&
         (onWatch ? (
           <WatchInvite className="entry-watch" onWatch={onWatch}>
             {!L.programInFoot && <ProgramLine className="entry-program-top" />}
+            {phone && <DesktopNote />}
           </WatchInvite>
         ) : (
-          !L.programInFoot && (
+          (!L.programInFoot || phone) && (
             <div className="entry-watch">
-              <ProgramLine className="entry-program-top" />
+              {!L.programInFoot && <ProgramLine className="entry-program-top" />}
+              {phone && <DesktopNote />}
             </div>
           )
         ))}
