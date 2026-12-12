@@ -18,29 +18,31 @@
 .st-wrap.warm .st-plaque { opacity: 0.88; }
 .st-wrap.warm .st-plaque-text { font-size: max(10px, 1.9cqw); }
 
-/* the transaction's steps: small, top left under the rival's plate, over the sky between the two creatures */
+/* the transaction's steps: small, top left under the rival's plate, over the sky between the two creatures. One frame
+   only: the status bar inside is part of the panel (the drawn skin frames every .statusbar; .skin here outranks it).
+   The strip sizes its labels to the bar's own width (styles.css, container units), so every width the scene gives the
+   panel keeps the five labels and their times inside it. */
 .warm-panel {
-  position: absolute; left: 1.4%; top: 23%; z-index: 25; width: min(390px, 34%); margin: 0;
-  padding: 0.3rem 0.7rem 0.35rem; font-size: 0.8rem; background: rgba(255, 244, 220, 0.93);
+  position: absolute; left: 1.4%; top: 23%; z-index: 25; width: min(390px, 34%); min-width: 260px; margin: 0;
+  padding: 0.3rem 0.8rem 0.45rem; font-size: 0.8rem; background: rgba(255, 244, 220, 0.93);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); max-height: 56%; overflow: auto;
 }
 .warm-panel h2 { margin: 0 0 0.15rem; font-size: 0.98rem; }
-.warm-panel .statusbar { padding-inline: 0.2rem; margin: 0; border: 0; border-image: none; background: none; box-shadow: none; }
+.warm-panel .statusbar, .skin .warm-panel .statusbar { padding: 0; margin: 0.15rem 0 0; border: 0; border-image: none; background: none; box-shadow: none; }
 .warm-panel .statusbar-head { margin-bottom: 0.1rem; font-size: 0.8rem; }
-.warm-panel .steps-strip { margin: 0.2rem auto 1.7rem; max-width: 330px; }
-.warm-panel .waiting { font-size: 0.8rem; margin: 0.1rem 0; }
+.warm-panel .waiting { font-size: 0.8rem; line-height: 1.3; margin: 0.2rem 0 0; align-items: flex-start; }
+.warm-panel .waiting .pulse { margin-top: 0.3em; flex: none; }
 .warm-panel .muted { margin: 0.2rem 0; }
 
 @media (orientation: portrait) and (max-width: 900px) {
   /* out of the flow, so the stage stands exactly where the playback's stage will stand (no jump at the start); it sits
      in the stage holder, fully under the square stage: the room there is half of what the centred square leaves
      ((100cqh - 52px margin - the square) / 2; 50% is half the square), less a small gap above and below */
-  .warm-panel { left: 0.5rem; right: 0.5rem; top: calc(100% + 0.3rem); bottom: auto; width: auto; max-height: calc((100cqh - 52px) / 2 - 50% - 0.6rem); padding: 0 0.5rem 0.1rem; }
+  .warm-panel { left: 0.5rem; right: 0.5rem; top: calc(100% + 0.3rem); bottom: auto; width: auto; min-width: 0; max-height: calc((100cqh - 52px) / 2 - 50% - 0.6rem); padding: 0.1rem 0.6rem 0.3rem; }
   .warmup .stage-holder > .warm-panel.panel { margin: 0; }
   .warm-panel h2 { display: none; }
-  .warm-panel .steps-strip { max-width: 280px; margin: 0.2rem auto 1.4rem; }
   .warm-panel .statusbar-head { display: none; }
-  .warm-panel .waiting { font-size: 0.72rem; line-height: 1.2; }
+  .warm-panel .waiting { font-size: 0.74rem; line-height: 1.25; }
 }
 @media (max-height: 520px) {
   .warm-panel { font-size: 0.76rem; padding: 0.25rem 0.6rem 0.3rem; }

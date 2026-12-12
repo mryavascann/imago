@@ -1,5 +1,5 @@
 // The signs of a creature's own battles that this browser has seen (decrypted views kept in the view cache), for the
-// "Battle notes" strip. Battles never opened in this browser are not listed (their signs stay sealed).
+// "Career notes" strip. Battles never opened in this browser are not listed (their signs stay sealed).
 import { expectedRange } from "@imago/rules";
 import { setupCache, viewCache } from "./cache";
 import { readBattle } from "./chain";

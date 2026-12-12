@@ -23,7 +23,7 @@ export function SignsStrip({ signs, loading, toWatch }: { signs: BattleSigns[]; 
   return (
     <div className="card signs">
       <h2>
-        <DrawnIcon name="icon-nav-notes" /> Your notes
+        <DrawnIcon name="icon-nav-notes" /> Career notes
       </h2>
       {loading && signs.length === 0 && <Waiting text="Collecting the signs of your earlier battles…" />}
       {!loading && signs.length === 0 && !toWatch && <p className="muted">No battles in this browser yet. After each battle its signs are noted here, side by side.</p>}

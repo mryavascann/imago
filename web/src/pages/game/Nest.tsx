@@ -273,7 +273,7 @@ export function Nest() {
         {current && s && <CreaturePlate row={current} />}
       </div>
       <div className="nest-hud-tools">
-        {current && current.c.battlesPlayed > 0 && <HudLink to="/notes" icon="icon-nav-notes" label="Battle notes" />}
+        {current && current.c.battlesPlayed > 0 && <HudLink to="/notes" icon="icon-nav-notes" label="Career notes" />}
         {current && <HudLink to={`/card/${current.c.id}`} icon="icon-trophy" label={`Card of creature #${current.c.id}`} />}
         <HudLink to="/how-to-play" icon="icon-nav-help" label="How to play" />
         <HudLink to="/hall" icon={["icon-leaderboard", "icon-trophy"]} label="Hall of verified careers" />

@@ -228,10 +228,12 @@ function Fighter({ who, info, f, m, box, ui, reduced, move }: { who: Who; info: 
         />
       )}
       <div className={`st-fighter st-${who} ${f.fainted ? "fainted" : ""}${wu}`} style={{ left: cq(box.left), top: cq(box.top), width: cq(box.width), height: cq(box.height) }}>
-        <div key={`shake-${f.key}`} className={`st-shake ${shake}`}>
+        {/* a new key restarts the shake; without a shake (every warm-up beat) the creature's image is never replaced */}
+        <div key={shake ? `shake-${f.key}` : "still"} className={`st-shake ${shake}`}>
           <div className={`st-flash ${f.flash && !reduced ? "on" : ""}`}>
             <Sprite
-              key={`${view}-${f.key}`}
+              key={view}
+              restart={f.key}
               creature={info.ref}
               look="plain"
               action={f.action}

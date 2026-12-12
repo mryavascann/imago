@@ -77,7 +77,7 @@ export const LESSONS: Lesson[] = [
     highlight: "expected",
     after: [
       `“Very effective” or “Not very effective” compares YOUR element with the RIVAL's (${ELEMENT_WHEEL}). It says nothing about the arena.`,
-      "Your notes keep every battle's signs side by side, so you can compare.",
+      "Your career notes keep every battle's signs side by side, so you can compare.",
     ],
     afterHighlight: "signs",
     devScenario: { relation: "superior", end: "winPoints" },

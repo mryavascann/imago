@@ -49,6 +49,7 @@ import type { Settlement } from "../../game/model/settlement";
 import { lessonFor, lessonRings, lessonSheetOpen, type TutorialControl } from "../../game/model/tutorial";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature } from "../../game/types";
 import { loadSigns } from "../../game/signs";
+import { UNLOCK_RETRY } from "../../game/model/unlockWords";
 import { useStore } from "../../lib/store";
 import { usePanelSound } from "../../sound";
 import { invalidateMine } from "../../game/useMine";
@@ -103,7 +104,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
     setSettleErr(null);
     setSettleStart(Date.now());
     setSettleNote("Reading the result of your last battle (public decryption with proof)…");
-    getSettlement(pending, { onAttempt: (a) => live && setSettleNote(`The relayer is not ready yet (attempt ${a.attempt}, ${(a.atMs / 1000).toFixed(0)} s). Retrying…`) }).then(
+    getSettlement(pending, { onAttempt: () => live && setSettleNote(UNLOCK_RETRY) }).then(
       (s) => live && setSettlement(s),
       (e) => live && setSettleErr(e),
     );
@@ -380,7 +381,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
         <div className="sg-board-head">
           <h2>{watchFirst && toWatch ? `Battle ${toWatch.battleNo} is fought` : fled ? "It fled" : careerOver ? "Career over" : rivalGone ? "New rival" : "Your setup"}</h2>
           {playing && <TokenTray left={pointsLeft(stats)} total={BUDGET} />}
-          <button type="button" className="sg-help-btn" onClick={() => setHelp(true)} aria-label="Help, rules and your notes" title="Help, rules and your notes">
+          <button type="button" className="sg-help-btn" onClick={() => setHelp(true)} aria-label="Help, rules and career notes" title="Help, rules and career notes">
             ?
           </button>
         </div>
@@ -543,9 +544,9 @@ function SetupHelp({
   }, [onClose]);
   return (
     <div className="sg-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="sg-drawer panel" role="dialog" aria-label="Help, rules and your notes">
+      <aside className="sg-drawer panel" role="dialog" aria-label="Help, rules and career notes">
         <div className="sg-drawer-head">
-          <h2>Help and notes</h2>
+          <h2>Help and career notes</h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <DrawnIcon name={["icon-close"]} />
           </button>
@@ -577,7 +578,7 @@ function SetupHelp({
           <NatureGuide />
           <details className="setup-notes" open>
             <summary>
-              <DrawnIcon name="icon-nav-notes" /> Your notes so far
+              <DrawnIcon name="icon-nav-notes" /> Career notes
             </summary>
             {signs}
           </details>

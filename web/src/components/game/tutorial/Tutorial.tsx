@@ -18,7 +18,7 @@ const CONTROL_NAME: Record<TutorialControl, string> = {
   gate: "the evolution gate",
   evolve: "the evolution guesses",
   nature: "“Decrypt my nature”",
-  signs: "your notes",
+  signs: "your career notes",
   retire: "the retirement",
 };
 

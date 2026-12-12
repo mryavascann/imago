@@ -9,10 +9,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { actionFrames } from "../../../art/manifest";
 import { STAGE_PARTS, uiUrl, useUi } from "../../../art/ui";
 import { attunedNote, type Outcome } from "../../../game/model/outcome";
+import { LABEL } from "../../../game/model/battleReport";
 import { logRow } from "../../../game/model/logRows";
 import { timeline, type Beat, type Pace } from "../../../game/model/playback";
 import type { Step } from "../../../game/model/script";
-import { useManifest } from "../../Sprite";
+import { preloadFrames, useManifest } from "../../Sprite";
 import { playSound, usePanelSound } from "../../../sound";
 import { soundsForBeat } from "../../../sound/beats";
 import { usePrefersReducedMotion } from "../motion";
@@ -36,6 +37,8 @@ export function BattlePlayback({
   children,
   scene = false,
   extra,
+  reportTop,
+  reportFoot,
 }: {
   arena: number;
   me: FighterInfo;
@@ -57,6 +60,10 @@ export function BattlePlayback({
   scene?: boolean;
   /** More in the battle report drawer (the notes helper). */
   extra?: ReactNode;
+  /** First in the battle report, above the log (the setup the player sealed for this battle). */
+  reportTop?: ReactNode;
+  /** Last in the battle report (the way to the career notes). */
+  reportFoot?: ReactNode;
 }) {
   const [report, setReport] = useState(false);
   const { manifest } = useManifest();
@@ -76,7 +83,7 @@ export function BattlePlayback({
       [me, "back"],
       [rival, "front"],
     ] as const)
-      for (const a of ["idle", "attack", "hit"] as const) for (const src of actionFrames(manifest, f.ref, "plain", a, view).urls) new Image().src = src;
+      for (const a of ["idle", "attack", "hit"] as const) preloadFrames(actionFrames(manifest, f.ref, "plain", a, view).urls);
   }, [manifest, me, rival]);
   useEffect(() => {
     if (!ui) return;
@@ -160,7 +167,7 @@ export function BattlePlayback({
           <div className="row result-actions">
             {children}
             <button type="button" onClick={() => setReport(true)} aria-expanded={report}>
-              <DrawnIcon name={["icon-history", "icon-nav-notes"]} /> Battle report
+              <DrawnIcon name={["icon-history", "icon-nav-notes"]} /> {LABEL.report}
             </button>
             <button type="button" className="replay-link" onClick={replay}>
               Replay
@@ -169,9 +176,9 @@ export function BattlePlayback({
         </div>
       )}
       {report && (
-        <aside className="report-drawer panel" aria-label="Battle report">
+        <aside className="report-drawer panel" aria-label={LABEL.report}>
           <div className="report-head">
-            <h2>Battle report</h2>
+            <h2>{LABEL.report}</h2>
             <button type="button" className="icon-btn report-close" onClick={() => setReport(false)} aria-label="Close the battle report">
               <DrawnIcon name={["icon-close"]} />
               <span className="close-x dark" aria-hidden="true">
@@ -179,9 +186,11 @@ export function BattlePlayback({
               </span>
             </button>
           </div>
+          {reportTop}
           <BattleLog steps={steps} count={steps.length} rivalName={rival.name} />
           <p className="muted small">Every number is a range: the exact hits stay sealed.</p>
           {report && extra}
+          {reportFoot}
         </aside>
       )}
     </div>

@@ -3,7 +3,7 @@
 // Speed, no result), so it can tell nothing. Its second half is its first with the sides swapped, so neither side
 // always moves first. Only idle frames and a feint's attack frames play; no hit frames, no numbers, no HP change.
 import type { EvolutionClass } from "@imago/rules";
-import type { CreatureRef, Look } from "../../art/manifest";
+import { actionFrames, type ArtManifest, type CreatureRef, type Look, type View } from "../../art/manifest";
 import { artOf } from "./career";
 
 /** How a creature moves in one beat (CSS motion on its frame box; see warmup.css). */
@@ -43,6 +43,21 @@ export function warmupAt(elapsedMs: number): { index: number; cycle: number; bea
     at -= beat.ms;
   }
   return { index: 0, cycle: cycle + 1, beat: WARMUP_LOOP[0]!, left: WARMUP_LOOP[0]!.ms };
+}
+
+/** The drawn action a side plays in a beat: a feint plays the attack frames, every other move the idle loop. */
+export const warmAction = (s: WarmSide): "idle" | "attack" => (s.attack ? "attack" : "idle");
+
+/** Which drawings a side shows (as on the battle stage): the own creature from behind, the rival from the front. */
+export const warmView = (who: "me" | "rival"): View => (who === "me" ? "back" : "front");
+
+/**
+ * Every frame the warm-up can show for one side: the frames of each action its beats play, in its view. They are all
+ * loaded (and decoded) before the loop reaches them, so a feint never starts on a frame that is still on its way.
+ */
+export function warmFrames(m: ArtManifest, ref: CreatureRef, who: "me" | "rival"): string[] {
+  const actions = new Set(WARMUP_LOOP.map((b) => warmAction(b[who])));
+  return [...actions].flatMap((a) => actionFrames(m, ref, "plain", a, warmView(who)).urls);
 }
 
 /** Who stands in the warm-up: public art only. */

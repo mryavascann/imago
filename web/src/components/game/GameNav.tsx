@@ -1,5 +1,5 @@
 // Persistent game navigation: back to the Nest (the game's home) on the left, where you are in the middle, then
-// "Battle notes" (the signs of the creature's earlier battles, once it has fought) and the next step on the right.
+// "Career notes" (the signs of the creature's earlier battles, once it has fought) and the next step on the right.
 // Sticks to the top of the screen while scrolling, so the notes are one click away in the same place on every screen.
 import { useState } from "react";
 import { usePanelSound } from "../../sound";
@@ -44,7 +44,7 @@ export function GameNav({
       <span className="game-nav-right">
         {showNotes && (
           <button type="button" className={`game-nav-notes ${open ? "on" : ""}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            <DrawnIcon name="icon-nav-notes" /> Battle notes{open ? " ▴" : " ▾"}
+            <DrawnIcon name="icon-nav-notes" /> Career notes{open ? " ▴" : " ▾"}
           </button>
         )}
         {next &&
@@ -67,10 +67,10 @@ function NotesPanel({ c, toWatch, onClose }: { c: Creature; toWatch: ToWatch | n
   const hide = toWatch?.battleId ?? 0;
   const signs = useAsync(() => loadSigns(c, hide), [c.id, c.battlesPlayed, hide]);
   return (
-    <div className="game-nav-panel" role="region" aria-label={`Battle notes of creature #${c.id}`}>
+    <div className="game-nav-panel" role="region" aria-label={`Career notes of creature #${c.id}`}>
       <SignsStrip signs={signs.data ?? []} loading={signs.loading} toWatch={toWatch} />
       <button type="button" className="link" onClick={onClose}>
-        Close the notes
+        Close the career notes
       </button>
     </div>
   );

@@ -38,11 +38,27 @@ type Props = {
   view?: View;
   /** Hold the current frame without restarting (hit-stop); the action continues from it when released. */
   frozen?: boolean;
+  /** A new value plays the action again from its first frame (the next attack), without a new image element. */
+  restart?: number;
 };
 
 const refKeyOf = (r: CreatureRef) => (r.kind === "hatchling" ? "h" : `${r.element}:${r.path}`);
 
-export function Sprite({ creature, look = "plain", action = "idle", size, onEnd, mirror, className, paused, view = "front", frozen = false }: Props) {
+// Frames loaded and decoded ahead, held so the browser keeps them ready: a frame swap then paints at once.
+const loaded = new Map<string, HTMLImageElement>();
+/** Loads and decodes drawn frames ahead of their first use (a feint, a hit), so none starts on an empty frame. */
+export function preloadFrames(urls: readonly string[]) {
+  for (const src of urls) {
+    if (loaded.has(src)) continue;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    loaded.set(src, img);
+    img.decode?.().catch(() => loaded.delete(src));
+  }
+}
+
+export function Sprite({ creature, look = "plain", action = "idle", size, onEnd, mirror, className, paused, view = "front", frozen = false, restart = 0 }: Props) {
   const { manifest } = useManifest();
   const refKey = refKeyOf(creature);
   const played = useMemo(() => (manifest ? actionFrames(manifest, creature, look, action, view) : null),
@@ -50,20 +66,18 @@ export function Sprite({ creature, look = "plain", action = "idle", size, onEnd,
     [manifest, refKey, look, action, view]);
   const frames = played?.urls ?? [];
   const spec = played?.spec ?? null;
-  const [index, setIndex] = useState(0);
+  // the frame shown belongs to one run of one action: a new action (or a restart) shows its first frame at once,
+  // in the SAME <img>, which keeps painting the last frame until the new one has loaded (never an empty box)
+  const run = `${refKey}|${look}|${action}|${view}|${restart}`;
+  const [at, setAt] = useState({ run, index: 0 });
+  const index = at.run === run ? at.index : 0;
   const frozenRef = useRef(frozen);
   frozenRef.current = frozen;
 
-  // preload
-  useEffect(() => {
-    for (const src of frames) {
-      const img = new Image();
-      img.src = src;
-    }
-  }, [frames]);
+  useEffect(() => preloadFrames(frames), [frames]);
 
   useEffect(() => {
-    setIndex(0);
+    setAt({ run, index: 0 });
     if (!spec || frames.length === 0 || paused) return;
     let i = 0;
     const timer = setInterval(() => {
@@ -77,11 +91,11 @@ export function Sprite({ creature, look = "plain", action = "idle", size, onEnd,
           return;
         }
       }
-      setIndex(i);
+      setAt({ run, index: i });
     }, spec.frameMs);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frames, spec?.frameMs, spec?.loop, paused]);
+  }, [run, frames, spec?.frameMs, spec?.loop, paused]);
 
   const box = boxSize(manifest, size);
   if (!manifest || !frames.length) return <div className={className} style={box} aria-busy="true" />;

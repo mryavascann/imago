@@ -4,7 +4,8 @@
 // The loop's clock belongs to the battle attempt, so moving from /arena/pending to /arena/<id> carries on in step.
 import { useEffect, useState, type ReactNode } from "react";
 import type { Beat, FighterBeat } from "../../../game/model/playback";
-import { WARMUP_LOOP, warmupAt, type WarmScene, type WarmSide } from "../../../game/model/warmup";
+import { WARMUP_LOOP, warmAction, warmFrames, warmupAt, type WarmScene, type WarmSide } from "../../../game/model/warmup";
+import { preloadFrames, useManifest } from "../../Sprite";
 import { useArtName } from "../bits";
 import { usePrefersReducedMotion } from "../motion";
 import { BattleStage } from "./BattleStage";
@@ -21,7 +22,7 @@ function startOf(key: string): number {
 }
 
 const fighter = (s: WarmSide, key: number): FighterBeat => ({
-  action: s.attack ? "attack" : "idle",
+  action: warmAction(s),
   key,
   frozen: false,
   shake: false,
@@ -50,6 +51,13 @@ export function WarmupStage({
   children?: ReactNode;
 }) {
   const reduced = usePrefersReducedMotion();
+  const { manifest } = useManifest();
+  // every frame a beat can show, loaded and decoded ahead: the first feint must not swap to a frame still on its way
+  useEffect(() => {
+    if (!manifest) return;
+    preloadFrames(warmFrames(manifest, scene.me.ref, "me"));
+    preloadFrames(warmFrames(manifest, scene.rival.ref, "rival"));
+  }, [manifest, scene.me.ref, scene.rival.ref]);
   const t0 = startOf(clockKey);
   const [now, setNow] = useState(() => performance.now());
   const at = warmupAt(now - t0);

@@ -27,6 +27,7 @@ import { artOf, classAtBattle, FLED_TEXT, heartsView, isFirstGame, projectCareer
 import { lessonFor } from "../../game/model/tutorial";
 import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
 import { outcomeOf } from "../../game/model/outcome";
+import { unlockLine } from "../../game/model/unlockWords";
 import { warmScene, type WarmScene } from "../../game/model/warmup";
 import { buildScript, ownerView, type DecryptedView, type Role, type Step } from "../../game/model/script";
 import type { Settlement } from "../../game/model/settlement";
@@ -34,11 +35,12 @@ import { LIFESPAN, SEED_KIND, type Battle, type Creature } from "../../game/type
 import { PATH_OF_AFFINITY } from "@imago/rules";
 import { useStore } from "../../lib/store";
 import { invalidateMine } from "../../game/useMine";
-import { markBattleWatched } from "../../game/localState";
+import { markBattleWatched, markNotesHint, useNotesHint } from "../../game/localState";
+import { LABEL, NOTES_HINT, sealedSetupView, type SealedSetupView } from "../../game/model/battleReport";
+import { SealedSetup } from "../../components/game/SealedSetup";
 import { advance, isTerminal, startAction, type ActionStatus } from "../../tx/status";
 import { useIsGuest } from "../../wallet/guest";
 import { walletWords } from "../../wallet/guestFlow";
-import { isGuest } from "../../wallet/wallet";
 
 export function Arena() {
   const param = useParams().battleId;
@@ -175,6 +177,7 @@ function ArenaLoaded({
 }: Loaded & { record: ActionStatus | null; warm: { scene: WarmScene; key: string } | null; txHash?: string; reload: () => void }) {
   const { wallet } = useWalletReady();
   const account = wallet?.account.toLowerCase();
+  const guest = useIsGuest();
   const [introSeen, setIntroSeen] = useState(false);
   const [after, setAfter] = useState(false);
   // the owner's signs could not be decrypted but the public result is known: the result and the next step anyway
@@ -184,14 +187,14 @@ function ArenaLoaded({
   // ---- public result (winner, validity, evolution bits): from chain once settled, else the public decryption
   const [settlement, setSettlement] = useState<Settlement | null>(null);
   const [pubErr, setPubErr] = useState<unknown>(null);
-  const [pubNote, setPubNote] = useState("");
+  const [pubAttempt, setPubAttempt] = useState(0);
   const [pubTry, setPubTry] = useState(0);
   useEffect(() => {
     if (b.settled) return;
     let live = true;
     setPubErr(null);
-    setPubNote("Decrypting the public result…");
-    getSettlement(b.id, { onAttempt: (a) => live && setPubNote(`Public result: the relayer is not ready yet (attempt ${a.attempt}, ${(a.atMs / 1000).toFixed(0)} s)…`) }).then(
+    setPubAttempt(0);
+    getSettlement(b.id, { onAttempt: (a) => live && setPubAttempt(a.attempt) }).then(
       (s) => live && setSettlement(s),
       (e) => live && setPubErr(e),
     );
@@ -205,15 +208,15 @@ function ArenaLoaded({
   const handles = useAsync(() => readBattleHandles(b.id), [b.id]);
   const [view, setView] = useState<DecryptedView | null>(null);
   const [privErr, setPrivErr] = useState<unknown>(null);
-  const [privNote, setPrivNote] = useState("");
+  const [privAttempt, setPrivAttempt] = useState(0);
   const [privTry, setPrivTry] = useState(0);
   useEffect(() => {
     if (role === "spectator" || !wallet || !handles.data) return;
     let live = true;
     setPrivErr(null);
-    setPrivNote(walletWords(isGuest()).arenaDecrypt);
+    setPrivAttempt(0);
     getOwnView(wallet, handles.data, role, {
-      onAttempt: (a) => live && setPrivNote(`Your signs: the relayer is not ready yet (attempt ${a.attempt}, ${(a.atMs / 1000).toFixed(0)} s)…`),
+      onAttempt: (a) => live && setPrivAttempt(a.attempt),
     }).then(
       (v) => live && setView(v),
       (e) => live && setPrivErr(e),
@@ -308,6 +311,8 @@ function ArenaLoaded({
         })
       : null;
 
+  // the setup the player sealed for this battle, from this browser's own copy (battle report, after-battle panel)
+  const sealed = sealedSetupView(role, role === "challenger" ? setupCache.get(b.id) : null);
   const title = role === "challenger" ? `Battle ${b.battleNo} of ${LIFESPAN}` : role === "defender" ? `A defence of #${d.id}` : `Battle #${b.id}`;
   const ready = !!script && won !== null;
   // the warm-up runs while the battle is not ready, then hands over to the playback (not at all when it was ready at once)
@@ -334,6 +339,7 @@ function ArenaLoaded({
           fled={fled}
           reload={reload}
           onBack={() => (skipped ? setSkipped(false) : setAfter(false))}
+          sealed={sealed}
         />
       </div>
     </div>
@@ -346,15 +352,20 @@ function ArenaLoaded({
       </BattleScene>
     );
 
+  // one plain line for both decryptions (the public result, the owner's own signs), never the retries' inner workings
+  const unlocking = unlockLine({
+    pub: { waiting: won === null && !pubErr, attempt: pubAttempt },
+    priv: { waiting: role !== "spectator" && !!handles.data && !view && !privErr, attempt: privAttempt },
+    wallet: !guest,
+  });
   const waitingWords = (
     <>
       <h2>{role === "challenger" ? "Your battle is being fought" : role === "defender" ? "Your creature defended" : `Creature #${c.id} challenges #${d.id}`}</h2>
       <StatusBar title="Battle" status={status} first={record ? "encrypting" : "sent"} />
-      {won === null && !pubErr && <Waiting text={pubNote} />}
+      {unlocking && <Waiting text={unlocking} />}
       {pubErr ? <ErrorBox error={pubErr} onRetry={() => setPubTry((t) => t + 1)} /> : null}
       {role !== "spectator" && !handles.data && !handles.error && <Waiting text="Reading this battle from Sepolia…" />}
       {handles.error && !handles.data ? <ErrorBox error={handles.error} onRetry={handles.reload} /> : null}
-      {role !== "spectator" && handles.data && !view && !privErr && <Waiting text={privNote} />}
       {privErr ? <ErrorBox error={privErr} onRetry={() => setPrivTry((t) => t + 1)} /> : null}
       {canSkip && (
         <button
@@ -418,6 +429,16 @@ function ArenaLoaded({
           /* played to its end or skipped to it: the own screens may now show this battle's result */
           onDone={role === "challenger" ? () => markBattleWatched(b.id) : undefined}
           extra={role !== "spectator" ? <NatureGuide /> : null}
+          reportTop={sealed && <SealedSetup view={sealed} />}
+          reportFoot={
+            role === "challenger" ? (
+              <Ways label="More">
+                <WayLink to="/notes" icon={WAY_ICON.notes}>
+                  All battles so far: {LABEL.notes} →
+                </WayLink>
+              </Ways>
+            ) : null
+          }
         >
           {role === "challenger" ? (
             <button className="primary big" onClick={() => setAfter(true)}>
@@ -466,6 +487,7 @@ function AfterBattle({
   fled,
   reload,
   onBack,
+  sealed,
 }: {
   c: Creature;
   b: Battle;
@@ -475,6 +497,7 @@ function AfterBattle({
   fled: boolean;
   reload: () => void;
   onBack: () => void;
+  sealed: SealedSetupView | null;
 }) {
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
@@ -483,6 +506,11 @@ function AfterBattle({
   const hearts = heartsView(c, projected);
   const first = isFirstGame(c);
   const lesson = first && isLast ? lessonFor(b.battleNo) : null;
+  // the way to the career notes is pointed out after the first two battles only
+  const hint = useNotesHint(b.id);
+  useEffect(() => {
+    if (hint) markNotesHint(b.id);
+  }, [hint, b.id]);
   const finish = async () => {
     if (!wallet || !settlement) return;
     if (await tx.run(wallet, "settle", [b.id, settlement.cleartexts, settlement.proof])) {
@@ -496,6 +524,7 @@ function AfterBattle({
       {lesson && !tx.status && <LessonCard lesson={lesson} phase="after" />}
       {tx.status && <StatusBar title={first ? "Finish" : "Retire"} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {isLast && fled && <p className="notice fled">{FLED_TEXT}</p>}
+      {sealed && <SealedSetup view={sealed} compact />}
       {isLast && (
         <Facts>
           <HeartsDisplay view={hearts} />
@@ -537,14 +566,16 @@ function AfterBattle({
           Card
         </WayLink>
         <WayLink to="/notes" icon={WAY_ICON.notes}>
-          Notes
+          {LABEL.notes}
         </WayLink>
         <WayLink to="/" icon={WAY_ICON.village} viewTransition>
           Village
         </WayLink>
       </Ways>
+      {hint && <p className="muted small notes-hint">{NOTES_HINT}</p>}
       {tx.busy && tx.status?.phase === "sent" && <Waiting text="Waiting for Sepolia to include your transaction (about 12 s)…" since={tx.status.enteredAt} />}
       {tx.error && <ErrorBox error={tx.error} onRetry={() => void finish()} />}
     </div>
   );
 }
+

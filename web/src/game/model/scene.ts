@@ -34,7 +34,7 @@ export function sceneFor(pathname: string): Scene {
     case "lab":
       return S("lab", "window", "Lab", "lab");
     case "notes":
-      return S("notes", "window", "Notes", "notes");
+      return S("notes", "window", "Career notes", "notes");
     case "hall":
     case "watch":
       return S("hall", "window", "Hall of verified careers", "hall");

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { uiPart, uiUrl, useUi } from "../art/ui";
 import { txUrl } from "../config";
 import { stepSockets, stripLayout } from "../game/model/steps";
@@ -18,6 +19,8 @@ type Props = {
 const fmt = (ms: number | undefined) => (ms === undefined || ms < 50 ? "" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
 /** Tallest the strip is drawn, in CSS px (its sockets are as tall as the strip). */
 const STRIP_MAX_HEIGHT = 72;
+/** The dots' size, a share of the strip's height. */
+const DOT = 0.7;
 
 /**
  * Shared transaction status: encrypting → awaiting signature → sent → confirmed → decrypting → done / failed, as dots
@@ -108,8 +111,11 @@ function StepsStrip({
       {sockets.map((x, i) => {
         const dot = uiUrl(ui, `step-dot-${x.state === "failed" ? "active" : x.state}`);
         const cy = centres[i]![1];
+        // the dot box is DOT of the strip's height, centred on the socket; its label starts right under the drawing
+        const below = (height - cy + (height * DOT) / 2) / (height * DOT);
+        const style = { left: pct(xs[i]!), top: `${(cy / height) * 100}%`, width: pct(height * DOT), height: "auto", "--below": below.toFixed(3) } as CSSProperties;
         return (
-          <li key={x.phase} className={`strip-step ${x.state}`} style={{ left: pct(xs[i]!), top: `${(cy / height) * 100}%`, width: pct(height * 0.7), height: "auto" }} aria-current={x.state === "active" ? "step" : undefined}>
+          <li key={x.phase} className={`strip-step ${x.state}`} style={style} aria-current={x.state === "active" ? "step" : undefined}>
             {dot && <img className="step-dot" src={dot} alt="" draggable={false} />}
             <span className="strip-label">
               {x.label}

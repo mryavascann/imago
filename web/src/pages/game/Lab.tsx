@@ -176,7 +176,7 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
               <p className="muted small">
                 {endOfLife
                   ? "Battle 6 is your last battle. Your hunchling evolves either in it, or at the end of its life with these guesses."
-                  : "Guess your hunchling's hidden element and affinity. Read your notes first: the evidence is on the left."}
+                  : "Guess your hunchling's hidden element and affinity. Read your career notes first: the evidence is on the left."}
               </p>
               <IconPicker
                 label="Element"

@@ -1,5 +1,39 @@
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { WARMUP_LOOP, WARMUP_LOOP_MS, warmupAt, warmScene, type WarmBeat } from "./warmup";
+import { actionFrames, type ArtManifest, type CreatureRef, type Element } from "../../art/manifest";
+import { WARMUP_LOOP, WARMUP_LOOP_MS, warmAction, warmFrames, warmupAt, warmScene, warmView, type WarmBeat } from "./warmup";
+
+const ASSETS = fileURLToPath(new URL("../../../../assets/", import.meta.url));
+const manifest = JSON.parse(readFileSync(`${ASSETS}manifest.json`, "utf8")) as ArtManifest;
+const KINDS: CreatureRef[] = [
+  { kind: "hatchling" },
+  ...([0, 1, 2, 3] as Element[]).flatMap((element) => (["attack", "endurance"] as const).map((path): CreatureRef => ({ kind: "creature", element, path }))),
+];
+
+describe("warm-up frames: no step ever shows an empty frame", () => {
+  // The hatchling vanished for a moment on its first feint: the warm-up never loaded the attack frames ahead (the
+  // battle playback does), so the first attack frame was still on its way when the feint swapped to it.
+  for (const ref of KINDS)
+    for (const who of ["me", "rival"] as const)
+      it(`${ref.kind === "hatchling" ? "hatchling" : `${ref.element}/${ref.path}`} as ${who}: every beat plays drawn frames that are loaded ahead`, () => {
+        const ahead = new Set(warmFrames(manifest, ref, who));
+        for (const b of WARMUP_LOOP) {
+          const played = actionFrames(manifest, ref, "plain", warmAction(b[who]), warmView(who));
+          expect(played.urls.length).toBeGreaterThan(0);
+          for (const url of played.urls) {
+            expect(ahead.has(url)).toBe(true);
+            expect(existsSync(`${ASSETS}${url.replace(/^\/art\//, "")}`)).toBe(true);
+          }
+        }
+      });
+  it("loads only the idle and attack frames (the warm-up plays no hit)", () => {
+    const urls = warmFrames(manifest, { kind: "hatchling" }, "me");
+    expect(urls.some((u) => u.includes("back-attack-1"))).toBe(true);
+    expect(urls.some((u) => u.includes("back-idle-1"))).toBe(true);
+    expect(urls.some((u) => u.includes("hit"))).toBe(false);
+  });
+});
 
 const swap = (b: WarmBeat): WarmBeat => ({ ...b, me: b.rival, rival: b.me });
 

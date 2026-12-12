@@ -1,4 +1,4 @@
-// Notes (/notes): the battle history. The current career's signs as a board (each battle side by side: your hits
+// Career notes (/notes): the battle history. The current career's signs as a board (each battle side by side: your hits
 // against "expected", the hits you took, the element effect, "Attuned!"), then the past careers of this wallet with
 // their cards. Reading them for a guess happens in the Lab, which shows the same board next to the guesses.
 import { useEffect } from "react";
@@ -24,12 +24,12 @@ export function Notes() {
   const past = finished(rows).map((r) => r.c);
   return (
     <section className="page notes">
-      {!wallet && <WalletHint action="see the notes of your creature" />}
+      {!wallet && <WalletHint action="see your career notes" />}
       {wallet && mine.loading && !mine.data && <Waiting reading text="Looking up your creatures…" />}
       {wallet && mine.error ? <ErrorBox error={mine.error} onRetry={mine.reload} /> : null}
       {wallet && mine.data && active.length === 0 && (
         <div className="panel">
-          <p>No creature in play. Notes start with your first battle.</p>
+          <p>No creature in play. Career notes start with your first battle.</p>
           <Link className="button primary" to="/nest">
             Go to the Nest
           </Link>
