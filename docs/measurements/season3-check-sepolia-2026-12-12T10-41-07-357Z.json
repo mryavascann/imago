@@ -1,0 +1,81 @@
+{
+  "kind": "season3-check",
+  "at": "2026-12-12T10:41:07.356Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": null,
+  "txs": [],
+  "wallets": {
+    "DEPLOYER": {
+      "address": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "eth": "2.779813142133735761",
+      "firstGameOpen": false,
+      "creatures": 1,
+      "cusdtHandle": true,
+      "dripped": false
+    },
+    "PLAYER2": {
+      "address": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505",
+      "eth": "0.049905430086422291",
+      "firstGameOpen": false,
+      "creatures": 6,
+      "cusdtHandle": true,
+      "dripped": true
+    },
+    "PLAYER3": {
+      "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53",
+      "eth": "0.049946556077656054",
+      "firstGameOpen": false,
+      "creatures": 7,
+      "cusdtHandle": true,
+      "dripped": true
+    },
+    "PLAYER4": {
+      "address": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393",
+      "eth": "0.019961086456591862",
+      "firstGameOpen": false,
+      "creatures": 5,
+      "cusdtHandle": true,
+      "dripped": true
+    },
+    "PLAYER5": {
+      "address": "0x1003b3D8D365d2955B458992C09d601F6B76247D",
+      "eth": "0.019999215251122273",
+      "firstGameOpen": false,
+      "creatures": 2,
+      "cusdtHandle": true,
+      "dripped": true
+    },
+    "PLAYER6": {
+      "address": "0x737450ef4Fc7E0D6c8173F47BDA970AD82D22583",
+      "eth": "0.028678725438913237",
+      "firstGameOpen": false,
+      "creatures": 4,
+      "cusdtHandle": true,
+      "dripped": true
+    },
+    "PLAYER7": {
+      "address": "0xEAE7c45E61c46e20446C33eFFe6Cdb1d64D80944",
+      "eth": "0.029670034601157596",
+      "firstGameOpen": false,
+      "creatures": 2,
+      "cusdtHandle": true,
+      "dripped": true
+    },
+    "PLAYER8": {
+      "address": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+      "eth": "0.019569359225128436",
+      "firstGameOpen": false,
+      "creatures": 2,
+      "cusdtHandle": true,
+      "dripped": true
+    },
+    "PLAYER9": {
+      "address": "0x133CA2B472f44C93018b8E78308c6C3b30a46224",
+      "eth": "0.049085608422294088",
+      "firstGameOpen": false,
+      "creatures": 2,
+      "cusdtHandle": true,
+      "dripped": true
+    }
+  }
+}

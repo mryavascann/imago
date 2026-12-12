@@ -1,0 +1,16 @@
+{
+  "kind": "season3-balances",
+  "at": "2026-12-12T11:11:39.030Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x5cA8D980b5F25b14bed7952628b6581c06351dFD",
+  "txs": [],
+  "balances": {
+    "DEPLOYER": "21500000",
+    "PLAYER2": "164252631",
+    "PLAYER3": "158697369",
+    "PLAYER6": "102900000",
+    "PLAYER4": "82797368",
+    "PLAYER9": "31050000",
+    "PLAYER7": "44000000"
+  }
+}

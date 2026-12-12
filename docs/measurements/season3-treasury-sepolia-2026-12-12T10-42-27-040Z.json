@@ -1,0 +1,135 @@
+{
+  "kind": "season3-treasury",
+  "at": "2026-12-12T10:42:27.039Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x5cA8D980b5F25b14bed7952628b6581c06351dFD",
+  "txs": [
+    {
+      "label": "USDTMock mint 60000000",
+      "function": "mint",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x4730b9fb713ded1cad4fd61e63925a101bfb02a8e8aa02ce1974075035e2a9b7",
+      "block": 12321815,
+      "status": 1,
+      "gasEstimate": 43436,
+      "gasUsed": 43060,
+      "effectiveGasPrice": "10",
+      "costWei": "430600",
+      "seconds": 8.855,
+      "at": "2026-12-12T10:42:37.952Z"
+    },
+    {
+      "label": "USDTMock approve(cUSDT, 0)",
+      "function": "approve",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x2af26a0de19f19dad3d5b08d3cd59acbb19ce2fd8ad305978a02aa939c5a64cc",
+      "block": 12321816,
+      "status": 1,
+      "gasEstimate": 30433,
+      "gasUsed": 24317,
+      "effectiveGasPrice": "10",
+      "costWei": "243170",
+      "seconds": 12.975,
+      "at": "2026-12-12T10:42:51.094Z"
+    },
+    {
+      "label": "USDTMock approve(cUSDT)",
+      "function": "approve",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xe7a61536cafb502baf8e4b54af2f2cec488cca0551f4135b62f20fb58807014d",
+      "block": 12321817,
+      "status": 1,
+      "gasEstimate": 129713,
+      "gasUsed": 128620,
+      "effectiveGasPrice": "10",
+      "costWei": "1286200",
+      "seconds": 12.938,
+      "at": "2026-12-12T10:43:04.150Z"
+    },
+    {
+      "label": "cUSDT wrap(deployer)",
+      "function": "wrap",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xbe169209ceaff29a3f3ca772cf50de484e7b25a86baa5b501cef976e3cc5cc0b",
+      "block": 12321818,
+      "status": 1,
+      "gasEstimate": 856019,
+      "gasUsed": 828724,
+      "effectiveGasPrice": "10",
+      "costWei": "8287240",
+      "seconds": 12.795,
+      "at": "2026-12-12T10:43:17.103Z"
+    },
+    {
+      "label": "deployer setOperator(vault, +6h)",
+      "function": "setOperator",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x507a1369a7fd4046a274dc1432c5fcea531fd5a7c781120f33a90dbc7c6b1398",
+      "block": 12321819,
+      "status": 1,
+      "gasEstimate": 135776,
+      "gasUsed": 133549,
+      "effectiveGasPrice": "10",
+      "costWei": "1335490",
+      "seconds": 8.579,
+      "at": "2026-12-12T10:43:25.843Z"
+    },
+    {
+      "label": "fundReserve(60000000)",
+      "function": "fundReserve",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x710e5f8050ad217d5d6441d3ac2aee6b14ab5f1f1e2e594d92b0d368369cc277",
+      "block": 12321820,
+      "status": 1,
+      "gasEstimate": 2080947,
+      "gasUsed": 2063400,
+      "effectiveGasPrice": "10",
+      "costWei": "20634000",
+      "seconds": 24.907,
+      "at": "2026-12-12T10:43:52.901Z"
+    },
+    {
+      "label": "reserve confirm(1)",
+      "function": "confirm",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x356071467fab2fac377c52da66132504906f88c7ef0ad285764350c4facba115",
+      "block": 12321821,
+      "status": 1,
+      "gasEstimate": 544467,
+      "gasUsed": 484073,
+      "effectiveGasPrice": "10",
+      "costWei": "4840730",
+      "seconds": 8.568,
+      "at": "2026-12-12T10:44:04.907Z"
+    }
+  ],
+  "treasury": {
+    "wrapped": "60000000",
+    "reserve": {
+      "deposit": 1,
+      "tx": "0x710e5f8050ad217d5d6441d3ac2aee6b14ab5f1f1e2e594d92b0d368369cc277",
+      "gasUsed": 2063400,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 3.289,
+        "attempts": 1,
+        "tx": "0x356071467fab2fac377c52da66132504906f88c7ef0ad285764350c4facba115",
+        "gasUsed": 484073
+      }
+    }
+  },
+  "reserveNow": "60000000",
+  "seasonInfo": {
+    "start": "1797072300",
+    "end": "1797073800",
+    "confirmed": "0",
+    "pendingTickets": "0",
+    "pool": "20000000",
+    "seed": "20000000",
+    "finalized": "false",
+    "countedTickets": "0",
+    "playedTickets": "0",
+    "ranked": "0",
+    "paidRanks": "0"
+  }
+}
