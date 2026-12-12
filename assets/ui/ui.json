@@ -930,6 +930,284 @@
         "height": 288
       }
     },
+    "fx-evolve-burst-1": {
+      "file": "ui/fx-evolve-burst-1.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-burst-1.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-burst-2": {
+      "file": "ui/fx-evolve-burst-2.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-burst-2.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-burst-3": {
+      "file": "ui/fx-evolve-burst-3.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-burst-3.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-burst-4": {
+      "file": "ui/fx-evolve-burst-4.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-burst-4.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-crack-1": {
+      "file": "ui/fx-evolve-crack-1.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-crack-1.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-crack-2": {
+      "file": "ui/fx-evolve-crack-2.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-crack-2.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-crack-3": {
+      "file": "ui/fx-evolve-crack-3.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-crack-3.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-flash-1": {
+      "file": "ui/fx-evolve-flash-1.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-flash-1.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-flash-2": {
+      "file": "ui/fx-evolve-flash-2.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-flash-2.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-flash-3": {
+      "file": "ui/fx-evolve-flash-3.png",
+      "width": 512,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-flash-3.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "fx-evolve-rays": {
+      "file": "ui/fx-evolve-rays.png",
+      "width": 768,
+      "height": 768,
+      "source": {
+        "file": "fx-evolve-rays.png",
+        "width": 768,
+        "height": 768
+      }
+    },
+    "fx-evolve-ribbon-1": {
+      "file": "ui/fx-evolve-ribbon-1.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-1.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-2": {
+      "file": "ui/fx-evolve-ribbon-2.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-2.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-3": {
+      "file": "ui/fx-evolve-ribbon-3.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-3.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-4": {
+      "file": "ui/fx-evolve-ribbon-4.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-4.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-5": {
+      "file": "ui/fx-evolve-ribbon-5.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-5.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-6": {
+      "file": "ui/fx-evolve-ribbon-6.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-6.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-front-1": {
+      "file": "ui/fx-evolve-ribbon-front-1.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-front-1.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-front-2": {
+      "file": "ui/fx-evolve-ribbon-front-2.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-front-2.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-front-3": {
+      "file": "ui/fx-evolve-ribbon-front-3.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-front-3.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-front-4": {
+      "file": "ui/fx-evolve-ribbon-front-4.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-front-4.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-front-5": {
+      "file": "ui/fx-evolve-ribbon-front-5.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-front-5.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
+    "fx-evolve-ribbon-front-6": {
+      "file": "ui/fx-evolve-ribbon-front-6.png",
+      "width": 384,
+      "height": 512,
+      "source": {
+        "file": "fx-evolve-ribbon-front-6.png",
+        "width": 384,
+        "height": 512
+      },
+      "anchor": [
+        192,
+        512
+      ]
+    },
     "fx-fire": {
       "file": "ui/fx-fire.png",
       "width": 288,

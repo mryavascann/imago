@@ -39,7 +39,7 @@ export const draftStore = {
  * What the player has seen: settled battles whose notes were opened, finished cards that were opened, and (first game)
  * the last battle whose "before the battle" lesson was dismissed, per creature.
  */
-type Seen = { notes: Record<number, number>; cards: number[]; lessons?: Record<number, number>; watched?: number[]; notesHints?: number[] };
+type Seen = { notes: Record<number, number>; cards: number[]; lessons?: Record<number, number>; watched?: number[]; notesHints?: number[]; evolutions?: number[] };
 export const seenStore = createStore<Seen>(load<Seen>("seen") ?? { notes: {}, cards: [] });
 const saveSeen = (fn: (s: Seen) => Seen) =>
   seenStore.set((s) => {
@@ -73,6 +73,11 @@ export const battleWatched = (s: Seen, battleId: number): boolean => !!battleId 
 export const markBattleWatched = (battleId: number) =>
   saveSeen((s) => (battleWatched(s, battleId) ? s : { ...s, watched: [...(s.watched ?? []), battleId].slice(-24) }));
 export const useBattleWatched = (battleId: number): boolean => battleWatched(useStore(seenStore), battleId);
+
+/** Creatures whose evolution scene this browser has shown to its end (or skipped): it does not play by itself again. */
+export const evolutionSeen = (s: Seen, creatureId: number): boolean => (s.evolutions ?? []).includes(creatureId);
+export const markEvolutionSeen = (creatureId: number) =>
+  saveSeen((s) => (evolutionSeen(s, creatureId) ? s : { ...s, evolutions: [...(s.evolutions ?? []), creatureId].slice(-200) }));
 
 /** The after-battle panel points out the career notes for the first two battles only (game/model/battleReport.ts). */
 export const useNotesHint = (battleId: number): boolean => notesHint(useStore(seenStore).notesHints ?? [], battleId).show;

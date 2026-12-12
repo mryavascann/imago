@@ -9,7 +9,7 @@ import { arenaUrl, type CreatureRef, type Element, type Look } from "../../art/m
 import { DrawnIcon } from "../../components/game/drawn";
 import { useManifest } from "../../components/Sprite";
 import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
-import { EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
+import { EvolutionReveal, useEvolveArt } from "../../components/game/arena/EvolutionReveal";
 import { WarmupStage } from "../../components/game/arena/WarmupStage";
 import { BackToNest, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
@@ -260,6 +260,8 @@ function ArenaLoaded({
     if (c.evoClass !== "none" && c.evolvedAt === b.battleNo) return { cls: c.evoClass, element: c.element };
     return null;
   }, [b, c, settlement]);
+  // an evolution is coming: its scene's drawings load while the warm-up runs, the evolved one as soon as it is known
+  useEvolveArt(b.evolved && role !== "spectator", evo ? { kind: "creature", element: (evo.element & 3) as Element, path: PATH_OF_AFFINITY[c.guessAffinity] ?? "attack" } : null, evo?.cls ?? null);
   const challengerClass: EvolutionClass = classAtBattle(c, b.battleNo, evo?.cls);
   const challengerArt: { ref: CreatureRef; look: Look } =
     challengerClass !== "none" && (evo || c.evoClass !== "none")
@@ -406,12 +408,11 @@ function ArenaLoaded({
   return (
     <BattleScene arena={b.arena} title={title} bare>
       {showIntro ? (
-        <div className="evo-intro scene-enter">
-          <EvolutionReveal sound after={challengerArt.ref} cls={evo!.cls} element={evo!.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }} />
+        <EvolutionReveal full arena={b.arena} after={challengerArt.ref} cls={evo!.cls} element={evo!.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }}>
           <button className="primary big" onClick={() => setIntroSeen(true)}>
             To the battle →
           </button>
-        </div>
+        </EvolutionReveal>
       ) : (
         <BattlePlayback
           scene

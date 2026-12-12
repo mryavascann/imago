@@ -39,6 +39,18 @@ export const EFFECTIVE_FX = frames("fx-effective", 3);
 /** Every frame of the strike effects (all preloaded with the stage). */
 export const STRIKE_FX: readonly string[] = [...BOLT_FX.flatMap((f) => f ?? []), ...DASH_FX, ...QUAKE_FX, ...CRIT_RING_FX, ...EFFECTIVE_FX];
 
+/** The evolution scene (EvolutionReveal): the turning rays; loaded only when an evolution is coming. */
+export const EVOLVE_RAYS = "fx-evolve-rays";
+/** The ribbon's six looping frames: the part behind the creature, and (same number) the part in front of it. */
+export const EVOLVE_RIBBON_FX = frames("fx-evolve-ribbon", 6);
+export const EVOLVE_RIBBON_FRONT_FX = frames("fx-evolve-ribbon-front", 6);
+export const EVOLVE_FLASH_FX = frames("fx-evolve-flash", 3);
+/** Out of the flash: the burst (Radiant, Plain) or the cracks (Scarred). */
+export const EVOLVE_BURST_FX = frames("fx-evolve-burst", 4);
+export const EVOLVE_CRACK_FX = frames("fx-evolve-crack", 3);
+/** Every part of the scene, the same set whatever the class. Not a stage part: the first screen never loads it. */
+export const EVOLVE_FX: readonly string[] = [EVOLVE_RAYS, ...EVOLVE_RIBBON_FX, ...EVOLVE_RIBBON_FRONT_FX, ...EVOLVE_FLASH_FX, ...EVOLVE_BURST_FX, ...EVOLVE_CRACK_FX];
+
 /** Parts the battle stage uses. */
 export const STAGE_PARTS: readonly string[] = [
   "hp-plate-frame",

@@ -14,6 +14,7 @@ import "../../../strike.css";
 import { arenaUrl, mirrorFor, type ArtManifest, type CreatureRef, type Element, type Look, type View } from "../../../art/manifest";
 import { ELEMENT_FX, uiPart, uiUrl, useUi, type Rect, type UiManifest } from "../../../art/ui";
 import { contactFx, frameBox, motionOf, PULL_BACK, publicElement, quakeOf, shotOf, stagePlan, STAGE_H, STAGE_W, trailOf, viewOf, type Box, type ContactFx, type Motion, type Shot, type StagePlan, type Trail, type Wave } from "../../../game/model/choreo";
+import { critPlace } from "../../../game/model/critPlace";
 import { BAR_COLOUR, BAR_FILL, STAGE_TIMING, type BarShown, type Beat, type FighterBeat, type Pop, type Sticker } from "../../../game/model/playback";
 import type { Who } from "../../../game/model/script";
 import type { WarmMove } from "../../../game/model/warmup";
@@ -144,7 +145,7 @@ export function BattleStage({
             {pop && !reduced && ui && <HitFx key={`fx-${pop.id}`} pop={pop} m={manifest} box={boxes[pop.on]} ui={ui} attacker={pop.by === "me" ? me : rival} />}
             {ui && contact.filter((c) => c.kind === "effective").map((c) => <ContactArt key={`eff-${c.id}`} c={c} ui={ui} />)}
             {pop && <DamagePop key={`pop-${pop.id}`} pop={pop} boxes={boxes} />}
-            {beat.sticker && ui && <StickerArt key={`st-${beat.sticker.id}`} s={beat.sticker} boxes={boxes} ui={ui} />}
+            {beat.sticker && ui && <StickerArt key={`st-${beat.sticker.id}`} s={beat.sticker} pop={pop} boxes={boxes} ui={ui} />}
           </>
         )}
         {firstSticker && boxes && (
@@ -398,15 +399,24 @@ function HitFx({ pop, m, box, ui, attacker }: { pop: Pop; m: ArtManifest; box: B
 
 const COMPARE_WORD = { above: "above", inside: "inside", below: "below" } as const;
 
+/** The number's cap height is ~35% of the rival's body height (Lilita One: cap height ~0.7 em). */
+const numberSize = (boxes: Boxes) => (NUM_OF_RIVAL_HEIGHT * boxes.rival.bodyH) / 0.7;
+/** A crit's number: the same size as `.st-pop.crit .st-num` in styles.css. */
+const critFont = (boxes: Boxes) => `max(24px, ${cq(numberSize(boxes) * 1.2)})`;
+/** Centre of the damage number, left to right. */
+const numberX = (boxes: Boxes, on: Who) => boxes[on].footX + (on === "me" ? 0.11 * W : 0.035 * W);
+/** Every sticker is about 1.2x the rival's width (a little larger on the near, bigger creature). */
+const stickerWidth = (boxes: Boxes, on: Who) => STICKER_OF_RIVAL_WIDTH * boxes.rival.bodyW * (on === "rival" ? 1 : 1.25);
+
 /** Damage range out of the target: Lilita One numbers, cream fill, dark-brown outline. */
 function DamagePop({ pop, boxes }: { pop: Pop; boxes: Boxes }) {
   const box = boxes[pop.on];
-  const x = box.footX + (pop.on === "me" ? 0.11 * W : 0.035 * W);
+  const x = numberX(boxes, pop.on);
   const y = box.footY - box.bodyH * (pop.on === "me" ? 1.05 : 1.25);
-  // the number's cap height is ~35% of the rival's body height (Lilita One: cap height ~0.7 em)
-  const size = (NUM_OF_RIVAL_HEIGHT * boxes.rival.bodyH) / 0.7;
+  // a crit's number and its sticker are placed together (a phone puts the rival's sticker below instead: styles.css)
+  const left = pop.crit ? critPlace({ label: pop.label, cx: x, font: critFont(boxes), sticker: stickerWidth(boxes, pop.on) }).number : cq(x);
   return (
-    <div className={`st-pop ${pop.crit ? "crit" : ""} on-${pop.on}`} style={{ left: cq(x), top: cq(y), "--num-size": cq(size) } as CSSProperties} aria-hidden="true">
+    <div className={`st-pop ${pop.crit ? "crit" : ""} on-${pop.on}`} style={{ left, "--x": cq(x), top: cq(y), "--num-size": cq(numberSize(boxes)) } as CSSProperties} aria-hidden="true">
       <div className="st-pop-in">
         <span className="st-num">{pop.label}</span>
         {/* "vs the rival": the word compares the two elements, never the arena */}
@@ -422,17 +432,16 @@ function DamagePop({ pop, boxes }: { pop: Pop; boxes: Boxes }) {
 }
 
 /** Where each sticker sits: CRIT next to the number on the target, SURGE / ATTUNED over their creature, K.O. on the fainted one. */
-function StickerArt({ s, boxes, ui }: { s: Sticker; boxes: Boxes; ui: UiManifest }) {
+function StickerArt({ s, pop, boxes, ui }: { s: Sticker; pop: Pop | null; boxes: Boxes; ui: UiManifest }) {
   const src = uiUrl(ui, `sticker-${s.kind}`);
   if (!src) return null;
   const box = boxes[s.on];
   const near = s.on === "rival";
-  // every sticker is about 1.2x the rival's width (a little larger on the near, bigger creature)
-  const width = STICKER_OF_RIVAL_WIDTH * boxes.rival.bodyW * (near ? 1 : 1.25);
+  const width = stickerWidth(boxes, s.on);
   let x = box.footX;
   let y = box.footY - box.bodyH * 1.15;
   if (s.kind === "crit") {
-    // right of the number (which is about 2.4x the rival's body height wide), clamped into the stage below
+    // beside the number critPlace sets the left edge (below); this one is the rival's on a phone (styles.css)
     x += near ? 0.035 * W + 1.25 * boxes.rival.bodyH + width / 2 : 0.29 * W;
     y -= near ? 0.02 * H : 0.04 * H;
   } else if (s.kind === "ko") y = box.footY - box.bodyH * 0.6;
@@ -441,7 +450,16 @@ function StickerArt({ s, boxes, ui }: { s: Sticker; boxes: Boxes; ui: UiManifest
   // keep it inside the stage
   x = Math.min(W - width / 2 - 1, Math.max(width / 2 + 1, x));
   y = Math.max(width * 0.25 + 1, y);
-  return <img className={`st-sticker k-${s.kind} on-${s.on}`} src={src} alt={s.text} draggable={false} style={{ left: cq(x - width / 2), top: cq(y - width * 0.25), width: cq(width) }} />;
+  const left = s.kind === "crit" && pop ? critPlace({ label: pop.label, cx: numberX(boxes, s.on), font: critFont(boxes), sticker: width }).sticker : cq(x - width / 2);
+  return (
+    <img
+      className={`st-sticker k-${s.kind} on-${s.on}`}
+      src={src}
+      alt={s.text}
+      draggable={false}
+      style={{ left, "--x": cq(x - width / 2), top: cq(y - width * 0.25), width: cq(width) } as CSSProperties}
+    />
+  );
 }
 
 // ---- HUD (drawn parts; the plates sit fully inside the stage with a small margin) ----------------------------------------

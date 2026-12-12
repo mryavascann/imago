@@ -9,6 +9,7 @@ import { EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
 import { useArtName } from "../../components/game/bits";
 import { NatureGuide } from "../../components/game/NatureGuide";
 import { PoppedSequence } from "../../components/game/Popped";
+import { EvolutionSample } from "./EvolutionSample";
 import { parseDevArenaLink } from "../../game/model/deepLink";
 import { outcomeOf } from "../../game/model/outcome";
 import { ANY_SCENARIO, simulate, type End, type Scenario, type Tri } from "../../game/model/sim";
@@ -139,7 +140,6 @@ export function DevArena() {
           {battle.note && <p className="notice">{battle.note}</p>}
           {battle.evolution && evolvedRef && (
             <EvolutionReveal
-              sound
               key={`evo-${key}`}
               after={evolvedRef}
               cls={battle.evolution.cls}
@@ -166,6 +166,7 @@ export function DevArena() {
           <NatureGuide />
         </>
       )}
+      <EvolutionSample />
     </section>
   );
 }

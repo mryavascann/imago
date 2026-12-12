@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { BOLT_FX, ELEMENT_FX, ELEMENT_ICON, missingParts, PLANNED_PARTS, referencedUiFiles, SCREEN_PARTS, skinCss, STAGE_PARTS, STAT_ICON, STRIKE_FX, uiPart, uiUrl, type UiManifest } from "./ui";
+import { BOLT_FX, ELEMENT_FX, ELEMENT_ICON, EVOLVE_FX, EVOLVE_RIBBON_FRONT_FX, EVOLVE_RIBBON_FX, missingParts, PLANNED_PARTS, referencedUiFiles, SCREEN_PARTS, skinCss, STAGE_PARTS, STAT_ICON, STRIKE_FX, uiPart, uiUrl, type UiManifest } from "./ui";
 
 const ASSETS = fileURLToPath(new URL("../../../assets/", import.meta.url));
 const ui = JSON.parse(readFileSync(`${ASSETS}ui/ui.json`, "utf8")) as UiManifest;
@@ -107,6 +107,22 @@ describe("drawn UI parts", () => {
     }
   });
 
+  it("has every part of the evolution scene, outside the stage parts, the ribbon's two layers on one canvas", () => {
+    expect(EVOLVE_FX).toHaveLength(1 + 6 + 6 + 3 + 4 + 3);
+    expect(missingParts(ui, EVOLVE_FX)).toEqual([]);
+    // loaded only when an evolution is coming: neither the stage nor the screens preload them
+    for (const name of EVOLVE_FX) expect([...STAGE_PARTS, ...SCREEN_PARTS] as string[]).not.toContain(name);
+    EVOLVE_RIBBON_FX.forEach((name, i) => {
+      const back = uiPart(ui, name)!;
+      const front = uiPart(ui, EVOLVE_RIBBON_FRONT_FX[i]!)!;
+      expect([front.width, front.height, front.anchor], name).toEqual([back.width, back.height, back.anchor]);
+      expect(back.anchor, name).toEqual([back.width / 2, back.height]);
+    });
+    for (const name of EVOLVE_FX.filter((n) => !n.includes("ribbon"))) expect(uiPart(ui, name)!.width, name).toBe(uiPart(ui, name)!.height);
+    const bytes = EVOLVE_FX.reduce((t, n) => t + statSync(`${ASSETS}${uiPart(ui, n)!.file}`).size, 0);
+    expect(bytes).toBeLessThan(1_000_000);
+  });
+
   // third round: the village (six buildings with hover halos as WebP, 1.1 MB; egg sequence, effect frames, icons) and its
   // four painted scenes (assets/scenes, WebP, 1.1 MB) raised the budget from 3 / 14.5 MB
   // fourth round: lettered signs, the ribbon, album / plus / minus / motion icons and the notification dot (+0.26 MB)
@@ -116,13 +132,14 @@ describe("drawn UI parts", () => {
   // fifth round: the ticket and coin icons of the ranked season screen and the open Ranked gate (+ hover, WebP) raised
   // assets/ui from 4.8 MB (it was at 4.78 MB; 4.97 MB after)
   // sixth round: the strike effects (shots, speed lines, crack wave, crit ring, gold burst: 25 frames, +0.27 MB)
-  it("stays within the size budget (about 5.3 MB for assets/ui, about 18.1 MB for all of assets but the sounds and the intro)", () => {
+  // seventh round: the evolution scene (rays, ribbon, flash, burst, cracks: 23 drawings, +816 KB with their ui.json entries), loaded only with a scene
+  it("stays within the size budget (about 6.1 MB for assets/ui, about 18.9 MB for all of assets but the sounds and the intro)", () => {
     const total = readdirSync(`${ASSETS}ui`).reduce((t, f) => t + statSync(`${ASSETS}ui/${f}`).size, 0);
-    expect(total).toBeLessThan(5_300_000);
+    expect(total).toBeLessThan(6_116_000);
     const root = ASSETS.replace(/[\\/]$/, "");
     const walk = (d: string): number =>
       readdirSync(d).reduce((t, f) => (d === root && (f === "audio" || f === "intro") ? t : t + (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : statSync(`${d}/${f}`).size)), 0);
-    expect(walk(root)).toBeLessThan(18_100_000);
+    expect(walk(root)).toBeLessThan(18_916_000);
   });
 
   it("has the fourth round's parts: lettered signs on one canvas, the ribbon, the small icons, and the building hit masks", () => {

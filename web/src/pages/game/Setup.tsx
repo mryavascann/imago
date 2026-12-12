@@ -5,6 +5,7 @@ import { expectedRange, type EvolutionClass } from "@imago/rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { BackToNest, CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
+import { useEvolveArt } from "../../components/game/arena/EvolutionReveal";
 import { GameNav } from "../../components/game/GameNav";
 import { DrawnIcon, DrawnPart, Encrypted, Lock, StatIcon } from "../../components/game/drawn";
 import { WAY_ICON } from "../../components/game/Ways";
@@ -669,6 +670,8 @@ function CareerEnd({
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
   const first = isFirstGame(c);
+  // the first game's evolution at the end of life comes with this transaction: its scene (Card) loads meanwhile
+  useEvolveArt(first && !fled && c.evoClass === "none", null, null);
   const { sentForYou } = walletWords(useIsGuest());
   const finish = async () => {
     if (!wallet) return;

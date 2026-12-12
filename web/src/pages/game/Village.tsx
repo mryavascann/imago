@@ -16,6 +16,7 @@ import { usePrefersReducedMotion } from "../../components/game/motion";
 import { Sprite, useManifest } from "../../components/Sprite";
 import { battleFlow, recordFor } from "../../game/battleFlow";
 import { armedFor } from "../../game/model/armed";
+import { LABEL } from "../../game/model/battleReport";
 import { isFirstGame } from "../../game/model/career";
 import { DISCLAIMER } from "../../game/model/disclaimer";
 import { placeHref, type Place } from "../../game/model/scene";
@@ -33,7 +34,7 @@ import { ProgramLine } from "../../components/game/ProgramLine";
 import { WatchInvite } from "../../components/game/WatchInvite";
 import { guestBusy, guestEntryOpen, guestStore, useGuestGate } from "../../wallet/guest";
 
-const NAMES: Record<Place, string> = { nest: "Nest", arena: "Arena", lab: "Lab", notes: "Notes", hall: "Hall", rankedGate: "Ranked" };
+const NAMES: Record<Place, string> = { nest: "Nest", arena: "Arena", lab: "Lab", notes: LABEL.notes, hall: "Hall", rankedGate: "Ranked" };
 const PLACES: Place[] = ["nest", "arena", "lab", "notes", "hall", "rankedGate"];
 
 function villageCreature(r: Row, armed: ReturnType<typeof armedStore.get>, notesSeen: number): VillageCreature {

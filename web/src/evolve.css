@@ -1,0 +1,152 @@
+/* ---- the evolution scene (components/game/arena/EvolutionReveal.tsx, game/model/evolveScene.ts) ----
+   A dark stage around one point (.evo-actor): rays, ribbon behind, creature, ribbon in front, flash, burst or cracks,
+   stamp, all sized in --f (the height of the creature's frame box). Every time is a variable from the model (--t-*),
+   counted from the scene's start; an element mounted later (or a held frame, dev page) sets --o, the time it was
+   mounted at, so one rule fits both. Only the state classes after the flash carry the class (is-radiant, ...). */
+.evo-scene { position: relative; overflow: hidden; container-type: size; isolation: isolate; background: #17100c; --f: min(74cqh, 74cqw); --cy: 52%; --o: 0ms; }
+.evo-scene * { pointer-events: none; }
+.evo-scene img { display: block; max-width: none; user-select: none; }
+.evo-arena { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* the rays and the pale ribbons need a dark scene: the arena stays a hint at the edges of the light */
+.evo-dim { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 85% at 50% var(--cy), rgba(44, 29, 22, 0.8) 0%, rgba(20, 13, 10, 0.93) 60%, rgba(14, 9, 7, 0.96) 100%); }
+.evo-actor { position: absolute; left: 50%; top: var(--cy); width: 0; height: 0; }
+.evo-actor > *, .evo-flash > *, .evo-effect > * { position: absolute; }
+
+/* centred on the point */
+.evo-rays-box, .evo-flash, .evo-effect { width: var(--s); height: var(--s); left: calc(var(--s) / -2); top: calc(var(--s) / -2); }
+.evo-rays-box { --s: calc(var(--f) * 2.3); opacity: 0.45; transition: opacity 500ms ease; }
+.evo-rays-box img { width: 100%; height: 100%; }
+.is-plain .evo-rays-box { opacity: 0.2; }
+.is-scarred .evo-rays-box { opacity: 0.1; }
+
+/* the creature's frame box (640 x 512, feet at 90%): its body's middle sits on the point */
+.evo-creature { width: calc(var(--f) * 1.25); height: var(--f); left: calc(var(--f) * -0.625); top: calc(var(--f) * -0.64); transform-origin: 50% 70%; }
+.evo-creature img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.evo-creature .evo-white { opacity: 0; filter: brightness(0) invert(1) drop-shadow(0 0 calc(var(--f) * 0.035) rgba(255, 232, 170, 0.95)); }
+
+/* the two halves of one ribbon: behind the creature and in front of it, always the same frame */
+.evo-ribbon { width: calc(var(--f) * 0.8); height: calc(var(--f) * 1.067); left: calc(var(--f) * -0.4); top: calc(var(--f) * -0.72); opacity: 0;
+  /* it rises behind a soft edge: the mask is 2.5 boxes tall, its upper part clear, and slides through */
+  mask-image: linear-gradient(to bottom, transparent 40%, #000 49%); mask-size: 100% 250%; mask-repeat: no-repeat; mask-position: 0 100%;
+}
+.evo-ribbon img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+
+.evo-flash { --s: calc(var(--f) * 2.5); }
+.evo-flash img, .evo-effect img { inset: 0; width: 100%; height: 100%; opacity: 0; }
+.evo-effect { --s: calc(var(--f) * var(--size)); opacity: var(--strength); }
+.is-plain .evo-effect { filter: saturate(0.75); }
+/* low on the right: on the creature's side, never on its face */
+.evo-stamp { position: absolute; width: calc(var(--f) * 0.46); height: auto; left: min(calc(var(--f) * 0.14), calc(50cqw - var(--f) * 0.5)); top: calc(var(--f) * 0.02); }
+
+/* the moving layers are scaled and turned as pictures, not redrawn each frame */
+.evo-scene.play :is(.evo-creature, .evo-rays-box img, .evo-flash img.last, .evo-effect) { will-change: transform; }
+
+/* ---- the motion (never with reduced motion, never in the end state of a later visit) ---- */
+.evo-scene.play .evo-dim { animation: evo-fade-in 450ms ease-out calc(0ms - var(--o)) both; }
+.evo-scene.play .evo-rays-box img { animation: evo-fade-in 600ms ease-out calc(100ms - var(--o)) both, evo-turn var(--t-end) cubic-bezier(0.3, 0.5, 0.6, 1) calc(0ms - var(--o)) both; }
+@keyframes evo-fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* twelve equal rays: two steps of 30 degrees end on the picture they began with, so the end state is the same still */
+@keyframes evo-turn { from { rotate: 0deg; } to { rotate: 60deg; } }
+
+.evo-scene.play .evo-ribbon {
+  animation:
+    evo-ribbon-rise 700ms cubic-bezier(0.25, 0.7, 0.35, 1) calc(var(--t-ribbons) - var(--o)) both,
+    evo-ribbon-tighten calc(var(--t-flash) - var(--t-white)) ease-in calc(var(--t-white) - var(--o)) forwards;
+}
+@keyframes evo-ribbon-rise { 0% { opacity: 0; mask-position: 0 0%; translate: 0 6%; } 15% { opacity: 1; } 100% { opacity: 1; mask-position: 0 100%; translate: 0 0; } }
+@keyframes evo-ribbon-tighten { from { scale: 1 1; } to { scale: 0.9 1.06; } }
+/* six frames, 80 ms each, looping; negative delays so one is on from the start */
+.evo-scene.play .evo-ribbon img { animation: evo-loop-6 480ms step-end calc(var(--i) * 80ms - 480ms - var(--o)) infinite; }
+@keyframes evo-loop-6 { 0% { opacity: 1; } 16.66%, 100% { opacity: 0; } }
+
+/* white, and three growing pulses into the flash */
+.evo-scene.play .evo-creature.before { animation: evo-pulse calc(var(--t-swap) - var(--t-white)) linear calc(var(--t-white) - var(--o)) both; }
+@keyframes evo-pulse {
+  0% { scale: 1; animation-timing-function: ease-out; }
+  18% { scale: 1.08; animation-timing-function: ease-in-out; }
+  32% { scale: 1.02; animation-timing-function: ease-out; }
+  50% { scale: 1.15; animation-timing-function: ease-in-out; }
+  64% { scale: 1.08; animation-timing-function: ease-in; }
+  100% { scale: 1.3; }
+}
+.evo-scene.play .evo-creature.before .evo-white { animation: evo-fade-in 300ms ease-in calc(var(--t-white) - var(--o)) both; }
+.evo-scene.play .evo-creature.after { animation: evo-land 420ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--t-swap) - var(--o)) both; }
+@keyframes evo-land { from { scale: 1.22; } to { scale: 1; } }
+.evo-scene.play .evo-creature.after .evo-white { animation: evo-fade-out 380ms ease-out calc(var(--t-swap) + 60ms - var(--o)) both; }
+@keyframes evo-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* one flash: two small frames on the way up, then the full one over the swap, gone once */
+.evo-scene.play .evo-flash img { animation: evo-on 60ms step-end calc(var(--t-flash) + var(--i) * 60ms - var(--o)); }
+.evo-scene.play .evo-flash img.last { animation: evo-flash-last 420ms ease-out calc(var(--t-flash) + 120ms - var(--o)); }
+@keyframes evo-on { 0%, 100% { opacity: 1; } }
+@keyframes evo-flash-last { 0% { opacity: 1; scale: 0.92; } 45% { opacity: 1; scale: 1.08; } 100% { opacity: 0; scale: 1.16; } }
+
+/* the burst: each frame in turn, spreading; the last one fades */
+.evo-scene.play .evo-effect.k-burst { animation: evo-spread calc(var(--frame) * 4) cubic-bezier(0.15, 0.7, 0.4, 1) calc(var(--t-effect) - var(--o)) both; }
+@keyframes evo-spread { from { scale: 0.72; } to { scale: 1.1; } }
+.evo-scene.play .evo-effect img { animation: evo-on var(--frame) step-end calc(var(--t-effect) + var(--i) * var(--frame) - var(--o)); }
+.evo-scene.play .evo-effect img.last { animation: evo-fade-out var(--frame) ease-in calc(var(--t-effect) + var(--i) * var(--frame) - var(--o)); }
+/* the cracks: the first frame shoots out from the middle, the second holds, the shards fly off */
+.evo-scene.play .evo-effect.k-crack img:first-child { animation: evo-crack-open var(--frame) cubic-bezier(0.1, 0.8, 0.3, 1) calc(var(--t-effect) - var(--o)); }
+.evo-scene.play .evo-effect.k-crack img.last { animation: evo-shards calc(var(--frame) * 1.6) ease-out calc(var(--t-effect) + 2 * var(--frame) - var(--o)); }
+@keyframes evo-crack-open { from { opacity: 1; scale: 0.3; } to { opacity: 1; scale: 1; } }
+@keyframes evo-shards { 0% { opacity: 1; scale: 1; } 40% { opacity: 1; } 100% { opacity: 0; scale: 1.3; } }
+.evo-scene.play.is-scarred .evo-creature.after { animation: evo-land 420ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--t-swap) - var(--o)) both, evo-jolt 220ms linear calc(var(--t-effect) + 120ms - var(--o)); }
+@keyframes evo-jolt { 0%, 100% { translate: 0 0; } 25% { translate: -1.4% 0.8%; } 60% { translate: 1% -0.5%; } }
+
+.evo-scene.play .evo-stamp { animation: evo-stamp-in 350ms cubic-bezier(0.3, 1.6, 0.6, 1) calc(var(--t-stamp) - var(--o)) both; }
+@keyframes evo-stamp-in { from { scale: 2; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+/* a held frame (dev page): the same animations, stopped at --o */
+.evo-scene.held *, .evo-scene.held { animation-play-state: paused !important; }
+
+.evo-skip { position: absolute; right: 1.2%; top: 1.4%; z-index: 2; opacity: 0.94; }
+
+/* ---- in a page (Watch, dev pages): a window in the card ---- */
+.evo-window { position: relative; margin: 0.4rem 0; border-radius: 14px; overflow: hidden; }
+.evo-window .evo-scene { height: clamp(250px, 46vh, 380px); }
+
+/* ---- the whole scene (Arena, a finished first game's card) ---- */
+.evo-full { position: absolute; inset: 0; z-index: 30; overflow: hidden; container-type: size; }
+.evo-full .evo-scene { position: absolute; inset: 0; --f: min(64cqh, 76cqw); --cy: 47%; }
+.evo-full .evo-actor { transition: transform 450ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+/* the result comes up from below: the creature makes room for it */
+.evo-full.over .evo-actor { transform: translateY(calc(var(--f) * -0.21)) scale(0.86); }
+.evo-caption { position: absolute; left: 50%; bottom: 4%; translate: -50% 0; width: 94%; margin: 0; justify-content: center; }
+.skin .evo-full .card.evo-result, .evo-result {
+  position: absolute; left: 50%; bottom: 2%; translate: -50% 0; width: min(860px, 96%); max-height: 47%; margin: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  animation: evo-result-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+@keyframes evo-result-in { from { opacity: 0; transform: translateY(30%); } to { opacity: 1; transform: none; } }
+.evo-head { display: flex; align-items: center; justify-content: space-between; gap: 0.2rem 0.8rem; flex-wrap: wrap; }
+.evo-head h2, .evo-head .guess-cards { margin: 0; }
+.evo-result p { margin: 0.3rem 0; line-height: 1.35; }
+.evo-actions { position: sticky; bottom: 0; display: flex; justify-content: center; padding-top: 0.3rem; background: linear-gradient(to bottom, rgba(251, 241, 220, 0), #fbf1dc 40%); }
+.is-stage:has(.evo-full) .battle-bar { opacity: 0; pointer-events: none; }
+/* a short window */
+@container (max-height: 560px) and (min-aspect-ratio: 1 / 1) {
+  .evo-full .evo-result p { font-size: 0.94rem; margin: 0.15rem 0; }
+  .evo-full .evo-result button.big { min-height: 44px; padding-block: 0.2rem; font-size: 1.1rem; }
+}
+@container (max-aspect-ratio: 1 / 1) {
+  .evo-full .evo-result { max-height: 54% !important; }
+  /* the feet just above the words, whatever the proportions */
+  .evo-full.over .evo-actor { transform: translateY(calc(-3cqh - var(--f) * 0.28)) scale(0.86); }
+  .evo-full .guess-cards { flex-wrap: nowrap; gap: 0.25rem; }
+  .evo-full .guess-card { font-size: 0.74rem; padding-inline: 0.2rem; white-space: nowrap; }
+  .evo-full .evo-result p { font-size: 0.94rem; }
+}
+/* shorter still (the card's window on a small screen): the words get more of the height, the creature moves up */
+@container (max-height: 460px) and (min-aspect-ratio: 1 / 1) {
+  .evo-full .evo-result { max-height: 58% !important; }
+  .evo-full.over .evo-actor { transform: translateY(calc(var(--f) * -0.21 - 8cqh)) scale(0.76); }
+}
+@container (max-width: 365px) {
+  .evo-full .evo-result { max-height: 62% !important; }
+  .evo-full .guess-cards { flex-wrap: wrap; }
+  .evo-full .evo-result h2 { font-size: 1.15rem; }
+  .evo-full .evo-result p { font-size: 0.88rem; margin: 0.15rem 0; }
+  .evo-full.over .evo-actor { transform: translateY(calc(-11cqh - var(--f) * 0.24)) scale(0.8); }
+}
+/* the same scene inside a window's scroll (Card) */
+.evo-host { position: relative; height: 100%; min-height: min(72vh, 560px); border-radius: 12px; overflow: hidden; }

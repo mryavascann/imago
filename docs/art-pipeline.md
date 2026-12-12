@@ -195,6 +195,13 @@ used. For each part:
   the middle of the ground line; the ring and the burst are placed by their centre. Where and when each one plays is in
   `web/src/game/model/choreo.ts`; the dark soft edge that keeps the pale frames readable on the light arenas is CSS
   (`web/src/strike.css`). There is no earth shot (Earth creatures fight at close range).
+- **Evolution scene.** `fx-evolve-rays` (768x768, turned by the code, drawn at 45% on a dark stage only),
+  `fx-evolve-ribbon-1..6` with `fx-evolve-ribbon-front-1..6` (384x512, one canvas: ribbon N behind the creature, front N
+  before it, never the front alone; six looping frames; anchor bottom centre), `fx-evolve-flash-1..3`,
+  `fx-evolve-burst-1..4` (Radiant; Plain shows it smaller and fainter) and `fx-evolve-crack-1..3` (Scarred), 512x512,
+  centred. All keep their natural size and are scaled by the creature's height in `web/src/evolve.css`. When each one
+  plays, and the rule that nothing of the result shows before the flash, is in `web/src/game/model/evolveScene.ts`. They
+  load only when an evolution is coming (`useEvolveArt`), never with the first screen.
 - **Centre.** The step dots (`RECENTRE_PARTS`) are placed by the middle of their canvas, but two of them are drawn
   to one side of it (`step-dot-done` ~9 px left, `step-dot-todo` ~10 px right on a 128 px canvas). Before scaling,
   the drawing is moved by whole pixels so that the centre of its body (the centre of the largest circle inside the
@@ -217,7 +224,7 @@ used. For each part:
 `web/src/art/ui.ts` loads `ui.json` and writes the page skin from it (`skinCss`: 9-slice panels, the three button
 states, pills, tooltip, lesson card, header band); `web/src/art/ui.test.ts` checks that every stage and screen part
 exists, that every file listed exists and every image in `assets/ui` is listed, the slot, slice, caps and socket
-geometry, the skin, and the size budget (`assets/ui` < 3 MB, all of `assets/` < ~14.5 MB). A part
+geometry, the skin, and the size budget (`assets/ui` < ~6.1 MB, all of `assets/` < ~18.9 MB). A part
 that is not in `ui.json` is not drawn: adding a part needs no code change beyond using it, and a missing one never
 gets a coded stand-in on the stage. Text areas of the plates and the plaque are taken from a `text` rect in
 `ui.json` when the drawing gives one, otherwise from the stage's own table (`TEXT_BOX` in `BattleStage.tsx`).

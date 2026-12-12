@@ -45,17 +45,21 @@ type Props = {
 const refKeyOf = (r: CreatureRef) => (r.kind === "hatchling" ? "h" : `${r.element}:${r.path}`);
 
 // Frames loaded and decoded ahead, held so the browser keeps them ready: a frame swap then paints at once.
-const loaded = new Map<string, HTMLImageElement>();
-/** Loads and decodes drawn frames ahead of their first use (a feint, a hit), so none starts on an empty frame. */
-export function preloadFrames(urls: readonly string[]) {
+const loaded = new Map<string, { img: HTMLImageElement; done: Promise<void> }>();
+/**
+ * Loads and decodes drawn frames ahead of their first use (a feint, a hit), so none starts on an empty frame.
+ * Resolves when all of them are ready (or could not be read: a missing picture never holds a scene up).
+ */
+export function preloadFrames(urls: readonly string[]): Promise<void> {
   for (const src of urls) {
     if (loaded.has(src)) continue;
     const img = new Image();
     img.decoding = "async";
     img.src = src;
-    loaded.set(src, img);
-    img.decode?.().catch(() => loaded.delete(src));
+    const done = (img.decode?.() ?? Promise.resolve()).catch(() => void loaded.delete(src));
+    loaded.set(src, { img, done });
   }
+  return Promise.all(urls.map((u) => loaded.get(u)?.done)).then(() => undefined);
 }
 
 export function Sprite({ creature, look = "plain", action = "idle", size, onEnd, mirror, className, paused, view = "front", frozen = false, restart = 0 }: Props) {
@@ -74,7 +78,7 @@ export function Sprite({ creature, look = "plain", action = "idle", size, onEnd,
   const frozenRef = useRef(frozen);
   frozenRef.current = frozen;
 
-  useEffect(() => preloadFrames(frames), [frames]);
+  useEffect(() => void preloadFrames(frames), [frames]);
 
   useEffect(() => {
     setAt({ run, index: 0 });

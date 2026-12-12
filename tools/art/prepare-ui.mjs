@@ -36,6 +36,8 @@ const SIZES = [
   ["fx-quake-", null], // 256x128, shown at up to ~250 px wide
   ["fx-crit-ring-", null], // 384x384, shown at up to ~380 px
   ["fx-effective-", null], // 288x288, shown at up to ~300 px
+  // the evolution scene: centred on one point and scaled by the creature's height, so the natural size is kept
+  ["fx-evolve-", null], // rays 768x768, ribbons 384x512, flash / burst / cracks 512x512
   ["fx-", { width: 288 }], // shown at up to ~140 px
   ["sticker-first", { width: 480 }], // 1.2x the rival's width: up to ~240 px
   ["sticker-rival-first", { width: 540 }], // the same strip for the rival's first strike (720x89)
@@ -109,6 +111,8 @@ const DEFAULT_GEOMETRY = [
   ["fx-bolt-water-", { anchor: [182, 48] }],
   ["fx-dash-", { anchor: [255, 127] }],
   ["fx-quake-", { anchor: [128, 120] }],
+  // the evolution ribbon stands on its bottom centre; its two layers (behind and in front of the creature) share one place
+  ["fx-evolve-ribbon-", { anchor: [192, 512] }],
   ["hp-fill-", { caps: 24 }],
   // Measured on the drawings (alpha and by eye on the review image). `slice` = 9-slice insets (only the middle
   // stretches; corners stay drawn), `caps` = width of the rounded ends of a 3-slice part.

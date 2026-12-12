@@ -463,8 +463,8 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
   .st-plate-name .id { display: none; }
   .st-plaque { width: 24cqw; top: 1.2cqw; left: auto; right: 1.6cqw; translate: 0 0; }
   /* the rival's number and CRIT move left and down, clear of the plaque */
-  .st-pop.on-rival { margin-left: -14cqw; margin-top: 2cqw; }
-  .st-sticker.k-crit.on-rival { margin-left: -6cqw; margin-top: 11cqw; }
+  .st-pop.on-rival { left: var(--x) !important; margin-left: -14cqw; margin-top: 2cqw; }
+  .st-sticker.k-crit.on-rival { left: var(--x) !important; margin-left: -6cqw; margin-top: 11cqw; }
   .st-plaque-text { font-size: max(11px, 3.4cqw); }
   .st-plate > img.st-rival-tag { width: 30%; left: 32%; top: 86%; }
 }
@@ -494,19 +494,14 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .result.loss { color: var(--err) !important; }
 
 /* ---- evolution, popped, stamps ---- */
-.evo-stage { position: relative; display: flex; justify-content: center; align-items: center; min-height: 200px; }
-.evo-flash { position: absolute; inset: 0; background: radial-gradient(circle, #fff 0%, rgba(255, 255, 255, 0) 70%); animation: evo-flash 0.8s ease-out; }
-@keyframes evo-flash { from { opacity: 1; } to { opacity: 0; } }
-.evo-stamp { position: absolute; right: 8%; top: 0.6rem; width: 9rem; animation: stamp-in 0.35s cubic-bezier(0.3, 1.6, 0.6, 1); }
-@keyframes stamp-in { from { scale: 2; opacity: 0; } to { scale: 1; opacity: 1; } }
 .guess-cards { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .guess-card { font-size: 0.9rem; padding: 0.2rem 0.7rem; }
 .guess-card .icon { width: 1.6em; height: 1.6em; }
 @media (prefers-reduced-motion: reduce) {
-  .evo-flash, .evo-stamp, .admin-banner, .tutorial-highlight.on, .pulse, .ms-egg, .socket img { animation: none !important; }
+  .admin-banner, .tutorial-highlight.on, .pulse, .ms-egg, .socket img { animation: none !important; }
   .popped-creature { transition: none !important; }
 }
-.rm .evo-flash, .rm .evo-stamp, .rm .admin-banner { animation: none !important; }
+.rm .admin-banner { animation: none !important; }
 .rm .popped-creature { transition: none !important; }
 .stamp { display: inline-block; border: 3px solid currentColor; border-radius: 6px; padding: 0 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; transform: rotate(-6deg); }
 .popped-stamp { width: 7rem; height: auto; rotate: -8deg; vertical-align: middle; }

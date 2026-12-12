@@ -19,13 +19,11 @@ import { findRetired, readCreature, readPendingBattle } from "../../game/chain";
 import { GAME } from "../../game/deployment";
 import { useAsync, useTx } from "../../game/hooks";
 import { relayPublish } from "../../game/relayGame";
-import { PATH_OF_AFFINITY } from "@imago/rules";
-import type { Element } from "../../art/manifest";
 import { classMeaning, EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
 import { uiUrl, useUi } from "../../art/ui";
 import { usePrefersReducedMotion } from "../../components/game/motion";
 import { playSound, usePanelSound } from "../../sound";
-import { markCardSeen } from "../../game/localState";
+import { evolutionSeen, markCardSeen, seenStore } from "../../game/localState";
 import { artOf, careerOverEyebrow, carriedGuesses, FLED_TEXT, formatX2, heartsView, isFirstGame, lossesOf } from "../../game/model/career";
 import { pendingNote, publishedNote, summarize } from "../../game/model/verify";
 import { verifyCareer, type BattleRow, type Verification } from "../../game/verifyFlow";
@@ -77,9 +75,35 @@ function CardLoaded({ c, retired, pending }: { c: Creature; retired: Awaited<Ret
   useEffect(() => {
     if (own && c.status === "retired") markCardSeen(c.id);
   }, [own, c.id, c.status]);
+  const [evoDone, setEvoDone] = useState(() => evolutionSeen(seenStore.get(), c.id));
   // a finished career opens on its reveal: nature, class stamp, score, then the verification, step by step
+  // (the first game's evolution at the end of life happens with this very transaction: its scene comes first, once)
+  if (own && c.status === "retired" && !c.seed && c.evoClass !== "none" && c.evolvedAt > LIFESPAN && !evoDone) return <LateEvolution c={c} cls={c.evoClass} onDone={() => setEvoDone(true)} />;
   if (c.status === "retired" && !c.seed) return <CareerReveal c={c} retired={retired} own={own} />;
   return <CardPlain c={c} retired={retired} pending={pending} own={own} />;
+}
+
+/** An evolution at the end of life, watched by its owner before the card opens (the card shows the evolved creature). */
+function LateEvolution({ c, cls, onDone }: { c: Creature; cls: "radiant" | "plain" | "scarred"; onDone: () => void }) {
+  return (
+    <section className="page card-page">
+      <div className="evo-host">
+        <EvolutionReveal
+          full
+          after={artOf(c).ref}
+          cls={cls}
+          element={c.element}
+          creatureId={c.id}
+          guesses={{ element: c.guessElement, affinity: c.guessAffinity }}
+          note="It evolved at the end of its life, with the guesses of its last battle. Retired: its whole nature is public now."
+        >
+          <button className="primary big" onClick={onDone}>
+            To its card →
+          </button>
+        </EvolutionReveal>
+      </div>
+    </section>
+  );
 }
 
 /** Counts a number up from 0 (reduced motion: shows it at once). */
@@ -414,16 +438,6 @@ function CardPlain({ c, retired, pending, own }: { c: Creature; retired: Awaited
     <section className="page card-page">
       <GameNav where={`Card of creature #${c.id}`} next={next} notes={c} toWatch={toWatch} />
       {c.status === "retired" && c.endReason === "fled" && <p className="notice fled">{FLED_TEXT}</p>}
-      {c.status === "retired" && isFirstGame(c) && c.evoClass !== "none" && (
-        <EvolutionReveal
-          after={{ kind: "creature", element: (c.element & 3) as Element, path: PATH_OF_AFFINITY[c.guessAffinity] ?? "attack" }}
-          cls={c.evoClass}
-          element={c.element}
-          creatureId={c.id}
-          guesses={{ element: c.guessElement, affinity: c.guessAffinity }}
-          note={c.evolvedAt > LIFESPAN ? "It evolved at the end of its life, with the guesses of its last battle. Retired: its whole nature is public now." : "Retired: its whole nature is public now."}
-        />
-      )}
       <CreatureCard c={c} verified={verified} view={ownActive ? view : null}>
         {retired && (
           <p className="muted">

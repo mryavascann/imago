@@ -32,6 +32,7 @@ import "./styles.css";
 import "./shell.css";
 import "./setup.css";
 import "./parchment.css";
+import "./evolve.css";
 import "./entry.css";
 
 const router = createBrowserRouter([

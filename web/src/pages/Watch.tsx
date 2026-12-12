@@ -269,9 +269,9 @@ function CareerStory({ career, isShowcase, link, fromCopy }: { career: WatchCare
         <>
           <p>
             {c.evolvedAt > LIFESPAN ? "At the end of its life" : `In battle ${c.evolvedAt}`} it evolved with the public guesses {ELEMENT_NAMES[c.guessElement]} /{" "}
-            {STAT_NAMES[c.guessAffinity]}: <strong>{CLASS_LABEL[evoCls]}</strong>.
+            {STAT_NAMES[c.guessAffinity]}.
           </p>
-          <EvolutionReveal after={finalRef} cls={evoCls} element={c.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }} note="Retired: its whole nature is public now." />
+          <EvolutionReveal after={finalRef} cls={evoCls} element={c.element} creatureId={c.id} guesses={{ element: c.guessElement, affinity: c.guessAffinity }} note="Retired: its whole nature is public now." arena={career.battles.find((b) => b.battleNo === c.evolvedAt)?.arena} />
         </>
       ) : (
         <p className="muted">It never evolved{c.retired?.reason === "fled" ? ": it ran out of hearts first" : ""}.</p>
