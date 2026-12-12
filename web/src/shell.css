@@ -650,8 +650,14 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
 /* the trade-off in one line under the pair: on its own row, on a parchment chip so it reads over the painted scene */
 .guest-choice { flex-wrap: wrap; }
 .guest-choice-why { flex-basis: 100%; max-width: min(26rem, 92cqw); padding: 0.2rem 0.6rem; border-radius: 8px; background: rgba(250, 238, 210, 0.92); color: #4a2e1e; line-height: 1.3; text-align: center; }
-.village .guest-choice .guest-choice-why { order: 3; text-align: right; }
-.village.portrait .guest-choice .guest-choice-why { font-size: 0.72rem; text-align: center; }
+/* in the village the pair is pinned to the bottom edge: the line floats above it and takes no room from the buttons */
+.village .guest-choice { position: relative; flex-wrap: nowrap; }
+.village .guest-choice .guest-choice-why { position: absolute; right: 0; bottom: calc(100% + 0.35rem); flex: none; width: max-content; max-width: min(24rem, 88cqw); font-size: 0.76rem; pointer-events: none; }
+/* landscape: two short lines in the gap between the lab sign and the buttons; a 4:3 frame has no gap (the wallet menu says it) */
+.village.landscape .guest-choice .guest-choice-why { bottom: calc(100% + 0.1rem); max-width: none; white-space: nowrap; font-size: 0.7rem; line-height: 1.2; padding: 0.1rem 0.5rem; }
+@container scene (max-aspect-ratio: 8 / 5) {
+  .village.landscape .guest-choice .guest-choice-why { display: none; }
+}
 .guest-choice-why > span, .menu-why > span { display: block; }
 .menu .menu-why { max-width: 260px; margin: 0.1rem 0 0.4rem; line-height: 1.3; }
 .guest-wait { display: block; width: max-content; padding: 0.4rem 0.95rem; max-width: min(420px, 92cqw); }
