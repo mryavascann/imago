@@ -1,0 +1,23 @@
+{
+  "kind": "season3-ticket-op",
+  "instance": "rehearsal",
+  "at": "2026-12-12T11:36:04.937Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+  "txs": [],
+  "wallet": {
+    "address": "0xEAE7c45E61c46e20446C33eFFe6Cdb1d64D80944",
+    "confirm": {
+      "by": "someone else (e.g. season3-confirm.mjs)"
+    },
+    "done": {
+      "0": true
+    },
+    "final": {
+      "season": 0,
+      "state": "Confirmed",
+      "inTicketList": true
+    },
+    "balanceAfter": "41000000"
+  }
+}

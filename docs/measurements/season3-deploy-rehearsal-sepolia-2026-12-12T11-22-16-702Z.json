@@ -1,0 +1,68 @@
+{
+  "kind": "season3-deploy-rehearsal",
+  "instance": "rehearsal",
+  "at": "2026-12-12T11:22:16.699Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [
+    {
+      "label": "SeasonVaultV3 deploy",
+      "address": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+      "tx": "0x93bb59499e1bfcb97f448f2b77372f9b9488781f46395435c9dd585cba13b4d1",
+      "block": 12321995,
+      "gasUsed": 34168803,
+      "seconds": 9.6,
+      "genesis": 1797075180,
+      "genesisUtc": "2026-12-12T11:33:00.000Z",
+      "firstLength": 1200,
+      "length": 480,
+      "firstEndUtc": "2026-12-12T11:53:00.000Z",
+      "runtimeBytes": 21724
+    }
+  ],
+  "fromV2": {
+    "vault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+    "deployBlock": 12315876,
+    "params": {
+      "price": "3000000",
+      "careers": 5,
+      "maxTickets": 100,
+      "paidBps": 5000,
+      "podiumWeight": [
+        60,
+        35,
+        25
+      ],
+      "bandBps": [
+        100,
+        500,
+        1000,
+        3000,
+        5000
+      ],
+      "bandWeight": [
+        12,
+        7,
+        4,
+        2,
+        0
+      ],
+      "seedPerSeason": "20000000"
+    },
+    "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+    "token": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+    "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484"
+  },
+  "vault": {
+    "address": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+    "tx": "0x93bb59499e1bfcb97f448f2b77372f9b9488781f46395435c9dd585cba13b4d1",
+    "block": 12321995,
+    "gasUsed": 34168803,
+    "seconds": 9.6,
+    "genesis": 1797075180,
+    "genesisUtc": "2026-12-12T11:33:00.000Z",
+    "firstLength": 1200,
+    "length": 480,
+    "firstEndUtc": "2026-12-12T11:53:00.000Z",
+    "runtimeBytes": 21724
+  }
+}

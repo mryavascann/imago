@@ -1,0 +1,51 @@
+{
+  "kind": "season3-standing",
+  "instance": "rehearsal",
+  "at": "2026-12-12T11:39:25.319Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+  "txs": [],
+  "standings": [
+    {
+      "name": "PLAYER9",
+      "wallet": "0x133CA2B472f44C93018b8E78308c6C3b30a46224",
+      "scoreX2": 2,
+      "withoutLateRule": 2,
+      "radiant": 0,
+      "scarred": 0,
+      "played": true,
+      "unsettled": 246,
+      "creatures": [
+        {
+          "id": 246,
+          "scoreX2": 0,
+          "battles": 3,
+          "evo": 0,
+          "lastActive": 1797075480,
+          "late": false,
+          "settled": false
+        },
+        {
+          "id": 247,
+          "scoreX2": 2,
+          "battles": 1,
+          "evo": 0,
+          "lastActive": 1797075408,
+          "late": false,
+          "settled": true
+        }
+      ]
+    },
+    {
+      "name": "PLAYER7",
+      "wallet": "0xEAE7c45E61c46e20446C33eFFe6Cdb1d64D80944",
+      "scoreX2": 0,
+      "withoutLateRule": 0,
+      "radiant": 0,
+      "scarred": 0,
+      "played": false,
+      "unsettled": 0,
+      "creatures": []
+    }
+  ]
+}

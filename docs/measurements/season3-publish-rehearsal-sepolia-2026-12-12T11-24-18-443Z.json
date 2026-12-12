@@ -1,0 +1,8 @@
+{
+  "kind": "season3-publish-rehearsal",
+  "instance": "rehearsal",
+  "at": "2026-12-12T11:24:18.441Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "fatal": "rehearsal: --publish-to must not be deployments/sepolia.json itself"
+}

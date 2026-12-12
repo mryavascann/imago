@@ -1,0 +1,339 @@
+{
+  "kind": "season3-rehearsal",
+  "chainId": 11155111,
+  "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+  "token": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+  "faucet": "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7",
+  "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "params": {
+    "price": "3000000",
+    "careers": 5,
+    "maxTickets": 100,
+    "paidBps": 5000,
+    "podiumWeight": [
+      60,
+      35,
+      25
+    ],
+    "bandBps": [
+      100,
+      500,
+      1000,
+      3000,
+      5000
+    ],
+    "bandWeight": [
+      12,
+      7,
+      4,
+      2,
+      0
+    ],
+    "seedPerSeason": "20000000",
+    "genesis": 1797075180,
+    "firstLength": 1200,
+    "length": 480
+  },
+  "paramsFrom": "public V2 vault 0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027 (chain reads, checked against sepolia-season2.json)",
+  "vault": {
+    "address": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+    "tx": "0x93bb59499e1bfcb97f448f2b77372f9b9488781f46395435c9dd585cba13b4d1",
+    "block": 12321995,
+    "gasUsed": 34168803,
+    "seconds": 9.6,
+    "genesis": 1797075180,
+    "genesisUtc": "2026-12-12T11:33:00.000Z",
+    "firstLength": 1200,
+    "length": 480,
+    "firstEndUtc": "2026-12-12T11:53:00.000Z",
+    "runtimeBytes": 21724
+  },
+  "links": {
+    "vault": "https://sepolia.etherscan.io/address/0x2028fA043BFbc631A86d1308d1F21dda3060d822"
+  },
+  "funding": {
+    "wrapped": "50000000",
+    "reserve": {
+      "deposit": 1,
+      "tx": "0x8b7e5355f5ae2b3b620b33ae27c2cff6987f5283a0c9f8e88964a83b343eee77",
+      "gasUsed": 2063404,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 5.344,
+        "attempts": 2,
+        "tx": "0x018025cd0f91392596876ea134e3b6aada834ae639cb0b12c781338767964929",
+        "gasUsed": 484109
+      }
+    },
+    "sponsor": {
+      "season": 0,
+      "deposit": 2,
+      "tx": "0x384da3fc98dcc5e5142cba1a58170b53f2ec475038fcb07d6dfecd8c18ae4735",
+      "gasUsed": 1751426,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 5.586,
+        "attempts": 1,
+        "tx": "0x69af282057a520fc2e34d310995a3ad9e22adbc1060dd82f8137813a3cdef83f",
+        "gasUsed": 424574
+      }
+    }
+  },
+  "wallets": {
+    "PLAYER9": {
+      "address": "0x133CA2B472f44C93018b8E78308c6C3b30a46224",
+      "balanceBefore": "31050000",
+      "route": "transfer-and-call",
+      "buy": {
+        "season": 0,
+        "tx": "0xeb8f22d2643203efd28bb26ac50dde2a67564c6def6d7c3aa983f48103636302",
+        "gasUsed": 3224324,
+        "gasEstimate": 3277836,
+        "encryptSeconds": 11.796,
+        "txSeconds": 4.556,
+        "depositId": 3,
+        "order": 1,
+        "startIndex": 2,
+        "paidHandle": "0x31bc594b4572973f16d88577212ff4f5ca52b31d21ff0000000000aa36a70000",
+        "playerTransactions": 1,
+        "at": 1797075231284,
+        "tokenTransfers": [
+          {
+            "from": "0x133CA2B472f44C93018b8E78308c6C3b30a46224",
+            "to": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+            "amount": "3000000"
+          },
+          {
+            "from": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+            "to": "0x133CA2B472f44C93018b8E78308c6C3b30a46224",
+            "amount": "0"
+          }
+        ]
+      },
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 2.459,
+        "attempts": 1,
+        "tx": "0x67360d688799f77d75d6ac9aa3549b9d0703d95cfecadb911214fdf115f5f8d0",
+        "gasUsed": 777710
+      },
+      "proofSecondsFromBuy": 12.2,
+      "done": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      },
+      "balanceAfter": "28050000"
+    },
+    "PLAYER7": {
+      "address": "0xEAE7c45E61c46e20446C33eFFe6Cdb1d64D80944",
+      "balanceBefore": "44000000",
+      "route": "operator",
+      "operator": {
+        "tx": "0x4fc23c225cdeb5f89f5b3ba3fb69e53b6917005f8c2f9f81de631f1fb947d4b9",
+        "gasUsed": 133549
+      },
+      "buy": {
+        "season": 0,
+        "tx": "0xc1f8f9b3a98ee01e894c512f79f3fdc567eb2f167100c91879bbbf7993f2e532",
+        "gasUsed": 2006997,
+        "depositId": 4,
+        "order": 2,
+        "startIndex": 2,
+        "playerTransactions": 2,
+        "at": 1797075245765
+      },
+      "confirm": {
+        "by": "season3-confirm.mjs",
+        "tx": "0x5cb75b2b80eb8cef2ecaf24f264e6e9830b466fffa8d9ee0a40ea5ab03274619",
+        "gasUsed": 545344,
+        "paid": true
+      },
+      "done": {
+        "0": true
+      },
+      "final": {
+        "season": 0,
+        "state": "Confirmed",
+        "inTicketList": true
+      },
+      "balanceAfter": "41000000"
+    }
+  },
+  "notes": [
+    "11:33 UTC: the treasury, PLAYER9 and PLAYER7 steps ran at the same time and each saved its own copy of this record; funding.sponsor and PLAYER7 were restored from their measurement files (season3-rehearsal-treasury-...11-33-17-101Z, season3-rehearsal-ticket-op-...11-33-27-110Z, season3-confirm-rehearsal-s0-...11-35-32-888Z). Run season3 steps of one instance one at a time."
+  ],
+  "close": {
+    "0": {
+      "at": "2026-12-12T11:53:31.254Z",
+      "txs": [
+        {
+          "label": "ImagoGame.settle(234) for creature 246",
+          "tx": "0x191db277f35769e7995ebfde685fcaae924d5da68a0078be851cdbd091ba35d1",
+          "gasUsed": 405627
+        },
+        {
+          "label": "count(0, 2 tickets)",
+          "tx": "0xbbd28e111bf6658e422bbaebe88f00290d3494af7651b2364f2060e6a1e98a6a",
+          "gasUsed": 362405
+        },
+        {
+          "label": "finalize(0, 1 ranked)",
+          "tx": "0xb515dbcd3862fb81e64777733c50a9544215ccc6baac573357b7fffac587d300",
+          "gasUsed": 1545970
+        },
+        {
+          "label": "pay(0, 8)",
+          "tx": "0xa03ebea8178e99e5f998bb0dbb64dfe797b56e2a87eb9eff800c5ba96006ca15",
+          "gasUsed": 1078806
+        }
+      ],
+      "verify": {
+        "confirmedTickets": 2,
+        "sponsored": "10000000",
+        "seeded": "20000000",
+        "carryIn": "0",
+        "pool": "35100000",
+        "expectedPoolWithoutCarry": "35100000",
+        "ranked": 1,
+        "paidRanks": 1,
+        "prizeListOnChain": [
+          "35100000"
+        ],
+        "prizesV2Arithmetic": [
+          "35100000"
+        ],
+        "prizesPaid": [
+          {
+            "rank": 1,
+            "wallet": "0x133CA2B472f44C93018b8E78308c6C3b30a46224",
+            "amount": "35100000",
+            "tx": "0xa03ebea8178e99e5f998bb0dbb64dfe797b56e2a87eb9eff800c5ba96006ca15"
+          }
+        ],
+        "dustOnChain": "0",
+        "dustV2Arithmetic": "0",
+        "dustFinalized": "0",
+        "treasuryPaid": {
+          "amount": "600000",
+          "tx": "0xb515dbcd3862fb81e64777733c50a9544215ccc6baac573357b7fffac587d300"
+        },
+        "treasuryExpected": "600000",
+        "checks": {
+          "prizeListEqualsV2Arithmetic": true,
+          "paidEqualsPrizeList": true,
+          "paidInRankedOrder": true,
+          "dustAgrees": true,
+          "poolAddsUp": true,
+          "treasuryIsTenPercent": true
+        }
+      }
+    }
+  },
+  "published": [
+    {
+      "at": "2026-12-12T11:54:50.413Z",
+      "target": "C:\\Users\\Buğra\\AppData\\Local\\Temp\\claude\\s\\864793538351\\scratchpad\\sepolia.rehearsal.json",
+      "gate": {
+        "flag": true,
+        "vault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+        "finalized": true,
+        "ranked": 1,
+        "paidRanks": 1,
+        "pool": "35100000",
+        "phase": 4,
+        "paidDone": 1,
+        "paidTotal": 1,
+        "end": 1797076380,
+        "ok": true
+      },
+      "keys": {
+        "seasonVault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+        "seasonDeployBlock": 12321995,
+        "seasonVaultKind": "call",
+        "seasonNumberOffset": 1,
+        "seasonEarlier": [
+          {
+            "vault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+            "deployBlock": 12315876,
+            "numberOffset": 0
+          }
+        ]
+      }
+    }
+  ],
+  "moves": {
+    "short-setup": {
+      "from": "PLAYER8",
+      "to": "PLAYER5",
+      "units": "104900000",
+      "tx": "0x2850ea6c24906d125c06719eaef333d09cacd5f2050cef9f57e8eebead296651",
+      "gasUsed": 1193907,
+      "fromBefore": "106400000",
+      "fromAfter": "1500000"
+    },
+    "short-return": {
+      "from": "PLAYER5",
+      "to": "PLAYER8",
+      "units": "104900000",
+      "tx": "0x67191bb34d3185f73166cb37421276758e7ee6b8cd59d629fa9b2abdfdf72300",
+      "gasUsed": 1193875,
+      "fromBefore": "234952631",
+      "fromAfter": "130052631"
+    }
+  },
+  "refused": {
+    "PLAYER8-3000000": {
+      "wallet": "PLAYER8",
+      "address": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+      "amount": "3000000",
+      "balanceBefore": "1500000",
+      "buy": {
+        "season": 1,
+        "tx": "0xd4f1b705b859bd568a2f33b448f9de1c977ebbb379e3b1a493c84fabdfa268bb",
+        "gasUsed": 3224657,
+        "encryptSeconds": 10.128,
+        "depositId": 5,
+        "tokenTransfers": [
+          {
+            "from": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+            "to": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+            "amount": "0"
+          },
+          {
+            "from": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+            "to": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+            "amount": "0"
+          }
+        ]
+      },
+      "balanceAfterAttempt": "1500000",
+      "confirm": {
+        "paid": false,
+        "proofSeconds": 4.374,
+        "attempts": 2,
+        "tx": "0xca018750cc28d0bab546e140edee17ee37c5755096d1b1a25f3a38c29aa23346",
+        "gasUsed": 387455
+      },
+      "final": {
+        "season": 1,
+        "state": "None",
+        "inTicketList": false
+      },
+      "balanceAfter": "1500000",
+      "nothingTrapped": true
+    }
+  },
+  "balances": {
+    "after-short": {
+      "at": "2026-12-12T11:57:31.458Z",
+      "PLAYER9": "63150000",
+      "PLAYER7": "41000000",
+      "PLAYER8": "106400000",
+      "DEPLOYER": "22100000"
+    }
+  }
+}

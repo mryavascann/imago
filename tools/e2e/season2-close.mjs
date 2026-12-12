@@ -18,7 +18,13 @@ const args = parseArgs(process.argv.slice(2));
 const instance = String(args.instance ?? "");
 const COUNT_PAGE = Number(args["count-page"] ?? 20);
 const PAY_PAGE = Number(args["pay-page"] ?? 8);
-const address = instance === "trial" ? loadRecord()?.vault?.address : instance === "public" ? (JSON.parse(readFileSync(ROOT_DEPLOYMENT, "utf8")).seasonVault ?? loadRecord()?.vault?.address) : null;
+const address = instance === "trial" ? loadRecord()?.vault?.address : instance === "public" ? v2PublicAddress() : null;
+// After the switch to SeasonVaultV3 (seasonVaultKind "call") deployments/sepolia.json names the V3 vault: the V2
+// public vault is then its run record (sepolia-season2.json).
+function v2PublicAddress() {
+  const root = JSON.parse(readFileSync(ROOT_DEPLOYMENT, "utf8"));
+  return root.seasonVaultKind === "call" ? loadRecord()?.vault?.address : (root.seasonVault ?? loadRecord()?.vault?.address);
+}
 if (!address) throw new Error("give --instance trial|public (with a deployed vault)");
 const { provider, rpcUrl } = await connectProvider();
 await assertSepolia(provider);

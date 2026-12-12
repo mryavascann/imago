@@ -1,0 +1,36 @@
+{
+  "kind": "season3-before-genesis",
+  "instance": "rehearsal",
+  "at": "2026-12-12T11:23:52.934Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+  "txs": [],
+  "chain": {
+    "now": 1797074640,
+    "genesis": 1797075180,
+    "currentSeason": {
+      "open": false,
+      "season": 0,
+      "start": 0,
+      "end": 0
+    },
+    "phase0": 0
+  },
+  "calls": [
+    {
+      "label": "PLAYER9 buyTicket() [operator route]",
+      "reverted": true,
+      "reason": "NoOpenSeason"
+    },
+    {
+      "label": "PLAYER9 cUSDT.confidentialTransferAndCall(vault, price) [one tx]",
+      "reverted": true,
+      "reason": "NoOpenSeason"
+    },
+    {
+      "label": "treasury sponsor(1 cUSDT)",
+      "reverted": true,
+      "reason": "NoOpenSeason"
+    }
+  ]
+}

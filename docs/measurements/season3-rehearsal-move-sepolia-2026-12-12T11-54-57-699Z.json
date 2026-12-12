@@ -1,0 +1,32 @@
+{
+  "kind": "season3-move",
+  "instance": "rehearsal",
+  "at": "2026-12-12T11:54:57.698Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+  "txs": [
+    {
+      "label": "PLAYER8 cUSDT.confidentialTransfer(PLAYER5, 104900000)",
+      "function": "confidentialTransfer(address,bytes32,bytes)",
+      "from": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+      "tx": "0x2850ea6c24906d125c06719eaef333d09cacd5f2050cef9f57e8eebead296651",
+      "block": 12322146,
+      "status": 1,
+      "gasEstimate": 1215194,
+      "gasUsed": 1193907,
+      "effectiveGasPrice": "93",
+      "costWei": "111033351",
+      "seconds": 12.611,
+      "at": "2026-12-12T11:55:25.515Z"
+    }
+  ],
+  "move": {
+    "from": "PLAYER8",
+    "to": "PLAYER5",
+    "units": "104900000",
+    "tx": "0x2850ea6c24906d125c06719eaef333d09cacd5f2050cef9f57e8eebead296651",
+    "gasUsed": 1193907,
+    "fromBefore": "106400000",
+    "fromAfter": "1500000"
+  }
+}

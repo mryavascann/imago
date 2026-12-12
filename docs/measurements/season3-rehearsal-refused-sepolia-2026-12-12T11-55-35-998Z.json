@@ -1,0 +1,77 @@
+{
+  "kind": "season3-refused",
+  "instance": "rehearsal",
+  "at": "2026-12-12T11:55:35.996Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+  "txs": [
+    {
+      "label": "PLAYER8 cUSDT.confidentialTransferAndCall(vault, 3000000) [one tx]",
+      "function": "confidentialTransferAndCall(address,bytes32,bytes,bytes)",
+      "from": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+      "tx": "0xd4f1b705b859bd568a2f33b448f9de1c977ebbb379e3b1a493c84fabdfa268bb",
+      "block": 12322149,
+      "status": 1,
+      "gasEstimate": 3278178,
+      "gasUsed": 3224657,
+      "effectiveGasPrice": "104",
+      "costWei": "335364328",
+      "seconds": 12.675,
+      "at": "2026-12-12T11:56:04.656Z"
+    },
+    {
+      "label": "PLAYER8 confirm(5)",
+      "function": "confirm",
+      "from": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+      "tx": "0xca018750cc28d0bab546e140edee17ee37c5755096d1b1a25f3a38c29aa23346",
+      "block": 12322152,
+      "status": 1,
+      "gasEstimate": 472850,
+      "gasUsed": 387455,
+      "effectiveGasPrice": "115",
+      "costWei": "44557325",
+      "seconds": 16.699,
+      "at": "2026-12-12T11:56:40.715Z"
+    }
+  ],
+  "refused": {
+    "wallet": "PLAYER8",
+    "address": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+    "amount": "3000000",
+    "balanceBefore": "1500000",
+    "buy": {
+      "season": 1,
+      "tx": "0xd4f1b705b859bd568a2f33b448f9de1c977ebbb379e3b1a493c84fabdfa268bb",
+      "gasUsed": 3224657,
+      "encryptSeconds": 10.128,
+      "depositId": 5,
+      "tokenTransfers": [
+        {
+          "from": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+          "to": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+          "amount": "0"
+        },
+        {
+          "from": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+          "to": "0x6b47e67b5327631DD13539c5E7001b24a8516822",
+          "amount": "0"
+        }
+      ]
+    },
+    "balanceAfterAttempt": "1500000",
+    "confirm": {
+      "paid": false,
+      "proofSeconds": 4.374,
+      "attempts": 2,
+      "tx": "0xca018750cc28d0bab546e140edee17ee37c5755096d1b1a25f3a38c29aa23346",
+      "gasUsed": 387455
+    },
+    "final": {
+      "season": 1,
+      "state": "None",
+      "inTicketList": false
+    },
+    "balanceAfter": "1500000",
+    "nothingTrapped": true
+  }
+}

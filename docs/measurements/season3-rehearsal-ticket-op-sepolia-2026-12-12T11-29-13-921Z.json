@@ -1,0 +1,9 @@
+{
+  "kind": "season3-ticket-op",
+  "instance": "rehearsal",
+  "at": "2026-12-12T11:29:13.920Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+  "txs": [],
+  "fatal": "no open season"
+}

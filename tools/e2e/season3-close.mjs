@@ -5,7 +5,8 @@
 //   3. count in pages of 20 from `uncounted`
 //   4. finalize with the played tickets ordered by their stored key (`ticketOf(...).key`, descending)
 //   5. pay in pages of 8
-// Usage: node season3-close.mjs [--season n]      (the TRIAL V3 vault of tools/e2e/deployments/sepolia-season3-trial.json)
+// Usage: node season3-close.mjs [--instance trial|public|rehearsal] [--season n]
+//   the vault of the instance's run record (season3-lib.mjs; default trial), never read from deployments/sepolia.json
 // After paying, the result is checked from chain reads against the contract's own `prizeList` and an independent
 // port of V2's payout arithmetic (`payoutEInt`, contracts/test/helpers/season2.ts): pool = sponsor + 85% of the
 // confirmed tickets + seed (+ carry), every PrizePaid amount, the dust carried, and the treasury's 10%.
@@ -14,7 +15,7 @@
 // Prints tx hashes and gas; record: docs/measurements/season3-close-*.json
 import { connectProvider, deployerWallet, makeSdk, parseArgs, shortError, writeJson } from "./lib.mjs";
 import { assertSepolia, measurementFile, parseLogs, send } from "./season-lib.mjs";
-import { at, bump, ethers, GAME, GAME_ABI, loadRecord, publicProof, saveRecord, V3_ART } from "./season3-lib.mjs";
+import { at, bump, ethers, GAME, GAME_ABI, INSTANCE, loadRecord, publicProof, saveRecord, V3_ART } from "./season3-lib.mjs";
 
 /** Independent port of V2's payout rule (`payoutEInt`, contracts/test/helpers/season2.ts) for the deployed bands. */
 function payoutEInt(N, pool, B, p) {
@@ -51,7 +52,7 @@ const COUNT_PAGE = Number(args["count-page"] ?? 20);
 const PAY_PAGE = Number(args["pay-page"] ?? 8);
 const record = loadRecord();
 const address = record?.vault?.address;
-if (!address) throw new Error("no trial V3 vault: run season3-deploy.mjs first");
+if (!address) throw new Error(`no ${INSTANCE} V3 vault: run season3-deploy.mjs --instance ${INSTANCE} first`);
 const { provider, rpcUrl } = await connectProvider();
 await assertSepolia(provider);
 const closer = deployerWallet(provider);
@@ -69,8 +70,8 @@ else {
   process.exit(0);
 }
 const plain = (r) => Object.fromEntries(Object.entries(r.toObject()).map(([k, v]) => [k, v.toString()]));
-const out = { kind: "season3-close", at: new Date().toISOString(), rpcUrl, vault: address, season: s, nextToFinalizeBefore: firstOpen, nextToCloseBefore: { any: toCloseBefore.any, season: Number(toCloseBefore.season) }, txs: [] };
-const outFile = measurementFile(`season3-close-s${s}`);
+const out = { kind: "season3-close", instance: INSTANCE, at: new Date().toISOString(), rpcUrl, vault: address, season: s, nextToFinalizeBefore: firstOpen, nextToCloseBefore: { any: toCloseBefore.any, season: Number(toCloseBefore.season) }, txs: [] };
+const outFile = measurementFile(INSTANCE === "trial" ? `season3-close-s${s}` : `season3-close-${INSTANCE}-s${s}`);
 const sent = async (c, label, method, params) => {
   const r = await send(out.txs, c, label, method, params);
   bump(r.receipt);

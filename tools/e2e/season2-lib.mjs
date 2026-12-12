@@ -11,10 +11,11 @@ export const GAME = JSON.parse(readFileSync(ROOT_DEPLOYMENT, "utf8")).game;
 const instanceAt = process.argv.indexOf("--instance");
 /** `--instance trial` (default) or `--instance public`: which vault the scripts act on. */
 export const INSTANCE = instanceAt >= 0 ? String(process.argv[instanceAt + 1]) : "trial";
-if (INSTANCE !== "trial" && INSTANCE !== "public") throw new Error(`unknown --instance ${INSTANCE} (trial | public)`);
+// "rehearsal" is a season3-*.mjs instance (season3-lib.mjs); this module only tolerates it so season3 scripts can import it.
+if (!["trial", "public", "rehearsal"].includes(INSTANCE)) throw new Error(`unknown --instance ${INSTANCE} (trial | public)`);
 export const TRIAL_FILE = join(HERE, "deployments", "sepolia-season2-trial.json");
 /** The run record (addresses, funding, wallets): the trial's, or the public instance's own file. */
-export const RECORD_FILE = INSTANCE === "public" ? join(HERE, "deployments", "sepolia-season2.json") : TRIAL_FILE;
+export const RECORD_FILE = INSTANCE === "public" ? join(HERE, "deployments", "sepolia-season2.json") : INSTANCE === "trial" ? TRIAL_FILE : null;
 export const FAUCET = "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7"; // the v1 trial faucet: 50 cUSDT once per wallet
 
 export const V2_ART = JSON.parse(readFileSync(join(REPO_ROOT, "contracts", "artifacts", "contracts", "season", "SeasonVaultV2.sol", "SeasonVaultV2.json"), "utf8"));

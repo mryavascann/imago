@@ -14,9 +14,10 @@ export const USDT = "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0";
 // the default is the trial (25-minute seasons; record sepolia-season-trial.json).
 const instanceAt = process.argv.indexOf("--instance");
 export const INSTANCE = instanceAt >= 0 ? String(process.argv[instanceAt + 1]) : "trial";
-if (INSTANCE !== "trial" && INSTANCE !== "public") throw new Error(`unknown --instance ${INSTANCE} (trial | public)`);
+// "rehearsal" is a season3-*.mjs instance (season3-lib.mjs); this module only tolerates it so season3 scripts can import it.
+if (!["trial", "public", "rehearsal"].includes(INSTANCE)) throw new Error(`unknown --instance ${INSTANCE} (trial | public)`);
 export const TRIAL_RECORD_FILE = join(HERE, "deployments", "sepolia-season-trial.json");
-export const RECORD_FILE = INSTANCE === "public" ? join(HERE, "deployments", "sepolia-season.json") : TRIAL_RECORD_FILE;
+export const RECORD_FILE = INSTANCE === "public" ? join(HERE, "deployments", "sepolia-season.json") : INSTANCE === "trial" ? TRIAL_RECORD_FILE : null;
 export const MAX_TX_GAS = 14_000_000n;
 
 export const PARAMS = { price: 10_000_000n, careers: 3, firstLength: INSTANCE === "public" ? 86_400 : 1500, length: INSTANCE === "public" ? 604_800 : 1500, maxTickets: 32 };

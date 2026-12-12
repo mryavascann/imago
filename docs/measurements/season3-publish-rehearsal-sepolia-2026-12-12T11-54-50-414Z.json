@@ -1,0 +1,42 @@
+{
+  "kind": "season3-publish-rehearsal",
+  "instance": "rehearsal",
+  "at": "2026-12-12T11:54:50.413Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "gate": {
+    "flag": true,
+    "vault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+    "finalized": true,
+    "ranked": 1,
+    "paidRanks": 1,
+    "pool": "35100000",
+    "phase": 4,
+    "paidDone": 1,
+    "paidTotal": 1,
+    "end": 1797076380,
+    "ok": true
+  },
+  "reserve": "20000000",
+  "target": "C:\\Users\\Buğra\\AppData\\Local\\Temp\\claude\\s\\864793538351\\scratchpad\\sepolia.rehearsal.json",
+  "changed": [
+    "seasonVault",
+    "seasonDeployBlock",
+    "seasonVaultKind",
+    "seasonNumberOffset",
+    "seasonEarlier"
+  ],
+  "written": {
+    "seasonVault": "0x2028fA043BFbc631A86d1308d1F21dda3060d822",
+    "seasonDeployBlock": 12321995,
+    "seasonVaultKind": "call",
+    "seasonNumberOffset": 1,
+    "seasonEarlier": [
+      {
+        "vault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+        "deployBlock": 12315876,
+        "numberOffset": 0
+      }
+    ]
+  }
+}

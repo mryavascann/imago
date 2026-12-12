@@ -1,0 +1,8 @@
+{
+  "kind": "season3-publish-public",
+  "instance": "public",
+  "at": "2026-12-12T11:24:19.700Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "fatal": "no public V3 vault to publish: deploy it first"
+}

@@ -1,0 +1,28 @@
+{
+  "kind": "season3-gate",
+  "instance": "public",
+  "at": "2026-12-12T11:24:46.941Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": null,
+  "txs": [],
+  "gate": {
+    "vault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+    "finalized": false,
+    "ranked": [],
+    "paidRanks": 0,
+    "pool": "140400000",
+    "phase": 1,
+    "paidDone": 0,
+    "paidTotal": 0,
+    "end": 1797168384,
+    "ok": false,
+    "endUtc": "2026-12-13T13:26:24.000Z",
+    "pendingDeposits": [],
+    "uncounted": 8,
+    "prizes": [],
+    "prizeList": null,
+    "prizesMatchPrizeList": null,
+    "nextToFinalize": 0,
+    "reserve": "200000000"
+  }
+}

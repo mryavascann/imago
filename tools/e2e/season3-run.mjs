@@ -1,13 +1,27 @@
-// SeasonVaultV3 (trial) on Sepolia: the steps a test wallet takes (resumable from the run record; a re-run never
-// drips, buys or confirms twice). Keys only through lib.mjs; nothing prints a key.
+// SeasonVaultV3 on Sepolia: the steps a test wallet takes (resumable from the run record; a re-run never drips,
+// buys or confirms twice). Keys only through lib.mjs; nothing prints a key. Every step takes
+// --instance trial (default) | public | rehearsal (the vault and record of season3-lib.mjs).
 //   node season3-run.mjs --step check                                   read-only: wallets, ETH, first games, cUSDT
-//   node season3-run.mjs --step treasury --sponsor 100 --reserve 60     deployer mints/wraps, fundReserve, sponsor, confirm
+//   node season3-run.mjs --step treasury --reserve 60 [--sponsor 100]   deployer mints/wraps, fundReserve, sponsor, confirm.
+//                                                                       The reserve may be funded before genesis; the
+//                                                                       sponsor needs an OPEN season: before genesis the
+//                                                                       step funds the reserve, skips the sponsor, says
+//                                                                       so, and the SAME command must be re-run after
+//                                                                       genesis (it does not fund the reserve twice)
+//   node season3-run.mjs --step gate                                    read-only: is Season 0 of the public V2 vault
+//                                                                       closed and paid? (the check --publish makes)
+//   node season3-run.mjs --step before-genesis --player PLAYER2_PRIVATE_KEY
+//                                                                       read-only (static calls, no transaction): before
+//                                                                       genesis neither route can buy a ticket and the
+//                                                                       treasury cannot sponsor (each reverts NoOpenSeason)
 //   node season3-run.mjs --step fund --player PLAYER2_PRIVATE_KEY --amount 10
 //                                                                       deployer mints USDTMock and wraps cUSDT TO the wallet
 //   node season3-run.mjs --step ticket --player PLAYER2_PRIVATE_KEY     ONE player transaction: encrypt the price for
 //                                                                       the token, token.confidentialTransferAndCall(vault,
 //                                                                       …); then the proof and confirm (anyone)
 //   node season3-run.mjs --step ticket-op --player PLAYER6_PRIVATE_KEY  the operator route (setOperator + buyTicket), as V2
+//                        [--no-confirm]                                 (either ticket step) leave it pending for
+//                                                                       season3-confirm.mjs; re-run to check the end state
 //   node season3-run.mjs --step refused --player PLAYER9_PRIVATE_KEY [--amount <units>]
 //                                                                       transfer-and-call that must NOT become a ticket (no
 //                                                                       cUSDT, or a wrong amount): proof false, the token's
@@ -18,7 +32,7 @@
 // Careers are played with: node free-play-run.mjs --deployment final --player <NAME> --battles <k>
 import { connectProvider, deployerWallet, envWallet, makeSdk, parseArgs, secondsSince, shortError, writeJson } from "./lib.mjs";
 import { assertSepolia, CUSDT, CUSDT_ABI, FAUCET_ART, measurementFile, parseLogs, send, USDT, USDT_ABI } from "./season-lib.mjs";
-import { at, bump, CUSDT_CALL_ABI, ethers, FAUCET, GAME, GAME_ABI, loadRecord, ownBalance, publicProof, saveRecord, TRANSFER_AND_CALL, V3_ART } from "./season3-lib.mjs";
+import { at, bump, CUSDT_CALL_ABI, ethers, FAUCET, GAME, GAME_ABI, INSTANCE, loadRecord, ownBalance, publicProof, saveRecord, season0Paid, TRANSFER_AND_CALL, V2_ART, V2_PUBLIC, V3_ART } from "./season3-lib.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 const step = String(args.step ?? "");
@@ -26,13 +40,13 @@ const NAMES = ["DEPLOYER", "PLAYER2", "PLAYER3", "PLAYER4", "PLAYER5", "PLAYER6"
 const { provider, rpcUrl } = await connectProvider();
 await assertSepolia(provider);
 const rec = loadRecord();
-if (!rec?.vault && step !== "check") throw new Error("no trial V3 vault: run season3-deploy.mjs first");
+if (!rec?.vault && step !== "check" && step !== "gate") throw new Error(`no ${INSTANCE} V3 vault: run season3-deploy.mjs --instance ${INSTANCE} first`);
 const vault = rec?.vault ? new ethers.Contract(rec.vault.address, V3_ART.abi, provider) : null;
 const token = new ethers.Contract(CUSDT, [...CUSDT_ABI, ...CUSDT_CALL_ABI], provider);
 const faucet = new ethers.Contract(FAUCET, FAUCET_ART.abi, provider);
 const game = new ethers.Contract(GAME, GAME_ABI, provider);
-const out = { kind: `season3-${step}`, at: new Date().toISOString(), rpcUrl, vault: rec?.vault?.address ?? null, txs: [] };
-const outFile = measurementFile(`season3-${step}`);
+const out = { kind: `season3-${step}`, instance: INSTANCE, at: new Date().toISOString(), rpcUrl, vault: rec?.vault?.address ?? null, txs: [] };
+const outFile = measurementFile(INSTANCE === "trial" ? `season3-${step}` : `season3-${INSTANCE}-${step}`);
 const fail = (m) => {
   throw new Error(m);
 };
@@ -135,14 +149,16 @@ try {
     const t = rec.funding;
     const { sdk } = await makeSdk("alpha", { signer: d, rpcUrl });
     const usdt = new ethers.Contract(USDT, USDT_ABI, d);
-    if (!t.wrapped) {
-      const need = sponsor + reserve;
+    // wraps what this record has not wrapped yet (a later run with a larger --sponsor wraps the difference)
+    const wrappedSoFar = BigInt(t.wrapped ?? 0);
+    if (wrappedSoFar < sponsor + reserve) {
+      const need = sponsor + reserve - wrappedSoFar;
       await sent(usdt, `USDTMock mint ${need}`, "mint", [d.address, need]);
       const allowance = await at(usdt, "allowance", d.address, CUSDT);
       if (allowance !== 0n) await sent(usdt, "USDTMock approve(cUSDT, 0)", "approve", [CUSDT, 0n]);
       await sent(usdt, "USDTMock approve(cUSDT)", "approve", [CUSDT, need]);
       await sent(token.connect(d), "cUSDT wrap(deployer)", "wrap", [d.address, need]);
-      t.wrapped = need.toString();
+      t.wrapped = (wrappedSoFar + need).toString();
       saveRecord(rec);
     }
     if (!(await at(token, "isOperator", d.address, rec.vault.address))) {
@@ -156,7 +172,15 @@ try {
     }
     if (sponsor > 0n && !t.sponsor) {
       const s = await season();
-      if (!s.open) fail("sponsor needs an open season (wait for genesis)");
+      if (!s.open) {
+        const g = new Date(Number(await at(vault, "genesis")) * 1000).toISOString();
+        out.sponsorPending = { amount: sponsor.toString(), opensAt: g };
+        console.log(`  NOTE: sponsor NOT sent: no season is open yet (genesis ${g}). Re-run this same command after genesis;`);
+        console.log("        the reserve is not funded twice (the record remembers it).");
+      }
+    }
+    if (sponsor > 0n && !t.sponsor && !out.sponsorPending) {
+      const s = await season();
       const { receipt, rec: x } = await sent(vault.connect(d), `sponsor(${sponsor})`, "sponsor", [sponsor]);
       const id = Number(parseLogs(vault, receipt).find((e) => e.name === "Deposited").args.depositId);
       t.sponsor = { season: s.season, deposit: id, tx: x.tx, gasUsed: x.gasUsed, confirm: await confirmDeposit(sdk, d, "sponsor", id, true) };
@@ -166,7 +190,61 @@ try {
     out.reserveNow = (await at(vault, "reserve")).toString();
     const s = await season();
     out.seasonInfo = Object.fromEntries(Object.entries((await at(vault, "seasonInfo", s.season)).toObject()).map(([k, v]) => [k, v.toString()]));
-    console.log(JSON.stringify({ reserve: out.reserveNow, season: s.season, pool: out.seasonInfo.pool, seed: out.seasonInfo.seed }, null, 2));
+    console.log(JSON.stringify({ reserve: out.reserveNow, open: s.open, season: s.season, pool: out.seasonInfo.pool, seed: out.seasonInfo.seed, sponsorPending: out.sponsorPending ?? null }, null, 2));
+  } else if (step === "gate") {
+    const g = await season0Paid(provider, V2_PUBLIC);
+    const v2 = new ethers.Contract(V2_PUBLIC, V2_ART.abi, provider);
+    const ranked = [...(await at(v2, "rankedList", 0))];
+    const prizes = await Promise.all(ranked.map(async (w) => (await at(v2, "prizeOf", 0, w)).toString()));
+    const pl = g.finalized && g.ranked > 0 ? await at(v2, "prizeList", g.ranked, g.pool) : null;
+    out.gate = {
+      ...g,
+      endUtc: new Date(g.end * 1000).toISOString(),
+      pendingDeposits: [...(await at(v2, "pendingDeposits", 0))].map(Number),
+      uncounted: (await at(v2, "uncounted", 0)).length,
+      rankedWallets: ranked,
+      prizes,
+      prizeList: pl ? [...pl.prizes].map(String) : null,
+      prizesMatchPrizeList: pl ? JSON.stringify(prizes.slice(0, pl.prizes.length)) === JSON.stringify([...pl.prizes].map(String)) : null,
+      nextToFinalize: Number(await at(v2, "nextToFinalize")),
+      reserve: (await at(v2, "reserve")).toString(),
+    };
+    console.log(JSON.stringify(out.gate, null, 2));
+    console.log(g.ok ? "GATE OPEN: V2 Season 0 is finalized and every paid rank is paid" : "GATE CLOSED: V2 Season 0 is not finalized and paid yet");
+  } else if (step === "before-genesis") {
+    const s = await season();
+    const g = Number(await at(vault, "genesis"));
+    if (s.open) fail(`season ${s.season} is already open (genesis ${new Date(g * 1000).toISOString()})`);
+    const w = walletFor(String(args.player ?? ""));
+    const d = deployerWallet(provider);
+    const price = BigInt(rec.params.price);
+    const expectRevert = async (label, fn) => {
+      try {
+        await fn();
+        return { label, reverted: false };
+      } catch (err) {
+        const data = [err?.data, err?.info?.error?.data, err?.error?.data, err?.revert?.data].find((x) => typeof x === "string" && x.startsWith("0x"));
+        let reason = shortError(err).slice(0, 160);
+        if (data) {
+          try {
+            reason = vault.interface.parseError(data)?.name ?? reason;
+          } catch {}
+        }
+        return { label, reverted: true, reason };
+      }
+    };
+    const { sdk } = await makeSdk("alpha", { signer: w, rpcUrl });
+    const enc = await sdk.encrypt({ values: [{ type: "euint64", value: price }], contractAddress: CUSDT, userAddress: w.address });
+    out.chain = { now: (await provider.getBlock("latest")).timestamp, genesis: g, currentSeason: s, phase0: Number((await at(vault, "phase", 0)).p) };
+    out.calls = [
+      await expectRevert(`${short(String(args.player))} buyTicket() [operator route]`, () => vault.connect(w).buyTicket.staticCall()),
+      await expectRevert(`${short(String(args.player))} cUSDT.confidentialTransferAndCall(vault, price) [one tx]`, () => token.connect(w)[TRANSFER_AND_CALL].staticCall(rec.vault.address, enc.encryptedValues[0], enc.inputProof, "0x")),
+      await expectRevert("treasury sponsor(1 cUSDT)", () => vault.connect(d).sponsor.staticCall(1_000_000n)),
+    ];
+    for (const c of out.calls) console.log(`    ${c.label}: ${c.reverted ? `reverted (${c.reason})` : "DID NOT REVERT"}`);
+    console.log(`    currentSeason.open = ${s.open}, phase(0) = ${out.chain.phase0} (0 = upcoming), genesis in ${g - out.chain.now} s`);
+    if (out.calls.some((c) => !c.reverted)) fail("something could be bought before genesis");
+    if (out.calls.some((c) => !/NoOpenSeason/.test(c.reason))) console.log("    note: not every revert decoded as NoOpenSeason (the token may wrap the hook's revert)");
   } else if (step === "fund") {
     const d = deployerWallet(provider);
     const w = walletFor(String(args.player ?? ""));
@@ -221,9 +299,20 @@ try {
       saveRecord(rec);
       t = await at(vault, "ticketOf", s.season, w.address);
     }
+    if (Number(t.state) === 1 && args["no-confirm"]) {
+      // leaves the ticket "waiting for proof", as when a buyer closes the page: season3-confirm.mjs resolves it;
+      // re-running this step afterwards (without --no-confirm) checks the final state and the balance
+      out.wallet = r;
+      console.log(`    ${n} (${r.route}): ticket PENDING (deposit ${Number(t.depositId)}); confirm with season3-confirm.mjs --instance ${INSTANCE}`);
+      throw Object.assign(new Error("left pending"), { pending: true });
+    }
     if (Number(t.state) === 1) {
       r.confirm = await confirmDeposit(sdk, w, n, Number(t.depositId), true);
       r.proofSecondsFromBuy = r.buy?.at ? Number(((Date.now() - r.buy.at) / 1000).toFixed(1)) : null;
+      (r.done ??= {})[s.season] = true;
+      saveRecord(rec);
+    } else if (Number(t.state) === 2 && !r.done?.[s.season]) {
+      r.confirm = { by: "someone else (e.g. season3-confirm.mjs)" };
       (r.done ??= {})[s.season] = true;
       saveRecord(rec);
     }
@@ -265,6 +354,7 @@ try {
       const { x, ev, transfers, encryptSeconds } = await transferAndCall(sdk, w, n, amount);
       const amounts = await decryptOwn(sdk, transfers.map((e) => e.amount));
       r.buy = { season: s.season, tx: x.tx, gasUsed: x.gasUsed, encryptSeconds, depositId: Number(ev.args.depositId), tokenTransfers: transfers.map((e, i) => ({ from: e.from, to: e.to, amount: amounts[i].toString() })) };
+      r.balanceAfterAttempt = (await ownBalance(sdk, token, w.address, CUSDT)).toString(); // before confirm
       saveRecord(rec);
       t = await at(vault, "ticketOf", s.season, w.address);
     }
@@ -280,9 +370,30 @@ try {
     r.nothingTrapped = r.balanceAfter === r.balanceBefore && toVault?.amount === back?.amount && back?.to.toLowerCase() === w.address.toLowerCase();
     saveRecord(rec);
     out.refused = r;
-    console.log(`    ${n} refused (${amount} units): ticket ${r.final.state}, listed ${r.final.inTicketList}, moved ${toVault?.amount} / sent back ${back?.amount}, balance ${r.balanceBefore} -> ${r.balanceAfter}`);
+    console.log(`    ${n} refused (${amount} units): ticket ${r.final.state}, listed ${r.final.inTicketList}, moved ${toVault?.amount} / sent back ${back?.amount}, balance ${r.balanceBefore} -> ${r.balanceAfterAttempt ?? "?"} (after the attempt) -> ${r.balanceAfter} (after confirm)`);
     if (r.final.state !== "None" || r.final.inTicketList) fail("a refused payment kept a ticket");
     if (!r.nothingTrapped) fail("something was kept by the vault");
+  } else if (step === "move") {
+    // a confidential cUSDT transfer between two test wallets (to build a short, non-zero balance, and to give it back):
+    //   --player FROM_PRIVATE_KEY --to TO_PRIVATE_KEY (--keep <cUSDT> | --units <n>) --label <name>
+    const from = walletFor(String(args.player ?? ""));
+    const to = walletFor(String(args.to ?? ""));
+    const label = String(args.label ?? "move");
+    rec.moves ??= {};
+    if (rec.moves[label]?.tx) fail(`move ${label} already sent (${rec.moves[label].tx})`);
+    const { sdk } = await makeSdk("alpha", { signer: from, rpcUrl });
+    const before = await ownBalance(sdk, token, from.address, CUSDT);
+    const units = args.units != null ? BigInt(args.units) : before - BigInt(Math.round(Number(args.keep) * 1e6));
+    if (!(units > 0n) || units > before) fail(`cannot move ${units} of ${before} units`);
+    const enc = await sdk.encrypt({ values: [{ type: "euint64", value: units }], contractAddress: CUSDT, userAddress: from.address });
+    const t2 = new ethers.Contract(CUSDT, ["function confidentialTransfer(address to, bytes32 encryptedAmount, bytes inputProof) returns (bytes32)"], from);
+    const { rec: x } = await sent(t2, `${short(String(args.player))} cUSDT.confidentialTransfer(${short(String(args.to))}, ${units})`, "confidentialTransfer(address,bytes32,bytes)", [to.address, enc.encryptedValues[0], enc.inputProof]);
+    const after = await ownBalance(sdk, token, from.address, CUSDT);
+    rec.moves[label] = { from: short(String(args.player)), to: short(String(args.to)), units: units.toString(), tx: x.tx, gasUsed: x.gasUsed, fromBefore: before.toString(), fromAfter: after.toString() };
+    saveRecord(rec);
+    out.move = rec.moves[label];
+    console.log(`    ${label}: moved ${units} units; ${out.move.from} ${before} -> ${after}`);
+    if (before - after !== units) fail("the sender balance did not drop by exactly the amount (short balance on the sender?)");
   } else if (step === "balances") {
     const label = String(args.label ?? "now");
     const names = Object.keys(rec.wallets ?? {});
@@ -316,11 +427,13 @@ try {
     }
     console.log(JSON.stringify(out.standings, null, 2));
   } else {
-    fail("unknown --step (check | treasury | fund | ticket | ticket-op | refused | standing | balances)");
+    fail("unknown --step (check | gate | treasury | before-genesis | fund | move | ticket | ticket-op | refused | standing | balances)");
   }
 } catch (err) {
-  out.fatal = shortError(err);
-  console.error(`FATAL: ${out.fatal}`);
+  if (!err.pending) {
+    out.fatal = shortError(err);
+    console.error(`FATAL: ${out.fatal}`);
+  }
 }
 writeJson(outFile, out);
 console.log(`written ${outFile}`);
