@@ -83,6 +83,7 @@ import {
   type TicketFlow,
   type TicketRunStep,
 } from "../game/season/model";
+import { relayConfirm } from "../game/season/relay";
 import { useOwnCount } from "../game/season/useOwnCount";
 import { confirm, sendPrepared } from "../game/tx";
 import { useFirstGameOpen, useMine } from "../game/useMine";
@@ -408,7 +409,8 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
   /**
    * The whole ticket from what the chain shows now (so a retry continues where the last run stopped): the faucet if
    * the wallet never held the token, the operator right, the buy, the proof and `confirm`; or only the proof of a
-   * pending ticket. A guest sends back to back, a browser wallet one transaction per receipt.
+   * pending ticket. A guest sends back to back, a browser wallet one transaction per receipt (its `confirm` is sent by
+   * the site's gas function, /api/confirm; only if that cannot, by the wallet).
    */
   const buy = async () => {
     const t0 = Date.now();
@@ -596,6 +598,8 @@ function ticketDeps(cfg: SeasonConfig, wallet: ConnectedWallet, guest: boolean, 
     },
     deposit: (r) => depositFromReceipt(cfg, r),
     proof: (paid) => paidProof(paid),
+    // a browser wallet: the site's gas function sends confirm (no wallet window); a guest sends its own
+    relayConfirm: guest ? undefined : (deposit, p) => relayConfirm(cfg.vault, deposit, p),
     on,
   };
 }

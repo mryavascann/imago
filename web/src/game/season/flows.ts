@@ -180,6 +180,11 @@ export type TicketRunDeps = {
   deposit: (r: TransactionReceipt) => Deposit | null;
   /** The KMS proof of the deposit's `paid` handle. */
   proof: (paid: Hex) => Promise<{ value: boolean; cleartexts: Hex; proof: Hex }>;
+  /**
+   * A browser wallet: the site's gas function sends `confirm` (relay.ts), so the wallet opens no window for it. The
+   * hash of its transaction, or null: the wallet sends `confirm` as before. A guest has none (it sends its own).
+   */
+  relayConfirm?: (deposit: Deposit, p: { cleartexts: Hex; proof: Hex }) => Promise<string | null>;
   /** A step changed state (with its transaction hash once known). */
   on: (id: TicketStepId, state: StepState, hash?: string) => void;
 };
@@ -191,6 +196,7 @@ export type TicketRunDeps = {
  * before its operator block): each transaction waits for the previous receipt. Then the proof and `confirm`. A failed
  * estimate, send, receipt or proof marks its step failed and sends nothing further (a transaction already sent keeps
  * its own outcome); the error is thrown. `pending`: the deposit of a pending ticket when the plan starts at the proof.
+ * With `relayConfirm` the site sends `confirm`; only when it cannot does the wallet.
  */
 export async function runTicket(plan: readonly TicketStepId[], d: TicketRunDeps, pending?: Deposit): Promise<{ paid: boolean }> {
   let deposit = pending ?? null;
@@ -243,7 +249,8 @@ export async function runTicket(plan: readonly TicketStepId[], d: TicketRunDeps,
     d.on("proof", "active");
     if (!deposit) throw new Error("The ticket has no payment to prove.");
     const p = await d.proof(deposit.paid);
-    const hash = await d.send(await d.prepare("confirm", [deposit.depositId, p.cleartexts, p.proof]));
+    const relayed = d.relayConfirm ? await d.relayConfirm(deposit, p).catch(() => null) : null;
+    const hash = relayed ?? (await d.send(await d.prepare("confirm", [deposit.depositId, p.cleartexts, p.proof])));
     d.on("proof", "active", hash);
     await d.receipt(hash);
     d.on("proof", "done", hash);

@@ -171,3 +171,57 @@ describe("runTicket resuming a pending ticket", () => {
     expect(f.sent).toEqual([]);
   });
 });
+
+describe("runTicket: the site sends a browser wallet's confirm", () => {
+  it("with the relay, the wallet sends no confirm; the proof step carries the relayed hash", async () => {
+    const f = fake(false);
+    const relay = vi.fn(async () => "0xhash-relayed");
+    f.d.relayConfirm = relay;
+    f.d.receipt = vi.fn(async (hash: string) => {
+      f.log.push(`receipt ${hash.replace("0xhash-", "")}`);
+      return { hash, blockNumber: 1 } as unknown as TransactionReceipt;
+    });
+    await expect(runTicket(FULL, f.d)).resolves.toEqual({ paid: true });
+    expect(relay).toHaveBeenCalledWith(DEPOSIT, { value: true, cleartexts: "0xclear", proof: "0xproof" });
+    expect(f.sent.map((s) => s.step)).toEqual(["faucet", "operator", "buy"]);
+    expect(f.log).not.toContain("prepare confirm");
+    expect(f.log.slice(-2)).toEqual(["proof 0xpaid", "receipt relayed"]);
+    expect(f.marks).toContainEqual(["proof", "active", "0xhash-relayed"]);
+    expect(f.marks).toContainEqual(["proof", "done", "0xhash-relayed"]);
+  });
+
+  for (const [name, relay] of [
+    ["refuses", async () => null],
+    ["throws", async () => Promise.reject(new Error("offline"))],
+  ] as const) {
+    it(`the relay ${name}: the wallet sends confirm as before`, async () => {
+      const f = fake(false);
+      f.d.relayConfirm = vi.fn(relay);
+      await expect(runTicket(FULL, f.d)).resolves.toEqual({ paid: true });
+      expect(f.log.slice(-4)).toEqual(["proof 0xpaid", "prepare confirm", "send confirm", "receipt confirm"]);
+      expect(f.last().proof).toBe("done");
+    });
+  }
+
+  it("a guest (no relay) is unchanged: it sends its own confirm", async () => {
+    const f = fake(true);
+    await runTicket(FULL, f.d);
+    expect(f.d.relayConfirm).toBeUndefined();
+    expect(f.sent.map((s) => s.step)).toEqual(["faucet", "operator", "buy", "confirm"]);
+  });
+
+  it("finishing a pending ticket goes through the relay too", async () => {
+    const f = fake(false);
+    f.d.relayConfirm = vi.fn(async () => "0xhash-relayed");
+    await runTicket(["proof"], f.d, DEPOSIT);
+    expect(f.d.relayConfirm).toHaveBeenCalledWith(DEPOSIT, expect.objectContaining({ proof: "0xproof" }));
+    expect(f.sent).toEqual([]);
+  });
+
+  it("a relayed confirm that reverts fails the proof step", async () => {
+    const f = fake(false, { at: "receipt", step: "relayed" });
+    f.d.relayConfirm = vi.fn(async () => "0xhash-relayed");
+    await expect(runTicket(FULL, f.d)).rejects.toThrow("receipt relayed failed");
+    expect(f.last().proof).toBe("failed");
+  });
+});
