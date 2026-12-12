@@ -247,6 +247,23 @@ a.to-watch { text-decoration: underline; text-underline-offset: 2px; }
   .village.landscape .chip-watch { grid-area: watch; white-space: nowrap; }
 }
 .village.portrait .village-cta { right: auto; left: 50%; translate: -50% 0; bottom: 1.5%; }
+/* "Watch a verified career" and the live line (components/game/WatchInvite.tsx): secondary, in a corner, no wallet */
+.watch-invite { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; max-width: min(380px, 92vw); }
+.watch-invite-link { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 38px; padding: 0.15rem 0.85rem; font-size: 0.9rem; white-space: nowrap; box-shadow: 0 6px 16px rgba(20, 10, 0, 0.4); }
+.watch-invite-link .icon { height: 1.2em; width: auto; }
+.watch-invite-line {
+  margin: 0; padding: 0.15rem 0.6rem; border-radius: 999px; background: rgba(40, 28, 20, 0.72); color: var(--cream);
+  font-size: 0.75rem; line-height: 1.3; text-align: right; animation: watch-line-in 400ms ease-out both;
+}
+@keyframes watch-line-in { from { opacity: 0; } }
+.live-dot { display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.4rem; border-radius: 50%; background: var(--cream); vertical-align: 0.05rem; animation: live-pulse 2s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: 0.35; } }
+.village-watch { position: absolute; right: 1.2%; top: 2%; z-index: 60; animation: chip-in 300ms 160ms ease-out both; }
+/* phones: under the encryption line at the top, right side (the bottom belongs to the call to action and the signs) */
+.village.portrait .village-watch { top: calc(1.2% + 44px); right: 1.6%; max-width: 92%; }
+.village.portrait .watch-invite-link { min-height: 34px; font-size: 0.82rem; }
+.village.portrait .watch-invite-line { font-size: 0.7rem; }
+.rm .live-dot { animation: none; }
 
 /* a small landscape scene (phones on their side): no footer line, a smaller chip */
 @container scene (max-width: 760px) and (orientation: landscape) {

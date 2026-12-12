@@ -67,6 +67,9 @@
 }
 @keyframes entry-fade-in { from { opacity: 0; } }
 
+/* the way in without a wallet (WatchInvite, shell.css .watch-invite): the top right corner, from the first moment */
+.entry-watch { position: absolute; z-index: 6; top: max(12px, env(safe-area-inset-top)); right: 12px; animation: entry-fade-in 400ms ease-out 200ms both; }
+
 /* entering: the screen zooms in on the egg and lets the village through; the name lifts away, the button sinks */
 .entry.leaving { pointer-events: auto; animation: entry-out 460ms ease-in both; }
 .entry.leaving .entry-scene { animation: entry-zoom 460ms cubic-bezier(0.55, 0, 0.8, 0.3) both; }

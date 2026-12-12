@@ -7,13 +7,28 @@ import { dismissGuestClosed, guestStore, startGuest } from "../../wallet/guest";
 import { ConnectButton } from "./ConnectButton";
 import { Waiting } from "./bits";
 
-export function GuestChoice({ label, primaryClass, onReady, onConnect }: { label: string; primaryClass: string; onReady: () => void; onConnect?: () => void }) {
+export function GuestChoice({
+  label,
+  primaryClass,
+  onReady,
+  onConnect,
+  eager = false,
+}: {
+  label: string;
+  primaryClass: string;
+  onReady: () => void;
+  onConnect?: () => void;
+  /** Go on at once while the guest's test ETH is still arriving (the next screen waits for it where it must). */
+  eager?: boolean;
+}) {
   return (
     <span className="guest-choice">
       <button
         className={primaryClass}
         onClick={async () => {
-          if ((await startGuest()) === "ready") onReady();
+          const started = startGuest();
+          if (eager) return onReady();
+          if ((await started) === "ready") onReady();
         }}
       >
         {label}

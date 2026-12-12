@@ -17,9 +17,7 @@ import { RuleCard } from "../components/game/RuleCard";
 import { Term } from "../components/game/Term";
 import { Sprite, Still, useManifest } from "../components/Sprite";
 import { formatX2 } from "../game/model/career";
-import { nestCtaLabel } from "../game/model/village";
-import { useFirstGameOpen } from "../game/useMine";
-import { useWalletReady } from "../components/game/bits";
+import { useStartPlaying } from "../components/game/useStartPlaying";
 import { clampPage, pageFromParam, pageKeyStep } from "../lib/pager";
 
 const HUNCHLING: CreatureRef = { kind: "hatchling" };
@@ -50,10 +48,10 @@ function Hearts({ full, cracked = 0 }: { full: number; cracked?: number }) {
 
 export function HowToPlay() {
   const { manifest } = useManifest();
-  // a player who already played is led on as the village leads them ("Hatch an egg"), a newcomer to the first game
-  const { wallet } = useWalletReady();
-  const firstOpen = useFirstGameOpen(wallet?.account);
-  const startLabel = `${nestCtaLabel(firstOpen.data !== false)} →`;
+  // a player who already played is led on as the village leads them ("Hatch an egg"), a newcomer straight into the
+  // first game (the Nest's story starts at once, as from the village)
+  const { label, start: startPlaying } = useStartPlaying();
+  const startLabel = `${label} →`;
   const radiantBase = cardValueX2("radiant", 0);
   const radiantPerBattle = cardValueX2("radiant", 1) - radiantBase;
   const pages: { title: string; body: ReactNode }[] = [
@@ -68,9 +66,9 @@ export function HowToPlay() {
               <p className="lead">
                 Read it from the way it fights, then evolve it with the right guess. {LIFESPAN} battles, one career, every result checkable.
               </p>
-              <Link className="button primary big" to="/">
+              <button type="button" className="button primary big" onClick={startPlaying}>
                 {startLabel}
-              </Link>
+              </button>
             </div>
             <figure className="how-sealed" data-testid="how-sealed">
               <Sprite creature={HUNCHLING} action="idle" size={220} className="how-hero-art" />
@@ -306,9 +304,9 @@ export function HowToPlay() {
       body: (
         <>
           <p className="how-end">
-            <Link className="button primary big" to="/">
+            <button type="button" className="button primary big" onClick={startPlaying}>
               {startLabel}
-            </Link>{" "}
+            </button>{" "}
             <Link className="button" to="/watch">
               Watch a verified career
             </Link>

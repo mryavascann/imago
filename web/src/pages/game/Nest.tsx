@@ -46,6 +46,7 @@ import { GuestChoice, GuestWaiting } from "../../components/game/GuestChoice";
 import { guestBusy, guestEntryOpen, guestStore, useGuestGate } from "../../wallet/guest";
 import { walletWords } from "../../wallet/guestFlow";
 import { isGuest } from "../../wallet/wallet";
+import { firstGameIntro, HATCH_BEAT_MS, hatchWait } from "../../game/model/firstMinute";
 
 /** The one thing to do next with a creature in play. */
 function primaryAction(r: Row, s: ReturnType<typeof rowState>): { label: string; to: string } | null {
@@ -82,11 +83,36 @@ export function Nest() {
   const [startAfterConnect, setStartAfterConnect] = useState(() => !!(location.state as { startFirstGame?: boolean } | null)?.startFirstGame);
   const gate = useGuestGate();
   const guest = useStore(guestStore);
+  // "Hatch your egg" pressed before the wallet could send: it hatches as soon as it can
+  const [hatchWanted, setHatchWanted] = useState(false);
+  // the story starts at once, also while a guest's test ETH is still on its way (game/model/firstMinute.ts); only the
+  // hatch waits for the wallet
   useEffect(() => {
-    if (!startAfterConnect || !wallet || firstOpen.data === undefined) return;
-    setStartAfterConnect(false);
-    if (firstOpen.data === true) setIntro(true);
-  }, [startAfterConnect, wallet, firstOpen.data]);
+    const step = firstGameIntro({ wanted: startAfterConnect, connected: !!wallet, firstOpen: firstOpen.data, guestPhase: guest.phase });
+    if (step === "open") setIntro(true);
+    else if (step === "opened") {
+      setStartAfterConnect(false);
+      setIntro(true);
+    } else if (step === "drop") {
+      setStartAfterConnect(false);
+      setIntro(false);
+      setHatchWanted(false);
+    }
+  }, [startAfterConnect, wallet, firstOpen.data, guest.phase]);
+  const waitFor = hatchWait({ connected: !!wallet, ready, guestPhase: guest.phase, firstOpen: firstOpen.data });
+  useEffect(() => {
+    if (!hatchWanted || waitFor !== null) return;
+    setHatchWanted(false);
+    if (firstOpen.data === true) void onHatch(MODE_FIRST_GAME);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hatchWanted, waitFor, firstOpen.data]);
+  // guest play turned out closed while the story played: back to the Nest's choice
+  useEffect(() => {
+    if (guest.phase === "closed" && !wallet) {
+      setIntro(false);
+      setHatchWanted(false);
+    }
+  }, [guest.phase, wallet]);
 
   // a record of another account (started in this browser before a wallet switch) is not this player's battle
   const own = recordFor(flow.record, wallet?.account);
@@ -123,9 +149,15 @@ export function Nest() {
     mine.reload();
     pool.reload();
     firstOpen.reload();
-    // let the broken egg show for a moment before the first battle's screen
-    if (ev) toSetup.current = setTimeout(() => navigate(`/setup/${Number(ev.id)}`, { viewTransition: true }), 2600);
+    // the first battle's screen opens once the egg has broken open (eggBroken), never later than its animation
+    if (ev) setHatchedId(Number(ev.id));
   };
+  const [hatchedId, setHatchedId] = useState<number | null>(null);
+  const [eggBroken, setEggBroken] = useState(false);
+  useEffect(() => {
+    if (hatchedId === null || !eggBroken || toSetup.current !== undefined) return;
+    toSetup.current = setTimeout(() => navigate(`/setup/${hatchedId}`, { viewTransition: true }), HATCH_BEAT_MS);
+  }, [hatchedId, eggBroken, navigate]);
   const noRivals = hatch.error?.code === "NoRivals";
   // the egg follows the hatch transaction: whole while signing, cracking once sent, broken when confirmed
   const phase = hatch.status?.phase;
@@ -143,7 +175,7 @@ export function Nest() {
     primary && guestBusy(guest.phase) ? (
       <GuestWaiting />
     ) : !wallet && guestEntryOpen(gate) ? (
-      <GuestChoice label="Start your first game" primaryClass={primary ? "primary big" : ""} onReady={() => setStartAfterConnect(true)} onConnect={() => setStartAfterConnect(true)} />
+      <GuestChoice label="Start your first game" primaryClass={primary ? "primary big" : ""} onReady={() => setStartAfterConnect(true)} onConnect={() => setStartAfterConnect(true)} eager />
     ) : !wallet ? (
       <ConnectButton label="Connect wallet to start" className={primary ? "primary big" : ""} onChoose={() => setStartAfterConnect(true)} />
     ) : firstGame ? (
@@ -225,7 +257,7 @@ export function Nest() {
         <div className="nest-foot" aria-hidden={!showEgg && !current ? true : undefined}>
           <DrawnPart name="ground-shadow" className="nest-shadow" />
           {showEgg ? (
-            <EggSequence stage={hatching ? eggStage : 1} className={`nest-egg ${hatching ? "hatching" : ""}`} />
+            <EggSequence stage={hatching ? eggStage : 1} className={`nest-egg ${hatching ? "hatching" : ""}`} onDone={() => hatching && eggStage === 4 && setEggBroken(true)} />
           ) : (
             current && <NestCreature row={current} />
           )}
@@ -328,9 +360,15 @@ export function Nest() {
         </div>
       ) : null}
 
-      {intro && hatchKind === "first-game" && !hatching && (
+      {intro && hatchKind !== "free-play" && !hatching && (
         <div className="nest-overlay" role="presentation">
-          <TutorialIntro onDone={() => void onHatch(MODE_FIRST_GAME)} />
+          <TutorialIntro
+            waiting={hatchWanted ? (waitFor ?? "Hatching…") : null}
+            onDone={() => {
+              if (waitFor === null && firstOpen.data === true) void onHatch(MODE_FIRST_GAME);
+              else setHatchWanted(true);
+            }}
+          />
         </div>
       )}
 

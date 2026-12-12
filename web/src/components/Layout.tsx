@@ -3,7 +3,7 @@
 // whole area (portrait phones). Every route is a scene of it (game/model/scene.ts): the village and the battle lay
 // out the scene themselves; every other place opens as a drawn window over the village with its own scroll.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { formatEther } from "ethers";
 import { skinCss, useUi } from "../art/ui";
 import { ART_BASE, FAUCET_URL, addressUrl } from "../config";
@@ -44,6 +44,7 @@ function focusVillage() {
 
 export function Layout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { pathname } = location;
   const scene = sceneFor(pathname);
   // the entry screen (components/game/EntryScreen.tsx, game/model/entry.ts): over a fresh load of the village; the
@@ -128,6 +129,11 @@ export function Layout() {
           setMusicHold(false);
         }}
         onGone={entryGone}
+        onWatch={() => {
+          entryGone();
+          setMusicHold(false);
+          navigate("/watch", { viewTransition: true });
+        }}
       />
     )}
     </>

@@ -29,6 +29,7 @@ import { useStore } from "../../lib/store";
 import { playHover, playSound, usePanelSound } from "../../sound";
 import { isTerminal } from "../../tx/status";
 import { GuestChoice, GuestWaiting } from "../../components/game/GuestChoice";
+import { WatchInvite } from "../../components/game/WatchInvite";
 import { guestBusy, guestEntryOpen, guestStore, useGuestGate } from "../../wallet/guest";
 
 const NAMES: Record<Place, string> = { nest: "Nest", arena: "Arena", lab: "Lab", notes: "Notes", hall: "Hall", rankedGate: "Ranked" };
@@ -161,15 +162,17 @@ export function Village() {
         {guestBusy(guest.phase) ? (
           <GuestWaiting />
         ) : offerGuest ? (
-          <GuestChoice label={`${view.cta.label} →`} primaryClass="button primary big cta-btn" onReady={toFirstGame} onConnect={toFirstGame} />
+          <GuestChoice label={`${view.cta.label} →`} primaryClass="button primary big cta-btn" onReady={toFirstGame} onConnect={toFirstGame} eager />
         ) : loading ? (
           <span className="village-loading">Looking up your creatures…</span>
         ) : (
-          <Link to={view.cta.to} className="button primary big cta-btn" viewTransition>
+          // a wallet whose first game is open goes straight into its story (no second "Start" in the Nest)
+          <Link to={view.cta.to} state={view.cta.place === "nest" && firstOpen.data === true ? { startFirstGame: true } : undefined} className="button primary big cta-btn" viewTransition>
             {view.cta.label} →
           </Link>
         )}
       </div>
+      {!current && <WatchInvite className="village-watch" />}
       <div className="village-fhe">
         <FheStatus />
       </div>

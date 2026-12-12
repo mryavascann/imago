@@ -29,6 +29,7 @@ import {
   readPrizeOf,
   readPrizeTable,
   readRankedList,
+  readSeasonPayouts,
   readSeasonInfo,
   readStandings,
   readTicketOf,
@@ -156,6 +157,7 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
   const d = ov.data;
   const lastCall = d.open ? lastCallText(end - now) : null;
   const poolExtra = poolNote({ seed: d.info.seed, carry: d.carry, closed: false });
+  const lastBeside = d.rows.length === 0 && d.lastFinal !== null;
   return (
     <section className="page ranked">
       <header className="panel ranked-head">
@@ -203,7 +205,12 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
       </ul>
 
       <div className="ranked-grid">
-        <Standings rows={d.rows} prizes={d.prizes} careers={d.params.careers} />
+        {/* a new season with no ticket yet: the last finished one (its standings and payments) sits right beside the
+            ticket button, not under everything */}
+        <div className="ranked-main">
+          <Standings rows={d.rows} prizes={d.prizes} careers={d.params.careers} />
+          {lastBeside && <LastSeason cfg={cfg} season={d.lastFinal!} tick={tick} />}
+        </div>
         <div className="ranked-side">
           <YourPart cfg={cfg} ov={d} onChange={reload} />
           <Prizes prizes={d.prizes} confirmed={d.info.confirmed} />
@@ -212,7 +219,7 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
 
       {d.toClose !== null && <CloseSeason key={d.toClose} cfg={cfg} season={d.toClose} onDone={reload} />}
 
-      {d.lastFinal !== null && <LastSeason cfg={cfg} season={d.lastFinal} tick={tick} />}
+      {d.lastFinal !== null && !lastBeside && <LastSeason cfg={cfg} season={d.lastFinal} tick={tick} />}
     </section>
   );
 }
@@ -760,6 +767,10 @@ function LastSeason({ cfg, season, tick }: { cfg: SeasonConfig; season: number; 
   }, [cfg.vault, season, tick]);
   const d = last.data;
   const note = d ? poolNote({ seed: d.info.seed, carry: 0n, closed: true }) : null;
+  // the closing and paying transactions (from the vault's events since the season ended): read again only when a
+  // rank gets paid; while loading or on an error the table shows "paid" without a link
+  const txs = useAsync(async () => (d ? readSeasonPayouts(cfg, season, d.info.end) : null), [cfg.vault, season, d?.info.paidRanks, !!d]);
+  const pay = txs.data ?? null;
   return (
     <div className="panel ranked-past">
       <div className="ranked-past-head">
@@ -777,6 +788,14 @@ function LastSeason({ cfg, season, tick }: { cfg: SeasonConfig; season: number; 
             Pool {formatToken(d.info.pool)} {TOKEN}
             {note && <> ({note})</>}{" "}
             · {d.info.confirmed} ticket{d.info.confirmed === 1 ? "" : "s"}, {d.info.ranked} ranked.
+            {pay?.finalized && (
+              <>
+                {" "}
+                <a href={txUrl(pay.finalized)} target="_blank" rel="noreferrer">
+                  Ranking fixed in this transaction ↗
+                </a>
+              </>
+            )}
           </p>
           {d.ranked.length === 0 ? (
             <p className="small muted">No ticket was ranked: the pool went on to the next season.</p>
@@ -803,7 +822,19 @@ function LastSeason({ cfg, season, tick }: { cfg: SeasonConfig; season: number; 
                           <span className="mono">{short(w)}</span> {mine && <span className="tag you-tag">You</span>}
                         </td>
                         <td>{prize > 0n ? `${formatToken(prize)}` : "–"}</td>
-                        <td className="small">{prize === 0n ? "" : rank <= d.info.paidRanks ? "paid" : "waiting"}</td>
+                        <td className="small">
+                          {prize === 0n ? (
+                            ""
+                          ) : rank > d.info.paidRanks ? (
+                            "waiting"
+                          ) : pay?.paid.get(rank) ? (
+                            <a href={txUrl(pay.paid.get(rank)!)} target="_blank" rel="noreferrer" title="The payment on Etherscan">
+                              paid ↗
+                            </a>
+                          ) : (
+                            "paid"
+                          )}
+                        </td>
                       </tr>
                     );
                   })}

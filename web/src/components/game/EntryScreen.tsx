@@ -47,6 +47,7 @@ import { useManifest } from "../Sprite";
 import { usePrefersReducedMotion } from "./motion";
 import { Wordmark } from "./Wordmark";
 import { DISCLAIMER } from "../../game/model/disclaimer";
+import { WatchInvite } from "./WatchInvite";
 
 /** The intro starts when its drawings are loaded, or after this long whatever is missing (it never waits longer). */
 const ART_WAIT_MS = 1200;
@@ -65,7 +66,7 @@ function useViewport() {
 /** How long the clip's picture takes to settle onto the village (ms); the screen fades over its last part. */
 const SETTLE_MS = 450;
 
-export function EntryScreen({ onLeaving, onGone }: { onLeaving: (from: "clip" | "engine") => void; onGone: () => void }) {
+export function EntryScreen({ onLeaving, onGone, onWatch }: { onLeaving: (from: "clip" | "engine") => void; onGone: () => void; /** "Watch a verified career": leave for /watch (no wallet needed). */ onWatch?: () => void }) {
   const reduced = usePrefersReducedMotion();
   const portrait = usePortrait();
   const view = useViewport();
@@ -265,6 +266,8 @@ export function EntryScreen({ onLeaving, onGone }: { onLeaving: (from: "clip" | 
           {touch ? "Tap for sound" : "Click for sound"}
         </span>
       )}
+      {/* the way in without a wallet, from the first moment: secondary, in the corner, away from the name and the button */}
+      {onWatch && state.phase !== "leaving" && state.phase !== "gone" && <WatchInvite className="entry-watch" onWatch={onWatch} />}
       <p className="entry-foot" style={{ top: L.foot.top }}>
         {DISCLAIMER}
       </p>

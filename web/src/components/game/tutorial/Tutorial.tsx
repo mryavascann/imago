@@ -8,6 +8,7 @@ import { DrawnPart, Encrypted } from "../drawn";
 import { MiniStage } from "../MiniStage";
 import { FheStatus } from "../FheStatus";
 import { Parchment } from "../Parchment";
+import { Waiting } from "../bits";
 
 const CONTROL_NAME: Record<TutorialControl, string> = {
   stats: "the four stat rails",
@@ -81,7 +82,7 @@ export function Highlight({ on, children, label = "New" }: { on: boolean; childr
  * The intro: three frames, skippable at any time. Hatching needs no encryption, so nothing here waits for it: the
  * encryption warm-up is only shown (it must be ready by the first "Seal").
  */
-export function TutorialIntro({ onDone }: { onDone: () => void }) {
+export function TutorialIntro({ onDone, waiting = null }: { onDone: () => void; /** The hatch was asked for and waits (the wallet, its test ETH): this line instead of the buttons. */ waiting?: string | null }) {
   const [i, setI] = useState(0);
   // frame 2: the egg cracks step by step first, then the hunchling appears beside the broken shell
   const [hatched, setHatched] = useState(false);
@@ -116,19 +117,22 @@ export function TutorialIntro({ onDone }: { onDone: () => void }) {
         ))}
       </div>
       <div className="row intro-actions">
-        {!last && (
+        {waiting !== null && <Waiting text={waiting} />}
+        {waiting === null && !last && (
           <button className="primary" onClick={() => setI(i + 1)}>
             Next
           </button>
         )}
-        {last && (
+        {waiting === null && last && (
           <button className="primary" onClick={onDone}>
             Hatch your egg
           </button>
         )}
-        <button className="link" onClick={onDone}>
-          Skip the intro
-        </button>
+        {waiting === null && (
+          <button className="link" onClick={onDone}>
+            Skip the intro
+          </button>
+        )}
         <span className="muted small">
           {i + 1}/{INTRO_FRAMES.length}
         </span>

@@ -13,8 +13,8 @@
 .ranked-note { margin: 0.35rem 0 0; }
 .ranked-pool-note { margin: 0.3rem 0 0; color: var(--muted); }
 .ranked-lastcall { margin: 0.4rem 0 0; font: 400 1.05rem/1.2 var(--font-display); color: #8a1f3f; }
-.ranked-side { display: grid; min-width: 0; }
-.ranked-side > .panel { margin: 0.6rem 0; min-width: 0; }
+.ranked-side, .ranked-main { display: grid; min-width: 0; }
+.ranked-side > .panel, .ranked-main > .panel { margin: 0.6rem 0; min-width: 0; }
 .ranked-prize-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
 .ranked-prize-list li { display: flex; justify-content: space-between; gap: 0.8rem; align-items: baseline; border-bottom: 1px dashed rgba(90, 60, 36, 0.25); padding: 0.1rem 0; }
 .ranked-prize-list li:last-child { border-bottom: 0; }

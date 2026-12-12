@@ -4,7 +4,8 @@
 // vault's events. Reads of many tickets run a few at a time (public RPCs rate-limit bursts).
 import { Interface, type Result } from "ethers";
 import { withRead } from "../../chain/rpc";
-import { readContract } from "../chain";
+import { getContractLogs, readContract } from "../chain";
+import { payoutScanFrom, payoutTxs, type PayoutTxs } from "./payouts";
 import type { SeasonConfig, SeasonClock, StandingRow, TicketView } from "./model";
 import type { Hex } from "../types";
 
@@ -230,6 +231,21 @@ export async function readTicketList(cfg: SeasonConfig, season: number): Promise
 
 export async function readUncounted(cfg: SeasonConfig, season: number): Promise<Hex[]> {
   return addresses((await vault(cfg, "uncounted", [season]))[0]);
+}
+
+/**
+ * The transactions that closed and paid a closed season (game/season/payouts.ts): its Finalized and PrizePaid events,
+ * read from about the block where it ended (`end`, unix seconds) to the latest, filtered by the season's topic.
+ */
+export async function readSeasonPayouts(cfg: SeasonConfig, season: number, end: number): Promise<PayoutTxs> {
+  const head = await withRead((p) => p.getBlock("latest"));
+  if (!head) return payoutTxs(season, []);
+  const from = payoutScanFrom({ head: head.number, headTime: head.timestamp, end, deployBlock: cfg.deployBlock });
+  const [fin, paid] = await Promise.all([
+    getContractLogs(cfg.vault, vaultInterface, "Finalized", [season], from),
+    getContractLogs(cfg.vault, vaultInterface, "PrizePaid", [season], from),
+  ]);
+  return payoutTxs(season, [...fin, ...paid].map((l) => ({ ...l, args: l.args.toObject() })));
 }
 
 export async function readRankedList(cfg: SeasonConfig, season: number): Promise<Hex[]> {
