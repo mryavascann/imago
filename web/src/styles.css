@@ -382,6 +382,10 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
   table.stack tr { padding: 0.35rem 0; border-bottom: 2px solid var(--line); }
   table.stack td { border: none; padding: 0.12rem 0.3rem; }
   table.stack td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; color: var(--muted); }
+  /* a stacked notes row: the focus icon at the size of its line, beside its name */
+  table.signs-table.stack .stat-icon { width: 1.7em; height: 1.7em; vertical-align: middle; }
+  /* a hit ("6–7") never breaks at its dash */
+  table.signs-table.stack .hit { white-space: nowrap; }
 }
 
 /* ---- reading helper ---- */
@@ -657,9 +661,11 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
   .watch-card.showcase { width: min(260px, 80vw); }
   .how-loop { grid-template-columns: 1fr; }
 }
-/* panels inside panels drop their frame on phones, so the stage keeps its width */
+/* panels inside panels drop their frame on phones, so the stage keeps its width. `border-image-source`, not the
+   `border-image: none` shorthand: the build's CSS minifier writes that one as an empty, invalid `border-image:`, so on
+   the live site the drawn frame stayed (at its own width, over the unpadded words) */
 @media (max-width: 720px) {
-  .skin .panel .card, .skin .panel .panel, .skin .card .card, .skin .panel .stage-card { border-width: 0; border-image: none; padding: 0; background: none; margin: 0.5rem 0; }
+  .skin .panel .card, .skin .panel .panel, .skin .card .card, .skin .panel .stage-card { border-width: 0; border-image-source: none; padding: 0; background: none; margin: 0.5rem 0; }
   .panel .card, .panel .panel, .card .card { border: none; padding: 0; background: none; }
 }
 @media (max-width: 380px) {

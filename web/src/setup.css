@@ -308,6 +308,20 @@
   /* a failed attempt (its steps, the reason, "Try again") never takes the whole screen: the bar scrolls in at most
      half of it, "Seal and battle" first, so the board and the way on both stay in view */
   .sg-action { max-height: 50cqh; overflow-y: auto; overscroll-behavior: contain; }
+  /* a lesson's ring on the board (stats, focus, expected): drawn under the words, not over them (the board isolates
+     its own layers, so the ring stays above the board's parchment and below everything on it), and thinner, its gold
+     line hugging the control's edge, so a one-line control ("Expected hit") and the lines around it stay readable.
+     Its "New" tag sits where it covers no word and lets taps through: beside the expected hit, on the right edge between
+     the second and third stat rows (the head above them changes length with the points left), under the focus at the
+     right end of the expected line. */
+  .sg-board { isolation: isolate; overflow-x: hidden; }
+  .skin .sg-board .tutorial-highlight.on::after { z-index: -1; inset: -12px; border-width: 18px; border-image-width: 18px; }
+  .sg-board .tutorial-highlight.on > .tutorial-highlight-tag { font-size: 0.68rem; line-height: 1.25; pointer-events: none; }
+  .sg-read > .tutorial-highlight.on { padding-block: 3px; margin-block: 2px 5px; }
+  .sg-board > .tutorial-highlight.on:has(.sg-focus) { margin-bottom: 4px; }
+  .sg-read > .tutorial-highlight.on > .tutorial-highlight-tag { top: 50%; right: 0.2rem; translate: 0 -50%; }
+  .sg-board > .tutorial-highlight.on:has(.stat-rails) > .tutorial-highlight-tag { top: 50%; right: -0.35rem; translate: 0 -50%; }
+  .sg-board > .tutorial-highlight.on:has(.sg-focus) > .tutorial-highlight-tag { top: auto; bottom: -1.05rem; right: 0.2rem; }
 }
 /* a short phone (360 x 640): the creature's line breaks between its parts instead of being cut, and the "?" clears the
    first stat row's "+" */
