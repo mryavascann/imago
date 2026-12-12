@@ -2,7 +2,7 @@
 // "expected" hit range, the evolution gate (and the evolution toggle with two guesses), the signs seen so far, the
 // decrypt permit, and ONE transaction: setup + optional evolution + the previous battle's settlement proof.
 import { expectedRange, type EvolutionClass } from "@imago/rules";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { BackToNest, CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { GameNav } from "../../components/game/GameNav";
@@ -26,7 +26,7 @@ import { ArenaHint } from "../../components/game/ArenaHint";
 import { arenaHint } from "../../game/model/arenaElement";
 import { FheStatus, useFheView } from "../../components/game/FheStatus";
 import { grantPermit, hasPermit } from "../../fhe/api";
-import { battleFlow, recordFor, startBattle } from "../../game/battleFlow";
+import { battleFlow, presealBattle, recordFor, startBattle } from "../../game/battleFlow";
 import { settlementCache } from "../../game/cache";
 import { readCreature, readPendingBattle } from "../../game/chain";
 import { getSettlement } from "../../game/decrypt";
@@ -56,6 +56,9 @@ import { useOwnView } from "../../game/useOwnView";
 import { isTerminal } from "../../tx/status";
 import { useIsGuest } from "../../wallet/guest";
 import { walletWords } from "../../wallet/guestFlow";
+
+/** How long a complete setup stays untouched before it is encrypted ahead of the click. */
+const PRESEAL_IDLE_MS = 1_200;
 
 const PERMIT_REASON = "lets your browser decrypt only your own battle signs";
 
@@ -233,6 +236,22 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const season = useSeasonBattle(c.id, isOwner, reload);
   const canSubmit = !season.lock && isOwner && ready && problems.length === 0 && (!pending || !!settlement) && !flow.busy && !inFlight && !rivalGone && !careerOver && !guessMissing;
 
+  // sealing ahead: a complete setup left alone for a moment is encrypted already, so the click skips that wait
+  // (keyed on the values, not on objects that are new at every render: the timer must survive unrelated re-renders)
+  const fheReady = fhe.ready;
+  const walletNow = useRef(wallet);
+  walletNow.current = wallet;
+  const presealWhat = wallet && canSubmit && fheReady ? `${wallet.account}|${stats.join(",")}|${focusToSend}` : null;
+  useEffect(() => {
+    if (!presealWhat) return;
+    const t = setTimeout(() => {
+      const w = walletNow.current;
+      if (w) presealBattle(w, { creatureId: c.id, stats, focus: focusToSend });
+    }, PRESEAL_IDLE_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presealWhat, c.id]);
+
   const onSubmit = async () => {
     if (!wallet || !canSubmit) return;
     if (!permit.data && !(await askPermit())) return;
@@ -242,6 +261,18 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
       focus: focusToSend,
       evolve: evolveReq,
       settlement: pending ? settlement : null,
+      // the warm-up on the way to the arena shows what this screen shows: public art only
+      scene: rival
+        ? {
+            arena: c.arena,
+            me: { id: c.id, ref: art.ref, look: art.look },
+            rival: {
+              id: rival.id,
+              ...artOf(rival),
+              training: rival.seed && (rival.seedKind === SEED_KIND.tutorial1 || rival.seedKind === SEED_KIND.tutorial2),
+            },
+          }
+        : undefined,
     });
   };
 

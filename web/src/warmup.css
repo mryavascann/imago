@@ -1,0 +1,45 @@
+/* ---- the warm-up before a battle (components/game/arena/WarmupStage.tsx) ----
+   The creatures' frame boxes (and their drawn shadows) slide toward each other and back: approach, feint, hop back,
+   a sideways sway, a soft bump. No shakes, flashes, hit effects or numbers: those belong to the real battle. The
+   own creature moves up and right toward the rival, the rival down and left. */
+.st-wrap.warm .st-fighter, .st-wrap.warm .st-shadow { transition: translate 560ms cubic-bezier(0.35, 0.1, 0.25, 1); translate: 0 0; }
+.st-wrap.warm .wu-me { --dx: 1; --dy: -0.46; --far: 1; }
+.st-wrap.warm .wu-rival { --dx: -1; --dy: 0.46; --far: 0.6; }
+.st-wrap.warm .wu-step { translate: calc(var(--dx) * var(--far) * 2.6cqw) calc(var(--dy) * var(--far) * 2.6cqw); }
+.st-wrap.warm .wu-feint { translate: calc(var(--dx) * var(--far) * 7cqw) calc(var(--dy) * var(--far) * 7cqw); transition-duration: 380ms; }
+.st-wrap.warm .wu-hop { translate: calc(var(--dx) * var(--far) * -1.8cqw) calc(var(--dy) * var(--far) * -1.8cqw); }
+.st-wrap.warm .st-fighter.wu-hop { animation: wu-hop 520ms ease-out; }
+.st-wrap.warm .wu-sway { translate: calc(var(--dy) * var(--far) * -3cqw) calc(var(--dx) * var(--far) * -1.4cqw); transition-duration: 900ms; transition-timing-function: ease-in-out; }
+.st-wrap.warm .wu-bump { translate: calc(var(--dx) * var(--far) * 10cqw) calc(var(--dy) * var(--far) * 10cqw); transition-duration: 460ms; }
+@keyframes wu-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-2.4cqw); } }
+.st-wrap.warm.rm .st-fighter, .st-wrap.warm.rm .st-shadow { transition: none; translate: 0 0; animation: none; }
+
+/* the plaque reads "Warm-up": a little paler than a round, so the real "Ready" lands as the start */
+.st-wrap.warm .st-plaque { opacity: 0.88; }
+.st-wrap.warm .st-plaque-text { font-size: max(10px, 1.9cqw); }
+
+/* the transaction's steps: small, top left under the rival's plate, over the sky between the two creatures */
+.warm-panel {
+  position: absolute; left: 1.4%; top: 23%; z-index: 25; width: min(390px, 34%); margin: 0;
+  padding: 0.3rem 0.7rem 0.35rem; font-size: 0.8rem; background: rgba(255, 244, 220, 0.93);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); max-height: 56%; overflow: auto;
+}
+.warm-panel h2 { margin: 0 0 0.15rem; font-size: 0.98rem; }
+.warm-panel .statusbar { padding-inline: 0.2rem; margin: 0; border: 0; border-image: none; background: none; box-shadow: none; }
+.warm-panel .statusbar-head { margin-bottom: 0.1rem; font-size: 0.8rem; }
+.warm-panel .steps-strip { margin: 0.2rem auto 1.7rem; max-width: 330px; }
+.warm-panel .waiting { font-size: 0.8rem; margin: 0.1rem 0; }
+.warm-panel .muted { margin: 0.2rem 0; }
+
+@media (orientation: portrait) and (max-width: 900px) {
+  /* out of the flow, so the stage stands exactly where the playback's stage will stand (no jump at the start) */
+  .warm-panel { left: 0.5rem; right: 0.5rem; top: auto; bottom: 0.5rem; width: auto; max-height: 34%; padding: 0 0.5rem 0.1rem; }
+  .warm-panel h2 { display: none; }
+  .warm-panel .steps-strip { max-width: 280px; margin: 0.2rem auto 1.4rem; }
+  .warm-panel .statusbar-head { display: none; }
+  .warm-panel .waiting { font-size: 0.72rem; line-height: 1.2; }
+}
+@media (max-height: 520px) {
+  .warm-panel { font-size: 0.76rem; padding: 0.25rem 0.6rem 0.3rem; }
+  .warm-panel h2 { display: none; }
+}

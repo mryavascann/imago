@@ -10,6 +10,7 @@ import { DrawnIcon } from "../../components/game/drawn";
 import { useManifest } from "../../components/Sprite";
 import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
 import { EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
+import { WarmupStage } from "../../components/game/arena/WarmupStage";
 import { BackToNest, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { NatureButton } from "../../components/game/NatureButton";
@@ -26,6 +27,7 @@ import { artOf, classAtBattle, FLED_TEXT, heartsView, isFirstGame, projectCareer
 import { lessonFor } from "../../game/model/tutorial";
 import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
 import { outcomeOf } from "../../game/model/outcome";
+import { warmScene, type WarmScene } from "../../game/model/warmup";
 import { buildScript, ownerView, type DecryptedView, type Role, type Step } from "../../game/model/script";
 import type { Settlement } from "../../game/model/settlement";
 import { LIFESPAN, SEED_KIND, type Battle, type Creature } from "../../game/types";
@@ -66,6 +68,21 @@ function PendingArena() {
   useEffect(() => {
     if (r?.battleId) navigate(`/arena/${r.battleId}`, { replace: true });
   }, [r?.battleId, navigate]);
+  // the battle is on its way: both creatures already warm up in the arena, the steps small under them
+  if (r?.scene && r.action.phase !== "failed")
+    return (
+      <BattleScene arena={r.scene.arena} title="Battle on its way" bare>
+        <WarmupStage scene={r.scene} clockKey={r.id}>
+          <div className="warm-panel panel">
+            <h2>Creature #{r.creatureId} is entering the arena</h2>
+            <StatusBar title="Battle" status={r.action} />
+            {r.action.phase === "sent" && <Waiting text="Waiting for Sepolia to include your battle transaction (about 12 s)…" since={r.action.enteredAt} />}
+            {r.action.phase === "encrypting" && <Waiting text="Encrypting your setup in this browser (this can take 10–20 s on a phone)…" since={r.action.enteredAt} />}
+            {r.action.phase === "awaiting-signature" && <Waiting text={words.arenaAwaiting} since={r.action.enteredAt} />}
+          </div>
+        </WarmupStage>
+      </BattleScene>
+    );
   return (
     <BattleScene arena={null} title="Battle on its way">
       <div className="wait-card panel pop-in">
@@ -117,6 +134,17 @@ function BattleArena({ battleId }: { battleId: number }) {
         </div>
       </BattleScene>
     );
+  // read in a moment: the warm-up started on the way here goes on (same loop, same clock)
+  if (!data.data && record?.scene)
+    return (
+      <BattleScene arena={record.scene.arena} title={`Battle #${battleId}`} bare>
+        <WarmupStage scene={record.scene} clockKey={record.id}>
+          <div className="warm-panel panel">
+            <Waiting reading text={`Reading battle #${battleId} from Sepolia…`} />
+          </div>
+        </WarmupStage>
+      </BattleScene>
+    );
   if (!data.data)
     return (
       <BattleScene arena={null} title={`Battle #${battleId}`}>
@@ -125,10 +153,26 @@ function BattleArena({ battleId }: { battleId: number }) {
         </div>
       </BattleScene>
     );
-  return <ArenaLoaded {...data.data} record={record?.action ?? null} txHash={tx.data?.txHash} reload={data.reload} />;
+  return (
+    <ArenaLoaded
+      {...data.data}
+      record={record?.action ?? null}
+      warm={record?.scene ? { scene: record.scene, key: record.id } : null}
+      txHash={tx.data?.txHash}
+      reload={data.reload}
+    />
+  );
 }
 
-function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: ActionStatus | null; txHash?: string; reload: () => void }) {
+function ArenaLoaded({
+  b,
+  c,
+  d,
+  record,
+  warm,
+  txHash,
+  reload,
+}: Loaded & { record: ActionStatus | null; warm: { scene: WarmScene; key: string } | null; txHash?: string; reload: () => void }) {
   const { wallet } = useWalletReady();
   const account = wallet?.account.toLowerCase();
   const [introSeen, setIntroSeen] = useState(false);
@@ -266,6 +310,11 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
 
   const title = role === "challenger" ? `Battle ${b.battleNo} of ${LIFESPAN}` : role === "defender" ? `A defence of #${d.id}` : `Battle #${b.id}`;
   const ready = !!script && won !== null;
+  // the warm-up runs while the battle is not ready, then hands over to the playback (not at all when it was ready at once)
+  const [handed, setHanded] = useState(ready);
+  const scene: WarmScene =
+    warm?.scene ?? warmScene({ c, d, battleNo: b.battleNo, evolved: b.evolved, defenderEvolved: b.defenderEvolved, role, arena: b.arena, training: !!training });
+  const warmKey = warm?.key ?? `battle-${b.id}`;
   const showIntro = ready && b.evolved && !!evo && !introSeen;
   const canSkip = role === "challenger" && !!privErr && won !== null;
   const afterOverlay = (
@@ -297,36 +346,49 @@ function ArenaLoaded({ b, c, d, record, txHash, reload }: Loaded & { record: Act
       </BattleScene>
     );
 
-  if (!ready)
+  const waitingWords = (
+    <>
+      <h2>{role === "challenger" ? "Your battle is being fought" : role === "defender" ? "Your creature defended" : `Creature #${c.id} challenges #${d.id}`}</h2>
+      <StatusBar title="Battle" status={status} first={record ? "encrypting" : "sent"} />
+      {won === null && !pubErr && <Waiting text={pubNote} />}
+      {pubErr ? <ErrorBox error={pubErr} onRetry={() => setPubTry((t) => t + 1)} /> : null}
+      {role !== "spectator" && !handles.data && !handles.error && <Waiting text="Reading this battle from Sepolia…" />}
+      {handles.error && !handles.data ? <ErrorBox error={handles.error} onRetry={handles.reload} /> : null}
+      {role !== "spectator" && handles.data && !view && !privErr && <Waiting text={privNote} />}
+      {privErr ? <ErrorBox error={privErr} onRetry={() => setPrivTry((t) => t + 1)} /> : null}
+      {canSkip && (
+        <button
+          onClick={() => {
+            markBattleWatched(b.id);
+            setSkipped(true);
+          }}
+        >
+          Skip to the result
+        </button>
+      )}
+      {role === "spectator" && (
+        <>
+          <p className="muted">Only the two owners can decrypt the signs of this battle; everyone can read the winner.</p>
+          <WalletHint action="see your own battle signs" />
+          {won !== null && <h3>{won ? `Creature #${c.id} (challenger) won` : `Creature #${d.id} (defender) won`}</h3>}
+        </>
+      )}
+    </>
+  );
+  // a spectator never plays the battle (no signs to decrypt): the plain waiting card, no warm-up
+  if (!ready && role === "spectator")
     return (
       <BattleScene arena={b.arena} title={title}>
-        <div className="wait-card panel pop-in">
-          <h2>{role === "challenger" ? "Your battle is being fought" : role === "defender" ? "Your creature defended" : `Creature #${c.id} challenges #${d.id}`}</h2>
-          <StatusBar title="Battle" status={status} first={record ? "encrypting" : "sent"} />
-          {won === null && !pubErr && <Waiting text={pubNote} />}
-          {pubErr ? <ErrorBox error={pubErr} onRetry={() => setPubTry((t) => t + 1)} /> : null}
-          {role !== "spectator" && !handles.data && !handles.error && <Waiting text="Reading this battle from Sepolia…" />}
-          {handles.error && !handles.data ? <ErrorBox error={handles.error} onRetry={handles.reload} /> : null}
-          {role !== "spectator" && handles.data && !view && !privErr && <Waiting text={privNote} />}
-          {privErr ? <ErrorBox error={privErr} onRetry={() => setPrivTry((t) => t + 1)} /> : null}
-          {canSkip && (
-            <button
-              onClick={() => {
-                markBattleWatched(b.id);
-                setSkipped(true);
-              }}
-            >
-              Skip to the result
-            </button>
-          )}
-          {role === "spectator" && (
-            <>
-              <p className="muted">Only the two owners can decrypt the signs of this battle; everyone can read the winner.</p>
-              <WalletHint action="see your own battle signs" />
-              {won !== null && <h3>{won ? `Creature #${c.id} (challenger) won` : `Creature #${d.id} (defender) won`}</h3>}
-            </>
-          )}
-        </div>
+        <div className="wait-card panel pop-in">{waitingWords}</div>
+      </BattleScene>
+    );
+
+  if (!ready || !handed)
+    return (
+      <BattleScene arena={b.arena} title={title} bare>
+        <WarmupStage scene={scene} clockKey={warmKey} ending={ready} onEnded={() => setHanded(true)}>
+          {!ready && <div className="warm-panel panel">{waitingWords}</div>}
+        </WarmupStage>
       </BattleScene>
     );
 

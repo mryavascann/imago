@@ -56,9 +56,12 @@ export async function sendPrepared(w: ConnectedWallet, p: PreparedTx): Promise<s
   })) as string;
 }
 
+/** How often a sent transaction's receipt is asked for: a block comes every ~12 s, so 1 s finds it ~0.5 s sooner on average than 2 s. */
+export const RECEIPT_POLL_MS = 1_000;
+
 /** Waits for the receipt; a reverted transaction becomes an error. */
 export async function confirm(hash: string, opts: { signal?: AbortSignal } = {}): Promise<TransactionReceipt> {
-  const receipt = await waitForReceipt(hash, { signal: opts.signal });
+  const receipt = await waitForReceipt(hash, { signal: opts.signal, intervalMs: RECEIPT_POLL_MS });
   void refreshBalance();
   if (receipt.status !== 1) throw new Error(`The transaction reverted in block ${receipt.blockNumber}.`);
   return receipt;

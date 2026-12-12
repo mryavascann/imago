@@ -18,6 +18,8 @@ import { findBattlesOf, noteCreatedId, noteOwnReceipt, parseBattleHandles, remem
 import { GAME } from "./deployment";
 import { explainError, type Explained } from "./errors";
 import { sealSetup } from "./model/setup";
+import type { WarmScene } from "./model/warmup";
+import { createPresealer, presealKey } from "./preseal";
 import type { Settlement } from "./model/settlement";
 import { confirm, ensureSepolia, prepareGameTx, receiptEvents, sendPrepared } from "./tx";
 import type { EvolveRequest, Hex } from "./types";
@@ -37,6 +39,8 @@ export type PendingBattle = {
   battleId?: number;
   /** The encrypted setup (handles + input proof), kept so a rejected or failed wallet step can be retried as is. */
   sealed?: { handles: string[]; inputProof: string };
+  /** The two creatures and the arena, for the warm-up shown while the battle is on its way (public art only). */
+  scene?: WarmScene;
   /** What the last failure means (its contract error code and the actions offered beside it: rematch, reload, get ETH). */
   explained?: Explained;
 };
@@ -64,6 +68,31 @@ function patch(fn: (r: PendingBattle) => PendingBattle) {
 }
 const note = (busy: boolean, text?: string) => battleFlow.set((s) => ({ ...s, busy, note: text }));
 
+type Sealed = Awaited<ReturnType<typeof encryptValues>>;
+const presealer = createPresealer<Sealed>();
+const sealValues = (w: ConnectedWallet, values: number[]) =>
+  encryptValues({
+    values: values.map((v) => ({ type: "euint8" as const, value: v })),
+    contractAddress: GAME,
+    userAddress: w.account,
+    ethereum: w.ethereum,
+  });
+
+/**
+ * Encrypts the setup on screen ahead of the click (see preseal.ts): "Seal and battle" then finds it ready. Does nothing
+ * for an invalid setup or while a battle is being sent.
+ */
+export function presealBattle(w: ConnectedWallet, input: { creatureId: number; stats: number[]; focus: number }): void {
+  if (battleFlow.get().busy) return;
+  let values: number[];
+  try {
+    values = sealSetup(input.stats, input.focus);
+  } catch {
+    return;
+  }
+  presealer.want(presealKey(w.account, input.creatureId, values), () => sealValues(w, values));
+}
+
 function failWith(err: unknown) {
   const kind = classifyError(err);
   const explained = explainError(err);
@@ -76,7 +105,7 @@ function failWith(err: unknown) {
  */
 export async function startBattle(
   w: ConnectedWallet,
-  input: { creatureId: number; stats: number[]; focus: number; evolve: EvolveRequest; settlement: Settlement | null },
+  input: { creatureId: number; stats: number[]; focus: number; evolve: EvolveRequest; settlement: Settlement | null; scene?: WarmScene },
 ): Promise<void> {
   const values = sealSetup(input.stats, input.focus); // refuses any invalid setup: nothing leaves the screen
   if (battleFlow.get().busy) return;
@@ -89,6 +118,12 @@ export async function startBattle(
       : null;
   note(true, reuse ? "Reusing your sealed setup…" : "Encrypting your setup in the browser…");
   try {
+    // the encryption starts at once (or was done ahead, while the setup was on screen); the block number is read meanwhile
+    const ahead = reuse ? null : presealer.take(presealKey(w.account, input.creatureId, values));
+    const sealing: Promise<Sealed> = reuse
+      ? Promise.resolve(reuse as Sealed)
+      : (ahead ?? Promise.reject(new Error("none"))).catch(() => sealValues(w, values));
+    sealing.catch(() => {}); // awaited below; a failure before then is reported there
     const fromBlock = await withRead((p) => p.getBlockNumber());
     const id = crypto.randomUUID();
     live.add(id);
@@ -103,15 +138,9 @@ export async function startBattle(
       settles: input.settlement?.battleId ?? 0,
       action: startAction("encrypting"),
       sealed: reuse ?? undefined,
+      scene: input.scene,
     });
-    const enc =
-      reuse ??
-      (await encryptValues({
-        values: values.map((v) => ({ type: "euint8" as const, value: v })),
-        contractAddress: GAME,
-        userAddress: w.account,
-        ethereum: w.ethereum,
-      }));
+    const enc = await sealing;
     patch((r) => ({ ...r, sealed: { handles: [...enc.handles], inputProof: enc.inputProof }, action: advance(r.action, "awaiting-signature") }));
     note(true, walletWords(isGuest()).battleChecking);
     await ensureSepolia(w);

@@ -12,6 +12,7 @@ import { arenaUrl, creatureEntry, hasBack, mirrorFor, type ArtManifest, type Cre
 import { ELEMENT_FX, uiPart, uiUrl, useUi, type Rect, type UiManifest } from "../../../art/ui";
 import { BAR_COLOUR, BAR_FILL, STAGE_TIMING, type BarShown, type Beat, type FighterBeat, type Pop, type Sticker } from "../../../game/model/playback";
 import type { Who } from "../../../game/model/script";
+import type { WarmMove } from "../../../game/model/warmup";
 import { Sprite, useManifest } from "../../Sprite";
 
 export type FighterInfo = {
@@ -113,6 +114,8 @@ export function BattleStage({
   hearts,
   reduced,
   run,
+  warm,
+  plaque,
 }: {
   arena: number;
   me: FighterInfo;
@@ -124,6 +127,10 @@ export function BattleStage({
   reduced: boolean;
   /** Changes on replay: restarts every effect. */
   run: number;
+  /** The warm-up before the battle (WarmupStage): each side's move; the camera stays still. */
+  warm?: { me: WarmMove; rival: WarmMove };
+  /** Words on the round plaque instead of the round (the warm-up's "Warm-up"). */
+  plaque?: string;
 }) {
   const { manifest } = useManifest();
   const ui = useUi();
@@ -147,17 +154,17 @@ export function BattleStage({
   const firstSticker = beat.banner?.tone === "first" && ui ? uiUrl(ui, beat.banner.side === "me" ? "sticker-first" : "sticker-rival-first") : null;
 
   return (
-    <div key={run} className={`st-wrap ${reduced ? "rm" : ""}`} style={timing} role="img" aria-label={`Battle in the ${arenaName} arena`}>
+    <div key={run} className={`st-wrap ${reduced ? "rm" : ""} ${warm ? "warm" : ""}`} style={timing} role="img" aria-label={`Battle in the ${arenaName} arena`}>
       <div className="st-stage">
       {/* two identical keyframes, alternated, restart the shake without remounting the stage (and its sprites) */}
       {/* the camera (never the creatures): a small lean toward the side that winds up an attack, a short push on a crit */}
-      <div className={`st-cam ${reduced ? "" : beat.me.action === "attack" ? "cam-me" : beat.rival.action === "attack" ? "cam-rival" : ""} ${!reduced && pop?.crit ? "cam-crit" : ""}`}>
+      <div className={`st-cam ${reduced || warm ? "" : beat.me.action === "attack" ? "cam-me" : beat.rival.action === "attack" ? "cam-rival" : ""} ${!reduced && pop?.crit ? "cam-crit" : ""}`}>
       <div className={`st-world ${beat.stageShake !== null && !reduced ? `shake-${beat.stageShake % 2 ? "a" : "b"}` : ""}`}>
         {manifest && <img className="st-arena" src={arenaUrl(manifest, arena as Element)} alt="" draggable={false} />}
         {manifest && boxes && (
           <>
-            <Fighter who="rival" info={rival} f={beat.rival} m={manifest} box={boxes.rival} ui={ui} reduced={reduced} />
-            <Fighter who="me" info={me} f={beat.me} m={manifest} box={boxes.me} ui={ui} reduced={reduced} />
+            <Fighter who="rival" info={rival} f={beat.rival} m={manifest} box={boxes.rival} ui={ui} reduced={reduced} move={warm?.rival} />
+            <Fighter who="me" info={me} f={beat.me} m={manifest} box={boxes.me} ui={ui} reduced={reduced} move={warm?.me} />
             {pop && !reduced && ui && <HitFx key={`fx-${pop.id}`} pop={pop} m={manifest} box={boxes[pop.on]} ui={ui} attacker={pop.by === "me" ? me : rival} />}
             {pop && <DamagePop key={`pop-${pop.id}`} pop={pop} boxes={boxes} />}
             {beat.sticker && ui && <StickerArt key={`st-${beat.sticker.id}`} s={beat.sticker} boxes={boxes} ui={ui} />}
@@ -184,7 +191,7 @@ export function BattleStage({
       </div>
       {ui && (
         <>
-          <RoundPlaque ui={ui} round={beat.round} done={beat.done} />
+          <RoundPlaque ui={ui} round={beat.round} done={beat.done} label={plaque} />
           <RivalPlate ui={ui} info={rival} fainted={beat.rival.fainted} />
           <OwnPlate ui={ui} info={me} bar={beat.bar} hearts={hearts} done={beat.done} />
         </>
@@ -195,7 +202,7 @@ export function BattleStage({
 
 // ---- creatures -------------------------------------------------------------------------------------------------------
 
-function Fighter({ who, info, f, m, box, ui, reduced }: { who: Who; info: FighterInfo; f: FighterBeat; m: ArtManifest; box: Box; ui: UiManifest | null; reduced: boolean }) {
+function Fighter({ who, info, f, m, box, ui, reduced, move }: { who: Who; info: FighterInfo; f: FighterBeat; m: ArtManifest; box: Box; ui: UiManifest | null; reduced: boolean; move?: WarmMove }) {
   // The own creature is seen from behind (no mirroring: the back drawings look up and to the right). Without a whole
   // back view it plays its front frames turned to look right; the rival is turned to look left (facing table).
   const view: View = viewOf(m, who, info.ref);
@@ -206,11 +213,13 @@ function Fighter({ who, info, f, m, box, ui, reduced }: { who: Who; info: Fighte
   const shadow = uiUrl(ui, "ground-shadow");
   const sw = box.bodyW * 1.05;
   const sh = shadowPart ? (sw * shadowPart.height) / shadowPart.width : 0;
+  // the warm-up moves the frame box and its shadow together (warmup.css)
+  const wu = move ? ` wu-${who} wu-${move}` : "";
   return (
     <>
       {shadow && (
         <img
-          className={`st-shadow ${f.fainted ? "fainted" : ""}`}
+          className={`st-shadow ${f.fainted ? "fainted" : ""}${wu}`}
           src={shadow}
           alt=""
           draggable={false}
@@ -218,7 +227,7 @@ function Fighter({ who, info, f, m, box, ui, reduced }: { who: Who; info: Fighte
           aria-hidden="true"
         />
       )}
-      <div className={`st-fighter st-${who} ${f.fainted ? "fainted" : ""}`} style={{ left: cq(box.left), top: cq(box.top), width: cq(box.width), height: cq(box.height) }}>
+      <div className={`st-fighter st-${who} ${f.fainted ? "fainted" : ""}${wu}`} style={{ left: cq(box.left), top: cq(box.top), width: cq(box.width), height: cq(box.height) }}>
         <div key={`shake-${f.key}`} className={`st-shake ${shake}`}>
           <div className={`st-flash ${f.flash && !reduced ? "on" : ""}`}>
             <Sprite
@@ -308,15 +317,15 @@ function StickerArt({ s, boxes, ui }: { s: Sticker; boxes: Boxes; ui: UiManifest
 
 // ---- HUD (drawn parts; the plates sit fully inside the stage with a small margin) ----------------------------------------
 
-function RoundPlaque({ ui, round, done }: { ui: UiManifest; round: number; done: boolean }) {
+function RoundPlaque({ ui, round, done, label: own }: { ui: UiManifest; round: number; done: boolean; label?: string }) {
   const part = uiPart(ui, "round-plaque");
   if (!part) return null;
   const tr = textRect(ui, "round-plaque");
-  const label = done ? "Final" : round ? `Round ${round}/3` : "Ready";
+  const label = own ?? (done ? "Final" : round ? `Round ${round}/3` : "Ready");
   // once the battle is over the plaque shows the drawn FINAL sticker in its text area
   const final = done ? uiUrl(ui, "sticker-final") : null;
   return (
-    <div key={`plaque-${round}-${final ? "f" : ""}`} className="st-plaque" style={{ aspectRatio: `${part.width} / ${part.height}` }}>
+    <div key={`plaque-${round}-${final ? "f" : ""}-${own ?? ""}`} className="st-plaque" style={{ aspectRatio: `${part.width} / ${part.height}` }}>
       <img src={uiUrl(ui, "round-plaque")!} alt="" draggable={false} />
       {tr && (
         <span className={`st-plaque-text ${final ? "final" : ""}`} style={rectStyle(part, tr)}>
