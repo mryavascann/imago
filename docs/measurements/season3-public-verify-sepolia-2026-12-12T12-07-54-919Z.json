@@ -1,0 +1,105 @@
+{
+  "kind": "season3-verify",
+  "instance": "public",
+  "at": "2026-12-12T12:07:54.917Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x8C4baF814f5008138dffD3a0222125b7cD19f1B3",
+  "txs": [],
+  "verify": {
+    "vault": "0x8C4baF814f5008138dffD3a0222125b7cD19f1B3",
+    "params": [
+      {
+        "name": "price",
+        "v2": "3000000",
+        "v3": "3000000",
+        "same": true
+      },
+      {
+        "name": "careers",
+        "v2": "5",
+        "v3": "5",
+        "same": true
+      },
+      {
+        "name": "maxTickets",
+        "v2": "100",
+        "v3": "100",
+        "same": true
+      },
+      {
+        "name": "paidBps",
+        "v2": "5000",
+        "v3": "5000",
+        "same": true
+      },
+      {
+        "name": "podiumWeight",
+        "v2": "60/35/25",
+        "v3": "60/35/25",
+        "same": true
+      },
+      {
+        "name": "bandBps",
+        "v2": "100/500/1000/3000/5000",
+        "v3": "100/500/1000/3000/5000",
+        "same": true
+      },
+      {
+        "name": "bandWeight",
+        "v2": "12/7/4/2/0",
+        "v3": "12/7/4/2/0",
+        "same": true
+      },
+      {
+        "name": "seedPerSeason",
+        "v2": "20000000",
+        "v3": "20000000",
+        "same": true
+      },
+      {
+        "name": "game",
+        "v2": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+        "v3": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+        "same": true
+      },
+      {
+        "name": "token",
+        "v2": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+        "v3": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+        "same": true
+      },
+      {
+        "name": "treasury (= deployer)",
+        "v2": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+        "v3": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+        "same": true
+      }
+    ],
+    "clock": {
+      "genesis": 1797170400,
+      "genesisUtc": "2026-12-13T14:00:00.000Z",
+      "firstLength": 86400,
+      "length": 86400,
+      "expected": {
+        "genesis": 1797170400,
+        "firstLength": 86400,
+        "length": 86400
+      }
+    },
+    "reserve": "200000000",
+    "treasuryIsDeployer": true,
+    "gameIsSiteGame": true,
+    "tokenIsCusdt": true,
+    "codeBytes": {
+      "v3": 21724,
+      "trial": 21724,
+      "artifact": 21724
+    },
+    "currentSeason": {
+      "open": false,
+      "season": 0,
+      "start": 0,
+      "end": 0
+    }
+  }
+}

@@ -10,6 +10,10 @@
 //                                                                       genesis (it does not fund the reserve twice)
 //   node season3-run.mjs --step gate                                    read-only: is Season 0 of the public V2 vault
 //                                                                       closed and paid? (the check --publish makes)
+//   node season3-run.mjs --step verify [--genesis <t>] [--reserve 200]  read-only: the V3 vault against the public V2
+//                                                                       vault side by side (every constructor parameter),
+//                                                                       the clock, reserve, treasury = deployer, game,
+//                                                                       token, runtime code size vs the trial vault's
 //   node season3-run.mjs --step before-genesis --player PLAYER2_PRIVATE_KEY
 //                                                                       read-only (static calls, no transaction): before
 //                                                                       genesis neither route can buy a ticket and the
@@ -32,7 +36,8 @@
 // Careers are played with: node free-play-run.mjs --deployment final --player <NAME> --battles <k>
 import { connectProvider, deployerWallet, envWallet, makeSdk, parseArgs, secondsSince, shortError, writeJson } from "./lib.mjs";
 import { assertSepolia, CUSDT, CUSDT_ABI, FAUCET_ART, measurementFile, parseLogs, send, USDT, USDT_ABI } from "./season-lib.mjs";
-import { at, bump, CUSDT_CALL_ABI, ethers, FAUCET, GAME, GAME_ABI, INSTANCE, loadRecord, ownBalance, publicProof, saveRecord, season0Paid, TRANSFER_AND_CALL, V2_ART, V2_PUBLIC, V3_ART } from "./season3-lib.mjs";
+import { readFileSync } from "node:fs";
+import { at, bump, CUSDT_CALL_ABI, ethers, FAUCET, GAME, GAME_ABI, INSTANCE, loadRecord, ownBalance, parseTime, publicProof, saveRecord, season0Paid, TRANSFER_AND_CALL, TRIAL_FILE, V2_ART, V2_PUBLIC, V3_ART, v2PublicConstructor } from "./season3-lib.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 const step = String(args.step ?? "");
@@ -191,6 +196,52 @@ try {
     const s = await season();
     out.seasonInfo = Object.fromEntries(Object.entries((await at(vault, "seasonInfo", s.season)).toObject()).map(([k, v]) => [k, v.toString()]));
     console.log(JSON.stringify({ reserve: out.reserveNow, open: s.open, season: s.season, pool: out.seasonInfo.pool, seed: out.seasonInfo.seed, sponsorPending: out.sponsorPending ?? null }, null, 2));
+  } else if (step === "verify") {
+    // read-only: the deployed V3 against the public V2 vault, side by side, from chain reads; the clock, reserve,
+    // treasury = deployer, and the runtime code size on chain against the trial vault's
+    if (INSTANCE === "trial") fail("verify compares a public or rehearsal vault with the public V2 vault");
+    const v2c = await v2PublicConstructor(provider);
+    const [v3game, v3token, treasury, price, careers, maxTickets, paidBps, seedPerSeason, bands, genesis, firstLength, length, reserve] = await Promise.all(
+      ["game", "token", "treasury", "price", "careers", "maxTickets", "paidBps", "seedPerSeason", "bands", "genesis", "firstLength", "length", "reserve"].map((m) => at(vault, m)),
+    );
+    const w = [...bands.weights].map(Number);
+    const deployer = deployerWallet(provider).address;
+    const rows = [
+      ["price", v2c.params.price.toString(), price.toString()],
+      ["careers", v2c.params.careers, Number(careers)],
+      ["maxTickets", v2c.params.maxTickets, Number(maxTickets)],
+      ["paidBps", v2c.params.paidBps, Number(paidBps)],
+      ["podiumWeight", v2c.params.podiumWeight.join("/"), w.slice(0, 3).join("/")],
+      ["bandBps", v2c.params.bandBps.join("/"), [...bands.limitsBps].map(Number).join("/")],
+      ["bandWeight", v2c.params.bandWeight.join("/"), w.slice(3).join("/")],
+      ["seedPerSeason", v2c.params.seedPerSeason.toString(), seedPerSeason.toString()],
+      ["game", v2c.game, v3game],
+      ["token", v2c.token, v3token],
+      ["treasury (= deployer)", v2c.treasury, treasury],
+    ].map(([name, v2v, v3v]) => ({ name, v2: String(v2v), v3: String(v3v), same: String(v2v).toLowerCase() === String(v3v).toLowerCase() }));
+    const trial = JSON.parse(readFileSync(TRIAL_FILE, "utf8"));
+    const size = async (a) => ((await provider.getCode(a)).length - 2) / 2;
+    const want = { genesis: args.genesis != null ? parseTime(args.genesis) : rec.params.genesis, firstLength: Number(args["first-length"] ?? rec.params.firstLength), length: Number(args.length ?? rec.params.length) };
+    out.verify = {
+      vault: rec.vault.address,
+      params: rows,
+      clock: { genesis: Number(genesis), genesisUtc: new Date(Number(genesis) * 1000).toISOString(), firstLength: Number(firstLength), length: Number(length), expected: want },
+      reserve: reserve.toString(),
+      treasuryIsDeployer: treasury.toLowerCase() === deployer.toLowerCase(),
+      gameIsSiteGame: v3game.toLowerCase() === GAME.toLowerCase(),
+      tokenIsCusdt: v3token.toLowerCase() === CUSDT.toLowerCase(),
+      codeBytes: { v3: await size(rec.vault.address), trial: await size(trial.vault.address), artifact: (V3_ART.deployedBytecode.length - 2) / 2 },
+      currentSeason: await season(),
+    };
+    for (const r of rows) console.log(`    ${r.name.padEnd(22)} V2 ${r.v2.padEnd(44)} V3 ${r.v3.padEnd(44)} ${r.same ? "same" : "DIFFERENT"}`);
+    console.log(JSON.stringify({ clock: out.verify.clock, reserve: out.verify.reserve, treasuryIsDeployer: out.verify.treasuryIsDeployer, gameIsSiteGame: out.verify.gameIsSiteGame, tokenIsCusdt: out.verify.tokenIsCusdt, codeBytes: out.verify.codeBytes, currentSeason: out.verify.currentSeason }, null, 2));
+    const c = out.verify.clock;
+    if (rows.some((r) => !r.same)) fail("a constructor parameter differs from the public V2 vault");
+    if (c.genesis !== want.genesis || c.firstLength !== want.firstLength || c.length !== want.length) fail("the clock on chain differs from the expected one");
+    if (!out.verify.treasuryIsDeployer || !out.verify.gameIsSiteGame || !out.verify.tokenIsCusdt) fail("treasury, game or token is not the expected one");
+    if (out.verify.codeBytes.v3 !== out.verify.codeBytes.trial || out.verify.codeBytes.v3 !== out.verify.codeBytes.artifact) fail("the runtime code size differs from the trial vault's");
+    if (args.reserve != null && BigInt(out.verify.reserve) !== BigInt(args.reserve) * 1_000_000n) fail(`the reserve is ${out.verify.reserve}, expected ${args.reserve} cUSDT`);
+    console.log("    VERIFIED");
   } else if (step === "gate") {
     const g = await season0Paid(provider, V2_PUBLIC);
     const v2 = new ethers.Contract(V2_PUBLIC, V2_ART.abi, provider);
@@ -427,7 +478,7 @@ try {
     }
     console.log(JSON.stringify(out.standings, null, 2));
   } else {
-    fail("unknown --step (check | gate | treasury | before-genesis | fund | move | ticket | ticket-op | refused | standing | balances)");
+    fail("unknown --step (check | verify | gate | treasury | before-genesis | fund | move | ticket | ticket-op | refused | standing | balances)");
   }
 } catch (err) {
   if (!err.pending) {

@@ -1,0 +1,122 @@
+{
+  "kind": "season3-treasury",
+  "instance": "public",
+  "at": "2026-12-12T12:06:41.882Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "vault": "0x8C4baF814f5008138dffD3a0222125b7cD19f1B3",
+  "txs": [
+    {
+      "label": "USDTMock mint 200000000",
+      "function": "mint",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x2151f95f6873c18667585864b152623a0bd084ab736d0b000c831b60abab29ed",
+      "block": 12322203,
+      "status": 1,
+      "gasEstimate": 43436,
+      "gasUsed": 43060,
+      "effectiveGasPrice": "237",
+      "costWei": "10205220",
+      "seconds": 8.593,
+      "at": "2026-12-12T12:06:52.043Z"
+    },
+    {
+      "label": "USDTMock approve(cUSDT)",
+      "function": "approve",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x1f20a9caeaae1fad88b116c1576a8030542ca7da0904106942eabaceb01ba7d6",
+      "block": 12322204,
+      "status": 1,
+      "gasEstimate": 129713,
+      "gasUsed": 128620,
+      "effectiveGasPrice": "249",
+      "costWei": "32026380",
+      "seconds": 8.61,
+      "at": "2026-12-12T12:07:00.812Z"
+    },
+    {
+      "label": "cUSDT wrap(deployer)",
+      "function": "wrap",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xc1abcb647724048d60618efc740ed5b4068490daa008b20eed0b70dca2922373",
+      "block": 12322205,
+      "status": 1,
+      "gasEstimate": 856015,
+      "gasUsed": 828728,
+      "effectiveGasPrice": "239",
+      "costWei": "198065992",
+      "seconds": 12.667,
+      "at": "2026-12-12T12:07:17.740Z"
+    },
+    {
+      "label": "deployer setOperator(vault, +6h)",
+      "function": "setOperator",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0xe4e4b8298ab09aab6761665600016745425c8c958763e2e60f13544da0619b8f",
+      "block": 12322206,
+      "status": 1,
+      "gasEstimate": 135776,
+      "gasUsed": 133549,
+      "effectiveGasPrice": "231",
+      "costWei": "30849819",
+      "seconds": 8.636,
+      "at": "2026-12-12T12:07:26.531Z"
+    },
+    {
+      "label": "fundReserve(200000000)",
+      "function": "fundReserve",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x26dd5869fc8eecc93cf8a3e13197d28d223bb5bb223094c49fb670e292205712",
+      "block": 12322207,
+      "status": 1,
+      "gasEstimate": 2080947,
+      "gasUsed": 2063404,
+      "effectiveGasPrice": "244",
+      "costWei": "503470576",
+      "seconds": 12.667,
+      "at": "2026-12-12T12:07:39.281Z"
+    },
+    {
+      "label": "reserve confirm(1)",
+      "function": "confirm",
+      "from": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+      "tx": "0x97f21192471057e5bad23fea6a4f67196ef4f8f0573d024f171fd73762a05692",
+      "block": 12322208,
+      "status": 1,
+      "gasEstimate": 544515,
+      "gasUsed": 484121,
+      "effectiveGasPrice": "267",
+      "costWei": "129260307",
+      "seconds": 8.623,
+      "at": "2026-12-12T12:07:51.387Z"
+    }
+  ],
+  "treasury": {
+    "wrapped": "200000000",
+    "reserve": {
+      "deposit": 1,
+      "tx": "0x26dd5869fc8eecc93cf8a3e13197d28d223bb5bb223094c49fb670e292205712",
+      "gasUsed": 2063404,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 3.313,
+        "attempts": 1,
+        "tx": "0x97f21192471057e5bad23fea6a4f67196ef4f8f0573d024f171fd73762a05692",
+        "gasUsed": 484121
+      }
+    }
+  },
+  "reserveNow": "200000000",
+  "seasonInfo": {
+    "start": "1797170400",
+    "end": "1797256800",
+    "confirmed": "0",
+    "pendingTickets": "0",
+    "pool": "20000000",
+    "seed": "20000000",
+    "finalized": "false",
+    "countedTickets": "0",
+    "playedTickets": "0",
+    "ranked": "0",
+    "paidRanks": "0"
+  }
+}

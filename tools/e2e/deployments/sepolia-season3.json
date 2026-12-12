@@ -1,0 +1,69 @@
+{
+  "kind": "season3-public",
+  "chainId": 11155111,
+  "game": "0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db",
+  "token": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
+  "faucet": "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7",
+  "treasury": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484",
+  "params": {
+    "price": "3000000",
+    "careers": 5,
+    "maxTickets": 100,
+    "paidBps": 5000,
+    "podiumWeight": [
+      60,
+      35,
+      25
+    ],
+    "bandBps": [
+      100,
+      500,
+      1000,
+      3000,
+      5000
+    ],
+    "bandWeight": [
+      12,
+      7,
+      4,
+      2,
+      0
+    ],
+    "seedPerSeason": "20000000",
+    "genesis": 1797170400,
+    "firstLength": 86400,
+    "length": 86400
+  },
+  "paramsFrom": "public V2 vault 0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027 (chain reads, checked against sepolia-season2.json)",
+  "vault": {
+    "address": "0x8C4baF814f5008138dffD3a0222125b7cD19f1B3",
+    "tx": "0x5ea8ef620e6aaf060050d53ba109be1e24510aa3d6c0bb3cf00649a9df13bdf9",
+    "block": 12322202,
+    "gasUsed": 34168827,
+    "seconds": 25.2,
+    "genesis": 1797170400,
+    "genesisUtc": "2026-12-13T14:00:00.000Z",
+    "firstLength": 86400,
+    "length": 86400,
+    "firstEndUtc": "2026-12-14T14:00:00.000Z",
+    "runtimeBytes": 21724
+  },
+  "links": {
+    "vault": "https://sepolia.etherscan.io/address/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3"
+  },
+  "funding": {
+    "wrapped": "200000000",
+    "reserve": {
+      "deposit": 1,
+      "tx": "0x26dd5869fc8eecc93cf8a3e13197d28d223bb5bb223094c49fb670e292205712",
+      "gasUsed": 2063404,
+      "confirm": {
+        "paid": true,
+        "proofSeconds": 3.313,
+        "attempts": 1,
+        "tx": "0x97f21192471057e5bad23fea6a4f67196ef4f8f0573d024f171fd73762a05692",
+        "gasUsed": 484121
+      }
+    }
+  }
+}
