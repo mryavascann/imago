@@ -1,8 +1,10 @@
 {
   "v": 1,
-  "toBlock": 12322205,
-  "generatedAt": "2026-12-12T12:07:12.000Z",
+  "toBlock": 12322261,
+  "generatedAt": "2026-12-12T12:18:24.000Z",
   "careersFinished": 25,
   "careersPublished": 21,
-  "careersVerifiable": 19
+  "careersVerifiable": 19,
+  "walletsPlayed": 28,
+  "walletsExcluded": 9
 }

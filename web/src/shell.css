@@ -266,6 +266,7 @@ a.to-watch { text-decoration: underline; text-underline-offset: 2px; }
 .rm .live-dot { animation: none; }
 /* the verified-careers line (an "as of" count from public/history/sepolia-stats.json): the check mark is its one accent */
 .watch-invite-proof .proof-check { margin-right: 0.35rem; font-weight: 700; color: #a6e39a; }
+.wallets-played { white-space: nowrap; }
 .watch-invite-proof a { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 /* the program line (components/game/ProgramLine.tsx): small capitals right above the disclaimer */
 .program-line { display: block; font-size: 0.625rem; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }

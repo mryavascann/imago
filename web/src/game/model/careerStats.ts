@@ -4,7 +4,7 @@
 // values and equal to the chain). The Watch page decodes its logs with the same parseWatchLog.
 import type { Interface } from "ethers";
 import { rankHall } from "./hall";
-import type { CareerCounts, HistoryStats } from "./historyStats";
+import type { CareerCounts, HistoryStats, WalletCounts } from "./historyStats";
 import { careersFromEvents, type WatchCareer, type WatchEvent } from "./watch";
 
 export type RawLog = { topics: string[]; data: string; blockNumber: number; transactionHash: string; index: number };
@@ -33,8 +33,20 @@ export function careerCounts(careers: WatchCareer[]): CareerCounts {
   };
 }
 
+/**
+ * Distinct wallets that hatched at least one egg (owners of the Hatched events, seed and training creatures left out),
+ * minus the project's own wallets (`excluded`, tools/e2e/project-wallets.json). `walletsExcluded`: how many of those
+ * were actually among the owners. A wallet is what the chain shows: it is not a person.
+ */
+export function walletCounts(events: WatchEvent[], excluded: string[]): WalletCounts {
+  const owners = new Set(events.filter((e) => e.name === "Hatched" && !e.args.seed).map((e) => String(e.args.owner).toLowerCase()));
+  const project = new Set(excluded.map((a) => a.toLowerCase()));
+  const removed = [...owners].filter((o) => project.has(o)).length;
+  return { walletsPlayed: owners.size - removed, walletsExcluded: removed };
+}
+
 /** The counts for a list of raw logs (the saved copy's), in the file's shape. */
-export function statsFromLogs(iface: Interface, logs: RawLog[], at: { toBlock: number; generatedAt: string }): HistoryStats {
+export function statsFromLogs(iface: Interface, logs: RawLog[], at: { toBlock: number; generatedAt: string }, excluded: string[] = []): HistoryStats {
   const events = logs.map((l) => parseWatchLog(iface, l)).filter((x): x is WatchEvent => !!x);
-  return { v: 1, toBlock: at.toBlock, generatedAt: at.generatedAt, ...careerCounts(careersFromEvents(events)) };
+  return { v: 1, toBlock: at.toBlock, generatedAt: at.generatedAt, ...careerCounts(careersFromEvents(events)), ...walletCounts(events, excluded) };
 }

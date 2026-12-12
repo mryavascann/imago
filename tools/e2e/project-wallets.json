@@ -1,0 +1,15 @@
+{
+  "note": "The project's own Sepolia wallets (public addresses only), left out of walletsPlayed in web/public/history/sepolia-stats.json by snapshot-logs.mjs. Guest wallets made in browsers during testing are not named by any committed record, so they cannot be told apart and are still counted.",
+  "wallets": [
+    { "address": "0x34F7AfcF693e0F28F244fD2F145D2EAB78f74484", "role": "deployer and treasury", "source": "deployments/sepolia.json, tools/e2e/deployments/sepolia-guest-gas.json (deployer)" },
+    { "address": "0xED88C86fFd86656D766Df38db34f23176434c670", "role": "guest gas dripper", "source": "tools/e2e/deployments/sepolia-guest-gas-v2.json (dripper)" },
+    { "address": "0xBEE462bf16f85c1A283Fd53993B998EEcD58C505", "role": "test player PLAYER2", "source": "docs/measurements/season-standing-sepolia-*.json" },
+    { "address": "0x83Cb0DC3c1731B6f47c03a7A29374bF6E3c84C53", "role": "test player PLAYER3", "source": "docs/measurements/season-standing-sepolia-*.json" },
+    { "address": "0x51f867B129AcFa90cB7AfC9627b72cC27b027393", "role": "test player PLAYER4", "source": "docs/measurements/season-standing-sepolia-*.json" },
+    { "address": "0x1003b3D8D365d2955B458992C09d601F6B76247D", "role": "test player PLAYER5", "source": "docs/measurements/season2-close-s0-sepolia-*.json" },
+    { "address": "0x737450ef4Fc7E0D6c8173F47BDA970AD82D22583", "role": "test player PLAYER6", "source": "docs/measurements/season2-standing-sepolia-*.json" },
+    { "address": "0xEAE7c45E61c46e20446C33eFFe6Cdb1d64D80944", "role": "test player PLAYER7", "source": "docs/measurements/season2-standing-sepolia-*.json" },
+    { "address": "0x6b47e67b5327631DD13539c5E7001b24a8516822", "role": "test player PLAYER8", "source": "docs/measurements/season2-standing-sepolia-*.json" },
+    { "address": "0x133CA2B472f44C93018b8E78308c6C3b30a46224", "role": "test player PLAYER9", "source": "docs/measurements/season2-standing-sepolia-*.json" }
+  ]
+}

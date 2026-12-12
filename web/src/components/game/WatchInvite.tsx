@@ -6,7 +6,7 @@ import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { readTotals } from "../../game/chain";
 import { liveLine, type Totals } from "../../game/model/firstMinute";
-import { readStats, STATS_URL, verifiedLine, type HistoryStats } from "../../game/model/historyStats";
+import { readStats, STATS_URL, verifiedLine, walletsLine, type HistoryStats } from "../../game/model/historyStats";
 import { DrawnIcon } from "./drawn";
 import { WAY_ICON } from "./Ways";
 
@@ -22,17 +22,17 @@ const stats = () =>
     .then(readStats)
     .catch(() => null));
 
-/** "N careers anyone can verify from chain data, as of <day>": null while loading, on an error, or at zero. */
-export function useVerifiedLine(): string | null {
-  const [line, setLine] = useState<string | null>(null);
+/** The stats file's body: null while loading or on an error. */
+export function useHistoryStats(): HistoryStats | null {
+  const [s, setS] = useState<HistoryStats | null>(null);
   useEffect(() => {
     let live = true;
-    void stats().then((s) => live && setLine(verifiedLine(s)));
+    void stats().then((x) => live && setS(x));
     return () => {
       live = false;
     };
   }, []);
-  return line;
+  return s;
 }
 
 export function useLiveLine(): string | null {
@@ -50,7 +50,10 @@ export function useLiveLine(): string | null {
 /** `onWatch`: the entry screen leaves itself before the page changes (a plain link elsewhere). */
 export function WatchInvite({ className = "", onWatch, children }: { className?: string; onWatch?: () => void; children?: ReactNode }) {
   const line = useLiveLine();
-  const proof = useVerifiedLine();
+  const history = useHistoryStats();
+  // "N careers anyone can verify…, as of <day>" and "N wallets played as of <day>": counts of the saved copy
+  const proof = verifiedLine(history);
+  const wallets = walletsLine(history);
   const click = (e: MouseEvent) => {
     // the entry screen enters on a press anywhere: this press is the link's own
     e.stopPropagation();
@@ -69,6 +72,14 @@ export function WatchInvite({ className = "", onWatch, children }: { className?:
         <p className="watch-invite-line" data-testid="live-line">
           <span className="live-dot" aria-hidden="true" />
           {line}
+          {wallets && (
+            <>
+              {" · "}
+              <span className="wallets-played" data-testid="wallets-played">
+                {wallets}
+              </span>
+            </>
+          )}
         </p>
       )}
       {proof && (

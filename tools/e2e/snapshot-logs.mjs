@@ -3,7 +3,8 @@
 //   node snapshot-logs.mjs     writes web/public/history/sepolia-logs.json and sepolia-stats.json
 //
 // sepolia-stats.json is the careers counted from the same events (finished, published, verifiable 6/6 by the Hall's
-// rule), for the entry screen's "as of" line; it is computed by the web's own code (needs web/node_modules).
+// rule) and the distinct wallets that hatched an egg minus the project's own (project-wallets.json), for the entry
+// screen's "as of" lines; it is computed by the web's own code (needs web/node_modules).
 //
 // The site reads its events from the history RPCs (web/src/config.ts LOG_RPC_URLS); when none of them answers, it
 // takes the old part of the history from this copy and says so on screen. Run it again right before a release so the
@@ -118,7 +119,9 @@ async function careerStats(snapshot) {
   const { module: m } = await vite.runnerImport(join(WEB, "src", "game", "model", "careerStats.ts"), opts);
   const abi = JSON.parse(readFileSync(join(WEB, "src", "abi", "ImagoGame.json"), "utf8")).abi;
   const c = snapshot.contracts[dep.game.toLowerCase()];
-  return m.statsFromLogs(new ethers.Interface(abi), c.logs, { toBlock: c.toBlock, generatedAt: snapshot.generatedAt });
+  // the project's own wallets (public addresses, tools/e2e/project-wallets.json) are left out of walletsPlayed
+  const project = JSON.parse(readFileSync(join(REPO_ROOT, "tools", "e2e", "project-wallets.json"), "utf8")).wallets.map((w) => w.address);
+  return m.statsFromLogs(new ethers.Interface(abi), c.logs, { toBlock: c.toBlock, generatedAt: snapshot.generatedAt }, project);
 }
 
 const { url, snapshot } = await run();
@@ -130,3 +133,4 @@ console.log(`Wrote ${OUT} (${(statSync(OUT).size / 1024).toFixed(1)} KiB, block 
 const stats = await careerStats(snapshot);
 writeFileSync(STATS_OUT, JSON.stringify(stats, null, 2) + "\n");
 console.log(`Wrote ${STATS_OUT}: ${stats.careersFinished} finished careers, ${stats.careersPublished} published, ${stats.careersVerifiable} verifiable (6/6)`);
+console.log(`  wallets that hatched: ${stats.walletsPlayed + stats.walletsExcluded} distinct, ${stats.walletsExcluded} project wallets left out, ${stats.walletsPlayed} shown`);

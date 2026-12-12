@@ -14,7 +14,14 @@ export type CareerCounts = {
   careersVerifiable: number;
 };
 
-export type HistoryStats = { v: 1; toBlock: number; generatedAt: string } & CareerCounts;
+export type WalletCounts = {
+  /** Distinct wallets that hatched an egg, the project's own wallets left out (guest wallets of tests still in). */
+  walletsPlayed: number;
+  /** How many of the project's wallets (tools/e2e/project-wallets.json) were left out. */
+  walletsExcluded: number;
+};
+
+export type HistoryStats = { v: 1; toBlock: number; generatedAt: string } & CareerCounts & WalletCounts;
 
 const count = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0;
 
@@ -24,7 +31,18 @@ export function readStats(x: unknown): HistoryStats | null {
   const s = x as Record<string, unknown>;
   if (s.v !== 1 || !count(s.toBlock) || typeof s.generatedAt !== "string" || Number.isNaN(Date.parse(s.generatedAt))) return null;
   if (!count(s.careersFinished) || !count(s.careersPublished) || !count(s.careersVerifiable)) return null;
+  if (!count(s.walletsPlayed) || !count(s.walletsExcluded)) return null;
   return s as unknown as HistoryStats;
+}
+
+const asOf = (s: HistoryStats) =>
+  `as of ${new Date(s.generatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`.replace(/\s/g, " ");
+
+/** "N wallets played as of <day>" for the live line's end: a static count, so it carries its day. Null at zero. */
+export function walletsLine(s: HistoryStats | null | undefined): string | null {
+  if (!s || s.walletsPlayed === 0) return null;
+  const n = s.walletsPlayed;
+  return `${n.toLocaleString("en-US")} ${n === 1 ? "wallet" : "wallets"} played ${asOf(s)}`;
 }
 
 /**
@@ -34,8 +52,6 @@ export function readStats(x: unknown): HistoryStats | null {
 export function verifiedLine(s: HistoryStats | null | undefined): string | null {
   if (!s || s.careersVerifiable === 0) return null;
   const n = s.careersVerifiable;
-  const day = new Date(s.generatedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   // "as of <day>" never breaks inside
-  const asOf = `as of ${day}`.replace(/\s/g, " ");
-  return `${n.toLocaleString("en-US")} ${n === 1 ? "career" : "careers"} anyone can verify from chain data, ${asOf}`;
+  return `${n.toLocaleString("en-US")} ${n === 1 ? "career" : "careers"} anyone can verify from chain data, ${asOf(s)}`;
 }
