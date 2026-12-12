@@ -7,6 +7,7 @@ import { withLogRead } from "../chain/rpc";
 import { sleep } from "../lib/time";
 import { gameInterface } from "./chain";
 import { DEPLOYMENT, GAME } from "./deployment";
+import { parseWatchLog, type RawLog } from "./model/careerStats";
 import type { WatchEvent } from "./model/watch";
 
 export const WATCH_EVENTS = [
@@ -25,7 +26,6 @@ export const WATCH_EVENTS = [
 /** Log scan window: starts here, shrinks (÷5, down to 500) when the RPC refuses a range. */
 export const LOG_WINDOW = { initial: 50_000, min: 500 } as const;
 
-type RawLog = { topics: string[]; data: string; blockNumber: number; transactionHash: string; index: number };
 type Cached = { v: 1; game: string; fromBlock: number; toBlock: number; logs: RawLog[] };
 
 const cacheKey = () => `imago:${GAME.toLowerCase()}:v2:watch-logs`;
@@ -49,20 +49,8 @@ function saveCache(c: Cached) {
   }
 }
 
-function parse(l: RawLog): WatchEvent | null {
-  try {
-    const p = gameInterface.parseLog({ topics: l.topics, data: l.data });
-    if (!p) return null;
-    const args: Record<string, unknown> = {};
-    p.fragment.inputs.forEach((input, i) => {
-      const v = p.args[i];
-      args[input.name] = Array.isArray(v) || (v && typeof v === "object" && "toArray" in (v as object)) ? [...(v as Iterable<unknown>)] : v;
-    });
-    return { name: p.name, args, txHash: l.transactionHash, blockNumber: l.blockNumber, logIndex: l.index };
-  } catch {
-    return null;
-  }
-}
+// the same decoding as the site's stats file (model/careerStats.ts, run by tools/e2e/snapshot-logs.mjs)
+const parse = (l: RawLog): WatchEvent | null => parseWatchLog(gameInterface, l);
 
 export type ScanProgress = { from: number; to: number; head: number; logs: number };
 

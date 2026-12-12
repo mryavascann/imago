@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { DISCLAIMER, disclaimerLines } from "./disclaimer";
+import { DISCLAIMER, PROGRAM_PARTS, disclaimerLines, programLines } from "./disclaimer";
 
 const SRC = fileURLToPath(new URL("../../", import.meta.url));
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`]));
@@ -26,6 +26,20 @@ describe("the disclaimer", () => {
     const files = walk(SRC.replace(/[\\/]$/, "")).filter((f) => f.endsWith(".tsx") || (f.endsWith(".ts") && !f.endsWith(".test.ts")));
     const hits = files.flatMap((f) => readFileSync(f, "utf8").split("\n").map((l, i) => [f, i + 1, l] as const)).filter(([, , l]) => /Hatchling|hatchlings|hatchling's/.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l));
     expect(hits.map(([f, n]) => `${f}:${n}`)).toEqual([]);
+  });
+
+  it("the program line names the program and says Built on, never Powered by", () => {
+    expect(PROGRAM_PARTS.join(" · ")).toBe("Zama Developer Program · Season 5 · Confidential Gaming · Built on Zama FHEVM");
+    const files = walk(SRC.replace(/[\\/]$/, "")).filter((f) => /\.(tsx?|css)$/.test(f) && !f.endsWith("disclaimer.test.ts"));
+    expect(files.filter((f) => /powered by/i.test(readFileSync(f, "utf8")))).toEqual([]);
+    for (const f of ["components/game/EntryScreen.tsx", "pages/game/Village.tsx"]) expect(readFileSync(SRC + f, "utf8"), f).toContain("ProgramLine");
+  });
+
+  it("the program line takes one line on wide screens, two on phones (breaks only between its parts)", () => {
+    expect(programLines(1280)).toBe(1);
+    expect(programLines(768)).toBe(1);
+    expect(programLines(375)).toBe(2);
+    expect(programLines(320)).toBeLessThanOrEqual(3);
   });
 
   it("wraps to one line on wide screens, two on phones, three only on very narrow ones (12 px Fredoka, 92 % wide)", () => {

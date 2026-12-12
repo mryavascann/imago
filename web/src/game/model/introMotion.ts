@@ -4,7 +4,7 @@
 // Then the button. Everything is in screen pixels of the entry screen (introLayout), so the motion and the layout
 // (name, egg, button, disclaimer) share one source; EntryScreen.tsx writes each frame's transforms to the DOM.
 
-import { disclaimerLines } from "./disclaimer";
+import { disclaimerLines, programLines } from "./disclaimer";
 
 /** The beats (ms from the start of the intro). */
 export const BEAT = {
@@ -45,8 +45,10 @@ export type IntroLayout = {
   egg: { x: number; foot: number; h: number };
   /** The button's centre y and its size. */
   button: { y: number; h: number; w: number };
-  /** The disclaimer line(s). */
+  /** The disclaimer line(s), with the program line over them when `programInFoot`. */
   foot: { top: number; h: number };
+  /** The program line sits over the disclaimer (landscape); else in the top corner under the way in (portrait). */
+  programInFoot: boolean;
   /** The flyer's drawn box (the 640x512 creature frame) and its flight line (centre y). */
   flyer: { w: number; h: number; sky: number };
   /** How far the egg drifts forward while it falls. */
@@ -59,8 +61,11 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 export function introLayout(w: number, h: number): IntroLayout {
   const portrait = h > w;
   const pad = Math.max(10, h * 0.02);
-  // the disclaimer (12 px text, 1.25 line height): as many lines as it takes at 92 % of the width
-  const footH = disclaimerLines(w) * 15;
+  // the program line (10 px capitals, 13 px a line) over the disclaimer (12 px text, 1.25 line height): as many lines
+  // as each takes at 92 % of the width. On a portrait screen the bottom has no line to spare (the clip's button and
+  // name sit right above the disclaimer): the program line goes to the top corner, under the way in.
+  const programInFoot = !portrait;
+  const footH = (programInFoot ? programLines(w) * 13 : 0) + disclaimerLines(w) * 15;
   const foot = { top: h - pad - footH, h: footH };
   const button = { h: 58, w: Math.min(330, w - 48), y: foot.top - Math.max(14, h * 0.045) - 29 };
   const size = clamp(portrait ? Math.min(w * 0.2, h * 0.11) : Math.min(w * 0.11, h * 0.15), 44, 132);
@@ -73,7 +78,7 @@ export function introLayout(w: number, h: number): IntroLayout {
   const eggH = Math.round(Math.min(room * 0.75, w * (portrait ? 0.5 : 0.4), h * 0.32, 300));
   const egg = { x: w / 2, foot: buttonTop - gap, h: eggH };
   const fw = clamp(eggH * 1.6, 120, 440);
-  return { w, h, title, egg, button, foot, flyer: { w: fw, h: fw * 0.8, sky: top + size * 0.55 }, drift: w * 0.03 };
+  return { w, h, title, egg, button, foot, programInFoot, flyer: { w: fw, h: fw * 0.8, sky: top + size * 0.55 }, drift: w * 0.03 };
 }
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;

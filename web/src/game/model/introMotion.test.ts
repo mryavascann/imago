@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { disclaimerLines } from "./disclaimer";
+import { disclaimerLines, programLines } from "./disclaimer";
 import { BEAT, eggStageAt, introFrame, introLayout, type IntroLayout } from "./introMotion";
 
 const SIZES = [
@@ -46,7 +46,9 @@ describe("the in-engine intro: layout", () => {
       expect(L.egg.foot).toBeLessThan(btnTop);
       // the button at least 8 px above the disclaimer, which takes its real number of lines
       expect(btnBottom).toBeLessThanOrEqual(L.foot.top - 8);
-      expect(L.foot.h).toBe(disclaimerLines(w) * 15);
+      // the program line (13 px a line) over the disclaimer (15 px a line) on landscape; on portrait it goes to the top
+      expect(L.programInFoot).toBe(w >= h);
+      expect(L.foot.h).toBe((w >= h ? programLines(w) * 13 : 0) + disclaimerLines(w) * 15);
       expect(L.foot.top + L.foot.h).toBeLessThanOrEqual(h);
       // the button fits the width with a margin
       expect(L.button.w).toBeLessThanOrEqual(w - 24);

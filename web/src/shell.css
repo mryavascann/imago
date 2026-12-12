@@ -264,6 +264,13 @@ a.to-watch { text-decoration: underline; text-underline-offset: 2px; }
 .village.portrait .watch-invite-link { min-height: 34px; font-size: 0.82rem; }
 .village.portrait .watch-invite-line { font-size: 0.7rem; }
 .rm .live-dot { animation: none; }
+/* the verified-careers line (an "as of" count from public/history/sepolia-stats.json): the check mark is its one accent */
+.watch-invite-proof .proof-check { margin-right: 0.35rem; font-weight: 700; color: #a6e39a; }
+.watch-invite-proof a { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+/* the program line (components/game/ProgramLine.tsx): small capitals right above the disclaimer */
+.program-line { display: block; font-size: 0.625rem; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.program-part { white-space: nowrap; }
+.village-disclaimer { display: block; }
 
 /* a small landscape scene (phones on their side): no footer line, a smaller chip */
 @container scene (max-width: 760px) and (orientation: landscape) {

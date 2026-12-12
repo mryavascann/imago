@@ -1,6 +1,9 @@
 // Saves every event log of the game contract to the site, as a last-resort copy (no keys, public RPCs):
 //
-//   node snapshot-logs.mjs     writes web/public/history/sepolia-logs.json
+//   node snapshot-logs.mjs     writes web/public/history/sepolia-logs.json and sepolia-stats.json
+//
+// sepolia-stats.json is the careers counted from the same events (finished, published, verifiable 6/6 by the Hall's
+// rule), for the entry screen's "as of" line; it is computed by the web's own code (needs web/node_modules).
 //
 // The site reads its events from the history RPCs (web/src/config.ts LOG_RPC_URLS); when none of them answers, it
 // takes the old part of the history from this copy and says so on screen. Run it again right before a release so the
@@ -8,11 +11,14 @@
 // The season vault is not included: the Ranked screen reads no events (web/src/game/season/ has no getContractLogs).
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { ethers } from "ethers";
 import { REPO_ROOT } from "./lib.mjs";
 
 const dep = JSON.parse(readFileSync(join(REPO_ROOT, "deployments", "sepolia.json"), "utf8"));
-const OUT = join(REPO_ROOT, "web", "public", "history", "sepolia-logs.json");
+const WEB = join(REPO_ROOT, "web");
+const OUT = join(WEB, "public", "history", "sepolia-logs.json");
+const STATS_OUT = join(WEB, "public", "history", "sepolia-stats.json");
 const CHAIN_ID = 11155111;
 /** Blocks left out at the head (a reorg there must not end up in the copy). */
 const BEHIND = 64;
@@ -102,9 +108,25 @@ async function run() {
   throw new Error(`No history RPC served the whole range:\n${errors.join("\n")}`);
 }
 
+/**
+ * The careers counted from the copy's events by the web's own code (web/src/game/model/careerStats.ts: the Watch
+ * page's career rebuild and the Hall's 6/6 rule), loaded through the web's Vite so nothing is ported.
+ */
+async function careerStats(snapshot) {
+  const vite = await import(pathToFileURL(join(WEB, "node_modules", "vite", "dist", "node", "index.js")).href);
+  const opts = { root: WEB, configFile: false, logLevel: "error" };
+  const { module: m } = await vite.runnerImport(join(WEB, "src", "game", "model", "careerStats.ts"), opts);
+  const abi = JSON.parse(readFileSync(join(WEB, "src", "abi", "ImagoGame.json"), "utf8")).abi;
+  const c = snapshot.contracts[dep.game.toLowerCase()];
+  return m.statsFromLogs(new ethers.Interface(abi), c.logs, { toBlock: c.toBlock, generatedAt: snapshot.generatedAt });
+}
+
 const { url, snapshot } = await run();
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(snapshot));
 console.log(`Read from ${url}`);
 for (const [address, c] of Object.entries(snapshot.contracts)) console.log(`${address}: blocks ${c.fromBlock}–${c.toBlock}, ${c.logs.length} logs`);
 console.log(`Wrote ${OUT} (${(statSync(OUT).size / 1024).toFixed(1)} KiB, block time ${snapshot.generatedAt})`);
+const stats = await careerStats(snapshot);
+writeFileSync(STATS_OUT, JSON.stringify(stats, null, 2) + "\n");
+console.log(`Wrote ${STATS_OUT}: ${stats.careersFinished} finished careers, ${stats.careersPublished} published, ${stats.careersVerifiable} verifiable (6/6)`);

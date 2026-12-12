@@ -47,6 +47,7 @@ import { useManifest } from "../Sprite";
 import { usePrefersReducedMotion } from "./motion";
 import { Wordmark } from "./Wordmark";
 import { DISCLAIMER } from "../../game/model/disclaimer";
+import { ProgramLine } from "./ProgramLine";
 import { WatchInvite } from "./WatchInvite";
 
 /** The intro starts when its drawings are loaded, or after this long whatever is missing (it never waits longer). */
@@ -267,9 +268,22 @@ export function EntryScreen({ onLeaving, onGone, onWatch }: { onLeaving: (from: 
         </span>
       )}
       {/* the way in without a wallet, from the first moment: secondary, in the corner, away from the name and the button */}
-      {onWatch && state.phase !== "leaving" && state.phase !== "gone" && <WatchInvite className="entry-watch" onWatch={onWatch} />}
+      {/* portrait: the program line under it (the bottom has no line to spare), else over the disclaimer */}
+      {state.phase !== "leaving" && state.phase !== "gone" &&
+        (onWatch ? (
+          <WatchInvite className="entry-watch" onWatch={onWatch}>
+            {!L.programInFoot && <ProgramLine className="entry-program-top" />}
+          </WatchInvite>
+        ) : (
+          !L.programInFoot && (
+            <div className="entry-watch">
+              <ProgramLine className="entry-program-top" />
+            </div>
+          )
+        ))}
       <p className="entry-foot" style={{ top: L.foot.top }}>
-        {DISCLAIMER}
+        {L.programInFoot && <ProgramLine />}
+        <span className="entry-disclaimer">{DISCLAIMER}</span>
       </p>
     </div>
   );

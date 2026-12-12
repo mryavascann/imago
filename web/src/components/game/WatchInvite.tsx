@@ -2,15 +2,38 @@
 // career" (/watch replays a finished career and checks it in the browser) and one live line read from the chain
 // (game/model/firstMinute.ts liveLine). The line never holds the first paint: it shows when it arrives, nothing while
 // loading, nothing on an error. One read per page load, shared by both screens.
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { readTotals } from "../../game/chain";
 import { liveLine, type Totals } from "../../game/model/firstMinute";
+import { readStats, STATS_URL, verifiedLine, type HistoryStats } from "../../game/model/historyStats";
 import { DrawnIcon } from "./drawn";
 import { WAY_ICON } from "./Ways";
 
 let totalsP: Promise<Totals | null> | null = null;
 const totals = () => (totalsP ??= readTotals().catch(() => ((totalsP = null), null)));
+
+// the site's small summary of the history (public/history/sepolia-stats.json, written with the saved copy of the
+// events by tools/e2e/snapshot-logs.mjs): one fetch per page load, after the first paint; nothing on an error
+let statsP: Promise<HistoryStats | null> | null = null;
+const stats = () =>
+  (statsP ??= fetch(STATS_URL)
+    .then((r) => (r.ok ? r.json() : null))
+    .then(readStats)
+    .catch(() => null));
+
+/** "N careers anyone can verify from chain data, as of <day>": null while loading, on an error, or at zero. */
+export function useVerifiedLine(): string | null {
+  const [line, setLine] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void stats().then((s) => live && setLine(verifiedLine(s)));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return line;
+}
 
 export function useLiveLine(): string | null {
   const [line, setLine] = useState<string | null>(null);
@@ -25,8 +48,9 @@ export function useLiveLine(): string | null {
 }
 
 /** `onWatch`: the entry screen leaves itself before the page changes (a plain link elsewhere). */
-export function WatchInvite({ className = "", onWatch }: { className?: string; onWatch?: () => void }) {
+export function WatchInvite({ className = "", onWatch, children }: { className?: string; onWatch?: () => void; children?: ReactNode }) {
   const line = useLiveLine();
+  const proof = useVerifiedLine();
   const click = (e: MouseEvent) => {
     // the entry screen enters on a press anywhere: this press is the link's own
     e.stopPropagation();
@@ -47,6 +71,18 @@ export function WatchInvite({ className = "", onWatch }: { className?: string; o
           {line}
         </p>
       )}
+      {proof && (
+        <p className="watch-invite-line watch-invite-proof" data-testid="verified-line">
+          <span className="proof-check" aria-hidden="true">
+            ✓
+          </span>
+          {proof} ·{" "}
+          <Link to="/watch" onClick={click} viewTransition>
+            check one →
+          </Link>
+        </p>
+      )}
+      {children}
     </div>
   );
 }

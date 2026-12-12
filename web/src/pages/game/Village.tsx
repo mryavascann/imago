@@ -29,6 +29,7 @@ import { useStore } from "../../lib/store";
 import { playHover, playSound, usePanelSound } from "../../sound";
 import { isTerminal } from "../../tx/status";
 import { GuestChoice, GuestWaiting } from "../../components/game/GuestChoice";
+import { ProgramLine } from "../../components/game/ProgramLine";
 import { WatchInvite } from "../../components/game/WatchInvite";
 import { guestBusy, guestEntryOpen, guestStore, useGuestGate } from "../../wallet/guest";
 
@@ -176,7 +177,11 @@ export function Village() {
       <div className="village-fhe">
         <FheStatus />
       </div>
-      <p className="village-foot">{DISCLAIMER}</p>
+      <p className="village-foot">
+        {/* the program line with the way in (no creature yet), right above the disclaimer */}
+        {!current && <ProgramLine />}
+        <span className="village-disclaimer">{DISCLAIMER}</span>
+      </p>
     </div>
   );
 }
