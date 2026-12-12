@@ -392,6 +392,7 @@ function WatchPlayback({ career, index, hold }: { career: WatchCareer; index: nu
         me={{ ref: meRef, look: played.cls === "none" ? "plain" : played.cls, name: `${meName} #${c.id}` }}
         rival={{ ref: { kind: "hatchling" }, look: "plain", name: `${rivalName} #${b.defender}`, tag: training ? "Training rival" : undefined }}
         steps={played.steps}
+        battle={String(b.id)}
         outcome={played.outcome}
         holdBeat={hold}
       />

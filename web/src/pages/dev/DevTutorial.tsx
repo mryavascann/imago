@@ -276,6 +276,7 @@ export function DevTutorial() {
               after: applyBattle(careerAfter(lesson.battle - 1), { won: battle.result.challengerWins }).hearts,
             }}
             steps={steps}
+            battle={`lesson-${n}-${seed}`}
             outcome={outcomeOf({ steps: battle.steps, won: battle.result.challengerWins, role: "challenger", hpLeft: battle.hpLeft })}
             onDone={finishBattle}
           />

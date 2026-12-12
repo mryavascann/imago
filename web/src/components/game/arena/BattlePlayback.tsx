@@ -12,7 +12,8 @@ import { attunedNote, type Outcome } from "../../../game/model/outcome";
 import { LABEL } from "../../../game/model/battleReport";
 import { logRow } from "../../../game/model/logRows";
 import { timeline, type Beat, type Pace } from "../../../game/model/playback";
-import type { Step } from "../../../game/model/script";
+import type { MoveId } from "../../../game/model/moves";
+import type { Step, Who } from "../../../game/model/script";
 import { preloadFrames, useManifest } from "../../Sprite";
 import { playSound, usePanelSound } from "../../../sound";
 import { soundsForBeat } from "../../../sound/beats";
@@ -39,6 +40,8 @@ export function BattlePlayback({
   extra,
   reportTop,
   reportFoot,
+  battle,
+  force,
 }: {
   arena: number;
   me: FighterInfo;
@@ -64,6 +67,10 @@ export function BattlePlayback({
   reportTop?: ReactNode;
   /** Last in the battle report (the way to the career notes). */
   reportFoot?: ReactNode;
+  /** The battle's number: it picks the attack moves (game/model/moves.ts), so every replay shows the same ones. */
+  battle: string;
+  /** Dev pages only: always this attack move. */
+  force?: Partial<Record<Who, MoveId>>;
 }) {
   const [report, setReport] = useState(false);
   const { manifest } = useManifest();
@@ -146,7 +153,7 @@ export function BattlePlayback({
   return (
     <div className={`card stage-card ${scene ? "scene-mode" : ""} ${reduced ? "rm" : ""} ${done ? "is-done" : "is-playing"}`}>
       <div className="stage-holder">
-        <BattleStage arena={arena} me={me} rival={rival} beat={beat} won={outcome ? outcome.won : null} hearts={hearts} reduced={reduced} run={run} />
+        <BattleStage arena={arena} me={me} rival={rival} beat={beat} won={outcome ? outcome.won : null} hearts={hearts} reduced={reduced} run={run} battle={battle} force={force} />
         {!done && (
           <button type="button" className="stage-skip" onClick={skip}>
             Skip ›

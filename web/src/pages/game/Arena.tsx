@@ -425,6 +425,7 @@ function ArenaLoaded({
             tag: role !== "defender" && training ? "Training rival" : undefined,
           }}
           steps={script!}
+          battle={String(b.id)}
           outcome={outcome}
           hearts={role === "challenger" && c.lastBattle === b.id ? stageHearts(heartsView(c, projected)) : undefined}
           /* played to its end or skipped to it: the own screens may now show this battle's result */

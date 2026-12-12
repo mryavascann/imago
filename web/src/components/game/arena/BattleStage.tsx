@@ -4,16 +4,18 @@
 //
 // Everything drawn comes from the art (creature frames, assets/ui parts); code only places and times it. A UI part
 // that is not drawn yet is left off (see art/ui.ts), never replaced by a coded box. A strike moves the frame boxes
-// (game/model/choreo.ts, strike.css): a melee attacker crosses to the target and touches it on the frame the hit lands,
-// a ranged one sends its element's drawn shot (or a crack wave) across; then the attacker recoils home and the target is knocked back.
+// (game/model/choreo.ts, strike.css) along one of its creature's attack moves (moves.ts): on a melee move it crosses to the
+// target and touches it on the frame the hit lands, on a ranged one it sends its element's drawn shots (or a crack wave)
+// across; then the attacker recoils home and the target is knocked back.
 // The hit-stop holds a frame, the target's sprite box shakes and flashes on a hit, the stage shakes on a crit or a
 // faint. All durations come from game/model/playback.ts. Reduced motion: no travel, no shot, no shake, no flash, no hit
 // effect (a crit keeps one still of its ring), numbers and stickers appear without a bounce, the idle loop holds its first frame.
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import "../../../strike.css";
 import { arenaUrl, mirrorFor, type ArtManifest, type CreatureRef, type Element, type Look, type View } from "../../../art/manifest";
 import { ELEMENT_FX, uiPart, uiUrl, useUi, type Rect, type UiManifest } from "../../../art/ui";
-import { contactFx, frameBox, motionOf, PULL_BACK, publicElement, quakeOf, shotOf, stagePlan, STAGE_H, STAGE_W, trailOf, viewOf, type Box, type ContactFx, type Motion, type Shot, type StagePlan, type Trail, type Wave } from "../../../game/model/choreo";
+import { contactFx, frameBox, motionOf, publicElement, quakeOf, shotsOf, stagePlan, STAGE_H, STAGE_W, trailOf, viewOf, type Box, type ContactFx, type Motion, type Shot, type StagePlan, type Trail, type Wave } from "../../../game/model/choreo";
+import type { Ease } from "../../../game/model/moves";
 import { critPlace } from "../../../game/model/critPlace";
 import { BAR_COLOUR, BAR_FILL, STAGE_TIMING, type BarShown, type Beat, type FighterBeat, type Pop, type Sticker } from "../../../game/model/playback";
 import type { Who } from "../../../game/model/script";
@@ -80,6 +82,8 @@ export function BattleStage({
   run,
   warm,
   plaque,
+  battle,
+  force,
 }: {
   arena: number;
   me: FighterInfo;
@@ -95,6 +99,10 @@ export function BattleStage({
   warm?: { me: WarmMove; rival: WarmMove };
   /** Words on the round plaque instead of the round (the warm-up's "Warm-up"). */
   plaque?: string;
+  /** The battle's number: it picks the attack moves, so a replay shows the same ones. */
+  battle?: string;
+  /** Dev pages only: always this move. */
+  force?: StagePlan["force"];
 }) {
   const { manifest } = useManifest();
   const ui = useUi();
@@ -114,11 +122,11 @@ export function BattleStage({
   const pop = beat.pop;
   const end = beat.done && won !== null ? (won ? "sticker-victory" : "sticker-defeat") : null;
   const boxes: Boxes | null = manifest ? { me: frameBox(manifest, "me", me.ref), rival: frameBox(manifest, "rival", rival.ref) } : null;
-  // the strike choreography (game/model/choreo.ts): melee creatures cross to the target, ranged ones send a shot; none
-  // in the warm-up or with reduced motion
-  const plan: StagePlan | null = manifest && boxes && !warm ? stagePlan(manifest, { me: me.ref, rival: rival.ref }, boxes) : null;
-  const shot = shotOf(beat, plan, reduced);
-  const shotArt = shot && shot.kind !== "quake" && manifest && boxes && ui && <ShotArt key={`shot-${shot.id}`} shot={shot} m={manifest} ui={ui} attacker={shot.by === "me" ? me : rival} boxes={boxes} />;
+  // the strike choreography (game/model/choreo.ts): the attacker crosses to the target or sends its shots; none in the
+  // warm-up or with reduced motion
+  const plan: StagePlan | null = manifest && boxes && !warm ? stagePlan(manifest, { me: me.ref, rival: rival.ref }, { battle, force, boxes }) : null;
+  const shots = shotsOf(beat, plan, reduced);
+  const shotArt = (by: Who) => manifest && boxes && ui && shots.map((s, i) => s.by === by && <ShotArt key={`shot-${s.id}-${i}`} shot={s} m={manifest} ui={ui} attacker={by === "me" ? me : rival} boxes={boxes} />);
   const contact = contactFx(beat, plan, reduced);
   const strikeId = beat.strike?.id ?? 0;
   const thump = !reduced && !warm && beat.strike?.phase === "impact" && beat.strike.size === "heavy" && !beat.strike.crit;
@@ -135,13 +143,13 @@ export function BattleStage({
         {manifest && <img className="st-arena" src={arenaUrl(manifest, arena as Element)} alt="" draggable={false} />}
         {manifest && boxes && (
           <>
-            <Fighter who="rival" info={rival} f={beat.rival} m={manifest} box={boxes.rival} ui={ui} reduced={reduced} move={warm?.rival} mv={motionOf(beat, "rival", plan, reduced)} trail={trailOf(beat, "rival", plan, reduced)} strike={beat.strike?.id ?? 0} style={plan?.style.rival} />
-            {/* the own creature is seen from behind: its shot leaves in front of it, so behind the drawing */}
-            {shot?.by === "me" && shotArt}
-            <Fighter who="me" info={me} f={beat.me} m={manifest} box={boxes.me} ui={ui} reduced={reduced} move={warm?.me} mv={motionOf(beat, "me", plan, reduced)} trail={trailOf(beat, "me", plan, reduced)} strike={beat.strike?.id ?? 0} style={plan?.style.me} />
+            <Fighter who="rival" info={rival} f={beat.rival} m={manifest} box={boxes.rival} ui={ui} reduced={reduced} move={warm?.rival} mv={motionOf(beat, "rival", plan, reduced)} trail={trailOf(beat, "rival", plan, reduced)} strike={beat.strike?.id ?? 0} />
+            {/* the own creature is seen from behind: its shots leave in front of it, so behind the drawing */}
+            {shotArt("me")}
+            <Fighter who="me" info={me} f={beat.me} m={manifest} box={boxes.me} ui={ui} reduced={reduced} move={warm?.me} mv={motionOf(beat, "me", plan, reduced)} trail={trailOf(beat, "me", plan, reduced)} strike={beat.strike?.id ?? 0} />
             {ui && quakeOf(beat, plan, reduced).map((w, i) => <WaveArt key={`quake-${strikeId}-${beat.strike?.phase === "windup" ? i : "hit"}`} w={w} ui={ui} />)}
             {ui && contact.filter((c) => c.kind === "ring").map((c) => <ContactArt key={`ring-${c.id}`} c={c} ui={ui} />)}
-            {shot?.by === "rival" && shotArt}
+            {shotArt("rival")}
             {pop && !reduced && ui && <HitFx key={`fx-${pop.id}`} pop={pop} m={manifest} box={boxes[pop.on]} ui={ui} attacker={pop.by === "me" ? me : rival} />}
             {ui && contact.filter((c) => c.kind === "effective").map((c) => <ContactArt key={`eff-${c.id}`} c={c} ui={ui} />)}
             {pop && <DamagePop key={`pop-${pop.id}`} pop={pop} boxes={boxes} />}
@@ -192,7 +200,6 @@ function Fighter({
   mv,
   trail,
   strike,
-  style,
 }: {
   who: Who;
   info: FighterInfo;
@@ -206,10 +213,10 @@ function Fighter({
   mv: Motion;
   /** Speed lines behind it while it runs at the target (choreo.ts). */
   trail?: Trail | null;
-  /** Number of the strike in progress: the dash keyframes alternate with it, so back-to-back dashes restart. */
+  /** Number of the strike in progress: each one plays its move from the start. */
   strike: number;
-  style?: string;
 }) {
+  const track = useTrack(mv, strike, box.bodyH);
   // The own creature is seen from behind (no mirroring: the back drawings look up and to the right). Without a whole
   // back view it plays its front frames turned to look right; the rival is turned to look left (facing table).
   const view: View = viewOf(m, who, info.ref);
@@ -223,18 +230,16 @@ function Fighter({
   // the warm-up moves the frame box and its shadow together (warmup.css)
   const wu = move ? ` wu-${who} wu-${move}` : "";
   // the strike: the mover carries the frame box and its shadow along the ground, around the feet (depth scale)
-  const mvClass = mv.kind === "none" ? "" : mv.kind === "dash" ? `mv-dash-${strike % 2 ? "a" : "b"}` : `mv-${mv.kind}`;
+  const mvClass = mv.kind === "none" ? "" : `mv-${mv.kind}`;
   const vars: Record<string, string | number> = { transformOrigin: `${cq(box.footX)} ${cq(box.footY)}` };
-  if (mv.kind === "dash" || mv.kind === "hold" || mv.kind === "return") Object.assign(vars, { "--tx": cq(mv.tx), "--ty": cq(mv.ty), "--sc": mv.scale });
-  if (mv.kind === "dash") Object.assign(vars, { "--back": mv.back, "--lift": cq(mv.lift), "--spin": `${mv.spin}deg` });
-  if (mv.kind === "dash" || mv.kind === "return" || mv.kind === "knock") vars["--mv-ms"] = `${mv.ms}ms`;
+  if (mv.kind === "hold" || mv.kind === "return") Object.assign(vars, { "--tx": cq(mv.tx), "--ty": cq(mv.ty), "--sc": mv.scale });
+  if (mv.kind === "return" || mv.kind === "knock") vars["--mv-ms"] = `${mv.ms}ms`;
   if (mv.kind === "knock") Object.assign(vars, { "--kx": cq(mv.kx), "--ky": cq(mv.ky) });
-  const air = mv.kind === "dash" && mv.lift > 0;
   // the stomp's own dust under its feet (the drawn stamp dust), when the ground breaks; runners have their drawn trail
-  const dust = mv.kind === "dash" && style === "quake" ? uiUrl(ui, "fx-stamp-dust-2") : null;
+  const dust = mv.kind === "dash" && mv.dust !== null ? uiUrl(ui, "fx-stamp-dust-2") : null;
   const dustW = box.bodyW * 1.5;
   return (
-    <div className={`st-mover st-mover-${who} ${mvClass}`} style={vars as CSSProperties} data-move={mv.kind}>
+    <div ref={track.mover} className={`st-mover st-mover-${who} ${mvClass}`} style={vars as CSSProperties} data-motion={mv.kind} data-move={mv.kind === "dash" ? mv.move : undefined}>
       {trail && ui && <TrailArt key={`trail-${strike}`} t={trail} ui={ui} ms={mv.kind === "dash" ? mv.ms : 0} />}
       {dust && (
         <img
@@ -244,12 +249,13 @@ function Fighter({
           alt=""
           draggable={false}
           aria-hidden="true"
-          style={{ left: cq(box.footX), top: cq(box.footY), width: cq(dustW), "--delay": `${mv.kind === "dash" ? Math.round(mv.ms * 0.3) : 0}ms` } as CSSProperties}
+          style={{ left: cq(box.footX), top: cq(box.footY), width: cq(dustW), "--delay": `${mv.kind === "dash" ? (mv.dust ?? 0) : 0}ms` } as CSSProperties}
         />
       )}
       {shadow && (
         <img
-          className={`st-shadow ${f.fainted ? "fainted" : ""}${wu}${air ? " air" : ""}`}
+          ref={track.shadow}
+          className={`st-shadow ${f.fainted ? "fainted" : ""}${wu}`}
           src={shadow}
           alt=""
           draggable={false}
@@ -259,7 +265,7 @@ function Fighter({
       )}
       <div className={`st-fighter st-${who} ${f.fainted ? "fainted" : ""}${wu}`} style={{ left: cq(box.left), top: cq(box.top), width: cq(box.width), height: cq(box.height) }}>
         {/* a new key restarts the shake; without a shake (every warm-up beat) the creature's image is never replaced */}
-        <div className="st-air">
+        <div ref={track.air} className="st-air">
         <div key={shake ? `shake-${f.key}` : "still"} className={`st-shake ${shake}`}>
           <div className={`st-flash ${f.flash && !reduced ? "on" : ""}`}>
             <Sprite
@@ -280,6 +286,35 @@ function Fighter({
       </div>
     </div>
   );
+}
+
+const bezier = (e: Ease | undefined) => (e ? `cubic-bezier(${e.join(", ")})` : "linear");
+
+/**
+ * Plays a wind-up's track (choreo.ts) on the fighter: the feet on the mover (with its shadow and trail), the body over
+ * them on the inner box. It runs exactly as long as the beat and ends on the contact, where the hit-stop's class takes
+ * over. The keys differ per move and per pair, so they are played from here instead of fixed CSS keyframes.
+ */
+function useTrack(mv: Motion, strike: number, bodyH: number) {
+  const mover = useRef<HTMLDivElement>(null);
+  const air = useRef<HTMLDivElement>(null);
+  const shadow = useRef<HTMLImageElement>(null);
+  const key = mv.kind === "dash" ? JSON.stringify([strike, mv.ms, mv.ground, mv.air]) : "";
+  useLayoutEffect(() => {
+    if (mv.kind !== "dash") return;
+    const opts: KeyframeAnimationOptions = { duration: mv.ms, fill: "both" };
+    const playing = [mover.current?.animate(mv.ground.map((g) => ({ offset: g.t, translate: `${cq(g.x)} ${cq(g.y)}`, scale: String(g.sc), easing: bezier(g.ease) })), opts)];
+    if (mv.air.some((a) => a.up || a.rot)) {
+      playing.push(air.current?.animate(mv.air.map((a) => ({ offset: a.t, translate: `0 ${cq(-a.up)}`, easing: bezier(a.ease) })), opts));
+      playing.push(air.current?.animate(mv.air.map((a) => ({ offset: a.t, rotate: `${a.rot}deg` })), opts));
+      // the shadow shrinks and pales as the body rises
+      const high = (up: number) => Math.min(1, up / bodyH);
+      playing.push(shadow.current?.animate(mv.air.map((a) => ({ offset: a.t, scale: String(1 - 0.5 * high(a.up)), opacity: String(1 - 0.5 * high(a.up)), easing: bezier(a.ease) })), opts));
+    }
+    return () => playing.forEach((a) => a?.cancel());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return { mover, air, shadow };
 }
 
 /** An effect's drawn frames, stacked; `--frame` (set by the parent) times them in CSS. Missing drawings are left off. */
@@ -303,11 +338,11 @@ function anchored(ui: UiManifest, name: string | undefined, x: number, y: number
   return { left: cq(x - ax * k), top: cq(y - ay * k), width: cq(width), height: cq(part.height * k), transformOrigin: `${pct(ax / part.width)} ${pct(ay / part.height)}` };
 }
 
-/** Speed lines and dust behind a runner: once over the travel, fading on the hit-stop. */
+/** Speed lines and dust behind a runner: once over the last rush, fading on the hit-stop. */
 function TrailArt({ t, ui, ms }: { t: Trail; ui: UiManifest; ms: number }) {
   // the wind-up's timing stays on the hit-stop beat (the same element goes on)
   const [windup] = useState(ms);
-  const at = windup * PULL_BACK;
+  const at = windup * t.rush;
   const style = { ...anchored(ui, t.parts[0], t.x, t.y, t.width), scale: t.mirror ? "-1 1" : undefined, "--at": `${Math.round(at)}ms`, "--frame": `${Math.round((windup - at) / t.parts.length)}ms` } as CSSProperties;
   return (
     <div className="st-flip st-trail" style={style} aria-hidden="true">

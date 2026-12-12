@@ -3,14 +3,16 @@
 import { PATH_OF_AFFINITY, type EvolutionClass } from "@imago/rules";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import type { CreatureRef, Element } from "../../art/manifest";
+import type { ArtManifest, CreatureRef, Element } from "../../art/manifest";
 import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
 import { EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
+import { useManifest } from "../../components/Sprite";
 import { useArtName } from "../../components/game/bits";
 import { NatureGuide } from "../../components/game/NatureGuide";
 import { PoppedSequence } from "../../components/game/Popped";
 import { EvolutionSample } from "./EvolutionSample";
 import { parseDevArenaLink } from "../../game/model/deepLink";
+import { MOVES_BY_CREATURE, type MoveId } from "../../game/model/moves";
 import { outcomeOf } from "../../game/model/outcome";
 import { ANY_SCENARIO, simulate, type End, type Scenario, type Tri } from "../../game/model/sim";
 import { ELEMENT_NAMES, STAT_NAMES } from "../../game/types";
@@ -49,6 +51,25 @@ const TRI: [Tri, string][] = [
   ["no", "no"],
 ];
 
+/** The drawn creatures, to look at every attack move: "from the battle" keeps the battle's own creature. */
+const CREATURES = Object.keys(MOVES_BY_CREATURE);
+function refOf(m: ArtManifest | null, name: string): CreatureRef | null {
+  if (name === "hunchling") return { kind: "hatchling" };
+  for (const [element, paths] of Object.entries(m?.byElementPath ?? {}))
+    for (const path of ["attack", "endurance"] as const) if (paths[path] === name) return { kind: "creature", element: Number(element) as Element, path };
+  return null;
+}
+/** A creature and one of its moves, for one side of the stage. */
+function MovePicker({ side, creature, move, fallback, onCreature, onMove }: { side: string; creature: string; move: string; fallback: string; onCreature: (v: string) => void; onMove: (v: string) => void }) {
+  const moves = MOVES_BY_CREATURE[creature || fallback] ?? [];
+  return (
+    <>
+      <Select label={`${side}: creature`} value={creature} options={[["", "from the battle"], ...CREATURES.map((c): [string, string] => [c, c])]} onChange={(v) => (onCreature(v), onMove(""))} />
+      <Select label={`${side}: attack move`} value={move} options={[["", "as in the game"], ...moves.map((x): [string, string] => [x, x])]} onChange={onMove} />
+    </>
+  );
+}
+
 export function DevArena() {
   // the URL sets the starting controls: /dev/arena?seed=3&attuned=yes&hold=12 (see game/model/deepLink.ts)
   const [params] = useSearchParams();
@@ -63,8 +84,14 @@ export function DevArena() {
   const evolvedRef: CreatureRef | null = battle?.evolution
     ? { kind: "creature", element: (battle.evolution.element & 3) as Element, path: PATH_OF_AFFINITY[battle.evolution.guessAffinity] ?? "attack" }
     : null;
-  const meRef: CreatureRef = evolvedRef ?? { kind: "hatchling" };
-  const rivalRef: CreatureRef = { kind: "hatchling" };
+  // ?me=riptide&memove=weave&foe=hunchling&foemove=flip: look at one attack move of any creature
+  const { manifest } = useManifest();
+  const [show, setShow] = useState(() => ({ me: params.get("me") ?? "", memove: params.get("memove") ?? "", foe: params.get("foe") ?? "", foemove: params.get("foemove") ?? "" }));
+  const drawn = (ref: CreatureRef) => (ref.kind === "hatchling" ? "hunchling" : (manifest?.byElementPath[String(ref.element)]?.[ref.path] ?? ""));
+  const meRef = useMemo<CreatureRef>(() => refOf(manifest, show.me) ?? evolvedRef ?? { kind: "hatchling" }, [manifest, show.me, evolvedRef?.kind === "creature" ? `${evolvedRef.element}${evolvedRef.path}` : ""]);
+  const rivalRef = useMemo<CreatureRef>(() => refOf(manifest, show.foe) ?? { kind: "hatchling" }, [manifest, show.foe]);
+  const known = (ref: CreatureRef, move: string) => (MOVES_BY_CREATURE[drawn(ref)]?.includes(move as MoveId) ? (move as MoveId) : undefined);
+  const force = { me: known(meRef, show.memove), rival: known(rivalRef, show.foemove) };
   const meName = useArtName(meRef);
   const rivalName = useArtName(rivalRef);
   const outcome = battle
@@ -76,7 +103,7 @@ export function DevArena() {
         hpLeft: battle.hpLeft,
       })
     : null;
-  const key = JSON.stringify(s) + motion;
+  const key = JSON.stringify(s) + motion + JSON.stringify(show);
   const [played, setPlayed] = useState("");
 
   return (
@@ -109,6 +136,8 @@ export function DevArena() {
         <Select label="Popped" value={s.popped} options={[["none", "nobody"], ["me", "you (invalid setup)"], ["rival", "the rival (invalid setup)"]]} onChange={(v) => set("popped", v)} />
         <Select label="Rival" value={s.rival} options={[["pool", "pool creature"], ["tutorial1", "tutorial rival 1"], ["tutorial2", "tutorial rival 2"]]} onChange={(v) => set("rival", v)} />
         <Select label="Motion" value={motion} options={[["system", "system setting"], ["full", "full"], ["reduced", "reduced"]]} onChange={setMotion} />
+        <MovePicker side="You" creature={show.me} move={show.memove} fallback={drawn(meRef)} onCreature={(me) => setShow((x) => ({ ...x, me }))} onMove={(memove) => setShow((x) => ({ ...x, memove }))} />
+        <MovePicker side="Rival" creature={show.foe} move={show.foemove} fallback={drawn(rivalRef)} onCreature={(foe) => setShow((x) => ({ ...x, foe }))} onMove={(foemove) => setShow((x) => ({ ...x, foemove }))} />
         <label className="dev-field">
           <span>Hold at beat</span>
           <input type="number" min={0} value={hold ?? ""} placeholder="play" onChange={(e) => setHold(e.target.value === "" ? undefined : Math.max(0, Number(e.target.value)))} />
@@ -154,6 +183,8 @@ export function DevArena() {
             me={{ ref: meRef, look: battle.evolution?.cls ?? "plain", name: meName }}
             rival={{ ref: rivalRef, look: "plain", name: rivalName, tag: s.rival === "pool" ? undefined : "Training rival" }}
             steps={battle.steps}
+            battle={`dev-${s.seed}`}
+            force={force}
             outcome={outcome}
             reducedMotion={reduced}
             holdBeat={hold}
