@@ -4,8 +4,8 @@
 // and one marker says that a battle waits to be watched. Once watched, the battle's decided result shows everywhere.
 // Display only: the chain, the settlement and every transaction are untouched (they keep using projectCareer).
 import type { Creature } from "../types";
-import { careerFromChain, gateFor, heartsView, lossesOf, pendingState, projectCareer, type HeartsView, type PendingState } from "./career";
-import type { Career } from "@imago/rules";
+import { artOf, careerFromChain, gateFor, heartsView, lossesOf, pendingState, projectCareer, type HeartsView, type PendingState } from "./career";
+import { PATH_OF_AFFINITY, type Career } from "@imago/rules";
 import type { SettlementValues } from "./settlement";
 
 /** The one marker every own screen shows for a battle that waits to be watched (same words everywhere). */
@@ -41,7 +41,24 @@ export type OwnView = {
   gate: ReturnType<typeof gateFor>;
   /** The pending battle's result is known here (it may still be masked). */
   decided: boolean;
+  /**
+   * The creature's look as shown (its drawing, and so its name): an evolution the pending battle carried shows once
+   * that battle is watched, before the chain writes it with the next transaction. Anyone else sees the chain's look.
+   */
+  art: ReturnType<typeof artOf>;
 };
+
+/**
+ * The look of `c` once the pending battle's decided evolution is shown: the true element from the public evolution
+ * code, the path of the guessed affinity (as the contract's `form`), the class. Else the chain's look.
+ */
+export function seenArt(c: Creature, career: Career, values: SettlementValues | null): ReturnType<typeof artOf> {
+  const evo = values?.evolution;
+  const cls = career.evolution?.class;
+  if (c.evoClass !== "none" || c.lastBattleSettled || !evo || !cls || cls === "none") return artOf(c);
+  const element = (evo.element & 3) as 0 | 1 | 2 | 3;
+  return { ref: { kind: "creature", element, path: PATH_OF_AFFINITY[c.guessAffinity] ?? "attack" }, look: cls };
+}
 
 /** The career just before the creature's last own battle (mirrors projectCareer's starting point). */
 function careerBefore(c: Creature): Career {
@@ -69,6 +86,7 @@ export function ownView({ c, pendingBattleId, settlement, watched, own }: OwnVie
       hearts: heartsView(c, null),
       gate: gateFor(career),
       decided,
+      art: artOf(c),
     };
   }
   const values = pendingId ? settlement : null;
@@ -87,5 +105,6 @@ export function ownView({ c, pendingBattleId, settlement, watched, own }: OwnVie
     hearts: heartsView(c, known ? career : null),
     gate: gateFor(career),
     decided,
+    art: own && known ? seenArt(c, career, values) : artOf(c),
   };
 }

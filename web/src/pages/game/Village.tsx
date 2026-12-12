@@ -16,7 +16,7 @@ import { usePrefersReducedMotion } from "../../components/game/motion";
 import { Sprite, useManifest } from "../../components/Sprite";
 import { battleFlow, recordFor } from "../../game/battleFlow";
 import { armedFor } from "../../game/model/armed";
-import { artOf, isFirstGame } from "../../game/model/career";
+import { isFirstGame } from "../../game/model/career";
 import { DISCLAIMER } from "../../game/model/disclaimer";
 import { placeHref, type Place } from "../../game/model/scene";
 import { SEASON } from "../../game/season/config";
@@ -319,7 +319,7 @@ function PlaceButton({
 function NestCreature({ row, spot }: { row: Row; spot: Spot }) {
   const { manifest } = useManifest();
   const reduced = usePrefersReducedMotion();
-  const art = artOf(row.c);
+  const art = rowState(row).art;
   if (!manifest) return null;
   const side = spot.x > 55 ? -0.55 : 0.55;
   const style = { "--x": `${spot.x + spot.width * side}%`, "--y": `${spot.y - 1}%`, "--w": `${spot.width * 0.7}%` } as CSSProperties;
@@ -333,7 +333,7 @@ function NestCreature({ row, spot }: { row: Row; spot: Spot }) {
 
 function CreatureChip({ row }: { row: Row }) {
   const s = rowState(row);
-  const art = artOf(row.c);
+  const art = s.art;
   const name = useArtName(art.ref);
   return (
     <Link to="/nest" className="creature-chip panel slim" viewTransition>

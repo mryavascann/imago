@@ -121,3 +121,45 @@ describe("own view: an unwatched battle's result does not leak", () => {
     expect(v.hearts.source).toBe("chain");
   });
 });
+
+describe("own view: the creature's look (art, and so its name) as its owner may see it now", () => {
+  // battle 4 carried the evolution (guessed Grass / affinity 1); its settlement is decided but not on-chain yet
+  const evolving = (over: Partial<Creature> = {}) =>
+    creature({ battlesPlayed: 4, wins: 2, hearts: 2, lastBattle: 88, lastBattleSettled: false, evolvedAt: 4, guessElement: 1, guessAffinity: 1, ...over });
+  const scarred = { won: true, valid: true, evolution: evolutionFromCode(evolutionCode({ element: 3, affinity: 0 }, 1, 1)) };
+
+  it("evolving battle watched: the evolved creature (true element, guessed path, class) before the chain writes it", () => {
+    const v = ownView({ c: evolving(), pendingBattleId: 88, settlement: scarred, watched: true, own: true });
+    expect(v.art).toEqual({ ref: { kind: "creature", element: 3, path: "endurance" }, look: "scarred" });
+  });
+
+  it("evolving battle not watched yet: still the hunchling", () => {
+    const v = ownView({ c: evolving(), pendingBattleId: 88, settlement: scarred, watched: false, own: true });
+    expect(v.art).toEqual({ ref: { kind: "hatchling" }, look: "plain" });
+  });
+
+  it("result not known in this browser: the chain's look", () => {
+    const v = ownView({ c: evolving(), pendingBattleId: 88, settlement: null, watched: true, own: true });
+    expect(v.art).toEqual({ ref: { kind: "hatchling" }, look: "plain" });
+  });
+
+  it("someone else's creature: only what the chain shows", () => {
+    const v = ownView({ c: evolving(), pendingBattleId: 88, settlement: scarred, watched: true, own: false });
+    expect(v.art).toEqual({ ref: { kind: "hatchling" }, look: "plain" });
+  });
+
+  it("evolution already on-chain: the chain's look, also while a later battle waits to be watched", () => {
+    const c = creature({ battlesPlayed: 5, wins: 3, lastBattle: 99, lastBattleSettled: false, evolvedAt: 3, evoClass: "radiant", element: 2, guessElement: 2, guessAffinity: 0 });
+    for (const watched of [true, false]) {
+      const v = ownView({ c, pendingBattleId: 99, settlement: won, watched, own: true });
+      expect(v.art).toEqual({ ref: { kind: "creature", element: 2, path: "attack" }, look: "radiant" });
+    }
+  });
+
+  it("first game, battle 6 watched with the end-of-life guesses: the automatic evolution's look", () => {
+    const c = creature({ mode: 0, battlesPlayed: 6, wins: 1, hearts: 1, lastBattle: 66, lastBattleSettled: false, evolvedAt: 0, guessElement: 0, guessAffinity: 2 });
+    const plain = { won: false, valid: true, evolution: evolutionFromCode(evolutionCode({ element: 0, affinity: 1 }, 0, 2)) };
+    const v = ownView({ c, pendingBattleId: 66, settlement: plain, watched: true, own: true });
+    expect(v.art).toEqual({ ref: { kind: "creature", element: 0, path: "attack" }, look: "plain" });
+  });
+});

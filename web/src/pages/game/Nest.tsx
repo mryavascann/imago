@@ -389,7 +389,7 @@ function HudLink({ to, icon, label }: { to: string; icon: string | readonly stri
 function NestCreature({ row }: { row: Row }) {
   const { manifest } = useManifest();
   const reduced = usePrefersReducedMotion();
-  const art = artOf(row.c);
+  const art = rowState(row).art;
   const name = useArtName(art.ref);
   if (!manifest) return null;
   return (
@@ -407,7 +407,7 @@ function NestCreature({ row }: { row: Row }) {
 function CreaturePlate({ row }: { row: Row }) {
   const { c } = row;
   const s = rowState(row);
-  const art = artOf(c);
+  const art = s.art;
   const name = useArtName(art.ref);
   return (
     <section className="nest-plate panel slim" aria-label={`${name} #${c.id}`}>
@@ -535,15 +535,17 @@ function AlbumCard({ row, index }: { row: Row; index: number }) {
 function CreatureRow({ row }: { row: Row }) {
   const { c, rivalActive } = row;
   const s = rowState(row);
-  const art = artOf(c);
+  const art = s.art;
   const name = useArtName(art.ref);
   const label = creatureLabel(c, rivalActive);
+  // an evolution watched here but not written on-chain yet shows as the class it decided
+  const shownClass = c.evoClass !== "none" ? c.evoClass : art.ref.kind === "creature" ? (s.career.evolution?.class ?? "none") : "none";
   const action = primaryAction(row, s);
   const evo =
-    c.evoClass !== "none"
-      ? c.evolvedAt > LIFESPAN
-        ? `${CLASS_LABEL[c.evoClass]} (evolved at the end of its life)`
-        : `${CLASS_LABEL[c.evoClass]} (evolved in battle ${c.evolvedAt})`
+    shownClass !== "none"
+      ? c.evolvedAt > LIFESPAN || !c.evolvedAt
+        ? `${CLASS_LABEL[shownClass]} (evolved at the end of its life)`
+        : `${CLASS_LABEL[shownClass]} (evolved in battle ${c.evolvedAt})`
       : c.evolvedAt
         ? `Evolving in battle ${c.evolvedAt}`
         : "Not evolved";

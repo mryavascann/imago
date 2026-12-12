@@ -27,6 +27,7 @@ import { arenaHint } from "../../game/model/arenaElement";
 import { FheStatus, useFheView } from "../../components/game/FheStatus";
 import { grantPermit, hasPermit } from "../../fhe/api";
 import { battleFlow, recordFor, startBattle } from "../../game/battleFlow";
+import { settlementCache } from "../../game/cache";
 import { readCreature, readPendingBattle } from "../../game/chain";
 import { getSettlement } from "../../game/decrypt";
 import { GAME } from "../../game/deployment";
@@ -83,13 +84,12 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const { wallet, ready } = useWalletReady();
   const flow = useStore(battleFlow);
   const isOwner = !!wallet && wallet.account.toLowerCase() === c.owner.toLowerCase();
-  const art = artOf(c);
-  const name = useArtName(art.ref);
   // a guest's wallet signs the permit silently with the battle: nothing to ask for up front
   const words = walletWords(useIsGuest());
 
   // --- the previous battle's settlement (decided, not yet on-chain): needed for the projection and the proof
-  const [settlement, setSettlement] = useState<Settlement | null>(null);
+  // known at once after a reload when this browser read it before (the header then shows the evolved look at once)
+  const [settlement, setSettlement] = useState<Settlement | null>(() => (pending ? settlementCache.get(pending) : null));
   const [settleErr, setSettleErr] = useState<unknown>(null);
   const [settleNote, setSettleNote] = useState<string>("");
   const [settleStart, setSettleStart] = useState<number | undefined>();
@@ -117,6 +117,9 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   // what the player may see: the last battle's result (and an evolution it carried) stays hidden until it is watched
   const view = useOwnView(c, pending, settlement?.values ?? null, isOwner);
   const masked = view.masked;
+  // the creature's look and name as its owner may see them now (an evolution watched but not on-chain yet included)
+  const art = view.art;
+  const name = useArtName(art.ref);
   const shownClass: EvolutionClass = view.career.evolution?.class ?? "none";
   const ruledOut = shownClass === "plain" ? c.guessAffinity : null;
   const ownElementKnown = c.evoClass !== "none" ? c.element : masked ? undefined : settlement?.values.evolution?.element;

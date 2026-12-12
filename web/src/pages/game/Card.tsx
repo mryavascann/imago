@@ -480,8 +480,10 @@ function CreatureCard({
   const losses = view ? view.losses : lossesOf(c);
   const played = view ? view.career.battlesPlayed : c.battlesPlayed;
   const marker = view?.toWatch && view.marker ? { ...view.toWatch, text: view.marker } : null;
-  const art = artOf(c);
+  // the look as its owner may see it now: an evolution watched here shows before the chain writes it
+  const art = view ? view.art : artOf(c);
   const name = useArtName(art.ref);
+  const cls = c.evoClass !== "none" ? c.evoClass : art.ref.kind === "creature" ? (view?.career.evolution?.class ?? "none") : "none";
   const sixOfSix = !!verified && verified.total > 0 && verified.verified === verified.total;
   const kindLine = c.seed
     ? c.seedKind === SEED_KIND.tutorial1 || c.seedKind === SEED_KIND.tutorial2
@@ -489,8 +491,8 @@ function CreatureCard({
       : c.seedKind === SEED_KIND.stock || c.seedKind === SEED_KIND.minted
         ? "Hunchling reserved for a first game"
         : "Seed creature"
-    : c.evoClass !== "none"
-      ? `${ELEMENT_NAMES[c.element]} imago`
+    : cls !== "none"
+      ? `${ELEMENT_NAMES[art.ref.kind === "creature" ? art.ref.element : c.element]} imago`
       : c.evolvedAt
         ? "Evolving"
         : c.status === "retired"
@@ -499,9 +501,9 @@ function CreatureCard({
             : "Hunchling, never evolved"
           : "Hunchling, nature hidden";
   return (
-    <article className={`creature-card look-${c.popped ? "popped" : c.evoClass}`}>
+    <article className={`creature-card look-${c.popped ? "popped" : cls}`}>
       <CardFrame
-        cls={c.evoClass}
+        cls={cls}
         creature={art.ref}
         look={art.look}
         name={
@@ -511,7 +513,7 @@ function CreatureCard({
         }
         overlays={
           <>
-            {c.evoClass !== "none" && !c.popped && <ClassStamp cls={c.evoClass} className="card-stamp" />}
+            {cls !== "none" && !c.popped && <ClassStamp cls={cls} className="card-stamp" />}
             {c.popped && (
               <>
                 <DrawnPart name="band-admin" alt="ADMIN" className="card-admin" />

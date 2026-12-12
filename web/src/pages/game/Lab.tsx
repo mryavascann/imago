@@ -21,7 +21,7 @@ import { getSettlement } from "../../game/decrypt";
 import { useAsync } from "../../game/hooks";
 import { armEvolution, disarmEvolution, useArmed } from "../../game/localState";
 import { armedFor, guessText, type ArmedEvolution } from "../../game/model/armed";
-import { artOf, formatX2, gateFor, isFirstGame, projectCareer } from "../../game/model/career";
+import { formatX2, gateFor, isFirstGame, projectCareer } from "../../game/model/career";
 import { useOwnView } from "../../game/useOwnView";
 import type { Settlement } from "../../game/model/settlement";
 import { inPlay } from "../../game/myCreatures";
@@ -95,7 +95,7 @@ function LabLoaded({ c, pending }: { c: Creature; pending: number }) {
   const gate = gateFor(projected);
   // what the player may see: the last battle's result stays hidden until it is watched
   const view = useOwnView(c, pending, settlement?.values ?? null, isOwner);
-  const art = artOf(c);
+  const art = view.art;
   const name = useArtName(art.ref);
   const hide = view.toWatch?.battleId ?? 0;
   const signs = useAsync(() => loadSigns(c, hide), [c.id, c.battlesPlayed, hide]);
