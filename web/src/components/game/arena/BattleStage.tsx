@@ -3,13 +3,17 @@
 // plate bottom right (HP fill in four states, hearts on its corner), the round plaque top centre.
 //
 // Everything drawn comes from the art (creature frames, assets/ui parts); code only places and times it. A UI part
-// that is not drawn yet is left off (see art/ui.ts), never replaced by a coded box. Creatures only move through their
-// drawn frames: the hit-stop holds a frame, the target's sprite box shakes and flashes on a hit, the stage shakes on a
-// crit or a faint. All durations come from game/model/playback.ts. Reduced motion: no shake, no flash, no hit effect,
-// numbers and stickers appear without a bounce, the idle loop holds its first frame.
+// that is not drawn yet is left off (see art/ui.ts), never replaced by a coded box. A strike moves the frame boxes
+// (game/model/choreo.ts, strike.css): a melee attacker crosses to the target and touches it on the frame the hit lands,
+// a ranged one sends its drawn element effect across; then the attacker recoils home and the target is knocked back.
+// The hit-stop holds a frame, the target's sprite box shakes and flashes on a hit, the stage shakes on a crit or a
+// faint. All durations come from game/model/playback.ts. Reduced motion: no travel, no shot, no shake, no flash, no hit
+// effect, numbers and stickers appear without a bounce, the idle loop holds its first frame.
 import type { CSSProperties, ReactNode } from "react";
-import { arenaUrl, creatureEntry, hasBack, mirrorFor, type ArtManifest, type CreatureRef, type Element, type Look, type View } from "../../../art/manifest";
+import "../../../strike.css";
+import { arenaUrl, creatureEntry, mirrorFor, type ArtManifest, type CreatureRef, type Element, type Look, type View } from "../../../art/manifest";
 import { ELEMENT_FX, uiPart, uiUrl, useUi, type Rect, type UiManifest } from "../../../art/ui";
+import { frameBox, motionOf, shotOf, stagePlan, STAGE_H, STAGE_W, viewOf, type Box, type Motion, type Shot, type StagePlan } from "../../../game/model/choreo";
 import { BAR_COLOUR, BAR_FILL, STAGE_TIMING, type BarShown, type Beat, type FighterBeat, type Pop, type Sticker } from "../../../game/model/playback";
 import type { Who } from "../../../game/model/script";
 import type { WarmMove } from "../../../game/model/warmup";
@@ -29,18 +33,8 @@ export type StageHearts = { max: number; before: number; after: number };
 
 // ---- stage geometry (fractions of the stage; the stage is 16:9 and sized in container units) -------------------------
 
-const W = 100; // cqw
-const H = 56.25; // cqw (16:9)
-/**
- * Foot position and horizontal anchor of each side, the frame-box height (share of the stage height) every creature
- * gets by the global scale rule (`base`), and the cap on the creature's own idle body (`cap`, share of the stage
- * height): the own creature is at most ~55% of the stage, the rival at most ~30%. An evolved creature is drawn bigger
- * than a hunchling, so it reaches the cap; the hunchling stays a little under it.
- */
-const PLACE = {
-  me: { x: 0.26, foot: 0.985, base: 0.92, cap: 0.55 },
-  rival: { x: 0.7, foot: 0.62, base: 0.52, cap: 0.3 },
-} as const;
+const W = STAGE_W; // cqw
+const H = STAGE_H; // cqw (16:9)
 /** Damage number height (Lilita One cap height ~0.7 em) as a share of the rival's body height; stickers vs its width. */
 const NUM_OF_RIVAL_HEIGHT = 0.35;
 const STICKER_OF_RIVAL_WIDTH = 1.2;
@@ -60,31 +54,7 @@ const BAR_WORDS: Record<BarShown, string> = { full: "full", aboveHalf: "above ha
 const cq = (v: number) => `${Math.round(v * 1000) / 1000}cqw`;
 const pct = (v: number) => `${Math.round(v * 100000) / 1000}%`;
 
-type Box = ReturnType<typeof frameBox>;
 type Boxes = Record<Who, Box>;
-
-/** Which drawings a side shows: the own creature from behind (when its whole back view is drawn), the rival from the front. */
-const viewOf = (m: ArtManifest, who: Who, ref: CreatureRef): View => (who === "me" && hasBack(m, ref) ? "back" : "front");
-
-function frameBox(m: ArtManifest, who: Who, ref: CreatureRef) {
-  const p = PLACE[who];
-  const size = creatureEntry(m, ref).idleSize?.[viewOf(m, who, ref)];
-  // frame-box height: the global rule, shrunk so the idle body stays within the cap
-  const boxH = size ? Math.min(p.base, (p.cap * m.frameSize.height) / size.height) : p.base;
-  const h = boxH * H;
-  const w = (h * m.frameSize.width) / m.frameSize.height;
-  return {
-    left: p.x * W - (w * m.anchorX) / m.frameSize.width,
-    top: p.foot * H - (h * m.footY) / m.frameSize.height,
-    width: w,
-    height: h,
-    footX: p.x * W,
-    footY: p.foot * H,
-    /** The idle body's height and width on the stage (cqw). */
-    bodyH: ((size?.height ?? m.footY * 0.5) / m.frameSize.height) * h,
-    bodyW: ((size?.width ?? m.frameSize.width * 0.4) / m.frameSize.width) * w,
-  };
-}
 
 /** A part's own-pixel rect as percentages of the part. */
 function rectStyle(part: { width: number; height: number }, r: Rect, inset = 0): CSSProperties {
@@ -150,6 +120,11 @@ export function BattleStage({
   const pop = beat.pop;
   const end = beat.done && won !== null ? (won ? "sticker-victory" : "sticker-defeat") : null;
   const boxes: Boxes | null = manifest ? { me: frameBox(manifest, "me", me.ref), rival: frameBox(manifest, "rival", rival.ref) } : null;
+  // the strike choreography (game/model/choreo.ts): melee creatures cross to the target, ranged ones send a shot; none
+  // in the warm-up or with reduced motion
+  const plan: StagePlan | null = manifest && boxes && !warm ? stagePlan(manifest, { me: me.ref, rival: rival.ref }, boxes) : null;
+  const shot = shotOf(beat, plan, reduced);
+  const thump = !reduced && !warm && beat.strike?.phase === "impact" && beat.strike.size === "heavy" && !beat.strike.crit;
   // "You strike first!" is drawn; the rival's first strike uses `sticker-rival-first` once it is drawn, words until then
   const firstSticker = beat.banner?.tone === "first" && ui ? uiUrl(ui, beat.banner.side === "me" ? "sticker-first" : "sticker-rival-first") : null;
 
@@ -158,13 +133,14 @@ export function BattleStage({
       <div className="st-stage">
       {/* two identical keyframes, alternated, restart the shake without remounting the stage (and its sprites) */}
       {/* the camera (never the creatures): a small lean toward the side that winds up an attack, a short push on a crit */}
-      <div className={`st-cam ${reduced || warm ? "" : beat.me.action === "attack" ? "cam-me" : beat.rival.action === "attack" ? "cam-rival" : ""} ${!reduced && pop?.crit ? "cam-crit" : ""}`}>
+      <div className={`st-cam ${reduced || warm ? "" : beat.me.action === "attack" ? "cam-me" : beat.rival.action === "attack" ? "cam-rival" : ""} ${!reduced && pop?.crit ? "cam-crit" : ""} ${thump ? "cam-thump" : ""}`}>
       <div className={`st-world ${beat.stageShake !== null && !reduced ? `shake-${beat.stageShake % 2 ? "a" : "b"}` : ""}`}>
         {manifest && <img className="st-arena" src={arenaUrl(manifest, arena as Element)} alt="" draggable={false} />}
         {manifest && boxes && (
           <>
-            <Fighter who="rival" info={rival} f={beat.rival} m={manifest} box={boxes.rival} ui={ui} reduced={reduced} move={warm?.rival} />
-            <Fighter who="me" info={me} f={beat.me} m={manifest} box={boxes.me} ui={ui} reduced={reduced} move={warm?.me} />
+            <Fighter who="rival" info={rival} f={beat.rival} m={manifest} box={boxes.rival} ui={ui} reduced={reduced} move={warm?.rival} mv={motionOf(beat, "rival", plan, reduced)} strike={beat.strike?.id ?? 0} style={plan?.style.rival} />
+            <Fighter who="me" info={me} f={beat.me} m={manifest} box={boxes.me} ui={ui} reduced={reduced} move={warm?.me} mv={motionOf(beat, "me", plan, reduced)} strike={beat.strike?.id ?? 0} style={plan?.style.me} />
+            {shot && ui && <ShotArt key={`shot-${shot.id}`} shot={shot} m={manifest} ui={ui} attacker={shot.by === "me" ? me : rival} boxes={boxes} />}
             {pop && !reduced && ui && <HitFx key={`fx-${pop.id}`} pop={pop} m={manifest} box={boxes[pop.on]} ui={ui} attacker={pop.by === "me" ? me : rival} />}
             {pop && <DamagePop key={`pop-${pop.id}`} pop={pop} boxes={boxes} />}
             {beat.sticker && ui && <StickerArt key={`st-${beat.sticker.id}`} s={beat.sticker} boxes={boxes} ui={ui} />}
@@ -202,7 +178,33 @@ export function BattleStage({
 
 // ---- creatures -------------------------------------------------------------------------------------------------------
 
-function Fighter({ who, info, f, m, box, ui, reduced, move }: { who: Who; info: FighterInfo; f: FighterBeat; m: ArtManifest; box: Box; ui: UiManifest | null; reduced: boolean; move?: WarmMove }) {
+function Fighter({
+  who,
+  info,
+  f,
+  m,
+  box,
+  ui,
+  reduced,
+  move,
+  mv,
+  strike,
+  style,
+}: {
+  who: Who;
+  info: FighterInfo;
+  f: FighterBeat;
+  m: ArtManifest;
+  box: Box;
+  ui: UiManifest | null;
+  reduced: boolean;
+  move?: WarmMove;
+  /** Where the frame box goes on this beat (choreo.ts). */
+  mv: Motion;
+  /** Number of the strike in progress: the dash keyframes alternate with it, so back-to-back dashes restart. */
+  strike: number;
+  style?: string;
+}) {
   // The own creature is seen from behind (no mirroring: the back drawings look up and to the right). Without a whole
   // back view it plays its front frames turned to look right; the rival is turned to look left (facing table).
   const view: View = viewOf(m, who, info.ref);
@@ -215,11 +217,33 @@ function Fighter({ who, info, f, m, box, ui, reduced, move }: { who: Who; info: 
   const sh = shadowPart ? (sw * shadowPart.height) / shadowPart.width : 0;
   // the warm-up moves the frame box and its shadow together (warmup.css)
   const wu = move ? ` wu-${who} wu-${move}` : "";
+  // the strike: the mover carries the frame box and its shadow along the ground, around the feet (depth scale)
+  const mvClass = mv.kind === "none" ? "" : mv.kind === "dash" ? `mv-dash-${strike % 2 ? "a" : "b"}` : `mv-${mv.kind}`;
+  const vars: Record<string, string | number> = { transformOrigin: `${cq(box.footX)} ${cq(box.footY)}` };
+  if (mv.kind === "dash" || mv.kind === "hold" || mv.kind === "return") Object.assign(vars, { "--tx": cq(mv.tx), "--ty": cq(mv.ty), "--sc": mv.scale });
+  if (mv.kind === "dash") Object.assign(vars, { "--back": mv.back, "--lift": cq(mv.lift), "--spin": `${mv.spin}deg` });
+  if (mv.kind === "dash" || mv.kind === "return" || mv.kind === "knock") vars["--mv-ms"] = `${mv.ms}ms`;
+  if (mv.kind === "knock") Object.assign(vars, { "--kx": cq(mv.kx), "--ky": cq(mv.ky) });
+  const air = mv.kind === "dash" && mv.lift > 0;
+  // a runner's push-off dust where its feet leave (the drawn stamp dust), at the start of the travel
+  const dust = mv.kind === "dash" && style !== "bolt" && style !== "lob" ? uiUrl(ui, style === "quake" ? "fx-stamp-dust-2" : "fx-stamp-dust-1") : null;
+  const dustW = box.bodyW * (style === "quake" ? 1.5 : 1.1);
   return (
-    <>
+    <div className={`st-mover st-mover-${who} ${mvClass}`} style={vars as CSSProperties} data-move={mv.kind}>
+      {dust && (
+        <img
+          key={`dust-${strike}`}
+          className="st-dust"
+          src={dust}
+          alt=""
+          draggable={false}
+          aria-hidden="true"
+          style={{ left: cq(box.footX), top: cq(box.footY), width: cq(dustW), "--delay": `${mv.kind === "dash" ? Math.round(mv.ms * 0.3) : 0}ms` } as CSSProperties}
+        />
+      )}
       {shadow && (
         <img
-          className={`st-shadow ${f.fainted ? "fainted" : ""}${wu}`}
+          className={`st-shadow ${f.fainted ? "fainted" : ""}${wu}${air ? " air" : ""}`}
           src={shadow}
           alt=""
           draggable={false}
@@ -229,6 +253,7 @@ function Fighter({ who, info, f, m, box, ui, reduced, move }: { who: Who; info: 
       )}
       <div className={`st-fighter st-${who} ${f.fainted ? "fainted" : ""}${wu}`} style={{ left: cq(box.left), top: cq(box.top), width: cq(box.width), height: cq(box.height) }}>
         {/* a new key restarts the shake; without a shake (every warm-up beat) the creature's image is never replaced */}
+        <div className="st-air">
         <div key={shake ? `shake-${f.key}` : "still"} className={`st-shake ${shake}`}>
           <div className={`st-flash ${f.flash && !reduced ? "on" : ""}`}>
             <Sprite
@@ -245,14 +270,67 @@ function Fighter({ who, info, f, m, box, ui, reduced, move }: { who: Who; info: 
             />
           </div>
         </div>
+        </div>
       </div>
-    </>
+    </div>
+  );
+}
+
+/**
+ * A ranged strike's shot (choreo.ts): the attacker's drawn element effect, small and spinning, flying from its chest
+ * into the target; it lands on the contact, where the hit effect takes over. A quake sends the drawn stamp dust along
+ * the ground instead, the last puff under the target.
+ */
+function ShotArt({ shot, m, ui, attacker, boxes }: { shot: Shot; m: ArtManifest; ui: UiManifest; attacker: FighterInfo; boxes: Boxes }) {
+  const element = publicElement(m, attacker.ref);
+  const target = boxes[shot.by === "me" ? "rival" : "me"];
+  if (shot.kind === "quake") {
+    const src = uiUrl(ui, "fx-stamp-dust-3") ?? uiUrl(ui, "fx-stamp-dust-2");
+    if (!src) return null;
+    const puffs = [0.34, 0.67, 1];
+    return (
+      <>
+        {puffs.map((k, i) => {
+          const x = shot.from.x + (shot.to.x - shot.from.x) * k;
+          const y = shot.from.y + (shot.to.y - shot.from.y) * k;
+          // nearer the camera (the own side) the dust is bigger
+          const w = target.bodyW * (0.9 + 0.5 * (y / H));
+          const delay = shot.delay + Math.round((shot.fly * (i + 1)) / puffs.length) - 120;
+          return <img key={i} className="st-dust quake" src={src} alt="" draggable={false} aria-hidden="true" style={{ left: cq(x), top: cq(y), width: cq(w), "--delay": `${delay}ms` } as CSSProperties} />;
+        })}
+      </>
+    );
+  }
+  // a hunchling never throws (its element is hidden); an evolved creature's element is public
+  const src = element === null ? null : uiUrl(ui, ELEMENT_FX[element]);
+  if (!src) return null;
+  // sized by the rival's (far, smaller) body, a little bigger when it flies toward the camera at the own creature
+  const size = boxes.rival.bodyH * 0.95 * (shot.by === "rival" ? 1.3 : 1);
+  const style = {
+    left: cq(shot.from.x - size / 2),
+    top: cq(shot.from.y - size / 2),
+    width: cq(size),
+    height: cq(size),
+    "--dx": cq(shot.to.x - shot.from.x),
+    "--dy": cq(shot.to.y - shot.from.y),
+    "--arc": cq(shot.arc),
+    "--delay": `${shot.delay}ms`,
+    "--fly": `${shot.fly}ms`,
+  } as CSSProperties;
+  return (
+    <div className={`st-shot k-${shot.kind}`} style={style} aria-hidden="true">
+      <div className="st-shot-arc">
+        <img src={src} alt="" draggable={false} />
+      </div>
+    </div>
   );
 }
 
 /** Drawn hit effect on the target: fx-hit-1..4 as a short flipbook, plus the attacker's element when it is public. */
 function HitFx({ pop, m, box, ui, attacker }: { pop: Pop; m: ArtManifest; box: Box; ui: UiManifest; attacker: FighterInfo }) {
-  const size = box.bodyH * FX.size[pop.on] * (pop.crit ? 1.15 : 1);
+  // "Very effective" (shown with the number, at the contact): a bigger element burst, twice; "Not very": a smaller one
+  const eff = pop.effectiveness?.startsWith("Very") ? "very" : pop.effectiveness?.startsWith("Not") ? "not" : null;
+  const size = box.bodyH * FX.size[pop.on] * (pop.crit ? 1.15 : 1) * (eff === "very" ? 1.3 : eff === "not" ? 0.8 : 1);
   const cx = box.footX + (pop.on === "me" ? box.width * 0.02 : 0);
   const cy = box.footY - box.bodyH * FX.lift;
   const frames = [1, 2, 3, 4].map((n) => uiUrl(ui, `fx-hit-${n}`)).filter((u): u is string => !!u);
@@ -262,6 +340,7 @@ function HitFx({ pop, m, box, ui, attacker }: { pop: Pop; m: ArtManifest; box: B
   return (
     <div className="st-fx" style={style} aria-hidden="true">
       {elementUrl && <img className="st-fx-element" src={elementUrl} alt="" draggable={false} />}
+      {elementUrl && eff === "very" && <img className="st-fx-element again" src={elementUrl} alt="" draggable={false} />}
       {frames.map((src, i) => (
         <img key={src} className="st-fx-frame" src={src} alt="" draggable={false} style={{ animationDelay: `calc(var(--t-fx-frame) * ${i})` }} />
       ))}

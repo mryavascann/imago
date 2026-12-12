@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAR_COLOUR, BAR_FILL, DEFAULT_PACE, durationOf, impactMs, STAGE_TIMING, timeline } from "./playback";
+import { BAR_COLOUR, BAR_FILL, DEFAULT_PACE, durationOf, impactMs, sizeOf, STAGE_TIMING, timeline } from "./playback";
 import { ANY_SCENARIO, simulate } from "./sim";
 import type { Step } from "./script";
 
@@ -44,7 +44,8 @@ describe("battle playback timeline", () => {
       expect(stop[target].flash).toBe(true);
       expect(stop[target].key).toBe(beat[target].key);
       expect(stop.pop!.id).toBe(beat.pop!.id);
-      expect(stop.ms).toBe(s.crit ? DEFAULT_PACE.critHitStop : DEFAULT_PACE.hitStop);
+      // the hit-stop grows with the hit's size class; the strike keeps its length
+      expect(stop.ms).toBe(s.crit ? DEFAULT_PACE.critHitStop : sizeOf(s.bucket, false) === "heavy" ? DEFAULT_PACE.heavyHitStop : DEFAULT_PACE.hitStop);
       expect(stop.ms + beat.ms).toBe(DEFAULT_PACE.impact);
       // the attack frames started on the wind-up beat (same key: the drawing keeps playing into the impact)
       const windup = beats[beats.indexOf(beat) - 2]!;
@@ -58,6 +59,8 @@ describe("battle playback timeline", () => {
   it("keeps the hit-stop within 60–100 ms (crit 120–150 ms) and the effect timings in their ranges", () => {
     expect(DEFAULT_PACE.hitStop).toBeGreaterThanOrEqual(60);
     expect(DEFAULT_PACE.hitStop).toBeLessThanOrEqual(100);
+    expect(DEFAULT_PACE.heavyHitStop).toBeGreaterThan(DEFAULT_PACE.hitStop);
+    expect(DEFAULT_PACE.heavyHitStop).toBeLessThan(DEFAULT_PACE.critHitStop);
     expect(DEFAULT_PACE.critHitStop).toBeGreaterThanOrEqual(120);
     expect(DEFAULT_PACE.critHitStop).toBeLessThanOrEqual(150);
     expect(STAGE_TIMING.ghostDelay).toBeGreaterThanOrEqual(300);
@@ -151,6 +154,11 @@ describe("battle playback timeline", () => {
     const b = simulate({ ...ANY_SCENARIO, seed: 3, attuned: "yes", end: "winPoints" })!;
     const beats = timeline(b.steps);
     expect(beats.filter((x) => x.sticker?.kind === "attuned").map((x) => x.sticker!.on)).toEqual(["me"]);
+  });
+
+  it("sorts hits into three size classes by their range, a crit always heavy", () => {
+    expect([1, 3, 4, 6, 7, 16].map((b) => sizeOf(b, false))).toEqual(["light", "light", "medium", "medium", "heavy", "heavy"]);
+    expect(sizeOf(1, true)).toBe("heavy");
   });
 
   it("puts the impact on the drawn attack's impact frame", () => {

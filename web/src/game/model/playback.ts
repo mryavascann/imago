@@ -51,6 +51,28 @@ export type Banner = { id: number; tone: BannerTone; text: string; side: Who | n
 export type StickerKind = "crit" | "surge" | "attuned" | "ko";
 export type Sticker = { id: number; kind: StickerKind; on: Who; text: string };
 
+/** Size class of a hit, from its damage range (and the crit): only known from the contact on. */
+export type SizeClass = "light" | "medium" | "heavy";
+/** Range buckets (2k–2k+1) of each class: about 29% light (up to 7), 48% medium (8–13), 23% heavy (14 and up). */
+export const SIZE_BUCKETS = { medium: 4, heavy: 7 } as const;
+export const sizeOf = (bucket: number, crit: boolean): SizeClass => (crit || bucket >= SIZE_BUCKETS.heavy ? "heavy" : bucket >= SIZE_BUCKETS.medium ? "medium" : "light");
+
+/**
+ * The strike a beat belongs to, for the choreography (choreo.ts): its wind-up (the attacker's frames run up to the
+ * contact), its hit-stop (the contact: the damage pops) and its impact (recoil and knockback). Nothing about the hit's
+ * size shows before the contact: on the wind-up `size` is null and `crit` false, whatever the hit.
+ */
+export type StrikeBeat = {
+  /** The strike's number in the battle (1, 2, 3...). */
+  id: number;
+  by: Who;
+  phase: "windup" | "stop" | "impact";
+  /** Surge was announced before the strike (its sticker): a stronger wind-up may show it. */
+  surge: boolean;
+  size: SizeClass | null;
+  crit: boolean;
+};
+
 export type Beat = {
   ms: number;
   round: number;
@@ -63,6 +85,8 @@ export type Beat = {
   pop: Pop | null;
   banner: Banner | null;
   sticker: Sticker | null;
+  /** The strike this beat is part of (null between strikes; left out by stages that never strike, like the warm-up). */
+  strike?: StrikeBeat | null;
   /** Id of a stage shake that starts on this beat (crit impact, faint), null when the stage is still. */
   stageShake: number | null;
   /** How many script steps the battle log shows at this beat. */
@@ -80,6 +104,8 @@ export type Pace = {
   windup: number;
   /** Hit-stop at the impact frame: attacker and target both hold their frame. */
   hitStop: number;
+  /** Hit-stop of a heavy hit that is not a crit. */
+  heavyHitStop: number;
   /** Hit-stop of a crit. */
   critHitStop: number;
   /** From the impact frame to the next action, hit-stop included. */
@@ -100,6 +126,7 @@ export const DEFAULT_PACE: Pace = {
   surge: 900,
   windup: 500,
   hitStop: 80,
+  heavyHitStop: 110,
   critHitStop: 140,
   impact: 1300,
   faint: 1500,
@@ -153,6 +180,7 @@ export function timeline(steps: Step[], pace: Pace = DEFAULT_PACE, rivalName = "
   const beats: Beat[] = [];
   let key = 1;
   let id = 1;
+  let strikes = 0;
   const state = {
     round: 0,
     me: idle(key++),
@@ -171,6 +199,7 @@ export function timeline(steps: Step[], pace: Pace = DEFAULT_PACE, rivalName = "
       pop: null,
       banner: null,
       sticker: null,
+      strike: null,
       stageShake: null,
       log: state.log,
       done: false,
@@ -216,15 +245,21 @@ export function timeline(steps: Step[], pace: Pace = DEFAULT_PACE, rivalName = "
         toIdle("rival");
         if (s.surge) push(pace.surge, { sticker: { id: id++, kind: "surge", on: attacker, text: "Surge!" } });
         // wind-up: the attacker's drawn attack starts and plays up to its impact frame
+        // numbered on their own (1, 2, 3...), so the number says nothing about the hits before it
+        const sid = ++strikes;
+        const size = sizeOf(s.bucket, s.crit);
+        const strike = (phase: StrikeBeat["phase"]): StrikeBeat =>
+          phase === "windup" ? { id: sid, by: attacker, phase, surge: s.surge, size: null, crit: false } : { id: sid, by: attacker, phase, surge: s.surge, size, crit: s.crit };
         state[attacker] = { ...idle(key++), action: "attack" };
-        push(pace.windup);
+        push(pace.windup, { strike: strike("windup") });
         // hit-stop: both hold their frame; the target is in its first hit frame, flashing; the number pops
-        const stop = s.crit ? pace.critHitStop : pace.hitStop;
+        // the hit-stop grows with the hit's size (the impact beat shrinks by as much: the strike's length never changes)
+        const stop = s.crit ? pace.critHitStop : size === "heavy" ? pace.heavyHitStop : pace.hitStop;
         const pop: Pop = { id: id++, on: target, by: attacker, label: s.label, crit: s.crit, surge: s.surge, effectiveness: s.effectiveness, expected: s.expected };
         const sticker: Sticker | null = s.crit ? { id: id++, kind: "crit", on: target, text: "Critical!" } : null;
         state[attacker] = { ...state[attacker], frozen: true };
         state[target] = { action: "hit", key: key++, frozen: true, shake: false, flash: true, heavy: s.crit, fainted: false };
-        push(stop, { pop, sticker });
+        push(stop, { pop, sticker, strike: strike("stop") });
         // impact: frames run again, the target shakes; a crit shakes the stage; the bar step (own bar, after a
         // rival's strike) lands now
         state[attacker] = { ...state[attacker], frozen: false };
@@ -238,7 +273,7 @@ export function timeline(steps: Step[], pace: Pace = DEFAULT_PACE, rivalName = "
           consumed = i + 1;
         }
         state.log = consumed + 1;
-        push(Math.max(0, pace.impact - stop), { barChanged, pop, sticker, stageShake: s.crit ? id++ : null });
+        push(Math.max(0, pace.impact - stop), { barChanged, pop, sticker, strike: strike("impact"), stageShake: s.crit ? id++ : null });
         i = consumed;
         break;
       }

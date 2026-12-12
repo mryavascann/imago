@@ -1,0 +1,75 @@
+/* ---- strike choreography (game/model/choreo.ts, BattleStage.tsx) ----
+   The frame box (and its drawn shadow) of a melee attacker travels along the line between the two feet and touches the
+   target on the frame the hit lands; a ranged attacker steps and sends its element's drawn effect across. Afterwards
+   the attacker recoils home and the target is knocked back by the hit's size. Positions are in stage units (cqw), so
+   the travel stays relative to the stage at any width. Reduced motion: none of it (the classes are never set). */
+.st-mover { position: absolute; inset: 0; pointer-events: none; translate: 0 0; scale: 1; }
+/* wind-up: pull back for the first 30%, then accelerate into the contact at the very end of the beat */
+.st-mover.mv-dash-a { animation: mv-dash-a var(--mv-ms) linear both; }
+.st-mover.mv-dash-b { animation: mv-dash-b var(--mv-ms) linear both; }
+@keyframes mv-dash-a {
+  0% { translate: 0 0; scale: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  30% { translate: calc(var(--tx) * var(--back) * -1) calc(var(--ty) * var(--back) * -1); scale: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.6); }
+  100% { translate: var(--tx) var(--ty); scale: var(--sc); }
+}
+@keyframes mv-dash-b {
+  0% { translate: 0 0; scale: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  30% { translate: calc(var(--tx) * var(--back) * -1) calc(var(--ty) * var(--back) * -1); scale: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.6); }
+  100% { translate: var(--tx) var(--ty); scale: var(--sc); }
+}
+/* hit-stop: held at the contact */
+.st-mover.mv-hold { translate: var(--tx) var(--ty); scale: var(--sc); }
+/* after the hit-stop: a small bounce off the target, then home */
+.st-mover.mv-return { animation: mv-return var(--mv-ms) cubic-bezier(0.3, 0.6, 0.35, 1) both; }
+@keyframes mv-return {
+  0% { translate: var(--tx) var(--ty); scale: var(--sc); }
+  22% { translate: calc(var(--tx) * 0.82) calc(var(--ty) * 0.82 - 0.8cqw); scale: var(--sc); }
+  100% { translate: 0 0; scale: 1; }
+}
+/* the target: pushed along the strike's line, then home */
+.st-mover.mv-knock { animation: mv-knock var(--mv-ms) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes mv-knock { 0% { translate: 0 0; } 22% { translate: var(--kx) var(--ky); } 100% { translate: 0 0; } }
+
+/* the body only (never the shadow): the arc of a hop or dive, the turn of a roll, during the travel */
+.st-air { width: 100%; height: 100%; transform-origin: 50% 68%; }
+.st-mover.mv-dash-a .st-air, .st-mover.mv-dash-b .st-air { animation: mv-air var(--mv-ms) linear both; }
+@keyframes mv-air {
+  0%, 30% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  68% { translate: 0 calc(var(--lift) * -1); rotate: calc(var(--spin) * 0.6); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  100% { translate: 0 0; rotate: var(--spin); }
+}
+/* the shadow shrinks a little while the body is in the air */
+.st-mover.mv-dash-a .st-shadow.air, .st-mover.mv-dash-b .st-shadow.air { animation: mv-shadow var(--mv-ms) linear both; }
+@keyframes mv-shadow { 0%, 30% { scale: 1; opacity: 1; } 68% { scale: 0.7; opacity: 0.7; } 100% { scale: 1; opacity: 1; } }
+
+/* dust where a melee attacker pushes off (the drawn stamp dust), at the start of its travel */
+.st-dust { position: absolute; pointer-events: none; opacity: 0; translate: -50% -70%; animation: st-dust 360ms ease-out var(--delay, 0ms) both; }
+@keyframes st-dust { 0% { opacity: 0; scale: 0.5; } 20% { opacity: 0.95; } 100% { opacity: 0; scale: 1.15; } }
+
+/* a shot: the drawn element effect, small and spinning, flying into the target on the contact */
+.st-shot { position: absolute; pointer-events: none; opacity: 0; animation: st-shot var(--fly) cubic-bezier(0.45, 0, 0.85, 0.5) var(--delay) both; }
+@keyframes st-shot { 0% { opacity: 1; translate: 0 0; scale: 0.7; } 100% { opacity: 1; translate: var(--dx) var(--dy); scale: 1; } }
+.st-shot-arc { width: 100%; height: 100%; }
+.st-shot.k-lob .st-shot-arc { animation: st-shot-arc var(--fly) linear var(--delay) both; }
+@keyframes st-shot-arc {
+  0% { translate: 0 0; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  50% { translate: 0 calc(var(--arc) * -1); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  100% { translate: 0 0; }
+}
+.st-shot img { display: block; width: 100%; height: 100%; animation: st-shot-spin 380ms linear infinite; }
+.st-shot.k-lob img { animation-duration: 600ms; }
+@keyframes st-shot-spin { to { rotate: 360deg; } }
+
+/* a heavy hit (not a crit: that has its own push) thumps the camera a little */
+.st-cam.cam-thump { animation: cam-thump 200ms ease-out both; }
+@keyframes cam-thump { 0% { translate: 0 0; } 30% { translate: 0.35cqw 0.45cqw; } 65% { translate: -0.2cqw -0.2cqw; } 100% { translate: 0 0; } }
+
+/* "Very effective" (the stage sizes the burst up): the element burst comes once more, a moment later */
+.st-fx .st-fx-element.again { animation-delay: calc(var(--t-element-fx) * 0.45); }
+
+/* the quake's dust puffs a little flatter, rolling along the ground */
+.st-dust.quake { translate: -50% -62%; }
+
+/* reduced motion: the stage never sets these, and nothing of them would move anyway */
+.rm .st-mover, .rm .st-air { animation: none !important; translate: 0 0 !important; scale: 1 !important; rotate: 0deg !important; }
+.rm .st-shot, .rm .st-dust { display: none; }
