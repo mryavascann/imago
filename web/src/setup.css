@@ -8,74 +8,104 @@
 
 .setup-game {
   position: relative; height: 100%; min-height: 0; display: grid; gap: 0.5rem 0.75rem;
-  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas: "side board" "action action";
 }
+@container scene (min-width: 1000px) and (min-height: 701px) { .setup-game { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); } }
 .setup-game.ended { grid-template-rows: minmax(0, 1fr); grid-template-areas: "side board"; }
+/* a tablet held upright: the stage over the board, both at full width */
+@container scene (min-width: 701px) and (max-width: 1000px) and (orientation: portrait) {
+  .setup-game.playing { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(min-content, 1fr) minmax(0, auto) auto; grid-template-areas: "side" "board" "action"; }
+}
 .setup-game .panel, .setup-game .card { margin: 0; }
 .setup-game h2 { margin: 0; }
 
 /* ---- side: rival on its stage, the creature, the evolution line ---- */
 .sg-side { grid-area: side; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.5rem; scrollbar-width: thin; }
-.sg-side .rival-preview .mini-stage { border-radius: 14px; }
-/* the creature's plate and the gate keep their height (they never shrink under their text); a short landscape
-   window drops the plate's hearts caption, as phones do, so the side column still fits without scrolling */
+/* the gate keeps its height (it never shrinks under its text); before a battle the stage takes all the room it leaves */
 .sg-side > * { flex-shrink: 0; }
-@container scene (min-width: 701px) and (max-height: 700px) {
-  .sg-me .hearts-caption { display: none; }
-  .sg-side .rival-preview .mini-stage { aspect-ratio: 16 / 7.4; }
-  /* the stage gives way first (down to a still readable size), so the gate under it needs no scroll */
-  .playing .sg-side > :first-child { flex: 0 1 auto; min-height: min(176px, 16cqw); display: flex; flex-direction: column; }
-  .playing .sg-side .rival-preview { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .playing .sg-side .rival-preview .mini-stage { flex: 0 1 auto; min-height: 0; }
-}
+.playing .sg-side { overflow: visible; }
+.playing .sg-side > :first-child { flex: 1 1 0; min-height: 112px; max-height: 62cqw; display: flex; flex-direction: column; }
+/* the ringed stage: its tag stays below the screen's edge */
+.playing .sg-side > .tutorial-highlight:first-child > .tutorial-highlight-tag { top: -3px; right: 4px; }
+/* a ringed gate keeps its glow and its tag clear of the plates above */
+.playing .sg-side > .tutorial-highlight.on:not(:first-child) { margin-top: 0.35rem; }
+@container scene (min-width: 701px) and (max-height: 700px) { .sg-me .hearts-caption { display: none; } }
 
-/* ---- the stage before a battle: yours in front on the left, the rival farther back on the right, VS between. Two
-   colours say whose is whose (gold = you, red = the rival, as in the battle's stickers). Creature boxes are 640x512
-   with the foot line at y 463, sized by the stage's height so the same scene works wide and flat on phones. ---- */
-.versus { --you: #f0a23a; --foe: #d8472f; --me-h: 112%; --me-foot: 94%; --foe-h: 88%; --foe-foot: 77%; --me-x: 22%; --foe-x: 69%; }
-.versus .ms-me, .versus .ms-rival { width: auto; aspect-ratio: 640 / 512; }
-.versus .ms-me { left: var(--me-x); height: var(--me-h); top: calc(var(--me-foot) - var(--me-h) * 463 / 512); }
-.versus .ms-rival { left: var(--foe-x); height: var(--foe-h); top: calc(var(--foe-foot) - var(--foe-h) * 463 / 512); }
-.versus .ms-shadow { width: auto; }
-.versus .ms-shadow-me { display: block; left: var(--me-x); top: var(--me-foot); height: 11%; }
-.versus .ms-shadow-rival { left: var(--foe-x); top: var(--foe-foot); height: 8%; }
-.vs-side { position: absolute; top: 4%; display: grid; gap: 0.15rem; }
-.vs-side-me { left: 2.5%; justify-items: start; }
-.vs-side-rival { right: 2.5%; justify-items: end; }
-.vs-side .ms-name { position: static; font-size: max(16px, 3.7cqw); line-height: 1.1; white-space: nowrap; }
-.vs-side .ms-training-badge { position: static; width: max(70px, 13cqw); }
-.vs-who {
-  font: 400 max(13px, 2.6cqw)/1.15 var(--font-display); letter-spacing: 0.02em; white-space: nowrap;
-  padding: 0.12em 0.6em 0.16em; border-radius: 999px; border: 2px solid var(--ink);
+/* ---- the stage before a battle: a versus card. Places, sizes and type come from game/model/versus.ts (measured on the
+   visible bodies) as inline px and --vs-* values. Two colours say whose is whose: gold = you, red = the rival, as in
+   the battle's stickers. ---- */
+.versus { --you: #f0a23a; --foe: #d8472f; position: relative; flex: 1 1 0; min-height: 0; }
+.vs-stage { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; background: #3a2a20; }
+/* the place stays readable but steps back: softer and calmer than the creatures, darker toward the edges */
+.vs-arena { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); object-fit: cover; object-position: 50% 70%; filter: blur(1.5px) saturate(0.82) brightness(0.92); }
+.vs-stage::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 60px rgba(28, 16, 8, 0.5);
 }
-.vs-who-me { background: var(--you); color: var(--ink); }
-.vs-who-rival { background: var(--foe); color: #fff; }
-.vs-word {
-  position: absolute; left: 47%; top: 47%; translate: -50% -50%; rotate: -5deg; font: 400 max(34px, 11cqw)/1 var(--font-display);
-  -webkit-text-stroke: 0.15em var(--ink); paint-order: stroke fill; text-shadow: 0 0.07em 0 var(--ink); animation: pop-in 320ms 120ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+.vs-shadow, .vs-fighter, .vs-word, .vs-sign, .vs-plate { position: absolute; }
+.vs-fighter img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(28, 16, 8, 0.28)); }
+.vs-word { display: grid; place-items: center; animation: pop-in 320ms 120ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; z-index: 1; }
+.vs-word > span {
+  font: 400 var(--vs-word)/1 var(--font-display); white-space: nowrap; rotate: -5deg;
+  -webkit-text-stroke: 0.15em var(--ink); paint-order: stroke fill; text-shadow: 0 0.07em 0 var(--ink);
 }
-.vs-word b, .vs-word i { font: inherit; }
-.vs-word b { color: var(--you); }
-.vs-word i { color: var(--foe); display: inline-block; translate: 0 0.14em; }
-.versus .ms-arena-block { left: 46%; translate: -50% 0; bottom: 3%; justify-items: center; }
-.versus .ms-sealed { left: auto; right: 2%; top: auto; bottom: 4%; flex-direction: column; gap: 0.15rem; }
-.versus .ms-sealed .sealed-tag-img { width: max(62px, 13.5cqw); }
+.vs-word b, .vs-word i { font: inherit; display: inline-block; }
+.vs-word b { color: var(--you); translate: 0 -0.05em; }
+.vs-word i { color: var(--foe); translate: 0 0.05em; }
 @media (prefers-reduced-motion: reduce) { .vs-word { animation: none; } }
-/* a small stage beside the board (tablet portrait, phone landscape) */
-@container (max-width: 335px) {
-  .versus .vs-side .ms-name { font-size: 13px; }
-  .versus .vs-who { font-size: 12px; }
-  .versus .ms-sealed .sealed-tag-img { width: 46px; }
-  .versus .ms-sealed .sealed-tag-what, .versus .ms-arena-name, .versus .ms-arena-hint { font-size: 11px; }
-  .versus .ms-arena-hint .arena-hint-icon.icon { width: 22px; height: 22px; }
+
+/* the arena's hanging sign: text in the board's plain area (ui.json `text` of sign-small) */
+.vs-sign-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vs-sign-text {
+  position: absolute; left: 12%; right: 12%; top: 25%; bottom: 8%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font: 400 var(--vs-sign)/1.12 var(--font-display); color: var(--ink); white-space: nowrap;
 }
+.vs-sign .arena-hint { display: inline-flex; align-items: center; gap: 0.25em; font-size: 0.92em; }
+.vs-sign .arena-hint-text { font-weight: 400; }
+.vs-sign .arena-hint-icon.icon { width: 1.35em; height: 1.35em; }
+
+/* the plates: the same card on both sides, only the tag's colour differs */
+.vs-plate-card.panel.slim {
+  --panel-scale: calc(var(--vs-edge) / 19px);
+  position: absolute; inset: calc(var(--vs-tag-h) / 2) 0 0; padding: max(0px, var(--vs-tag-h) / 2 - var(--vs-edge)) 0 0;
+  display: grid; align-content: start; justify-items: center; text-align: center; color: var(--ink);
+}
+.vs-name { font: 400 var(--vs-name)/1.2 var(--font-display); white-space: nowrap; }
+.vs-name small { font-size: 0.68em; color: var(--muted); }
+.vs-facts { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); width: 100%; column-gap: 4px; }
+.vs-fact { display: grid; justify-items: center; }
+.vs-caption { font-size: var(--vs-caption); line-height: 1.25; color: var(--muted); }
+.vs-value { display: inline-flex; align-items: center; gap: 0.15em; font-size: var(--vs-fact); line-height: 1.4; height: 1.4em; font-weight: 600; white-space: pre; }
+.vs-value .lock-icon, .vs-value .element-icon { width: 1.25em; height: 1.25em; flex: none; }
+.vs-word-what { display: none; }
+.vs-fact .hearts-caption { display: none; }
+.vs-fact .hearts-display.compact .heart-icon { height: 1.1em; width: calc(1.1em * 110 / 96); }
+.vs-fact .term-word { border-bottom-width: 1px; }
+/* the hearts' explanation opens over the whole left side, so it stays inside a phone's width */
+.vs-fact .term { position: static; }
+.vs-fact .term-tip { left: 0; bottom: calc(100% - var(--vs-tag-h)); }
+.vs-tags { position: absolute; left: 0; right: 0; top: 0; height: var(--vs-tag-h); display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
+.vs-plate-me .vs-tags { flex-direction: row-reverse; }
+.vs-tag {
+  display: grid; place-items: center; height: 100%; padding: 0 0.75em; border: 2px solid var(--ink); border-radius: 999px;
+  font: 400 var(--vs-tag)/1 var(--font-display); letter-spacing: 0.02em; white-space: nowrap;
+}
+.vs-plate-me .vs-tag { background: var(--you); color: var(--ink); }
+.vs-plate-rival .vs-tag { background: var(--foe); color: #fff; }
+.vs-ribbon { height: 100%; width: auto; }
+/* a low stage: tighter lines; a flat one: one line of facts, the sealed ones named beside their lock */
+.versus.low .vs-arena { filter: blur(0.6px) saturate(0.82) brightness(0.92); }
+.versus.flat .vs-caption, .versus.flat .vs-word-sealed { display: none; }
+.versus.flat .vs-word-what { display: inline; }
+.versus.low .vs-name, .versus.low .vs-caption { line-height: 1.15; }
+.versus.low .vs-value { line-height: 1.35; height: 1.35em; }
+.versus.low .vs-value .lock-icon { width: 1.15em; height: 1.15em; }
+.sg-watch { margin: 0; text-align: center; }
+
 .sg-me { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; }
 .sg-me { overflow: hidden; }
 .sg-me .creature-art { flex: none; width: 116px !important; height: auto !important; margin: -26px -26px -22px -30px; }
-/* before a battle: only the creature's line (it stands on the stage above) */
-.sg-me.line { padding-block: 0.1rem; }
-.sg-me.line .sg-me-text { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.7rem; width: 100%; }
 .sg-me-text { display: grid; gap: 0.05rem; min-width: 0; }
 .sg-me-text strong { font: 400 1.15rem/1.1 var(--font-display); }
 .sg-me-text strong small { font-size: 0.75em; }
@@ -93,6 +123,20 @@
 
 /* ---- board ---- */
 .sg-board { grid-area: board; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.45rem 0.8rem 0.5rem; container-type: inline-size; container-name: board; scrollbar-width: thin; }
+/* a short landscape window: a thinner frame and one line per noted focus, so the whole setup shows without scrolling */
+@container scene (min-width: 701px) and (max-height: 700px) {
+  .sg-board.panel { --panel-scale: 0.5; padding: 0 0.6rem; gap: 0.1rem; }
+  .setup-game .sg-help-btn { width: 34px; height: 34px; min-height: 34px; font-size: 1.2rem; }
+  .setup-game .sg-action { padding-block: 0.2rem; }
+  .sg-board .stat-icon.icon { width: 33px; height: 33px; }
+  .sg-board .stat-rail { min-height: 33px; }
+  .playing .sg-board .stat-rails { gap: 0.05rem; }
+  .sg-focus .icon-btn.pick .icon { width: 32px; height: 32px; }
+  /* the gate in one row; "No evolution in this battle" already stands in the action bar */
+  .playing .sg-gate { display: flex; align-items: center; justify-content: space-between; column-gap: 0.6rem; padding-block: 0.25rem; }
+  .playing .sg-gate .armed-line.none { border: 0; background: none; padding: 0; }
+  .playing .sg-gate .armed-line.none > span { display: none; }
+}
 .sg-board-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .sg-board-head h2 { font-size: 1.25rem; }
 .sg-board-head .token-tray { margin: 0 auto 0 0; gap: 0.35rem; }
@@ -178,6 +222,16 @@
   .sg-focus .icon-btn.pick .icon { width: 30px; height: 30px; }
 }
 
+/* where height is short, a noted choice ("ruled out") keeps the height of the others: the note stands under the name, both
+   beside the icon, inside the button */
+@container scene (max-width: 700px) or (max-height: 700px) {
+  .sg-focus .icon-btn.pick:has(.pick-note) { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 2px; }
+  .sg-focus .icon-btn.pick:has(.pick-note) .icon { grid-row: 1 / span 2; align-self: center; }
+  .sg-focus .pick:has(.pick-note) .pick-name, .sg-focus .pick-note { justify-self: start; line-height: 1.05; white-space: nowrap; }
+  .sg-focus .pick-note { font-size: 0.62rem; }
+  .sg-focus .icon-btn.pick:has(.pick-note) .icon.icon { width: 24px; height: 24px; }
+}
+
 /* ---- phones (portrait): rival on top, board, the action bar at the bottom ---- */
 /* a phone with room to spare: the creature's line ("Battle 4 of 6 · 3 won, 0 lost") wraps instead of an ellipsis */
 @container scene (max-width: 700px) and (min-height: 700px) {
@@ -185,10 +239,13 @@
 }
 @container scene (max-width: 700px) {
   .scene-scroll:has(> .setup-game) { padding: 0.35rem; }
-  .setup-game { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "side" "board" "action"; gap: 0.35rem; }
+  /* the board takes what it needs, the stage the rest (never less than its smallest size: then the board scrolls) */
+  .setup-game { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(min-content, 1fr) minmax(0, auto) auto; grid-template-areas: "side" "board" "action"; gap: 0.35rem; }
   .setup-game.ended { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "side" "board"; }
   .sg-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.3rem 0.4rem; overflow: visible; align-items: stretch; }
-  .sg-side > :nth-child(n + 3), .playing .sg-side > * { grid-column: 1 / -1; }
+  .sg-side > :nth-child(n + 3) { grid-column: 1 / -1; }
+  .playing .sg-side { display: flex; flex-direction: column; }
+  .playing .sg-side > :first-child { max-height: 88cqw; }
   .sg-me { min-width: 0; }
   .sg-me-text strong, .sg-me-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sg-me .hearts-caption { display: none; }
@@ -202,7 +259,7 @@
   .sg-board-head { gap: 0.4rem; }
   .sg-board .stat-rails { gap: 0; }
   .sg-focus .icon-btn.pick { padding: 0.05rem 0.2rem; }
-  .sg-side .rival-preview .mini-stage { aspect-ratio: auto; height: 132px; }
+  .sg-focus p { font-size: 0.85rem; line-height: 1.25; }
   .scene-scroll:has(> .setup-game) { padding: 0.2rem 0.25rem; }
   .setup-game { gap: 0.25rem; }
   .sg-side { gap: 0.25rem; }
@@ -211,7 +268,10 @@
   .sg-gate { flex-wrap: nowrap; padding: 0.1rem 0.15rem 0.1rem 0.4rem; }
   .sg-gate-head { min-width: 0; flex: 1; }
   .sg-gate-head strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-  .sg-gate .armed-line:not(.none) > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 9rem; }
+  .sg-gate .armed-line:not(.none) > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.1; flex: 1 1 0; min-width: 0; }
+  /* an armed evolution: its own line says it all, in one row with its two buttons */
+  .sg-gate .armed-line:not(.none) { flex-wrap: nowrap; min-width: 0; }
+  .sg-gate:has(.armed-line:not(.none, .missing)) .sg-gate-head { display: none; }
   .sg-action { gap: 0; padding: 0.15rem; border-width: 1px; }
   .sg-gate { border-width: 2px; min-height: 0; }
   .sg-board { position: relative; }
@@ -225,28 +285,6 @@
   .sg-board { padding-top: 0.15rem; padding-bottom: 0.15rem; }
   .sg-read .expected { line-height: 1.1; }
   .sg-help-btn { width: 32px; height: 32px; min-height: 32px; }
-  .sg-side .ms-sealed .sealed-tag-img { width: 46px; }
-  .sg-side .ms-sealed .sealed-tag-what, .sg-side .ms-arena-name, .sg-side .ms-arena-hint { font-size: 11px; }
-  /* the short stage: icon beside the two short lines (name over "Earth +5"), clear of the sealed tags above */
-  .sg-side .ms-arena-block { grid-template-columns: auto auto; column-gap: 3px; row-gap: 0; align-items: center; bottom: 3%; }
-  .sg-side .ms-arena-hint { display: contents; }
-  .sg-side .ms-arena-hint .arena-hint-icon.icon { grid-column: 1; grid-row: 1 / span 2; width: 24px; height: 24px; }
-  .sg-side .ms-arena-block .ms-arena-name { grid-column: 2; grid-row: 1; }
-  .sg-side .ms-arena-hint .arena-hint-text { grid-column: 2; grid-row: 2; line-height: 1.1; }
-  .sg-side .ms-name { font-size: 14px; }
-  .sg-side .ms-training-badge { width: 54px; }
-  /* a wide, flat stage: the tag and the name in one row */
-  .versus { --foe-x: 73%; }
-  .vs-side { top: 3%; gap: 0.1rem 0.3rem; align-items: center; }
-  .vs-side-me { grid-auto-flow: column; }
-  .vs-side-rival { grid-template-columns: auto auto; }
-  .vs-side-rival .ms-training-badge { grid-column: 1 / -1; }
-  .vs-who { font-size: 12px; padding: 0 0.5em 0.06em; }
-  .vs-word { font-size: 40px; }
-  .versus .ms-sealed { gap: 0; }
-  /* the creature's line: one slim row on the table, no panel */
-  .skin .sg-me.panel.line { border: 0; border-image: none; background: none; box-shadow: none; padding: 0 0.3rem; color: var(--on-table); }
-  .sg-me.line .sg-me-text { gap: 0 0.5rem; }
   .sg-me { padding: 0.2rem 0.4rem; gap: 0.3rem; }
   .sg-me .creature-art { width: 80px !important; margin: -20px -18px -16px -20px; }
   .sg-me-text strong { font-size: 0.95rem; }
@@ -278,15 +316,15 @@
   .sg-gate .armed-line .button, .sg-gate .armed-line button { min-height: 26px; height: 26px; }
   .sg-me-part { white-space: nowrap; }
   .sg-me-watch { font-size: 0.68rem; }
+  /* the stage keeps a height at which the creatures and the plates read well; the title takes one line, the board a thinner
+     frame and tighter gaps, and what still does not fit (its last line) scrolls inside the board */
+  .playing .sg-side > :first-child { min-height: 178px; }
+  .scene-window:has(.setup-game) .scene-bar { padding-block: 0; }
+  .scene-window:has(.setup-game) .scene-bar-title { display: block; white-space: nowrap; font-size: clamp(0.75rem, 3.5cqw, 0.9rem); }
+  .sg-read .focus-feedback { font-size: 0.72rem; }
+  .sg-board { --panel-scale: 0.4; padding-block: 0; gap: 0; }
+  .sg-board-head { min-height: 24px; }
+  .sg-read { gap: 0; padding-top: 3px; }
+  .sg-action { padding-block: 0.1rem; }
   .sg-board-head .sg-help-btn { top: 1px; width: 30px; height: 30px; min-height: 30px; font-size: 1.05rem; }
-  .sg-side .rival-preview .mini-stage { height: 92px; }
-  .sg-side .ms-sealed .sealed-tag-img { width: 40px; }
-  /* the training ribbon under the "Your rival" tag, clear of the sealed tags */
-  .vs-side-rival .ms-training-badge { grid-column: 1; justify-self: start; }
-}
-@container scene (max-width: 700px) and (max-height: 590px) {
-  .sg-side .rival-preview .mini-stage { height: 80px; }
-  .sg-side .ms-sealed .sealed-tag-img { width: 35px; }
-  .sg-side .ms-sealed .sealed-tag-what { font-size: 10px; }
-  .vs-word { font-size: 34px; }
 }

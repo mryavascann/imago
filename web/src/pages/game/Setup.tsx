@@ -7,13 +7,13 @@ import { Link, useNavigate, useParams } from "react-router";
 import { BackToNest, CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { useEvolveArt } from "../../components/game/arena/EvolutionReveal";
 import { GameNav } from "../../components/game/GameNav";
-import { DrawnIcon, DrawnPart, Encrypted, Lock, StatIcon } from "../../components/game/drawn";
+import { DrawnIcon, DrawnPart, Lock, StatIcon } from "../../components/game/drawn";
 import { WAY_ICON } from "../../components/game/Ways";
 import { IconPicker } from "../../components/game/IconPicker";
 import { armedFor, armedSummary, evolveRequestFor, guessBlocker } from "../../game/model/armed";
 import { disarmEvolution, draftStore, markLessonSeen, useArmed, useLessonSeen } from "../../game/localState";
 import { RuleCard } from "../../components/game/RuleCard";
-import { MiniStage } from "../../components/game/MiniStage";
+import { FaceOff } from "../../components/game/FaceOff";
 import { StatRail, TokenTray } from "../../components/game/StatRail";
 import { Highlight, LessonCard, LessonParchment } from "../../components/game/tutorial/Tutorial";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
@@ -21,11 +21,7 @@ import { FocusFeedback, NatureGuide } from "../../components/game/NatureGuide";
 import { SignsStrip } from "../../components/game/SignsStrip";
 import { useSeasonBattle } from "../../components/game/SeasonBattle";
 import { Term } from "../../components/game/Term";
-import { useManifest } from "../../components/Sprite";
-import type { CreatureRef, Look } from "../../art/manifest";
 import { StatusBar } from "../../components/StatusBar";
-import { ArenaHint } from "../../components/game/ArenaHint";
-import { arenaHint } from "../../game/model/arenaElement";
 import { FheStatus, useFheView } from "../../components/game/FheStatus";
 import { battleFlow, presealBattle, recordFor, startBattle } from "../../game/battleFlow";
 import { settlementCache } from "../../game/cache";
@@ -300,55 +296,55 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
       <div className="sg-side">
         {playing && rival ? (
           <Highlight on={ring("arena")}>
-            <FaceOff me={{ id: c.id, ...art }} mine={!wallet || isOwner} rival={rival} arena={c.arena} />
+            <FaceOff me={{ creature: c, ...art }} mine={!wallet || isOwner} battle={head} record={view} rival={rival} arena={c.arena} />
           </Highlight>
         ) : (
           <div className="sg-me-art panel slim">
             <CreatureStill refx={art.ref} look={art.look} size={96} />
           </div>
         )}
-        <div className={`sg-me panel slim ${playing ? "line" : ""}`}>
-          {/* before a battle the creature and its name stand on the stage above: this is its line only */}
-          {!playing && <CreatureStill refx={art.ref} look={art.look} size={52} />}
-          <div className="sg-me-text">
-            <strong>
-              {playing ? (
-                head
-              ) : (
-                <>
-                  {name} <small>#{c.id}</small>
-                </>
-              )}
-            </strong>
-            <span className="sg-me-line">
-              {!playing && (
-                <>
-                  <span className="sg-me-part">{head}</span> ·{" "}
-                </>
-              )}
-              <span className="sg-me-part">
-                {view.wins} won, {view.losses} lost
-              </span>
-              {shownClass !== "none" && (
-                <>
-                  {" · "}
-                  <span className="sg-me-part">{CLASS_LABEL[shownClass as "radiant"]}</span>
-                </>
-              )}
-            </span>
-            <HeartsDisplay view={view.hearts} compact />
-            {toWatch && (
+        {/* before a battle the creature's name, record and hearts stand on its plate on the stage above */}
+        {playing ? (
+          toWatch && (
+            <p className="sg-watch">
               <Link className="sg-me-watch to-watch" to={`/arena/${toWatch.battleId}`}>
                 {toWatch.marker}
               </Link>
-            )}
+            </p>
+          )
+        ) : (
+          <div className="sg-me panel slim">
+            <CreatureStill refx={art.ref} look={art.look} size={52} />
+            <div className="sg-me-text">
+              <strong>
+                {name} <small>#{c.id}</small>
+              </strong>
+              <span className="sg-me-line">
+                <span className="sg-me-part">{head}</span> ·{" "}
+                <span className="sg-me-part">
+                  {view.wins} won, {view.losses} lost
+                </span>
+                {shownClass !== "none" && (
+                  <>
+                    {" · "}
+                    <span className="sg-me-part">{CLASS_LABEL[shownClass as "radiant"]}</span>
+                  </>
+                )}
+              </span>
+              <HeartsDisplay view={view.hearts} compact />
+              {toWatch && (
+                <Link className="sg-me-watch to-watch" to={`/arena/${toWatch.battleId}`}>
+                  {toWatch.marker}
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         {!careerOver && !masked && (
           <Highlight on={ring("gate") || ring("evolve")}>
             <div className={`sg-gate tone-${gate.tone}`} role="status">
               <span className="sg-gate-head">
-                <Lock open={gate.tone === "open" || gate.tone === "last"} title={gate.open ? "Gate open" : "Gate closed"} /> <strong>{/^evolution/i.test(gate.headline) ? gate.headline : `Evolution: ${gate.headline}`}.</strong>
+                <Lock open={gate.tone === "open" || gate.tone === "last"} title={gate.open ? "Gate open" : "Gate closed"} /> <strong>{/^evol/i.test(gate.headline) ? gate.headline : `Evolution: ${gate.headline}`}.</strong>
               </span>
               {(gate.open || endOfLife) && (
                 <span className={`armed-line ${evolve || (endOfLife && armed) ? "" : guessMissing ? "missing" : "none"}`}>
@@ -579,59 +575,6 @@ function Plain({ c, text, link }: { c: Creature; text: string; link?: boolean })
       <h1>Creature #{c.id}</h1>
       <p>{text}</p>
     </section>
-  );
-}
-
-/**
- * Who meets whom: the player's creature (its look as its owner may see it now) in front on the left, the rival farther
- * back on the right, face to face in the arena, as in the battle itself. Tag, side and colour tell two equal-looking
- * hunchlings apart; what is sealed about the rival hangs on the rival's side.
- */
-function FaceOff({ me, mine, rival, arena }: { me: { id: number; ref: CreatureRef; look: Look }; mine: boolean; rival: Creature; arena: number }) {
-  const art = artOf(rival);
-  const myName = useArtName(me.ref);
-  const name = useArtName(art.ref);
-  const { manifest } = useManifest();
-  const arenaName = manifest?.arenas[String(arena)]?.displayName ?? "…";
-  const training = rival.seed && (rival.seedKind === SEED_KIND.tutorial1 || rival.seedKind === SEED_KIND.tutorial2);
-  const evolved = rival.evoClass !== "none";
-  const [myTag, rivalTag] = mine ? ["You", "Your rival"] : ["Challenger", "Rival"];
-  return (
-    <div className="rival-preview">
-      <MiniStage
-        arena={arena}
-        me={{ ref: me.ref, look: me.look }}
-        rival={{ ref: art.ref, look: art.look }}
-        className="rival-stage versus"
-        label={`${myTag}: ${myName} #${me.id}, versus ${rivalTag.toLowerCase()}: ${name} #${rival.id}, in the ${arenaName} arena${manifest ? `. ${arenaHint(arena, arenaName).full}.` : ""}`}
-      >
-        <span className="vs-side vs-side-me">
-          <span className="vs-who vs-who-me">{myTag}</span>
-          <span className="ms-name">
-            {myName} <small>#{me.id}</small>
-          </span>
-        </span>
-        <span className="vs-side vs-side-rival">
-          <span className="vs-who vs-who-rival">{rivalTag}</span>
-          <span className="ms-name">
-            {name} <small>#{rival.id}</small>
-          </span>
-          {training && <DrawnPart name={["badge-training", "tag-training-rival"]} alt="Training rival" className="ms-training-badge" />}
-        </span>
-        <span className="vs-word">
-          <b>V</b>
-          <i>S</i>
-        </span>
-        <span className="ms-arena-block">
-          <span className="ms-arena-name">{arenaName} arena</span>
-          {manifest && <ArenaHint arena={arena} arenaName={arenaName} className="ms-arena-hint" />}
-        </span>
-        <span className="ms-sealed">
-          {!evolved && <Encrypted what="Nature" />}
-          <Encrypted what="Setup" />
-        </span>
-      </MiniStage>
-    </div>
   );
 }
 

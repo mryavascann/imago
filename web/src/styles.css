@@ -267,7 +267,6 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .ms-arena-hint { font-family: var(--font-display); font-size: max(14px, 3cqw); color: var(--cream); -webkit-text-stroke: 0.17em var(--ink); paint-order: stroke fill; }
 .ms-arena-hint .arena-hint-icon.icon { width: max(34px, 7cqw); height: max(34px, 7cqw); filter: drop-shadow(0 2px 0 var(--ink)); }
 .ms-arena-hint .arena-hint-text { font-weight: 400; }
-.ms-training-badge { position: absolute; right: 3%; top: calc(5% + max(17px, 4.6cqw) * 1.25); width: max(76px, 13cqw); height: auto; rotate: -2deg; }
 .ms-sealed { position: absolute; left: 3%; top: 6%; display: flex; gap: 2cqw; }
 .ms-sealed .sealed-tag-img { width: max(70px, 15cqw); }
 .ms-sealed .sealed-tag-what { font-size: max(12px, 2.6cqw); }
@@ -318,7 +317,6 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .setup-head { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .setup-head h1 { margin: 0; }
 .setup-stats { margin: 0.3rem 0; }
-.rival-preview p { margin: 0.4rem 0.2rem 0.1rem; }
 .setup-panel h2 { margin-top: 0.2rem; }
 .stat-rails { display: grid; gap: 0.35rem; margin: 0.6rem 0 0.3rem; }
 .stat-row { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) 2rem; align-items: center; gap: 0.5rem; }
