@@ -16,6 +16,14 @@
     "api/settle.js": {
       "includeFiles": "{api/config.json,deployments/sepolia.json}",
       "maxDuration": 30
+    },
+    "api/publish.js": {
+      "includeFiles": "{api/config.json,deployments/sepolia.json}",
+      "maxDuration": 30
+    },
+    "api/reveal.js": {
+      "includeFiles": "{api/config.json,deployments/sepolia.json}",
+      "maxDuration": 30
     }
   },
   "rewrites": [

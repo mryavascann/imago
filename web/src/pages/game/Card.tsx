@@ -18,6 +18,7 @@ import { useOwnView } from "../../game/useOwnView";
 import { findRetired, readCreature, readPendingBattle } from "../../game/chain";
 import { GAME } from "../../game/deployment";
 import { useAsync, useTx } from "../../game/hooks";
+import { relayPublish } from "../../game/relayGame";
 import { PATH_OF_AFFINITY } from "@imago/rules";
 import type { Element } from "../../art/manifest";
 import { classMeaning, EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
@@ -367,6 +368,7 @@ function Evidence({ data, onPublished, onChanged }: { data: Verification; onPubl
       </p>
       {data.copyTo != null && <CopyNote toBlock={data.copyTo} />}
       <PublishBox v={data} onPublished={onPublished} />
+      <DiceBox rows={data.rows} onChanged={onChanged} />
       <div className="table-scroll">
         <table className="kv verify-table stack rows">
           <thead>
@@ -381,7 +383,7 @@ function Evidence({ data, onPublished, onChanged }: { data: Verification; onPubl
           </thead>
           <tbody>
             {data.rows.map((r) => (
-              <VerifyRow key={r.battle.id} r={r} arenaName={manifest?.arenas[String(r.battle.arena)]?.displayName} onChanged={onChanged} />
+              <VerifyRow key={r.battle.id} r={r} diceAbove={diceToReveal(data.rows).length > 1} arenaName={manifest?.arenas[String(r.battle.arena)]?.displayName} onChanged={onChanged} />
             ))}
           </tbody>
         </table>
@@ -660,6 +662,7 @@ function VerificationPanel({ c, onResult }: { c: Creature; onResult: (r: { verif
       </p>
       {v.data.copyTo != null && <CopyNote toBlock={v.data.copyTo} />}
       <PublishBox v={v.data} onPublished={() => setAfterPublish((n) => n + 1)} />
+      <DiceBox rows={v.data.rows} onChanged={v.reload} />
       <details className="verify-details">
         <summary>Battle by battle: setups, dice and hits</summary>
       <table className="kv verify-table stack rows">
@@ -675,7 +678,7 @@ function VerificationPanel({ c, onResult }: { c: Creature; onResult: (r: { verif
         </thead>
         <tbody>
           {v.data.rows.map((r) => (
-            <VerifyRow key={r.battle.id} r={r} arenaName={manifest?.arenas[String(r.battle.arena)]?.displayName} onChanged={v.reload} />
+            <VerifyRow key={r.battle.id} r={r} diceAbove={diceToReveal(v.data!.rows).length > 1} arenaName={manifest?.arenas[String(r.battle.arena)]?.displayName} onChanged={v.reload} />
           ))}
         </tbody>
       </table>
@@ -697,7 +700,12 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
   const [done, setDone] = useState(0);
   // sent from here: stays "published" while the card reads the chain again (no second "Publish" meanwhile)
   const [sent, setSent] = useState(false);
-  const why = walletWords(useIsGuest()).why("the publication");
+  const words = walletWords(useIsGuest());
+  // a new reading of the chain starts over: what it still misses (dice opened since) is another publication
+  useEffect(() => {
+    setDone(0);
+    setSent(false);
+  }, [v]);
   if (v.rows.length === 0) return null;
   if (v.published || sent)
     return (
@@ -706,11 +714,13 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
       </p>
     );
   const calls = v.publishCalls;
+  const career = v.rows[0]!.battle.challenger;
+  const how = calls.length > 1 ? words.sentForYouEach : words.sentForYou;
   const publishAll = async () => {
     if (!wallet) return;
     for (let k = done; k < calls.length; k++) {
       const x = calls[k]!;
-      if (!(await tx.run(wallet, "publish", [x.creatureIds, x.battleIds, x.cleartexts, x.proof]))) return;
+      if (!(await tx.run(wallet, "publish", [x.creatureIds, x.battleIds, x.cleartexts, x.proof], undefined, () => relayPublish(career, x)))) return;
       setDone(k + 1);
     }
     setSent(true);
@@ -727,10 +737,51 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
       <button disabled={!ready || tx.busy || calls.length === 0} onClick={() => void publishAll()}>
         {tx.busy ? "Publishing…" : "Publish the proof on-chain"}
       </button>
-      {why && <p className="muted small">{why}</p>}
+      {wallet && how && <p className="muted small">{how}</p>}
       {!wallet && <span className="muted"> Connect a wallet to send it.</span>}
       {tx.status && <StatusBar title="Publish" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {tx.error && <ErrorBox error={tx.error} onRetry={() => void publishAll()} />}
+    </div>
+  );
+}
+
+/** The battles of a career whose dice can open now (both creatures retired). */
+const diceToReveal = (rows: readonly BattleRow[]) => rows.flatMap((r) => (r.unlock?.kind === "revealDice" ? [r.unlock.battleId] : []));
+
+/** Two or more battles whose dice can open: one click opens them one after the other (one opens from its own row). */
+function DiceBox({ rows, onChanged }: { rows: readonly BattleRow[]; onChanged: () => void }) {
+  const { wallet, ready } = useWalletReady();
+  const tx = useTx();
+  const [opened, setOpened] = useState<number[]>([]);
+  const how = walletWords(useIsGuest()).sentForYouEach;
+  const battles = diceToReveal(rows);
+  if (battles.length < 2) return null;
+  const left = battles.filter((id) => !opened.includes(id));
+  const revealAll = async () => {
+    if (!wallet) return;
+    for (const id of left) {
+      if (!(await tx.run(wallet, "revealDice", [id]))) return;
+      setOpened((xs) => [...xs, id]);
+    }
+    onChanged();
+  };
+  return (
+    <div className="notice publish-box">
+      <p>
+        <strong>The dice of {battles.length} battles can be revealed now.</strong> Both creatures of each battle are retired; one transaction per battle,
+        anyone may send it. Then this page verifies those battles too.
+      </p>
+      <button disabled={!ready || tx.busy || left.length === 0} onClick={() => void revealAll()}>
+        {tx.busy
+          ? `Revealing battle #${left[0]} (${battles.length - left.length + 1} of ${battles.length})…`
+          : left.length === 0
+            ? "Reading the dice…"
+            : `Reveal the dice of ${left.length} ${left.length === 1 ? "battle" : "battles"}`}
+      </button>
+      {wallet && how && <p className="muted small">{how}</p>}
+      {!wallet && <span className="muted"> Connect a wallet to send it.</span>}
+      {tx.status && <StatusBar title="Reveal the dice" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
+      {tx.error && <ErrorBox error={tx.error} onRetry={() => void revealAll()} />}
     </div>
   );
 }
@@ -745,12 +796,14 @@ function rivalLabel(d: Creature): string {
   return `rival #${d.id}`;
 }
 
-function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: string; onChanged: () => void }) {
+/** `diceAbove`: several dice can open, so the box above the table opens them all (this row has no button for its own). */
+function VerifyRow({ r, diceAbove, arenaName, onChanged }: { r: BattleRow; diceAbove: boolean; arenaName?: string; onChanged: () => void }) {
   const { wallet, ready } = useWalletReady();
   const tx = useTx();
   const sides = r.check.sides;
   const res = r.verdict.result;
-  const unlockWhy = walletWords(useIsGuest()).why(r.unlock?.kind === "revealDice" ? "opening these dice" : "the retirement");
+  const words = walletWords(useIsGuest());
+  const unlockWhy = r.unlock?.kind === "revealDice" ? words.sentForYou : words.why("the retirement");
   const dice = r.verdict.status === "pending" ? null : sides.dice;
   return (
     <>
@@ -782,7 +835,7 @@ function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: stri
           {r.battle.settled && <small> Chain: {r.battle.challengerWins ? "won" : "lost"}.</small>}
         </td>
       </tr>
-      {r.unlock && (
+      {r.unlock && !(diceAbove && r.unlock.kind === "revealDice") && (
         <tr>
           <td colSpan={6}>
             {r.unlock.kind === "revealDice" ? (

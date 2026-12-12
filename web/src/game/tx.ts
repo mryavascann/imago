@@ -10,6 +10,7 @@ import { gameInterface } from "./chain";
 import { GAME } from "./deployment";
 import { contractErrorName, gameErrorName } from "./errors";
 import { GameError } from "./gameError";
+import { relayReveal } from "./relayGame";
 import { relaySettle } from "./relaySettle";
 
 export async function ensureSepolia(w: ConnectedWallet) {
@@ -57,10 +58,21 @@ export async function sendPrepared(w: ConnectedWallet, p: PreparedTx): Promise<s
   })) as string;
 }
 
+/** Asks the site's gas function to send a call; its hash, or null when the wallet must send it. */
+export type Relay = (args: readonly unknown[]) => Promise<string | null>;
+
+/** The game's calls anyone may send, with their relay (null: only with one from the caller, which knows the career). */
+const RELAYED = new Map<string, Relay | null>([
+  ["settle", relaySettle],
+  ["revealDice", relayReveal],
+  ["publish", null],
+]);
+
 /**
- * Sends a prepared call. A browser wallet's standalone `settle` (anyone may send it; the game checks its KMS proof)
- * goes to the site's gas function first (relaySettle.ts), so the wallet opens no window for it; when the function
- * cannot send it, the wallet does, as before. A guest (no wallet window anyway) and every other call use the wallet.
+ * Sends a prepared call. A browser wallet's `settle`, `publish` and `revealDice` (anyone may send them; the game
+ * checks the KMS proof or the creatures' state) go to the site's gas functions first (relaySettle.ts, relayGame.ts), so
+ * the wallet opens no window for them; when the function cannot send one, the wallet does, as before. A guest (no
+ * wallet window anyway) and every other call use the wallet.
  */
 export async function sendOrRelay(
   w: ConnectedWallet,
@@ -68,11 +80,12 @@ export async function sendOrRelay(
   args: readonly unknown[],
   p: PreparedTx,
   target?: TxTarget,
-  opts: { relay?: (args: readonly unknown[]) => Promise<string | null>; guest?: boolean } = {},
+  opts: { relay?: Relay; guest?: boolean } = {},
 ): Promise<{ hash: string; relayed: boolean }> {
   const guest = opts.guest ?? isGuest();
-  if (fn === "settle" && !target && !guest) {
-    const hash = await (opts.relay ?? relaySettle)(args).catch(() => null);
+  if (RELAYED.has(fn) && !target && !guest) {
+    const relay = opts.relay ?? RELAYED.get(fn);
+    const hash = relay ? await relay(args).catch(() => null) : null;
     if (hash) return { hash, relayed: true };
   }
   return { hash: await sendPrepared(w, p), relayed: false };

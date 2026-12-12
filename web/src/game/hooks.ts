@@ -5,7 +5,7 @@ import { advance, fail, startAction, type ActionStatus } from "../tx/status";
 import type { ConnectedWallet } from "../wallet/wallet";
 import { noteOwnReceipt } from "./chain";
 import { explainError, type Explained } from "./errors";
-import { confirm, prepareGameTx, sendOrRelay, type TxTarget } from "./tx";
+import { confirm, prepareGameTx, sendOrRelay, type Relay, type TxTarget } from "./tx";
 import { playSound } from "../sound/engine";
 
 export type Async<T> = { data: T | undefined; error: unknown; loading: boolean; reload: () => void };
@@ -52,8 +52,11 @@ export type TxRunner = {
   status: ActionStatus | undefined;
   error: Explained | null;
   busy: boolean;
-  /** `target`: another contract than the game (the season vault, its faucet, the test token). */
-  run: (w: ConnectedWallet, fn: string, args: unknown[], target?: TxTarget) => Promise<TransactionReceipt | null>;
+  /**
+   * `target`: another contract than the game (the season vault, its faucet, the test token). `relay`: how the site's
+   * gas function is asked for this call, where the arguments alone do not say it (`publish`).
+   */
+  run: (w: ConnectedWallet, fn: string, args: unknown[], target?: TxTarget, relay?: Relay) => Promise<TransactionReceipt | null>;
   reset: () => void;
 };
 
@@ -62,15 +65,15 @@ export function useTx(): TxRunner {
   const [status, setStatus] = useState<ActionStatus | undefined>();
   const [error, setError] = useState<Explained | null>(null);
   const [busy, setBusy] = useState(false);
-  const run = useCallback(async (w: ConnectedWallet, fn: string, args: unknown[], target?: TxTarget) => {
+  const run = useCallback(async (w: ConnectedWallet, fn: string, args: unknown[], target?: TxTarget, relay?: Relay) => {
     let s = startAction("awaiting-signature");
     setStatus(s);
     setError(null);
     setBusy(true);
     try {
       const prepared = await prepareGameTx(w, fn, args, target);
-      // a browser wallet's standalone settle is sent by the site's gas function (no wallet window); see sendOrRelay
-      const { hash } = await sendOrRelay(w, fn, args, prepared, target);
+      // a browser wallet's settle, publish and revealDice are sent by the site's gas functions (no wallet window); see sendOrRelay
+      const { hash } = await sendOrRelay(w, fn, args, prepared, target, { relay });
       s = advance(s, "sent", { txHash: hash });
       setStatus(s);
       playSound("tx-sent");

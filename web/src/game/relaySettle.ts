@@ -6,7 +6,7 @@
 export const SETTLE_URL = "/api/settle";
 const HASH_RE = /^0x[0-9a-fA-F]{64}$/;
 
-type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 /** The settle call's arguments as the screens pass them to `tx.run(w, "settle", args)`, or null when they are not. */
 export function settleArgs(args: readonly unknown[]): { battleId: number; cleartexts: string; proof: string } | null {
@@ -19,10 +19,14 @@ export function settleArgs(args: readonly unknown[]): { battleId: number; cleart
 
 export async function relaySettle(args: readonly unknown[], opts: { fetch?: Fetch } = {}): Promise<string | null> {
   const a = settleArgs(args);
-  if (!a) return null;
-  const f = opts.fetch ?? ((url, init) => fetch(url, init));
+  return a && postRelay(SETTLE_URL, a, opts);
+}
+
+/** Asks one of the site's gas functions to send a call; the transaction's hash, or null for any other answer. */
+export async function postRelay(url: string, body: unknown, opts: { fetch?: Fetch } = {}): Promise<string | null> {
+  const f = opts.fetch ?? ((u, init) => fetch(u, init));
   try {
-    const res = await f(SETTLE_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(a) });
+    const res = await f(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const out = (await res.json()) as { ok?: unknown; tx?: unknown };
     return out?.ok === true && typeof out.tx === "string" && HASH_RE.test(out.tx) ? out.tx : null;
   } catch {

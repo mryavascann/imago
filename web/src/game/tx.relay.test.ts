@@ -1,5 +1,5 @@
-// A browser wallet's standalone settle is sent by the site's gas function; the wallet opens only when the function
-// cannot. A guest, any other call and any other contract always go through the wallet as before.
+// A browser wallet's settle, publish and revealDice (anyone may send them) are sent by the site's gas functions; the
+// wallet opens only when they cannot. A guest, any other call and any other contract always go through the wallet.
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../chain/fees", () => ({ suggestedFeeFields: async () => ({}) }));
@@ -19,27 +19,38 @@ const sends = (w: ReturnType<typeof wallet>) => w.ethereum.request.mock.calls.fi
 const prepared = { data: "0x1234", gas: 500_000n };
 
 describe("sendOrRelay", () => {
-  it("a browser wallet's settle: the gas function sends it, the wallet opens no window", async () => {
-    const w = wallet();
-    const relay = vi.fn(async () => HASH);
-    expect(await sendOrRelay(w, "settle", ARGS, prepared, undefined, { relay, guest: false })).toEqual({ hash: HASH, relayed: true });
-    expect(relay).toHaveBeenCalledWith(ARGS);
-    expect(sends(w)).toBe(0);
+  it("a browser wallet's settle, publish or revealDice: the gas function sends it, the wallet opens no window", async () => {
+    for (const fn of ["settle", "publish", "revealDice"]) {
+      const w = wallet();
+      const relay = vi.fn(async () => HASH);
+      expect(await sendOrRelay(w, fn, ARGS, prepared, undefined, { relay, guest: false })).toEqual({ hash: HASH, relayed: true });
+      expect(relay).toHaveBeenCalledWith(ARGS);
+      expect(sends(w)).toBe(0);
+    }
   });
 
-  it("the function refuses or is missing: the wallet sends the settle as before", async () => {
+  it("a publish without its career cannot be relayed: the wallet sends it", async () => {
     const w = wallet();
-    expect(await sendOrRelay(w, "settle", ARGS, prepared, undefined, { relay: async () => null, guest: false })).toEqual({ hash: WALLET_HASH, relayed: false });
+    expect((await sendOrRelay(w, "publish", ARGS, prepared, undefined, { guest: false })).relayed).toBe(false);
     expect(sends(w)).toBe(1);
+  });
+
+  it("the function refuses or is missing: the wallet sends it as before", async () => {
+    for (const fn of ["settle", "publish", "revealDice"]) {
+      const w = wallet();
+      expect(await sendOrRelay(w, fn, ARGS, prepared, undefined, { relay: async () => null, guest: false })).toEqual({ hash: WALLET_HASH, relayed: false });
+      expect(sends(w)).toBe(1);
+    }
   });
 
   it("a guest, another call or another contract: never relayed", async () => {
     const relay = vi.fn(async () => HASH);
     for (const [fn, target, guest] of [
       ["settle", undefined, true],
-      ["publish", undefined, false],
+      ["publish", undefined, true],
+      ["revealDice", undefined, true],
       ["battle", undefined, false],
-      ["revealDice", undefined, false],
+      ["retire", undefined, false],
       ["settle", { to: "0x0000000000000000000000000000000000000002", iface: {} }, false],
     ] as const) {
       const w = wallet();

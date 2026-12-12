@@ -241,6 +241,7 @@ describe("words: a real wallet reads today's text, a guest is never asked to con
     expect(w.arenaAwaiting).toBe("Waiting for you to confirm the battle in your wallet…");
     expect(w.permitBusy).toBe("Sign the decrypt permit in your wallet (gasless)…");
     expect(w.sentForYou).toBe("The game sends this Sepolia testnet transaction for you: no wallet window, unless that fails.");
+    expect(w.sentForYouEach).toBe("The game sends these Sepolia testnet transactions for you, one after the other: no wallet window, unless that fails.");
     expect(w.why("the battle")).toBe("Your wallet opens to confirm the battle: a Sepolia testnet transaction, paid in test ETH.");
     expect(w.reloadedBeforeSent).toBe("The page was reloaded before the battle was sent. If you still confirm it in the wallet, it will appear on the Nest; otherwise start again.");
     expect(w.inFlightPhase("awaiting-signature")).toBe("awaiting signature");
@@ -253,6 +254,7 @@ describe("words: a real wallet reads today's text, a guest is never asked to con
     for (const s of all) expect(s).not.toMatch(/confirm|your wallet|in the wallet/i);
     expect(w.why("the battle")).toBeNull();
     expect(w.sentForYou).toBeNull();
+    expect(w.sentForYouEach).toBeNull();
     expect(w.battleConfirm).toBe("Sending the battle…");
   });
 

@@ -217,12 +217,14 @@ export function walletWords(guest: boolean) {
     battleConfirm: guest ? "Sending the battle…" : "Confirm the battle in your wallet…",
     arenaAwaiting: guest ? "Sending the battle…" : "Waiting for you to confirm the battle in your wallet…",
     permitBusy: guest ? "Signing the decrypt permit…" : "Sign the decrypt permit in your wallet (gasless)…",
+    /** Under a step that the site's gas functions send for a wallet: settle, publish, revealDice (null for a guest). */
+    sentForYou: guest ? null : "The game sends this Sepolia testnet transaction for you: no wallet window, unless that fails.",
+    /** The same for several in a row from one click. */
+    sentForYouEach: guest ? null : "The game sends these Sepolia testnet transactions for you, one after the other: no wallet window, unless that fails.",
     /**
      * The one line before a wallet window opens: what it is for and that it is a testnet transaction (null for a guest:
      * no window). `what`: "the battle", "the hatch", …
      */
-    /** Under a result-writing step (settle) that the site's gas function sends for a wallet (null for a guest). */
-    sentForYou: guest ? null : "The game sends this Sepolia testnet transaction for you: no wallet window, unless that fails.",
     why: (what: string) => (guest ? null : `Your wallet opens to confirm ${what}: a Sepolia testnet transaction, paid in test ETH.`),
     reloadedBeforeSent: guest
       ? "The page was reloaded before the battle was sent. If it went out, it will appear on the Nest; otherwise start again."
