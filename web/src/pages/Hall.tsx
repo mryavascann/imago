@@ -163,7 +163,7 @@ function Ranking({ data }: { data: ReturnType<typeof useWatchData> }) {
         </button>{" "}
         {SEASON ? (
           <>
-            · Ranked seasons: <Link to="/ranked">open the current season</Link>.
+            · Ranked seasons: <Link to="/ranked">{SEASON.lastIndex === undefined ? "open the current season" : "see the seasons"}</Link>.
           </>
         ) : (
           "· Ranked seasons with tickets and a prize pool: coming next, not open yet."

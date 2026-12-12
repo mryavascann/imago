@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { Interface, Wallet } from "ethers";
 import { describe, expect, it, vi } from "vitest";
 import { ABI, HOLD_MS, MAX_FEE, MAX_GAS, TEXT, TIP, feesFor, gasLimitFor, handlePost, parseBody } from "../_lib/confirm.js";
-import { POST, makeDeps, readConfig } from "../confirm.js";
+import { POST, makeDeps, readConfig, vaultsFrom } from "../confirm.js";
 
 const VAULT = "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027";
 const TRIAL = "0xd05b13Cb04e1167f7bd97C343888804343bB3e48";
@@ -50,8 +50,33 @@ describe("not configured", () => {
 
   it("the vault comes from the repo's deployments/sepolia.json", () => {
     const dep = JSON.parse(readFileSync(new URL("../../deployments/sepolia.json", import.meta.url), "utf8"));
-    expect(readConfig().vaults).toEqual([dep.seasonVault]);
+    expect(readConfig().vaults).toEqual(vaultsFrom(dep));
+    expect(readConfig().vaults[0]).toBe(dep.seasonVault);
     expect(readConfig().rpcUrls.length).toBeGreaterThan(0);
+  });
+
+  it("before the switch: the V2 vault only; the entry-limit keys change nothing", () => {
+    const before = { seasonVault: VAULT, seasonDeployBlock: 12315876, seasonLastIndex: 0, seasonNextOpensAt: 1797170400 };
+    expect(vaultsFrom(before)).toEqual([VAULT]);
+  });
+
+  it("after the switch (the keys --publish writes): the V3 vault first, and a pending deposit of the V2 vault can still be relayed", async () => {
+    const V3 = "0x8C4baF814f5008138dffD3a0222125b7cD19f1B3";
+    const after = { seasonVault: V3, seasonDeployBlock: 12322202, seasonVaultKind: "call", seasonNumberOffset: 1, seasonEarlier: [{ vault: VAULT, deployBlock: 12315876, numberOffset: 0 }] };
+    const vaults = vaultsFrom(after);
+    expect(vaults).toEqual([V3, VAULT]);
+    expect(makeDeps({ DRIP_PRIVATE_KEY: THROWAWAY }, { vaults }).vaults).toEqual([V3, VAULT]);
+    // the default (no vault in the body) is the V3 vault; the V2 vault when named
+    const { d } = fake({ vaults });
+    expect((await post(BODY, d)).body.ok).toBe(true);
+    expect(d.estimate.mock.calls[0][0]).toBe(V3);
+    expect((await post({ ...BODY, depositId: 8, vault: VAULT.toLowerCase() }, d)).body.ok).toBe(true);
+    expect(d.estimate.mock.calls[1][0]).toBe(VAULT);
+    // any other vault is still refused
+    expect((await post({ ...BODY, depositId: 9, vault: TRIAL }, d)).status).toBe(400);
+    // malformed earlier entries and repeats are left out
+    expect(vaultsFrom({ ...after, seasonEarlier: [{ vault: "nope" }, null, { vault: V3 }, { vault: VAULT }, { vault: VAULT }] })).toEqual([V3, VAULT]);
+    expect(vaultsFrom({ ...after, seasonEarlier: "x" })).toEqual([V3]);
   });
 
   it("vercel.json ships the deployment record with the function", () => {

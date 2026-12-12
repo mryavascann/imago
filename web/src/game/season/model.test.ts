@@ -40,6 +40,13 @@ import {
   shownSeason,
   rankedClock,
   rankedLayout,
+  seasonEntry,
+  nextSeasonClock,
+  closedEntryText,
+  closedLayout,
+  enterableOpen,
+  entryLimitFrom,
+  utcText,
   type CloseInput,
   type StandingRow,
   type TicketView,
@@ -502,5 +509,65 @@ describe("the Ranked screen before the new vault's first season (fake clock) and
   });
   it("the open season's clock is unchanged", () => {
     expect(rankedClock(c.genesis + 100, c, 0, true)).toEqual({ label: "Time left", text: countdownText(c.firstLength - 100) });
+  });
+});
+
+describe("the entry limit: the V2 vault after its Season 0 (seasonLastIndex 0, seasonNextOpensAt the V3 genesis)", () => {
+  // the public V2 vault: Season 0 ends 13 Dec 2026 13:26:24 UTC; its Season 1 opens on chain right then
+  const v2 = { genesis: 1_796_995_584, firstLength: 172_800, length: 86_400 };
+  const end0 = v2.genesis + v2.firstLength; // 1797168384
+  const opens = 1_797_170_400; // the V3 genesis, 13 Dec 2026 14:00 UTC
+  const limited = { numberOffset: 0, lastIndex: 0, nextOpensAt: opens };
+  it("the two keys: whole numbers only; absent or malformed keys mean no limit and an unknown opening", () => {
+    expect(entryLimitFrom({ seasonLastIndex: 0, seasonNextOpensAt: opens })).toEqual({ lastIndex: 0, nextOpensAt: opens });
+    expect(entryLimitFrom({})).toEqual({});
+    expect(entryLimitFrom({ seasonLastIndex: -1, seasonNextOpensAt: 0 })).toEqual({});
+    expect(entryLimitFrom({ seasonLastIndex: "0", seasonNextOpensAt: 1.5 })).toEqual({});
+    const dep = { seasonVault: "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027", seasonFaucet: "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7", seasonToken: "0x4E7B06D78965594eB5EF5414c357ca21E1554491", seasonDeployBlock: 12315876 };
+    expect(seasonConfigFrom({ ...dep, seasonLastIndex: 0, seasonNextOpensAt: opens }, null, null)).toMatchObject({ vault: dep.seasonVault, lastIndex: 0, nextOpensAt: opens });
+    // without the keys the config is exactly as before (no limit)
+    const plain = seasonConfigFrom(dep, null, null)!;
+    expect("lastIndex" in plain || "nextOpensAt" in plain).toBe(false);
+    // an earlier vault never carries the limit; a dev trial can be given one
+    expect(earlierConfig({ ...plain, lastIndex: 0, nextOpensAt: opens }, { vault: plain.vault, deployBlock: 1, numberOffset: 0 }).lastIndex).toBeUndefined();
+    const t = { vault: "0x1111111111111111111111111111111111111111", faucet: dep.seasonFaucet, token: dep.seasonToken, deployBlock: 9 };
+    expect(trialConfig(t, { lastIndex: 3, nextOpensAt: opens })).toMatchObject({ lastIndex: 3, nextOpensAt: opens });
+  });
+  it("before the limit: unchanged (Season 0 open, and before genesis nothing changes either)", () => {
+    expect(seasonEntry(seasonAt(end0 - 1, v2), limited)).toEqual({ kind: "open" });
+    expect(seasonEntry(seasonAt(v2.genesis - 10, v2), limited)).toEqual({ kind: "open" });
+    // no limit at all: open in any season
+    expect(seasonEntry(seasonAt(end0 + 10 * 86_400, v2), { numberOffset: 0 })).toEqual({ kind: "open" });
+  });
+  it("after the limit: closed for entry, the next season numbered last shown + 1, its opening time kept", () => {
+    const at = seasonAt(end0, v2);
+    expect(at).toEqual({ open: true, season: 1 });
+    expect(seasonEntry(at, limited)).toEqual({ kind: "closed", last: 0, lastShown: 0, nextShown: 1, opensAt: opens });
+    // without the opening time: unknown
+    expect(seasonEntry(at, { numberOffset: 0, lastIndex: 0 })).toEqual({ kind: "closed", last: 0, lastShown: 0, nextShown: 1, opensAt: null });
+    // shown numbers go through shownSeason (a vault numbered from 1: its index 2 is Season 3, the next Season 4)
+    expect(seasonEntry({ open: true, season: 3 }, { numberOffset: 1, lastIndex: 2 })).toMatchObject({ last: 2, lastShown: shownSeason(2, 1), nextShown: 4 });
+  });
+  it("the headline after the limit: a countdown while the opening is ahead, 'soon' once it passed or when unknown", () => {
+    const e = seasonEntry(seasonAt(end0 + 5, v2), limited);
+    if (e.kind !== "closed") throw new Error("closed expected");
+    const now = end0 + 5; // 13:26:29 UTC
+    expect(nextSeasonClock(now, e.opensAt)).toEqual({ label: "Opens in", text: "33 min 31 s" });
+    expect(closedEntryText(e, now)).toBe("Season 0 has ended. Season 1 opens on 13 Dec 2026, 14:00 UTC.");
+    expect(nextSeasonClock(opens, e.opensAt)).toEqual({ label: "Opens", text: "soon" });
+    expect(closedEntryText(e, opens + 1)).toBe("Season 0 has ended. Season 1 opens soon.");
+    expect(nextSeasonClock(now, null)).toEqual({ label: "Opens", text: "soon" });
+    expect(closedEntryText({ ...e, opensAt: null }, now)).toBe("Season 0 has ended. Season 1 opens soon.");
+    expect(utcText(1_797_168_384)).toBe("13 Dec 2026, 13:26 UTC");
+  });
+  it("the screen after the limit: no ticket button; Season 0's live standings and prizes until it is closed, then its final table", () => {
+    expect(closedLayout({ last: 0, lastFinal: null, earlier: 0 })).toEqual({ ticketButton: false, liveStandings: true, prizes: true, lastBeside: false, earlierBeside: false });
+    expect(closedLayout({ last: 0, lastFinal: 0, earlier: 0 })).toEqual({ ticketButton: false, liveStandings: false, prizes: false, lastBeside: true, earlierBeside: false });
+  });
+  it("Nest and Setup lines: no open-season ticket line for a season that cannot be entered", () => {
+    expect(enterableOpen({ season: 0 }, limited)).toEqual({ season: 0 });
+    expect(enterableOpen({ season: 1 }, limited)).toBeNull();
+    expect(enterableOpen({ season: 7 }, {})).toEqual({ season: 7 });
+    expect(enterableOpen(null, limited)).toBeNull();
   });
 });

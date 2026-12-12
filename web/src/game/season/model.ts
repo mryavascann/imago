@@ -35,6 +35,13 @@ export type SeasonConfig = {
   numberOffset: number;
   /** Earlier vaults, newest first (empty unless the live vault was switched). */
   earlier: readonly EarlierVault[];
+  /**
+   * The last season index of this vault players may enter (absent: no limit). A later season of the vault opens on
+   * chain all the same, but the site sells no ticket for it: the next season players can enter is elsewhere.
+   */
+  lastIndex?: number;
+  /** When that next season opens (unix seconds; absent: unknown). Only read when `lastIndex` is set. */
+  nextOpensAt?: number;
 };
 
 /** The season number players see for a vault's own season index (contract calls keep the raw index). */
@@ -56,7 +63,22 @@ export type SeasonFields = {
   seasonVaultKind?: unknown;
   seasonNumberOffset?: unknown;
   seasonEarlier?: unknown;
+  seasonLastIndex?: unknown;
+  seasonNextOpensAt?: unknown;
 };
+
+/**
+ * The entry limit keys, `seasonLastIndex` (a whole number >= 0) and `seasonNextOpensAt` (unix seconds > 0); a
+ * malformed or absent key is left out (no limit, unknown opening).
+ */
+export function entryLimitFrom(dep: { seasonLastIndex?: unknown; seasonNextOpensAt?: unknown }): { lastIndex?: number; nextOpensAt?: number } {
+  const last = dep.seasonLastIndex;
+  const opens = dep.seasonNextOpensAt;
+  return {
+    ...(typeof last === "number" && Number.isInteger(last) && last >= 0 ? { lastIndex: last } : {}),
+    ...(typeof opens === "number" && Number.isInteger(opens) && opens > 0 ? { nextOpensAt: opens } : {}),
+  };
+}
 
 /** The well-formed entries of an earlier-vaults list (malformed entries are left out; anything else: none). */
 export function earlierVaultsFrom(list: unknown): EarlierVault[] {
@@ -79,16 +101,25 @@ export function seasonConfigFrom(dep: SeasonFields | null | undefined, override:
   if (typeof seasonDeployBlock !== "number" || !(seasonDeployBlock > 0)) return null;
   const kind: VaultKind = dep.seasonVaultKind === "call" ? "call" : "operator";
   const earlier = earlierVaultsFrom(dep.seasonEarlier).filter((e) => e.vault.toLowerCase() !== seasonVault.toLowerCase());
-  return { vault: seasonVault, faucet: seasonFaucet, token: seasonToken, deployBlock: seasonDeployBlock, trial: false, kind, numberOffset: offsetFrom(dep.seasonNumberOffset), earlier };
+  return { vault: seasonVault, faucet: seasonFaucet, token: seasonToken, deployBlock: seasonDeployBlock, trial: false, kind, numberOffset: offsetFrom(dep.seasonNumberOffset), earlier, ...entryLimitFrom(dep) };
 }
 
 /** The dev-only trial instance (trial.ts), or null while its vault or deploy block is not filled in. */
 export function trialConfig(
   t: { vault: string; faucet: string; token: string; deployBlock: number },
-  more: { kind?: VaultKind; numberOffset?: number; earlier?: readonly { vault: string; deployBlock: number; numberOffset?: number }[] } = {},
+  more: { kind?: VaultKind; numberOffset?: number; earlier?: readonly { vault: string; deployBlock: number; numberOffset?: number }[]; lastIndex?: number; nextOpensAt?: number } = {},
 ): Omit<SeasonConfig, "trial"> | null {
   if (!isAddress(t.vault) || !isAddress(t.faucet) || !isAddress(t.token) || !(t.deployBlock > 0)) return null;
-  return { vault: t.vault, faucet: t.faucet, token: t.token, deployBlock: t.deployBlock, kind: more.kind ?? "operator", numberOffset: offsetFrom(more.numberOffset), earlier: earlierVaultsFrom(more.earlier ?? []) };
+  return {
+    vault: t.vault,
+    faucet: t.faucet,
+    token: t.token,
+    deployBlock: t.deployBlock,
+    kind: more.kind ?? "operator",
+    numberOffset: offsetFrom(more.numberOffset),
+    earlier: earlierVaultsFrom(more.earlier ?? []),
+    ...entryLimitFrom({ seasonLastIndex: more.lastIndex, seasonNextOpensAt: more.nextOpensAt }),
+  };
 }
 
 /** The read-only config of an earlier vault (same faucet and token, its own number offset; never a ticket target). */
@@ -508,6 +539,57 @@ export function rankedLayout(s: { open: boolean; tickets: number; lastFinal: num
     earlierBeside: empty && s.earlier > 0,
     earlierBelow: !empty && s.earlier > 0,
   };
+}
+
+// ---- the entry limit (after the vault's last season players may enter) -----------------------------------------------
+
+/**
+ * Whether players may enter the vault's season open now. "open": as always (also before genesis, when nothing is
+ * open yet). "closed": the season open on chain is past the config's `lastIndex`: the site sells no ticket for it and
+ * shows no open season of this vault; `last` is the last season players could enter (index and shown number),
+ * `nextShown` the number of the next season players can enter (elsewhere), `opensAt` when it opens (null: unknown).
+ */
+export type SeasonEntry = { kind: "open" } | { kind: "closed"; last: number; lastShown: number; nextShown: number; opensAt: number | null };
+
+export function seasonEntry(at: { open: boolean; season: number }, cfg: Pick<SeasonConfig, "numberOffset" | "lastIndex" | "nextOpensAt">): SeasonEntry {
+  if (cfg.lastIndex === undefined || !at.open || at.season <= cfg.lastIndex) return { kind: "open" };
+  const lastShown = shownSeason(cfg.lastIndex, cfg.numberOffset);
+  return { kind: "closed", last: cfg.lastIndex, lastShown, nextShown: lastShown + 1, opensAt: cfg.nextOpensAt ?? null };
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A unix time as "13 Dec 2026, 14:00 UTC". */
+export function utcText(t: number): string {
+  const d = new Date(t * 1000);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())} UTC`;
+}
+
+/** The header's clock while entry is closed: the countdown to the next season's opening, or "soon". */
+export function nextSeasonClock(now: number, opensAt: number | null): { label: string; text: string } {
+  if (opensAt !== null && opensAt > now) return { label: "Opens in", text: countdownText(opensAt - now).replace(/ left$/, "") };
+  return { label: "Opens", text: "soon" };
+}
+
+/** The headline's line while entry is closed. */
+export function closedEntryText(e: Extract<SeasonEntry, { kind: "closed" }>, now: number): string {
+  const when = e.opensAt !== null && e.opensAt > now ? `opens on ${utcText(e.opensAt)}` : "opens soon";
+  return `Season ${e.lastShown} has ended. Season ${e.nextShown} ${when}.`;
+}
+
+/**
+ * The Ranked screen while entry is closed: no ticket button; the last season players could enter keeps its live
+ * standings and projected prizes until it is closed (`lastFinal` reaches it), then its final table; finished seasons
+ * of this and earlier vaults sit in the main column (there is no open season to put them under).
+ */
+export function closedLayout(s: { last: number; lastFinal: number | null; earlier: number }) {
+  const liveStandings = s.lastFinal !== s.last;
+  return { ticketButton: false, liveStandings, prizes: liveStandings, lastBeside: s.lastFinal !== null, earlierBeside: s.earlier > 0 };
+}
+
+/** The open season a ticket line may talk about: none while entry is closed (no invitation to a season that cannot be entered). */
+export function enterableOpen<T extends { season: number }>(open: T | null, cfg: Pick<SeasonConfig, "lastIndex">): T | null {
+  return open && (cfg.lastIndex === undefined || open.season <= cfg.lastIndex) ? open : null;
 }
 
 /** The header's clock: time left in the open season, or the time until the first season opens. */

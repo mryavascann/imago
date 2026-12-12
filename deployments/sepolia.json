@@ -10,5 +10,7 @@
   "seasonVault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
   "seasonFaucet": "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7",
   "seasonToken": "0x4E7B06D78965594eB5EF5414c357ca21E1554491",
-  "seasonDeployBlock": 12315876
+  "seasonDeployBlock": 12315876,
+  "seasonLastIndex": 0,
+  "seasonNextOpensAt": 1797170400
 }

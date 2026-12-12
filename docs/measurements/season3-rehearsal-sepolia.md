@@ -91,3 +91,13 @@ listed), the balance is exactly what it was, and the vault kept nothing. PLAYER5
   ticket, 3.22M.
 - Not rehearsed: the real `--publish` into `deployments/sepolia.json` (refused today by design), the site build
   reading it live, and a 24-hour season.
+
+## Publish with the entry-limit keys (12 Dec 2026, after the public deploy)
+
+`deployments/sepolia.json` now carries `"seasonLastIndex": 0, "seasonNextOpensAt": 1797170400` (the site sells no
+V2 ticket after Season 0). `--publish` (and the rehearsal's `--publish-to`, the same function) removes them. Re-run
+against a fresh scratch copy: `node season3-deploy.mjs --instance rehearsal --publish-to <copy>
+--i-know-season-0-is-paid --gate-vault 0x2028fA04…` printed `keys changed: seasonVault, seasonDeployBlock,
+seasonVaultKind, seasonNumberOffset, seasonEarlier; keys removed: seasonLastIndex, seasonNextOpensAt`;
+`git diff --no-index deployments/sepolia.json <copy>`: the five keys written, the two limit keys gone, nothing else
+(`season3-publish-rehearsal-sepolia-2026-12-12T12-13-40-226Z.json`).

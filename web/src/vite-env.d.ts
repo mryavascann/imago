@@ -29,6 +29,8 @@ declare module "virtual:imago-deployment" {
     seasonVaultKind?: string;
     seasonNumberOffset?: number;
     seasonEarlier?: unknown;
+    seasonLastIndex?: number;
+    seasonNextOpensAt?: number;
   } | null;
   export const deploymentError: string | null;
 }

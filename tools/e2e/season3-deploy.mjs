@@ -14,7 +14,8 @@
 //   node season3-deploy.mjs --instance public --publish --i-know-season-0-is-paid
 //       writes into deployments/sepolia.json exactly: seasonVault (the V3), seasonDeployBlock (its block),
 //       seasonVaultKind "call", seasonNumberOffset 1, seasonEarlier [{ vault: <V2>, deployBlock: <V2's block>,
-//       numberOffset: 0 }]; seasonFaucet and seasonToken stay. Refuses unless the flag is given AND a chain read
+//       numberOffset: 0 }]; and REMOVES seasonLastIndex and seasonNextOpensAt (the V2 vault's entry limit, which
+//       kept the site from selling V2 seasons after Season 0); seasonFaucet and seasonToken stay. Refuses unless the flag is given AND a chain read
 //       shows the V2 vault's season 0 finalized with every paid rank paid.
 //
 //   --instance rehearsal: the same code path as public, its own record sepolia-season3-rehearsal.json, and
@@ -57,6 +58,8 @@ const out = { kind: `season3-${publishing ? "publish" : "deploy"}-${INSTANCE}`, 
 const outFile = measurementFile(`season3-${publishing ? "publish" : "deploy"}-${INSTANCE}`);
 const done = (m) => Object.assign(new Error(m), { done: true });
 const str = (p) => ({ ...p, price: p.price.toString(), seedPerSeason: p.seedPerSeason.toString() });
+/** The V2 vault's entry limit keys (web: seasonLastIndex, seasonNextOpensAt): --publish removes them. */
+const REMOVED_KEYS = ["seasonLastIndex", "seasonNextOpensAt"];
 
 /** The five keys, written into `target` (the real file for public, a copy for rehearsal). */
 async function publish(target) {
@@ -90,13 +93,16 @@ async function publish(target) {
     seasonNumberOffset: 1,
     seasonEarlier: [{ vault: V2_PUBLIC, deployBlock: v2c.deployBlock, numberOffset: 0 }],
   });
+  // the V2 vault's entry limit (its last enterable season, and when the next one opens) ends with the switch
+  for (const k of REMOVED_KEYS) delete root[k];
   writeFileSync(target, JSON.stringify(root, null, 2) + "\n", "utf8");
   out.target = target;
   out.changed = Object.keys(root).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(root[k]));
   out.written = Object.fromEntries(out.changed.map((k) => [k, root[k]]));
-  rec.published = [...(rec.published ?? []), { at: out.at, target: INSTANCE === "public" ? "deployments/sepolia.json" : target, gate: out.gate, keys: out.written }];
+  out.removed = REMOVED_KEYS.filter((k) => k in before);
+  rec.published = [...(rec.published ?? []), { at: out.at, target: INSTANCE === "public" ? "deployments/sepolia.json" : target, gate: out.gate, keys: out.written, removed: out.removed }];
   saveRecord(rec);
-  console.log(`  published ${rec.vault.address} (block ${rec.vault.block}) into ${target}; keys changed: ${out.changed.join(", ") || "none"}`);
+  console.log(`  published ${rec.vault.address} (block ${rec.vault.block}) into ${target}; keys changed: ${out.changed.join(", ") || "none"}; keys removed: ${out.removed.join(", ") || "none"}`);
 }
 
 try {

@@ -32,8 +32,11 @@
 .warm-panel .muted { margin: 0.2rem 0; }
 
 @media (orientation: portrait) and (max-width: 900px) {
-  /* out of the flow, so the stage stands exactly where the playback's stage will stand (no jump at the start) */
-  .warm-panel { left: 0.5rem; right: 0.5rem; top: auto; bottom: 0.5rem; width: auto; max-height: 34%; padding: 0 0.5rem 0.1rem; }
+  /* out of the flow, so the stage stands exactly where the playback's stage will stand (no jump at the start); it sits
+     in the stage holder, fully under the square stage: the room there is half of what the centred square leaves
+     ((100cqh - 52px margin - the square) / 2; 50% is half the square), less a small gap above and below */
+  .warm-panel { left: 0.5rem; right: 0.5rem; top: calc(100% + 0.3rem); bottom: auto; width: auto; max-height: calc((100cqh - 52px) / 2 - 50% - 0.6rem); padding: 0 0.5rem 0.1rem; }
+  .warmup .stage-holder > .warm-panel.panel { margin: 0; }
   .warm-panel h2 { display: none; }
   .warm-panel .steps-strip { max-width: 280px; margin: 0.2rem auto 1.4rem; }
   .warm-panel .statusbar-head { display: none; }

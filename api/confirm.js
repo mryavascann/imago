@@ -2,8 +2,8 @@
 // `confirm(depositId, cleartexts, proof)` from the site's gas key (the same one /api/drip sends from), so a
 // browser-wallet player does not sign that last ticket transaction. Anyone may call `confirm` and the vault checks
 // the KMS proof; the function dry-runs it first and sends nothing that would revert. The key comes only from the
-// DRIP_PRIVATE_KEY environment variable; the vault address from the repo's own deployments/sepolia.json
-// (`seasonVault`), never from the request. Without either it answers "not configured" (never a 500).
+// DRIP_PRIVATE_KEY environment variable; the vault addresses from the repo's own deployments/sepolia.json
+// (`seasonVault`, then the earlier vaults of `seasonEarlier`), never from the request (a request may only pick one of them). Without either it answers "not configured" (never a 500).
 import { readFileSync } from "node:fs";
 import { Contract, Interface, JsonRpcProvider, Wallet } from "ethers";
 import { ABI, MAX_BODY, handlePost } from "./_lib/confirm.js";
@@ -20,11 +20,23 @@ function readJson(rel) {
   }
 }
 
-/** The function's own config: the RPCs (api/config.json) and the vault (deployments/sepolia.json). */
+/**
+ * The vaults this function confirms for, from deployments/sepolia.json: `seasonVault` first (the default), then the
+ * earlier vaults of `seasonEarlier` (after a switch a pending deposit of the earlier vault can still be relayed).
+ * Malformed earlier entries and repeats are left out.
+ */
+export function vaultsFrom(dep) {
+  const earlier = Array.isArray(dep?.seasonEarlier) ? dep.seasonEarlier.map((e) => e?.vault).filter((v) => typeof v === "string" && ADDRESS_RE.test(v)) : [];
+  const out = [dep?.seasonVault];
+  for (const v of earlier) if (!out.some((x) => typeof x === "string" && x.toLowerCase() === v.toLowerCase())) out.push(v);
+  return out;
+}
+
+/** The function's own config: the RPCs (api/config.json) and the vaults (deployments/sepolia.json). */
 export function readConfig() {
   const api = readJson("./config.json");
   const dep = readJson("../deployments/sepolia.json");
-  return { rpcUrls: api.rpcUrls, vaults: [dep.seasonVault] };
+  return { rpcUrls: api.rpcUrls, vaults: vaultsFrom(dep) };
 }
 
 const NETWORK_RE = /timeout|failed to fetch|network|ECONN|ENOTFOUND|502|503|504|429|rate limit|missing response|server response/i;

@@ -34,6 +34,7 @@ import {
   PAY_PAGE,
   finalizeOrder,
   ownLookBack,
+  enterableOpen,
   seasonAt,
   seasonWindow,
   shownSeason,
@@ -321,8 +322,9 @@ export async function readOwnSeasons(cfg: SeasonConfig, wallet: Hex): Promise<{ 
     ticket: t,
     creatures: (await readStanding(cfg, season, wallet)).creatures,
   });
-  const openTicket = await readTicketOf(cfg, at.season, wallet);
-  const open = openTicket.state !== 0 ? await withCreatures(at.season, openTicket) : null;
+  // past the config's entry limit the open season is not one players can enter: no line talks about it
+  const openTicket = enterableOpen({ season: at.season }, cfg) ? await readTicketOf(cfg, at.season, wallet) : null;
+  const open = openTicket && openTicket.state !== 0 ? await withCreatures(at.season, openTicket) : null;
   // ended seasons not closed yet, within the look-back (seasons are skipped when empty, so nextToFinalize may lag far)
   const seasons = ownLookBack(at.season, await readNextToFinalize(cfg), LOOK_BACK_SEASONS).filter((s) => !settledOwn.has(`${cfg.vault}:${wallet}:${s}`.toLowerCase()));
   const tickets = await mapLimited(seasons, 4, async (s) => ({ s, t: await readTicketOf(cfg, s, wallet) }));

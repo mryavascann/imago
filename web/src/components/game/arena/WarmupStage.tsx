@@ -98,8 +98,10 @@ export function WarmupStage({
           warm={{ me: b.me.move, rival: b.rival.move }}
           plaque="Warm-up"
         />
+        {/* inside the holder: wide screens place it over the sky (the holder is the whole card there), a portrait
+            phone right under the square stage (warmup.css) */}
+        {children}
       </div>
-      {children}
     </div>
   );
 }
