@@ -78,7 +78,8 @@ describe("the site's stats file (public/history/sepolia-stats.json)", () => {
     expect(stats!.generatedAt).toBe(copy.generatedAt);
   });
 
-  it("holds the Hall's own count for the copy's events: careers verified 6/6", () => {
+  // it decodes and recomputes every finished career of the copy: seconds of work, more on a busy machine
+  it("holds the Hall's own count for the copy's events: careers verified 6/6", { timeout: 60_000 }, () => {
     const careers = careersFromEvents(game.logs.map((l) => parseWatchLog(iface, l)).filter((e) => !!e));
     const hall = rankHall(careers).length;
     expect(stats!.careersVerifiable).toBe(hall);

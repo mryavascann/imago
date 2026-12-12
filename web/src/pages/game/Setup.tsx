@@ -22,6 +22,7 @@ import { SignsStrip } from "../../components/game/SignsStrip";
 import { useSeasonBattle } from "../../components/game/SeasonBattle";
 import { Term } from "../../components/game/Term";
 import { useManifest } from "../../components/Sprite";
+import type { CreatureRef, Look } from "../../art/manifest";
 import { StatusBar } from "../../components/StatusBar";
 import { ArenaHint } from "../../components/game/ArenaHint";
 import { arenaHint } from "../../game/model/arenaElement";
@@ -297,23 +298,34 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   return (
     <section className={`page setup setup-game ${playing ? "playing" : "ended"}`}>
       <div className="sg-side">
-        {rival && !rivalGone ? (
+        {playing && rival ? (
           <Highlight on={ring("arena")}>
-            <RivalPreview rival={rival} arena={c.arena} />
+            <FaceOff me={{ id: c.id, ...art }} mine={!wallet || isOwner} rival={rival} arena={c.arena} />
           </Highlight>
         ) : (
           <div className="sg-me-art panel slim">
             <CreatureStill refx={art.ref} look={art.look} size={96} />
           </div>
         )}
-        <div className="sg-me panel slim">
-          <CreatureStill refx={art.ref} look={art.look} size={52} />
+        <div className={`sg-me panel slim ${playing ? "line" : ""}`}>
+          {/* before a battle the creature and its name stand on the stage above: this is its line only */}
+          {!playing && <CreatureStill refx={art.ref} look={art.look} size={52} />}
           <div className="sg-me-text">
             <strong>
-              {name} <small>#{c.id}</small>
+              {playing ? (
+                head
+              ) : (
+                <>
+                  {name} <small>#{c.id}</small>
+                </>
+              )}
             </strong>
             <span className="sg-me-line">
-              <span className="sg-me-part">{head}</span> ·{" "}
+              {!playing && (
+                <>
+                  <span className="sg-me-part">{head}</span> ·{" "}
+                </>
+              )}
               <span className="sg-me-part">
                 {view.wins} won, {view.losses} lost
               </span>
@@ -570,25 +582,50 @@ function Plain({ c, text, link }: { c: Creature; text: string; link?: boolean })
   );
 }
 
-/** The rival seen from the front in its arena, on a small stage, with what is sealed about it. */
-function RivalPreview({ rival, arena }: { rival: Creature; arena: number }) {
+/**
+ * Who meets whom: the player's creature (its look as its owner may see it now) in front on the left, the rival farther
+ * back on the right, face to face in the arena, as in the battle itself. Tag, side and colour tell two equal-looking
+ * hunchlings apart; what is sealed about the rival hangs on the rival's side.
+ */
+function FaceOff({ me, mine, rival, arena }: { me: { id: number; ref: CreatureRef; look: Look }; mine: boolean; rival: Creature; arena: number }) {
   const art = artOf(rival);
+  const myName = useArtName(me.ref);
   const name = useArtName(art.ref);
   const { manifest } = useManifest();
   const arenaName = manifest?.arenas[String(arena)]?.displayName ?? "…";
   const training = rival.seed && (rival.seedKind === SEED_KIND.tutorial1 || rival.seedKind === SEED_KIND.tutorial2);
   const evolved = rival.evoClass !== "none";
+  const [myTag, rivalTag] = mine ? ["You", "Your rival"] : ["Challenger", "Rival"];
   return (
     <div className="rival-preview">
-      <MiniStage arena={arena} rival={{ ref: art.ref, look: art.look }} className="rival-stage" label={`Your rival ${name} #${rival.id} in the ${arenaName} arena${manifest ? `. ${arenaHint(arena, arenaName).full}.` : ""}`}>
-        <span className="ms-name ms-name-rival">
-          {name} <small>#{rival.id}</small>
+      <MiniStage
+        arena={arena}
+        me={{ ref: me.ref, look: me.look }}
+        rival={{ ref: art.ref, look: art.look }}
+        className="rival-stage versus"
+        label={`${myTag}: ${myName} #${me.id}, versus ${rivalTag.toLowerCase()}: ${name} #${rival.id}, in the ${arenaName} arena${manifest ? `. ${arenaHint(arena, arenaName).full}.` : ""}`}
+      >
+        <span className="vs-side vs-side-me">
+          <span className="vs-who vs-who-me">{myTag}</span>
+          <span className="ms-name">
+            {myName} <small>#{me.id}</small>
+          </span>
+        </span>
+        <span className="vs-side vs-side-rival">
+          <span className="vs-who vs-who-rival">{rivalTag}</span>
+          <span className="ms-name">
+            {name} <small>#{rival.id}</small>
+          </span>
+          {training && <DrawnPart name={["badge-training", "tag-training-rival"]} alt="Training rival" className="ms-training-badge" />}
+        </span>
+        <span className="vs-word">
+          <b>V</b>
+          <i>S</i>
         </span>
         <span className="ms-arena-block">
           <span className="ms-arena-name">{arenaName} arena</span>
           {manifest && <ArenaHint arena={arena} arenaName={arenaName} className="ms-arena-hint" />}
         </span>
-        {training && <DrawnPart name={["badge-training", "tag-training-rival"]} alt="Training rival" className="ms-training-badge" />}
         <span className="ms-sealed">
           {!evolved && <Encrypted what="Nature" />}
           <Encrypted what="Setup" />
