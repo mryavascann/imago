@@ -33,6 +33,8 @@
 .warm-panel .waiting { font-size: 0.8rem; line-height: 1.3; margin: 0.2rem 0 0; align-items: flex-start; }
 .warm-panel .waiting .pulse { margin-top: 0.3em; flex: none; }
 .warm-panel .muted { margin: 0.2rem 0; }
+.warm-panel .row { margin: 0.4rem 0 0; }
+.warm-panel.needs-you { max-height: 74%; }
 
 @media (orientation: portrait) and (max-width: 900px) {
   /* out of the flow, so the stage stands exactly where the playback's stage will stand (no jump at the start); it sits
@@ -43,6 +45,10 @@
   .warm-panel h2 { display: none; }
   .warm-panel .statusbar-head { display: none; }
   .warm-panel .waiting { font-size: 0.74rem; line-height: 1.25; }
+  /* the player has to read or press something: no strip, and the panel grows up over the stage from the same foot */
+  .warm-panel.needs-you { top: auto; bottom: calc(50% - 50cqh + 26px + 0.3rem); max-height: calc(50cqh - 26px - 0.6rem); padding-bottom: 0.6rem; }
+  .warm-panel.needs-you .statusbar { display: none; }
+  .warm-panel.needs-you .waiting { font-size: 0.86rem; }
 }
 @media (max-height: 520px) {
   .warm-panel { font-size: 0.76rem; padding: 0.25rem 0.6rem 0.3rem; }

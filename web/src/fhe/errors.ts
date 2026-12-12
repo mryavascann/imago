@@ -10,6 +10,8 @@ export type FheErrorKind =
   | "timeout"
   /** Needs a connected wallet. */
   | "no-wallet"
+  /** The wallet could not do what it was asked (sign, be on Sepolia): only the player can change that. Never retried. */
+  | "wallet"
   /** Relayer / RPC / network trouble: worth retrying. */
   | "transient"
   | "unknown";
@@ -64,14 +66,26 @@ function texts(err: unknown): { codes: string[]; text: string } {
 const NOT_ENTITLED_RE = /not.?entitled|not allowed for public decryption|not authorized|not allowed to (user )?decrypt/i;
 const REJECTED_RE = /user rejected|user denied|rejected the request|ACTION_REJECTED|denied transaction signature/i;
 
+/** The wallet says another request of this page is still open in it (EIP-1474 -32002). */
+export function walletBusy(err: unknown): boolean {
+  let e = err as { code?: unknown; rpcCode?: unknown; error?: { code?: unknown }; message?: string; cause?: unknown } | undefined;
+  for (let i = 0; e && i < 6; i++) {
+    if ([e.code, e.rpcCode, e.error?.code].some((c) => Number(c) === -32002) || /-32002\b/.test(e.message ?? "")) return true;
+    e = e.cause as typeof e;
+  }
+  return false;
+}
+
 /** Maps any thrown value to an {@link FheErrorKind}. */
 export function classifyError(err: unknown): FheErrorKind {
   if (err instanceof FheError) return err.kind;
   const { codes, text } = texts(err);
   if (codes.some((c) => c === "SIGNING_REJECTED" || c === "ACTION_REJECTED" || c === "4001") || REJECTED_RE.test(text))
     return "rejected";
+  // the SDK uses one code for every failure around a signature: only one that names the wallet's request is the wallet's
+  if (codes.includes("SIGNING_FAILED") && /eth_signTypedData|signTypedData/.test(text)) return "wallet";
   if (codes.includes("NOT_ENTITLED") || NOT_ENTITLED_RE.test(text)) return "not-entitled";
-  if (codes.some((c) => c === "SIGNER_NOT_CONFIGURED" || c === "WALLET_NOT_CONNECTED") || /SignerNotConfigured|WalletNotConnected/.test(text))
+  if (codes.some((c) => c === "SIGNER_NOT_CONFIGURED" || c === "WALLET_NOT_CONNECTED" || c === "WALLET_ACCOUNT_NOT_READY") || /SignerNotConfigured|WalletNotConnected/.test(text))
     return "no-wallet";
   if (
     codes.some((c) => c === "RELAYER_REQUEST_FAILED" || c === "RPC_RATE_LIMITED" || c === "NETWORK_ERROR" || c === "TIMEOUT") ||

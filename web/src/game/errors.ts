@@ -86,6 +86,8 @@ export function explainError(err: unknown): Explained {
   const text = describeError(err);
   const kind = classifyError(err);
   if (kind === "rejected") return { message: "You rejected the request in the wallet. Nothing was sent.", actions: ["retry"] };
+  if (kind === "wallet" && /not on Sepolia/.test(text)) return { ...GAME_MESSAGES.WrongNetwork!, code: "WrongNetwork" };
+  if (kind === "wallet") return { message: "Your wallet could not sign this request. Answer anything still open in it, then try again.", actions: ["retry"] };
   if (/insufficient funds|exceeds balance|gas required exceeds/i.test(text))
     return { message: "Not enough Sepolia ETH to pay for the transaction.", actions: ["get-eth", "retry"] };
   if (/chain ?id|wrong network|does not match the target chain/i.test(text)) return { message: "Your wallet is on the wrong network.", actions: ["switch-network"] };

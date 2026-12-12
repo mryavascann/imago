@@ -1,7 +1,8 @@
 // FHE operations used by every screen. All errors come out typed (see errors.ts).
 import type { Eip1193Provider } from "ethers";
-import { describeError } from "../lib/time";
-import { toFheError } from "./errors";
+import { SEPOLIA_CHAIN_ID } from "../config";
+import { describeError, withTimeout } from "../lib/time";
+import { FheError, toFheError } from "./errors";
 import { getReadOnlySdk, getWalletSdk, withEncryptSdk } from "./sdk";
 import { withDecryptRetry, type RetryOptions, type RetryResult } from "./retry";
 
@@ -45,10 +46,13 @@ export type PublicDecryption = {
   decryptionProof: Hex;
 };
 
+/** Aborting `signal` ends the request (and its polling) when its answer is no longer needed. */
+type RequestOptions = { signal?: AbortSignal };
+
 /** Public decryption with proof (single attempt; wrap in withDecryptRetry right after a receipt). */
-export async function decryptPublic(handles: Hex[]): Promise<PublicDecryption> {
+export async function decryptPublic(handles: Hex[], opts: RequestOptions = {}): Promise<PublicDecryption> {
   const sdk = await getReadOnlySdk();
-  const res = await sdk.decryption.decryptPublicValues(handles);
+  const res = await sdk.decryption.decryptPublicValues(handles, opts);
   return {
     clearValues: res.clearValues as Record<string, ClearValue>,
     abiEncodedClearValues: res.abiEncodedClearValues as Hex,
@@ -57,25 +61,51 @@ export async function decryptPublic(handles: Hex[]): Promise<PublicDecryption> {
 }
 
 /** Public decryption for display (no proof; values already seen are served from the SDK cache). */
-export async function decryptPublicClear(handles: Hex[]): Promise<Record<string, ClearValue>> {
+export async function decryptPublicClear(handles: Hex[], opts: RequestOptions = {}): Promise<Record<string, ClearValue>> {
   const sdk = await getReadOnlySdk();
-  return (await sdk.decryption.decryptPublicValues(handles, { proof: false })) as Record<string, ClearValue>;
+  return (await sdk.decryption.decryptPublicValues(handles, { ...opts, proof: false })) as Record<string, ClearValue>;
+}
+
+/** A wallet answers "which account, which network" without a window; one that takes this long is not answering at all. */
+const WALLET_ANSWER_MS = 10_000;
+
+/**
+ * The wallet's SDK with the account and network the wallet reports NOW. The SDK follows wallet events on its own, but
+ * a lock, an account switch or a `disconnect` event (Phantom sends one when it loses its node) leaves it without an
+ * account until the page is reloaded; asking the wallet costs nothing and opens no window.
+ */
+async function walletSdk(ethereum: Eip1193Provider, account?: Hex) {
+  const sdk = await getWalletSdk(ethereum);
+  let now: { address: string; chainId: number } | undefined;
+  try {
+    now = await withTimeout(Promise.resolve(sdk.signer?.refreshWalletAccount?.()), WALLET_ANSWER_MS, "Wallet");
+  } catch (err) {
+    throw new FheError("wallet", "Your wallet does not answer this page. Open it, or reload the page.", { cause: err });
+  }
+  if (!now) throw new FheError("no-wallet", "Your wallet is locked or no longer connected to this page. Open it and unlock it.");
+  if (account && now.address.toLowerCase() !== account.toLowerCase())
+    throw new FheError("no-wallet", "Your wallet is on another account now. Switch back to the account that owns this creature.");
+  if (now.chainId !== SEPOLIA_CHAIN_ID) throw new FheError("wallet", "Your wallet is not on Sepolia.");
+  return sdk;
 }
 
 /**
  * User decryption of values the connected account is allowed to read. The first call per account asks the wallet for
  * one gasless permit signature (EIP-712); the permit is kept in IndexedDB and reused afterwards.
  */
-export async function decryptPrivate(ethereum: Eip1193Provider, items: { handle: Hex; contractAddress: Hex }[]) {
-  const sdk = await getWalletSdk(ethereum);
-  const res = await sdk.decryption.decryptValues(items.map((i) => ({ encryptedValue: i.handle, contractAddress: i.contractAddress })));
+export async function decryptPrivate(ethereum: Eip1193Provider, items: { handle: Hex; contractAddress: Hex }[], opts: RequestOptions & { account?: Hex } = {}) {
+  const sdk = await walletSdk(ethereum, opts.account);
+  const res = await sdk.decryption.decryptValues(
+    items.map((i) => ({ encryptedValue: i.handle, contractAddress: i.contractAddress })),
+    { signal: opts.signal },
+  );
   return res as Record<string, ClearValue>;
 }
 
 /** Asks for the decryption permit up front (one signature), e.g. while a transaction confirms. */
-export async function grantPermit(ethereum: Eip1193Provider, contracts: Hex[]): Promise<void> {
+export async function grantPermit(ethereum: Eip1193Provider, contracts: Hex[], account?: Hex): Promise<void> {
   try {
-    const sdk = await getWalletSdk(ethereum);
+    const sdk = await walletSdk(ethereum, account);
     if (await sdk.permits.hasPermit(contracts)) return;
     await sdk.permits.grantPermit(contracts);
   } catch (err) {
@@ -83,14 +113,9 @@ export async function grantPermit(ethereum: Eip1193Provider, contracts: Hex[]): 
   }
 }
 
-export async function hasPermit(ethereum: Eip1193Provider, contracts: Hex[]): Promise<boolean> {
-  try {
-    const sdk = await getWalletSdk(ethereum);
-    return await sdk.permits.hasPermit(contracts);
-  } catch (err) {
-    console.warn("[fhe] hasPermit failed:", describeError(err));
-    return false;
-  }
+/** Does this browser hold a valid permit for the wallet's account? No window. Throws when that cannot be told. */
+export async function checkPermit(ethereum: Eip1193Provider, contracts: Hex[], account?: Hex): Promise<boolean> {
+  return (await walletSdk(ethereum, account)).permits.hasPermit(contracts);
 }
 
 /**
@@ -99,7 +124,7 @@ export async function hasPermit(ethereum: Eip1193Provider, contracts: Hex[]): Pr
  */
 export async function clearPermits(ethereum: Eip1193Provider): Promise<void> {
   try {
-    const sdk = await getWalletSdk(ethereum);
+    const sdk = await walletSdk(ethereum);
     await sdk.permits.clear();
   } catch (err) {
     console.warn("[fhe] clearing the permit failed:", describeError(err));
@@ -112,5 +137,6 @@ export function pickClear(record: Record<string, ClearValue>, handle: string): C
   return key === undefined ? undefined : record[key];
 }
 
+export { onSignatureAsked } from "./walletWatch";
 export { withDecryptRetry };
 export type { RetryOptions, RetryResult };

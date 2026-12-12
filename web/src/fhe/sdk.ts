@@ -13,6 +13,7 @@ import { readRpc } from "../chain/rpc";
 import { describeError, now } from "../lib/time";
 import { createStore } from "../lib/store";
 import { fheParams, loadFheParams } from "./params";
+import { watchWallet } from "./walletWatch";
 
 type Modules = {
   core: typeof import("@zama-fhe/sdk");
@@ -155,7 +156,7 @@ export function getWalletSdk(ethereum: Eip1193Provider): Promise<ZamaSDK> {
       const { provider } = await readRpc();
       const config = m.adapter.createConfig({
         chains: [chain],
-        ethereum: ethereum as never,
+        ethereum: watchWallet(ethereum) as never,
         provider,
         storage: m.core.indexedDBStorage,
         relayers: { [chain.id]: m.web.web() },

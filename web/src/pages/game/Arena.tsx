@@ -22,18 +22,21 @@ import { battleFlow, failBattle, markBattle, recordFor, resumeBattle } from "../
 import { setupCache } from "../../game/cache";
 import { findBattleTx, isZeroHandle, readBattle, readBattleHandles, readCreature, readWhen } from "../../game/chain";
 import { getOwnView, getSettlement, publicNumbers } from "../../game/decrypt";
-import { useAsync, useTx } from "../../game/hooks";
+import { useAsync, useElapsed, useTx } from "../../game/hooks";
+import { askPermitAgain, permitStore, resetPermit } from "../../game/permit";
 import { artOf, classAtBattle, FLED_TEXT, heartsView, isFirstGame, projectCareer, stageHearts } from "../../game/model/career";
 import { lessonFor } from "../../game/model/tutorial";
 import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
 import { outcomeOf } from "../../game/model/outcome";
-import { unlockLine } from "../../game/model/unlockWords";
+import { SIGN_LINE, signProblem, unlockView } from "../../game/model/unlockWords";
 import { warmScene, type WarmScene } from "../../game/model/warmup";
 import { buildScript, ownerView, type DecryptedView, type Role, type Step } from "../../game/model/script";
 import type { Settlement } from "../../game/model/settlement";
 import { LIFESPAN, SEED_KIND, type Battle, type Creature } from "../../game/types";
 import { PATH_OF_AFFINITY } from "@imago/rules";
 import { useStore } from "../../lib/store";
+import { classifyError } from "../../fhe/errors";
+import { describeError } from "../../lib/time";
 import { invalidateMine } from "../../game/useMine";
 import { markBattleWatched, markNotesHint, useNotesHint } from "../../game/localState";
 import { LABEL, NOTES_HINT, sealedSetupView, type SealedSetupView } from "../../game/model/battleReport";
@@ -63,7 +66,11 @@ function PendingArena() {
   const { wallet } = useWalletReady();
   // a record of another account (started in this browser before a wallet switch) is not followed here
   const r = recordFor(flow.record, wallet?.account);
-  const words = walletWords(useIsGuest());
+  const guest = useIsGuest();
+  const words = walletWords(guest);
+  // the signature that opens the battle's signs is asked while the transaction confirms (battleFlow.ts)
+  const permit = useStore(permitStore);
+  const signing = !guest && permit.phase === "asking" ? <Waiting text={SIGN_LINE} since={permit.askedAt} /> : null;
   useEffect(() => {
     if (r) void resumeBattle();
   }, [r?.id, r?.action.phase, flow.busy]);
@@ -75,10 +82,11 @@ function PendingArena() {
     return (
       <BattleScene arena={r.scene.arena} title="Battle on its way" bare>
         <WarmupStage scene={r.scene} clockKey={r.id}>
-          <div className="warm-panel panel">
+          <div className={`warm-panel panel ${signing && r.action.phase === "sent" ? "needs-you" : ""}`}>
             <h2>Creature #{r.creatureId} is entering the arena</h2>
             <StatusBar title="Battle" status={r.action} />
             {r.action.phase === "sent" && <Waiting text="Waiting for Sepolia to include your battle transaction (about 12 s)…" since={r.action.enteredAt} />}
+            {r.action.phase === "sent" && signing}
             {r.action.phase === "encrypting" && <Waiting text="Encrypting your setup in this browser (this can take 10–20 s on a phone)…" since={r.action.enteredAt} />}
             {r.action.phase === "awaiting-signature" && <Waiting text={words.arenaAwaiting} since={r.action.enteredAt} />}
           </div>
@@ -101,6 +109,7 @@ function PendingArena() {
             <h2>Creature #{r.creatureId} is entering the arena</h2>
             <StatusBar title="Battle" status={r.action} />
             {r.action.phase === "sent" && <Waiting text="Waiting for Sepolia to include your battle transaction (about 12 s)…" since={r.action.enteredAt} />}
+            {r.action.phase === "sent" && signing}
             {r.action.phase === "encrypting" && <Waiting text="Encrypting your setup in this browser (this can take 10–20 s on a phone)…" since={r.action.enteredAt} />}
             {r.action.phase === "awaiting-signature" && <Waiting text={words.arenaAwaiting} since={r.action.enteredAt} />}
             {r.action.phase === "failed" && (
@@ -175,7 +184,7 @@ function ArenaLoaded({
   txHash,
   reload,
 }: Loaded & { record: ActionStatus | null; warm: { scene: WarmScene; key: string } | null; txHash?: string; reload: () => void }) {
-  const { wallet } = useWalletReady();
+  const { wallet, ws } = useWalletReady();
   const account = wallet?.account.toLowerCase();
   const guest = useIsGuest();
   const [introSeen, setIntroSeen] = useState(false);
@@ -187,19 +196,19 @@ function ArenaLoaded({
   // ---- public result (winner, validity, evolution bits): from chain once settled, else the public decryption
   const [settlement, setSettlement] = useState<Settlement | null>(null);
   const [pubErr, setPubErr] = useState<unknown>(null);
-  const [pubAttempt, setPubAttempt] = useState(0);
   const [pubTry, setPubTry] = useState(0);
   useEffect(() => {
     if (b.settled) return;
     let live = true;
+    const stop = new AbortController();
     setPubErr(null);
-    setPubAttempt(0);
-    getSettlement(b.id, { onAttempt: (a) => live && setPubAttempt(a.attempt) }).then(
+    getSettlement(b.id, { signal: stop.signal }).then(
       (s) => live && setSettlement(s),
       (e) => live && setPubErr(e),
     );
     return () => {
       live = false;
+      stop.abort();
     };
   }, [b.id, b.settled, pubTry]);
 
@@ -208,24 +217,42 @@ function ArenaLoaded({
   const handles = useAsync(() => readBattleHandles(b.id), [b.id]);
   const [view, setView] = useState<DecryptedView | null>(null);
   const [privErr, setPrivErr] = useState<unknown>(null);
-  const [privAttempt, setPrivAttempt] = useState(0);
   const [privTry, setPrivTry] = useState(0);
   useEffect(() => {
     if (role === "spectator" || !wallet || !handles.data) return;
     let live = true;
+    const stop = new AbortController();
     setPrivErr(null);
-    setPrivAttempt(0);
-    getOwnView(wallet, handles.data, role, {
-      onAttempt: (a) => live && setPrivAttempt(a.attempt),
-    }).then(
+    getOwnView(wallet, handles.data, role, { signal: stop.signal }).then(
       (v) => live && setView(v),
       (e) => live && setPrivErr(e),
     );
     return () => {
       live = false;
+      stop.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b.id, role, wallet?.account, privTry, handles.data]);
+
+  // ---- the two waits: the wallet's signature (if this browser has no permit yet), then the network
+  const permit = useStore(permitStore);
+  const [openedAt] = useState(() => Date.now());
+  const [triedAt, setTriedAt] = useState(openedAt);
+  const pubWaiting = !b.settled && !settlement && !pubErr;
+  const privWaiting = role !== "spectator" && !!handles.data && !view && !privErr;
+  // the signs are asked of the network only once the signature is there: its time is not network time
+  const signedAt = pubWaiting ? 0 : (permit.doneAt ?? 0);
+  const waitingSince = Math.max(triedAt, signedAt);
+  const busy = pubWaiting || privWaiting;
+  const waited = useElapsed(busy ? waitingSince : undefined);
+  const waitedAll = useElapsed(busy ? Math.max(openedAt, signedAt) : undefined);
+  const signSeconds = useElapsed(permit.phase === "asking" ? permit.askedAt : undefined);
+  const sinceAsked = useElapsed(permit.phase === "asking" ? permit.lastAskedAt : undefined);
+  const tryNow = () => {
+    setTriedAt(Date.now());
+    if (pubWaiting || pubErr) setPubTry((t) => t + 1);
+    if (privWaiting || privErr) setPrivTry((t) => t + 1);
+  };
 
   const won: boolean | null = b.settled ? b.challengerWins : settlement ? settlement.values.won : null;
   const valid = settlement ? settlement.values.valid : !(c.popped && c.lastBattle === b.id);
@@ -237,7 +264,8 @@ function ArenaLoaded({
   const status: ActionStatus = useMemo(() => {
     const base = record ?? { ...synthetic, txHash };
     if (isTerminal(base.phase)) return base;
-    let s = base.phase === "confirmed" ? advance(base, "decrypting") : base;
+    // rebuilt from chain state: the step runs since this page opened (a later re-render must not restart its counter)
+    let s = base.phase === "confirmed" ? advance(base, "decrypting", {}, record ? undefined : synthetic.enteredAt) : base;
     if (!decrypting && s.phase === "decrypting") s = advance(s, "done");
     // a status rebuilt from chain state has no meaningful timings
     return record ? s : { ...s, durations: {} };
@@ -323,7 +351,18 @@ function ArenaLoaded({
     warm?.scene ?? warmScene({ c, d, battleNo: b.battleNo, evolved: b.evolved, defenderEvolved: b.defenderEvolved, role, arena: b.arena, training: !!training });
   const warmKey = warm?.key ?? `battle-${b.id}`;
   const showIntro = ready && b.evolved && !!evo && !introSeen;
-  const canSkip = role === "challenger" && !!privErr && won !== null;
+  const walletName = ws.selected?.info.name ?? "Your wallet";
+  const unlock = unlockView({
+    pub: { waiting: won === null && !pubErr },
+    priv: { waiting: privWaiting },
+    sign: { asking: permit.phase === "asking", seconds: signSeconds, sinceLast: sinceAsked },
+    wallet: guest ? null : walletName,
+    waited,
+    waitedAll,
+    privFailed: !!privErr,
+    resultKnown: won !== null,
+  });
+  const canSkip = role === "challenger" && unlock.skip;
   const afterOverlay = (
     <div className="after-overlay scene-enter">
       <div className="after-card panel">
@@ -347,37 +386,51 @@ function ArenaLoaded({
     </div>
   );
 
-  if (!ready && skipped && canSkip)
+  // stays when the signs open meanwhile: "The battle again" then plays it
+  if (skipped && role === "challenger" && won !== null)
     return (
       <BattleScene arena={b.arena} title={title}>
         {afterOverlay}
       </BattleScene>
     );
 
-  // one plain line for both decryptions (the public result, the owner's own signs), never the retries' inner workings
-  const unlocking = unlockLine({
-    pub: { waiting: won === null && !pubErr, attempt: pubAttempt },
-    priv: { waiting: role !== "spectator" && !!handles.data && !view && !privErr, attempt: privAttempt },
-    wallet: !guest,
-  });
+  const signError = privErr && !guest && permit.phase === "failed" ? signProblem(classifyError(privErr), describeError(privErr), walletName) : null;
+  // something for the player to read or press now: the panel makes room for it (warmup.css)
+  const needsYou = unlock.line === SIGN_LINE || unlock.tryNow || canSkip || !!privErr || !!pubErr;
   const waitingWords = (
     <>
       <h2>{role === "challenger" ? "Your battle is being fought" : role === "defender" ? "Your creature defended" : `Creature #${c.id} challenges #${d.id}`}</h2>
       <StatusBar title="Battle" status={status} first={record ? "encrypting" : "sent"} />
-      {unlocking && <Waiting text={unlocking} />}
-      {pubErr ? <ErrorBox error={pubErr} onRetry={() => setPubTry((t) => t + 1)} /> : null}
+      {unlock.line && <Waiting text={unlock.line} since={unlock.line === SIGN_LINE ? permit.askedAt : waitingSince} />}
+      {unlock.more && <p className="muted small">{unlock.more}</p>}
+      {pubErr ? <ErrorBox error={pubErr} onRetry={tryNow} /> : null}
       {role !== "spectator" && !handles.data && !handles.error && <Waiting text="Reading this battle from Sepolia…" />}
       {handles.error && !handles.data ? <ErrorBox error={handles.error} onRetry={handles.reload} /> : null}
-      {privErr ? <ErrorBox error={privErr} onRetry={() => setPrivTry((t) => t + 1)} /> : null}
-      {canSkip && (
-        <button
-          onClick={() => {
-            markBattleWatched(b.id);
-            setSkipped(true);
+      {privErr ? (
+        <ErrorBox
+          error={signError ?? privErr}
+          retryLabel={signError ? "Ask my wallet again" : undefined}
+          onRetry={() => {
+            if (permit.phase === "failed") resetPermit();
+            tryNow();
           }}
-        >
-          Skip to the result
-        </button>
+        />
+      ) : null}
+      {(unlock.askAgain || unlock.tryNow || canSkip) && (
+        <div className="row">
+          {unlock.askAgain && wallet && <button onClick={() => askPermitAgain(wallet)}>Ask my wallet again</button>}
+          {unlock.tryNow && <button onClick={tryNow}>Try again now</button>}
+          {canSkip && (
+            <button
+              onClick={() => {
+                markBattleWatched(b.id);
+                setSkipped(true);
+              }}
+            >
+              Skip to the result
+            </button>
+          )}
+        </div>
       )}
       {role === "spectator" && (
         <>
@@ -400,7 +453,7 @@ function ArenaLoaded({
     return (
       <BattleScene arena={b.arena} title={title} bare>
         <WarmupStage scene={scene} clockKey={warmKey} ending={ready} onEnded={() => setHanded(true)}>
-          {!ready && <div className="warm-panel panel">{waitingWords}</div>}
+          {!ready && <div className={`warm-panel panel ${needsYou ? "needs-you" : ""}`}>{waitingWords}</div>}
         </WarmupStage>
       </BattleScene>
     );

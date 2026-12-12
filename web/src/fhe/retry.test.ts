@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { classifyError, DecryptTimeoutError, NotEntitledError, UserRejectedError } from "./errors";
 import { nextDelayMs, withDecryptRetry } from "./retry";
 
@@ -29,6 +29,13 @@ describe("classifyError", () => {
     expect(classifyError(sdkError("SIGNING_REJECTED", "no"))).toBe("rejected");
     expect(classifyError(Object.assign(new Error("user rejected"), { code: 4001 }))).toBe("rejected");
     expect(classifyError(sdkError("ACTION_REJECTED", "user rejected action"))).toBe("rejected");
+  });
+  it("recognises a wallet that failed to sign (never asked again on its own)", () => {
+    const refused = sdkError("SIGNING_FAILED", 'grantPermit: could not coalesce error (error={ "code": -32603 }, payload={ "method": "eth_signTypedData_v4" })');
+    expect(classifyError(refused)).toBe("wallet");
+    // the same SDK code for a node that failed while the request was being built: the wallet was not involved
+    expect(classifyError(sdkError("SIGNING_FAILED", "grantPermit: HTTP request failed. 429"))).toBe("transient");
+    expect(classifyError(sdkError("WALLET_NOT_CONNECTED", "Cannot decryptValues without a connected wallet account."))).toBe("no-wallet");
   });
   it("finds codes in the cause chain", () => {
     const err = new Error("wrapper", { cause: sdkError("NOT_ENTITLED", "inner") });
@@ -98,5 +105,19 @@ describe("withDecryptRetry", () => {
     );
     await expect(p).rejects.toBeInstanceOf(UserRejectedError);
     expect(calls).toBe(1);
+  });
+
+  it("does not retry what only the wallet can fix: a failed signature, no account", async () => {
+    for (const [code, message, kind] of [
+      ["SIGNING_FAILED", "could not coalesce error (eth_signTypedData_v4)", "wallet"],
+      ["WALLET_NOT_CONNECTED", "Cannot decryptValues without a connected wallet account.", "no-wallet"],
+    ] as const) {
+      const ft = fakeTime();
+      const fn = vi.fn(async () => {
+        throw sdkError(code, message);
+      });
+      await expect(withDecryptRetry(fn, { clock: ft.clock, sleep: ft.sleep })).rejects.toMatchObject({ kind });
+      expect(fn).toHaveBeenCalledTimes(1);
+    }
   });
 });

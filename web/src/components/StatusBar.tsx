@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react";
 import { uiPart, uiUrl, useUi } from "../art/ui";
 import { txUrl } from "../config";
+import { useElapsed } from "../game/hooks";
 import { stepSockets, stripLayout } from "../game/model/steps";
-import { PHASE_LABEL, visiblePhases, type ActionPhase, type ActionStatus } from "../tx/status";
+import { isTerminal, PHASE_LABEL, runningTime, visiblePhases, type ActionPhase, type ActionStatus } from "../tx/status";
 import { useIsGuest } from "../wallet/guest";
 import { walletWords } from "../wallet/guestFlow";
 
@@ -37,6 +38,9 @@ export function StatusBar({ title, status, first = "encrypting", withDecrypt = t
   const stripUrl = uiUrl(ui, "steps-strip");
   const centres = (strip?.sockets as [number, number][] | undefined) ?? null;
   const done = status?.phase === "done";
+  // the active step counts its seconds where its final time will stand, so a wait never looks frozen
+  const running = runningTime(useElapsed(status && !isTerminal(status.phase) ? status.enteredAt : undefined));
+  const timeOf = (x: { phase: ActionPhase; state: string }) => (x.state === "active" ? running : fmt(status?.durations[x.phase]));
   return (
     <section className="statusbar" aria-label={title}>
       <div className="statusbar-head">
@@ -51,13 +55,13 @@ export function StatusBar({ title, status, first = "encrypting", withDecrypt = t
         )}
       </div>
       {strip && stripUrl && centres && sockets.length > 0 ? (
-        <StepsStrip url={stripUrl} width={strip.width} height={strip.height} centres={centres} sockets={sockets} durations={status?.durations ?? {}} />
+        <StepsStrip url={stripUrl} width={strip.width} height={strip.height} centres={centres} sockets={sockets} timeOf={timeOf} />
       ) : (
         <ol className="steps">
           {sockets.map((x) => (
             <li key={x.phase} className={`step ${x.state}`}>
               <span>{x.phase === "awaiting-signature" ? words.phaseSign : PHASE_LABEL[x.phase]}</span>
-              <small>{fmt(status?.durations[x.phase])}</small>
+              <small>{timeOf(x)}</small>
             </li>
           ))}
         </ol>
@@ -74,14 +78,14 @@ function StepsStrip({
   height,
   centres,
   sockets,
-  durations,
+  timeOf,
 }: {
   url: string;
   width: number;
   height: number;
   centres: [number, number][];
   sockets: ReturnType<typeof stepSockets>;
-  durations: Partial<Record<ActionPhase, number>>;
+  timeOf: (x: { phase: ActionPhase; state: string }) => string;
 }) {
   const ui = useUi();
   // fewer sockets than the drawing has: its first ones, then its end socket (stripLayout), never a bar cut in the air
@@ -119,7 +123,7 @@ function StepsStrip({
             {dot && <img className="step-dot" src={dot} alt="" draggable={false} />}
             <span className="strip-label">
               {x.label}
-              {fmt(durations[x.phase]) && <small> {fmt(durations[x.phase])}</small>}
+              {timeOf(x) && <small> {timeOf(x)}</small>}
             </span>
             <span className="visually-hidden">{x.state === "failed" ? " (failed)" : x.state === "done" ? " (done)" : x.state === "active" ? " (now)" : ""}</span>
           </li>

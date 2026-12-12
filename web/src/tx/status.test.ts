@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advance, fail, pendingSlot, startAction, visiblePhases, type KV } from "./status";
+import { advance, fail, pendingSlot, runningTime, startAction, visiblePhases, type KV } from "./status";
 
 function memoryKV(): KV & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -70,5 +70,11 @@ describe("pendingSlot", () => {
     const slot = pendingSlot<{ a: number }>("full", 1, { getItem: () => null, setItem: boom, removeItem: boom });
     expect(() => slot.save({ a: 1 })).not.toThrow();
     expect(() => slot.clear()).not.toThrow();
+  });
+});
+
+describe("runningTime: the active step's counter", () => {
+  it("counts from the first second, in minutes once the seconds stop saying anything", () => {
+    expect([0, 1, 12, 99, 100, 185].map(runningTime)).toEqual(["", "1 s", "12 s", "99 s", "1 min", "3 min"]);
   });
 });

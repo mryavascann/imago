@@ -1,15 +1,17 @@
 // Decryption flows of the game: public settlement with proof, the owner's private battle view (packed handles from
 // the `BattleHandles` event), public reveal values (after retirement / revealDice), the publication proof, and the
 // "Decrypt my nature" attempt that must fail.
-import { PUBLIC_DECRYPT } from "../config";
+import { DECRYPT_REPEAT_MS, PUBLIC_DECRYPT } from "../config";
 import { decryptPrivate, decryptPublic, decryptPublicClear, pickClear, type PublicDecryption } from "../fhe/api";
 import { classifyError } from "../fhe/errors";
+import { firstAnswer } from "../fhe/firstAnswer";
 import { withDecryptRetry, type RetryAttempt } from "../fhe/retry";
-import { describeError, sleep, withTimeout } from "../lib/time";
+import { describeError, sleep } from "../lib/time";
 import type { ConnectedWallet } from "../wallet/wallet";
 import { settlementCache, viewCache } from "./cache";
 import { readCreatureHandles, readSettlementHandles } from "./chain";
 import { GAME } from "./deployment";
+import { ensurePermit } from "./permit";
 import { chunkList } from "./model/published";
 import { buildSettlement, clearToBigInt, clearToNumber, type Settlement } from "./model/settlement";
 import type { DecryptedView, Role } from "./model/script";
@@ -19,16 +21,20 @@ export type DecryptProgress = (a: RetryAttempt) => void;
 
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x.toLowerCase() === b[i]!.toLowerCase());
 
-/** One public decryption request (≤ 50 handles), with its own timeout. */
-const timedPublic = (handles: Hex[]) => withTimeout(decryptPublic(handles), PUBLIC_DECRYPT.requestTimeoutMs, "Public decryption request");
-const timedPublicClear = (handles: Hex[]) => withTimeout(decryptPublicClear(handles), PUBLIC_DECRYPT.requestTimeoutMs, "Public decryption request");
+/** One decryption (≤ 50 handles) with its own timeout; a request that hangs gets another one beside it (firstAnswer.ts). */
+const asked = (label: string, signal?: AbortSignal) => ({ everyMs: DECRYPT_REPEAT_MS, timeoutMs: PUBLIC_DECRYPT.requestTimeoutMs, label, signal });
+const timedPublic = (handles: Hex[], signal?: AbortSignal) => firstAnswer((s) => decryptPublic(handles, { signal: s }), asked("Public decryption request", signal));
+const timedPublicClear = (handles: Hex[]) => firstAnswer((s) => decryptPublicClear(handles, { signal: s }), asked("Public decryption request"));
 /**
- * One private decryption request, with its own timeout. Longer than the retry window: the first request may wait for
- * the wallet's permit signature, and a first request that times out is not repeated (no second wallet prompt).
+ * The private decryption, once the signature step is over (permit.ts). `stored` false: this browser could not keep the
+ * permit, so each request signs again: then one request only, with the time a signature needs, never repeated by itself.
  */
-const PRIVATE_REQUEST_TIMEOUT_MS = 120_000;
-const timedPrivate = (w: ConnectedWallet, handles: Hex[]) =>
-  withTimeout(decryptPrivate(w.ethereum, handles.map((x) => ({ handle: x, contractAddress: GAME }))), PRIVATE_REQUEST_TIMEOUT_MS, "Private decryption request");
+const SIGNING_REQUEST_TIMEOUT_MS = 120_000;
+const timedPrivate = (w: ConnectedWallet, handles: Hex[], stored: boolean, signal?: AbortSignal) =>
+  firstAnswer((s) => decryptPrivate(w.ethereum, handles.map((x) => ({ handle: x, contractAddress: GAME })), { signal: s, account: w.account }), {
+    ...asked("Private decryption request", signal),
+    ...(stored ? {} : { everyMs: SIGNING_REQUEST_TIMEOUT_MS + 1, timeoutMs: SIGNING_REQUEST_TIMEOUT_MS }),
+  });
 
 /**
  * Public decryption (with KMS proof) of a battle's settlement handles. Retries through the relayer's propagation
@@ -48,7 +54,7 @@ export async function getSettlement(battleId: number, opts: { blockTag?: number;
   }
   const cached = settlementCache.get(battleId);
   if (cached && sameList(cached.handles, handles)) return cached;
-  const res = await withDecryptRetry(() => timedPublic(handles), { onAttemptFailed: opts.onAttempt, signal: opts.signal });
+  const res = await withDecryptRetry(() => timedPublic(handles, opts.signal), { onAttemptFailed: opts.onAttempt, signal: opts.signal });
   const s = buildSettlement(battleId, handles, res.value);
   settlementCache.set(s);
   return s;
@@ -59,7 +65,7 @@ export function viewHandles(h: BattleHandles, role: Role): [Hex, Hex] {
   return [h.shared, role === "challenger" ? h.ownChallenger : h.ownDefender];
 }
 
-/** The connected owner's private view of a battle (asks for the decrypt permit if this browser has none). */
+/** The connected owner's private view of a battle: first the signature step (if this browser has no permit), then the decryption. */
 export async function getOwnView(
   w: ConnectedWallet,
   h: BattleHandles,
@@ -69,7 +75,9 @@ export async function getOwnView(
   const cached = viewCache.get(h.battleId, role);
   if (cached) return cached;
   const handles = viewHandles(h, role);
-  const res = await withDecryptRetry(() => timedPrivate(w, handles), { onAttemptFailed: opts.onAttempt, signal: opts.signal });
+  const stored = await ensurePermit(w);
+  opts.signal?.throwIfAborted();
+  const res = await withDecryptRetry(() => timedPrivate(w, handles, stored, opts.signal), { onAttemptFailed: opts.onAttempt, signal: opts.signal });
   const [shared, own] = handles.map((x) => {
     const v = pickClear(res.value, x);
     if (v === undefined) throw new Error(`The relayer returned no value for ${x.slice(0, 10)}…`);
@@ -109,7 +117,7 @@ export async function publicNumbers(handles: Hex[], onAttempt?: DecryptProgress)
  */
 export async function publicProof(handles: Hex[], opts: { onAttempt?: DecryptProgress; signal?: AbortSignal } = {}): Promise<PublicDecryption> {
   if (handles.length > PUBLIC_DECRYPT.maxHandles) throw new Error(`A proof request holds at most ${PUBLIC_DECRYPT.maxHandles} handles (got ${handles.length}).`);
-  const res = await withDecryptRetry(() => timedPublic(handles), { onAttemptFailed: opts.onAttempt, signal: opts.signal });
+  const res = await withDecryptRetry(() => timedPublic(handles, opts.signal), { onAttemptFailed: opts.onAttempt, signal: opts.signal });
   return res.value;
 }
 

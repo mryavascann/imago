@@ -78,6 +78,13 @@ export const PUBLIC_DECRYPT = {
   requestTimeoutMs: 45_000,
 } as const;
 
+/**
+ * A decryption request that has not answered after this long gets another one beside it (see fhe/firstAnswer.ts).
+ * A healthy fresh battle needs 11-16 s after its receipt (12 Dec 2026: 9 battles, up to 15.6 s), so this only fires
+ * when something is wrong.
+ */
+export const DECRYPT_REPEAT_MS = 18_000;
+
 /** Decryption retry policy (see fhe/retry.ts). */
 export const DECRYPT_RETRY = {
   /** Give up after this long, measured from the first attempt. */

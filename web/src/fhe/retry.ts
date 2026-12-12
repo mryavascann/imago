@@ -3,10 +3,11 @@
 // Facts (Sepolia, measured): for 1-4 s after a receipt (worst seen ~45 s) the relayer answers with errors the SDK
 // marks as NON-retryable (NOT_ENTITLED, "not allowed for public decryption", "Dapp contract ... not authorized")
 // because the ACL change has not reached the gateway yet. We retry those anyway, polling at a steady short interval
-// (no exponential gaps), and give up after ~90 s with a clear message. A wallet rejection is never retried.
+// (no exponential gaps), and give up after ~90 s with a clear message. A wallet rejection, a wallet that could not sign
+// and a missing account are never retried: asking again changes nothing, and it would ask the wallet every second.
 import { DECRYPT_RETRY } from "../config";
 import { describeError } from "../lib/time";
-import { classifyError, DecryptTimeoutError, NotEntitledError, UserRejectedError, type FheErrorKind } from "./errors";
+import { classifyError, DecryptTimeoutError, NotEntitledError, toFheError, UserRejectedError, type FheErrorKind } from "./errors";
 
 export type RetryAttempt = { attempt: number; atMs: number; kind: FheErrorKind; message: string };
 
@@ -38,7 +39,7 @@ const defaultSleep = (ms: number, signal?: AbortSignal) =>
 
 /**
  * Calls `fn` until it succeeds, the user rejects a prompt, or `timeoutMs` passes.
- * Throws {@link UserRejectedError}, {@link NotEntitledError} (still not entitled at the deadline: a distinct outcome)
+ * Throws {@link UserRejectedError}, the wallet's own failure (kinds "wallet", "no-wallet"), {@link NotEntitledError} (still not entitled at the deadline: a distinct outcome)
  * or {@link DecryptTimeoutError}.
  */
 export async function withDecryptRetry<T>(fn: () => Promise<T>, options: RetryOptions = {}): Promise<RetryResult<T>> {
@@ -63,6 +64,7 @@ export async function withDecryptRetry<T>(fn: () => Promise<T>, options: RetryOp
       const elapsed = clock() - t0;
       options.onAttemptFailed?.({ attempt, atMs: elapsed, kind, message: describeError(err) });
       if (kind === "rejected") throw new UserRejectedError("Signature rejected in the wallet.", { cause: err });
+      if (kind === "wallet" || kind === "no-wallet") throw toFheError(err);
       const delay = nextDelayMs(elapsed, o);
       if (elapsed + delay > o.timeoutMs) {
         const secs = Math.round(elapsed / 1000);

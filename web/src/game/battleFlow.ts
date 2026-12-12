@@ -19,6 +19,7 @@ import { GAME } from "./deployment";
 import { explainError, type Explained } from "./errors";
 import { sealSetup } from "./model/setup";
 import type { WarmScene } from "./model/warmup";
+import { askPermitEarly } from "./permit";
 import { createPresealer, presealKey } from "./preseal";
 import type { Settlement } from "./model/settlement";
 import { confirm, ensureSepolia, prepareGameTx, receiptEvents, sendPrepared } from "./tx";
@@ -157,6 +158,9 @@ export async function startBattle(
     const hash = await sendPrepared(w, prepared);
     patch((r) => ({ ...r, action: advance(r.action, "sent", { txHash: hash }) }));
     playSound("tx-sent");
+    // the signature that opens the battle's own signs (only when this browser has none): asked now, right after the
+    // player confirmed the battle in the same wallet, so it is done before the battle is on-chain. A guest signs by itself
+    if (!isGuest()) askPermitEarly(w);
   } catch (err) {
     failWith(err);
     note(false);

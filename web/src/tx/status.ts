@@ -60,6 +60,12 @@ export function fail(s: ActionStatus, error: string, errorKind?: string, at = Da
   return advance(s, "failed", { error, errorKind }, at);
 }
 
+/** The running time of the step that is active now, shown where its final time will stand. Nothing in its first second. */
+export function runningTime(seconds: number): string {
+  if (seconds < 1) return "";
+  return seconds < 100 ? `${seconds} s` : `${Math.floor(seconds / 60)} min`;
+}
+
 /** Phases to show in a status bar for an action that starts at `first` and may skip decryption. */
 export function visiblePhases(first: ActionPhase, withDecrypt: boolean): ActionPhase[] {
   return ACTION_PHASES.filter((p) => p !== "failed" && order(p) >= order(first) && (withDecrypt || p !== "decrypting"));
