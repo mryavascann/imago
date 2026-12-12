@@ -5,7 +5,7 @@
 **Play:** https://playimago.xyz · no wallet needed · **Watch a verified career:** https://playimago.xyz/watch
 Runs on Sepolia, Ethereum's test network: test ETH only, no real money.
 
-![Three frames from the app: an encrypted hunchling, a battle with "Attuned!", a Radiant and a Scarred card sealed "6/6 verified".](docs/three-frames.png)
+![Hatch: element and affinity are encrypted, even its owner can't see them. Battle: the focus matches the hidden affinity, replayed from chain data. Evolve: guessed right, Radiant; misread element, Scarred.](docs/three-frames.png)
 
 Live on Sepolia (block 12315927, 2026-12-11): 49 eggs hatched by 27 wallets · 172 battles settled · 20 careers finished; first games verified 6/6 from chain data alone (creatures 19, 22, 25, 29 among them). A battle takes about 24 s from click to result. Tests: rules 51, contracts 216, web 441. The counts come from the contract's events: `node tools/e2e/usage.mjs`.
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// NOTE: the README image docs/three-frames.png now comes from the drawing set's readme/three-frames-v2.png and is not produced by this script.
 // Builds docs/three-frames.png (the README image) from real screenshots of the running web app.
 //
 //   node three-frames.mjs capture --url http://localhost:5173 --shots "<scratch dir>" [--browser "<msedge.exe or chrome.exe>"]
