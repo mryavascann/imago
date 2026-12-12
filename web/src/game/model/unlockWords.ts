@@ -29,11 +29,11 @@ export const SLOW_AFTER_S = 25;
 export const SKIP_AFTER_S = 40;
 
 const isMetaMask = (wallet: string) => /metamask/i.test(wallet);
-const TESTED = "This game is tested with MetaMask";
+const TESTED = "Tested with MetaMask and Phantom (in Phantom, turn on Testnet Mode).";
 
 /** Under SIGN_LINE once nothing has been answered for a while. */
 export const signSlowLine = (wallet: string) =>
-  `No window? Ask again, or close and reopen ${wallet}.${isMetaMask(wallet) ? "" : ` ${TESTED}; another wallet may not show this request.`}`;
+  `No window? Ask again, or close and reopen ${wallet}.${isMetaMask(wallet) ? "" : ` ${TESTED}`}`;
 
 export type UnlockView = {
   line: string | null;
@@ -92,7 +92,7 @@ export function signProblem(kind: FheErrorKind, message: string, wallet: string)
   if (kind === "wallet" && /does not answer/.test(message)) return { message, actions: ["retry", "reload"] };
   if (kind === "wallet")
     return {
-      message: `${wallet} could not sign the request that lets this browser read your battle signs. Answer anything still open in it and ask again.${isMetaMask(wallet) ? "" : ` ${TESTED}.`}`,
+      message: `${wallet} could not sign the request that lets this browser read your battle signs. Answer anything still open in it and ask again.${isMetaMask(wallet) ? "" : ` ${TESTED}`}`,
       actions: ["retry"],
       code: message,
     };

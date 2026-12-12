@@ -41,8 +41,9 @@ describe("unlockView: waiting for the wallet's signature", () => {
     expect(at(15)).toMatchObject({ askAgain: true, skip: true });
     // just asked again: the way to the result stays
     expect(view({ priv: first(), sign: asking(20, 1), wallet: "Phantom", resultKnown: true })).toMatchObject({ askAgain: false, skip: true });
-    expect(at(15).more).toMatch(/Phantom.*MetaMask/);
-    expect(signSlowLine("MetaMask")).not.toMatch(/another wallet/);
+    expect(at(15).more).toBe("No window? Ask again, or close and reopen Phantom. Tested with MetaMask and Phantom (in Phantom, turn on Testnet Mode).");
+    expect(signSlowLine("Rabby")).toContain("Tested with MetaMask and Phantom (in Phantom, turn on Testnet Mode).");
+    expect(signSlowLine("MetaMask")).not.toMatch(/tested with/i);
   });
   it("time spent on the signature is not network time: no 'slow' line for it", () => {
     expect(view({ priv: first(), sign: asking(60), wallet: "Phantom", waited: 60, waitedAll: 60 }).tryNow).toBe(false);
@@ -57,9 +58,9 @@ describe("signProblem: the signature did not come", () => {
     expect(signProblem("rejected", "x", "Phantom")!.message).toMatch(/You declined the signature/);
     const refused = signProblem("wallet", "SIGNING_FAILED …", "Phantom")!;
     expect(refused.message).toMatch(/^Phantom could not sign/);
-    expect(refused.message).toMatch(/MetaMask/);
+    expect(refused.message).toMatch(/Tested with MetaMask and Phantom \(in Phantom, turn on Testnet Mode\)\.$/);
     expect(refused.actions).toContain("retry");
-    expect(signProblem("wallet", "x", "MetaMask")!.message).not.toMatch(/tested with/);
+    expect(signProblem("wallet", "x", "MetaMask")!.message).not.toMatch(/tested with/i);
     expect(signProblem("wallet", "Your wallet is not on Sepolia.", "Phantom")!.actions).toContain("switch-network");
     expect(signProblem("no-wallet", "Your wallet is locked.", "Phantom")!.message).toBe("Your wallet is locked.");
     expect(signProblem("timeout", "x", "Phantom")).toBeNull();
