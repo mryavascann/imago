@@ -5,7 +5,7 @@ import { advance, fail, startAction, type ActionStatus } from "../tx/status";
 import type { ConnectedWallet } from "../wallet/wallet";
 import { noteOwnReceipt } from "./chain";
 import { explainError, type Explained } from "./errors";
-import { confirm, prepareGameTx, sendPrepared, type TxTarget } from "./tx";
+import { confirm, prepareGameTx, sendOrRelay, type TxTarget } from "./tx";
 import { playSound } from "../sound/engine";
 
 export type Async<T> = { data: T | undefined; error: unknown; loading: boolean; reload: () => void };
@@ -69,7 +69,8 @@ export function useTx(): TxRunner {
     setBusy(true);
     try {
       const prepared = await prepareGameTx(w, fn, args, target);
-      const hash = await sendPrepared(w, prepared);
+      // a browser wallet's standalone settle is sent by the site's gas function (no wallet window); see sendOrRelay
+      const { hash } = await sendOrRelay(w, fn, args, prepared, target);
       s = advance(s, "sent", { txHash: hash });
       setStatus(s);
       playSound("tx-sent");

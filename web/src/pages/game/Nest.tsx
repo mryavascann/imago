@@ -309,6 +309,7 @@ export function Nest() {
           <div className="nest-words">
             <h2 className="scene-title">{words.title}</h2>
             <p className="scene-line">{words.line}</p>
+            {wallet && !hatching && walletWords(isGuest()).why("the hatch") && <p className="scene-line small nest-wallet-why">{walletWords(isGuest()).why("the hatch")}</p>}
           </div>
         )}
         <div className="nest-actions">

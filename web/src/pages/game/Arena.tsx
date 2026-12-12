@@ -506,6 +506,7 @@ function AfterBattle({
   const hearts = heartsView(c, projected);
   const first = isFirstGame(c);
   const lesson = first && isLast ? lessonFor(b.battleNo) : null;
+  const { sentForYou } = walletWords(useIsGuest());
   // the way to the career notes is pointed out after the first two battles only
   const hint = useNotesHint(b.id);
   useEffect(() => {
@@ -558,6 +559,7 @@ function AfterBattle({
           your browser checks all six battles.
         </p>
       )}
+      {isLast && careerOver && c.status === "active" && settlement && sentForYou && <p className="muted small">{sentForYou}</p>}
       <Ways>
         <WayButton onClick={onBack} icon={WAY_ICON.replay}>
           The battle again

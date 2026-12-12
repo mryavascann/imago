@@ -30,6 +30,8 @@ import { pendingNote, publishedNote, summarize } from "../../game/model/verify";
 import { verifyCareer, type BattleRow, type Verification } from "../../game/verifyFlow";
 import { invalidateWatchData } from "../Hall";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature, type EndReason } from "../../game/types";
+import { useIsGuest } from "../../wallet/guest";
+import { walletWords } from "../../wallet/guestFlow";
 
 const END_TEXT: Record<EndReason, string> = {
   none: "",
@@ -695,6 +697,7 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
   const [done, setDone] = useState(0);
   // sent from here: stays "published" while the card reads the chain again (no second "Publish" meanwhile)
   const [sent, setSent] = useState(false);
+  const why = walletWords(useIsGuest()).why("the publication");
   if (v.rows.length === 0) return null;
   if (v.published || sent)
     return (
@@ -724,6 +727,7 @@ function PublishBox({ v, onPublished }: { v: Verification; onPublished: () => vo
       <button disabled={!ready || tx.busy || calls.length === 0} onClick={() => void publishAll()}>
         {tx.busy ? "Publishing…" : "Publish the proof on-chain"}
       </button>
+      {why && <p className="muted small">{why}</p>}
       {!wallet && <span className="muted"> Connect a wallet to send it.</span>}
       {tx.status && <StatusBar title="Publish" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {tx.error && <ErrorBox error={tx.error} onRetry={() => void publishAll()} />}
@@ -746,6 +750,7 @@ function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: stri
   const tx = useTx();
   const sides = r.check.sides;
   const res = r.verdict.result;
+  const unlockWhy = walletWords(useIsGuest()).why(r.unlock?.kind === "revealDice" ? "opening these dice" : "the retirement");
   const dice = r.verdict.status === "pending" ? null : sides.dice;
   return (
     <>
@@ -790,6 +795,7 @@ function VerifyRow({ r, arenaName, onChanged }: { r: BattleRow; arenaName?: stri
               </button>
             )}
             {!wallet && <span className="muted"> Connect a wallet to send it.</span>}
+            {wallet && unlockWhy && <span className="muted small"> {unlockWhy}</span>}
             {tx.status && <StatusBar title="Unlock" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
             {tx.error && <ErrorBox error={tx.error} />}
           </td>

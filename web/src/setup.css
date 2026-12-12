@@ -148,7 +148,7 @@
   .sg-gate .armed-line { flex: 1 1 auto; }
   .sg-gate .armed-line .button, .sg-gate .armed-line button { min-height: 30px; height: 30px; padding: 0 0.6rem; font-size: 0.75rem; position: relative; }
   .sg-gate .armed-line .button::after, .sg-gate .armed-line button::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
-  .sg-armed-sum, .sg-permit-why, .sg-action .seal-summary, .sg-protected { display: none; }
+  .sg-armed-sum, .sg-action .seal-summary, .sg-protected { display: none; }
   .sg-gate .armed-line.none { flex: 0 0 auto; border: 0; background: none; padding: 0; }
   .sg-gate .armed-line.none > span { display: none; }
   .sg-board-head { gap: 0.4rem; }

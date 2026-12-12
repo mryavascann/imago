@@ -14,7 +14,12 @@ describe("unlockLine: one plain line while the battle is being unlocked", () => 
     expect(unlockLine({ pub: first(), priv: first(), wallet: false })).toBe("Unlocking the result and your battle signs…");
   });
   it("tells a wallet player the one thing they may have to do", () => {
-    expect(unlockLine({ pub: first(), priv: first(), wallet: true })).toMatch(/your wallet may ask you to sign once/);
+    const line = unlockLine({ pub: first(), priv: first(), wallet: true })!;
+    expect(line).toBe("Unlocking the result and your battle signs… If your wallet asks for a signature: it costs no gas and lets this browser read only your own battle signs.");
+    // never a count of signatures
+    expect(line).not.toMatch(/once|twice|\d/);
+    // only while the own signs are still sealed
+    expect(unlockLine({ pub: first(), priv: idle, wallet: true })).toBe("Unlocking the result of your battle…");
   });
   it("on a retry: says it is normal, that it keeps trying, and that nothing is needed (never 'relayer' or attempt numbers)", () => {
     for (const x of [

@@ -1,7 +1,7 @@
 // Guest play: the gas endpoint's answers, the start flow (gate -> key -> gas -> funded) and the words a guest reads
 // where a real wallet would be asked to confirm.
 import { describe, expect, it, vi } from "vitest";
-import { GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT, TOP_UP_GAP_MS, askDrip, dripAmount, gateRetryDelay, isLow, readGate, runGuestStart, topUpIfLow, walletWords, type Drip, type Gate } from "./guestFlow";
+import { CHOICE_GUEST, CHOICE_WALLET, GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT, TOP_UP_GAP_MS, askDrip, dripAmount, gateRetryDelay, isLow, readGate, runGuestStart, topUpIfLow, walletWords, type Drip, type Gate } from "./guestFlow";
 
 describe("topping a low guest up (GuestGasV2)", () => {
   const MIN = 300_000_000_000_000n;
@@ -239,9 +239,9 @@ describe("words: a real wallet reads today's text, a guest is never asked to con
     expect(w.battleChecking).toBe("Checking the transaction, then opening your wallet…");
     expect(w.battleConfirm).toBe("Confirm the battle in your wallet…");
     expect(w.arenaAwaiting).toBe("Waiting for you to confirm the battle in your wallet…");
-    expect(w.arenaDecrypt).toBe("Decrypting your battle signs (your wallet may ask for the decrypt permit once)…");
     expect(w.permitBusy).toBe("Sign the decrypt permit in your wallet (gasless)…");
-    expect(w.permitAsk).toBe(true);
+    expect(w.sentForYou).toBe("The game sends this Sepolia testnet transaction for you: no wallet window, unless that fails.");
+    expect(w.why("the battle")).toBe("Your wallet opens to confirm the battle: a Sepolia testnet transaction, paid in test ETH.");
     expect(w.reloadedBeforeSent).toBe("The page was reloaded before the battle was sent. If you still confirm it in the wallet, it will appear on the Nest; otherwise start again.");
     expect(w.inFlightPhase("awaiting-signature")).toBe("awaiting signature");
     expect(w.inFlightPhase("sent")).toBe("sent");
@@ -249,10 +249,17 @@ describe("words: a real wallet reads today's text, a guest is never asked to con
 
   it("guest: no confirm, no wallet window", () => {
     const w = walletWords(true);
-    const all = [w.stepSign, w.phaseSign, w.battleChecking, w.battleConfirm, w.arenaAwaiting, w.arenaDecrypt, w.permitBusy, w.reloadedBeforeSent, w.inFlightPhase("awaiting-signature")];
+    const all = [w.stepSign, w.phaseSign, w.battleChecking, w.battleConfirm, w.arenaAwaiting, w.permitBusy, w.reloadedBeforeSent, w.inFlightPhase("awaiting-signature")];
     for (const s of all) expect(s).not.toMatch(/confirm|your wallet|in the wallet/i);
-    expect(w.permitAsk).toBe(false);
+    expect(w.why("the battle")).toBeNull();
+    expect(w.sentForYou).toBeNull();
     expect(w.battleConfirm).toBe("Sending the battle…");
+  });
+
+  it("the choice says the trade-off in a few plain words, never a count of windows", () => {
+    expect(CHOICE_GUEST).toBe("Guest: no wallet windows; the key stays in this browser.");
+    expect(CHOICE_WALLET).toBe("Your wallet: the creature belongs to your wallet, and your wallet confirms each move.");
+    for (const s of [CHOICE_GUEST, CHOICE_WALLET]) expect(s).not.toMatch(/\d|once|twice/);
   });
 
   it("the guest sentences are plain", () => {

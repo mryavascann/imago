@@ -5,11 +5,12 @@ import { SEPOLIA_CHAIN_ID } from "../config";
 import { suggestedFeeFields } from "../chain/fees";
 import { waitForReceipt, withRead } from "../chain/rpc";
 import { sleep } from "../lib/time";
-import { refreshBalance, type ConnectedWallet } from "../wallet/wallet";
+import { isGuest, refreshBalance, type ConnectedWallet } from "../wallet/wallet";
 import { gameInterface } from "./chain";
 import { GAME } from "./deployment";
 import { contractErrorName, gameErrorName } from "./errors";
 import { GameError } from "./gameError";
+import { relaySettle } from "./relaySettle";
 
 export async function ensureSepolia(w: ConnectedWallet) {
   const id = Number(BigInt((await w.ethereum.request({ method: "eth_chainId" })) as string));
@@ -54,6 +55,27 @@ export async function sendPrepared(w: ConnectedWallet, p: PreparedTx): Promise<s
     method: "eth_sendTransaction",
     params: [{ from: w.account, to: p.to ?? GAME, data: p.data, gas: toBeHex((p.gas * 13n) / 10n), ...fees }],
   })) as string;
+}
+
+/**
+ * Sends a prepared call. A browser wallet's standalone `settle` (anyone may send it; the game checks its KMS proof)
+ * goes to the site's gas function first (relaySettle.ts), so the wallet opens no window for it; when the function
+ * cannot send it, the wallet does, as before. A guest (no wallet window anyway) and every other call use the wallet.
+ */
+export async function sendOrRelay(
+  w: ConnectedWallet,
+  fn: string,
+  args: readonly unknown[],
+  p: PreparedTx,
+  target?: TxTarget,
+  opts: { relay?: (args: readonly unknown[]) => Promise<string | null>; guest?: boolean } = {},
+): Promise<{ hash: string; relayed: boolean }> {
+  const guest = opts.guest ?? isGuest();
+  if (fn === "settle" && !target && !guest) {
+    const hash = await (opts.relay ?? relaySettle)(args).catch(() => null);
+    if (hash) return { hash, relayed: true };
+  }
+  return { hash: await sendPrepared(w, p), relayed: false };
 }
 
 /** How often a sent transaction's receipt is asked for: a block comes every ~12 s, so 1 s finds it ~0.5 s sooner on average than 2 s. */

@@ -199,6 +199,10 @@ export async function topUpIfLow(need: bigint, baseFee: bigint, d: TopUpDeps): P
   }
 }
 
+/** The difference between the two ways to play, said where a new player chooses (no nagging, said once there). */
+export const CHOICE_GUEST = "Guest: no wallet windows; the key stays in this browser.";
+export const CHOICE_WALLET = "Your wallet: the creature belongs to your wallet, and your wallet confirms each move.";
+
 /**
  * The words of the places that ask a real wallet to confirm. A real wallet reads today's text unchanged; a guest's
  * wallet signs at once in the browser, so it reads what is happening instead.
@@ -212,10 +216,14 @@ export function walletWords(guest: boolean) {
     battleChecking: guest ? "Checking the transaction…" : "Checking the transaction, then opening your wallet…",
     battleConfirm: guest ? "Sending the battle…" : "Confirm the battle in your wallet…",
     arenaAwaiting: guest ? "Sending the battle…" : "Waiting for you to confirm the battle in your wallet…",
-    arenaDecrypt: guest ? "Decrypting your battle signs…" : "Decrypting your battle signs (your wallet may ask for the decrypt permit once)…",
     permitBusy: guest ? "Signing the decrypt permit…" : "Sign the decrypt permit in your wallet (gasless)…",
-    /** The Setup line that offers to sign the permit up front (a guest signs it silently with the battle). */
-    permitAsk: !guest,
+    /**
+     * The one line before a wallet window opens: what it is for and that it is a testnet transaction (null for a guest:
+     * no window). `what`: "the battle", "the hatch", …
+     */
+    /** Under a result-writing step (settle) that the site's gas function sends for a wallet (null for a guest). */
+    sentForYou: guest ? null : "The game sends this Sepolia testnet transaction for you: no wallet window, unless that fails.",
+    why: (what: string) => (guest ? null : `Your wallet opens to confirm ${what}: a Sepolia testnet transaction, paid in test ETH.`),
     reloadedBeforeSent: guest
       ? "The page was reloaded before the battle was sent. If it went out, it will appear on the Nest; otherwise start again."
       : "The page was reloaded before the battle was sent. If you still confirm it in the wallet, it will appear on the Nest; otherwise start again.",

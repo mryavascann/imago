@@ -12,6 +12,10 @@
     "api/confirm.js": {
       "includeFiles": "{api/config.json,deployments/sepolia.json}",
       "maxDuration": 30
+    },
+    "api/settle.js": {
+      "includeFiles": "{api/config.json,deployments/sepolia.json}",
+      "maxDuration": 30
     }
   },
   "rewrites": [

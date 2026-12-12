@@ -647,6 +647,13 @@ html.rm ::view-transition-group(*), html.rm ::view-transition-old(*), html.rm ::
 .nest-actions > .guest-choice { min-height: 0; font-size: inherit; padding: 0; }
 .guest-choice .connect-start { display: block; }
 .guest-alt { min-height: 40px; padding: 0.2rem 1.1rem; font-size: 0.95rem; box-shadow: 0 6px 16px rgba(20, 10, 0, 0.4); }
+/* the trade-off in one line under the pair: on its own row, on a parchment chip so it reads over the painted scene */
+.guest-choice { flex-wrap: wrap; }
+.guest-choice-why { flex-basis: 100%; max-width: min(26rem, 92cqw); padding: 0.2rem 0.6rem; border-radius: 8px; background: rgba(250, 238, 210, 0.92); color: #4a2e1e; line-height: 1.3; text-align: center; }
+.village .guest-choice .guest-choice-why { order: 3; text-align: right; }
+.village.portrait .guest-choice .guest-choice-why { font-size: 0.72rem; text-align: center; }
+.guest-choice-why > span, .menu-why > span { display: block; }
+.menu .menu-why { max-width: 260px; margin: 0.1rem 0 0.4rem; line-height: 1.3; }
 .guest-wait { display: block; width: max-content; padding: 0.4rem 0.95rem; max-width: min(420px, 92cqw); }
 .guest-wait .waiting { margin: 0; }
 .guest-closed { margin: 0; padding: 0.45rem 0.95rem; }

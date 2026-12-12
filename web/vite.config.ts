@@ -7,6 +7,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import { devWallet } from "./devWallet.server.ts";
 import { devDrip } from "./devDrip.server.ts";
 import { devConfirm } from "./devConfirm.server.ts";
+import { devSettle } from "./devSettle.server.ts";
 
 const WEB_DIR = fileURLToPath(new URL(".", import.meta.url));
 /** Repo-root `assets/` (art + manifest written by tools/art/prepare-art.mjs). Served at /art/ in dev, copied to dist/art/ on build. */
@@ -125,7 +126,7 @@ export default defineConfig(({ mode }) => {
   const isolation = (env.VITE_ISOLATION ?? "on").toLowerCase() !== "off";
   const headers = isolation ? ISOLATION_HEADERS : {};
   return {
-    plugins: [react(), imagoArt(), imagoDeployment(), devWallet(resolve(WEB_DIR, "..", ".env")), devDrip(resolve(WEB_DIR, "..", ".env")), devConfirm(resolve(WEB_DIR, "..", ".env")), noDevWallet()],
+    plugins: [react(), imagoArt(), imagoDeployment(), devWallet(resolve(WEB_DIR, "..", ".env")), devDrip(resolve(WEB_DIR, "..", ".env")), devConfirm(resolve(WEB_DIR, "..", ".env")), devSettle(resolve(WEB_DIR, "..", ".env")), noDevWallet()],
     server: { port: 5173, strictPort: true, headers },
     preview: { port: 4173, strictPort: true, headers },
     // The SDK spawns its encrypt worker with `new URL("./encrypt.worker.js", import.meta.url)`;

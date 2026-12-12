@@ -1,8 +1,9 @@
 // The first-game choice for a visitor with no wallet connected, while guest play is open: the primary button starts
 // as a guest (a key made in this browser, test gas from the game, no wallet window); "Connect wallet" stays beside it.
-// While the guest's gas is on its way, a drawn line says so.
+// While the guest's gas is on its way, a drawn line says so. One line under the two says the trade-off (no wallet
+// windows and a key in this browser, or the creature in your wallet and a confirmation for each move).
 import { useStore } from "../../lib/store";
-import { GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT } from "../../wallet/guestFlow";
+import { CHOICE_GUEST, CHOICE_WALLET, GUEST_CLOSED_TEXT, GUEST_FUNDING_TEXT } from "../../wallet/guestFlow";
 import { dismissGuestClosed, guestStore, startGuest } from "../../wallet/guest";
 import { ConnectButton } from "./ConnectButton";
 import { Waiting } from "./bits";
@@ -34,6 +35,9 @@ export function GuestChoice({
         {label}
       </button>
       <ConnectButton label="Connect wallet" className="guest-alt" onChoose={onConnect} />
+      <span className="guest-choice-why small muted" data-testid="guest-choice-why">
+        <span>{CHOICE_GUEST}</span> <span>{CHOICE_WALLET}</span>
+      </span>
     </span>
   );
 }

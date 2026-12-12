@@ -2,7 +2,7 @@
   "name": "@imago/api",
   "private": true,
   "version": "0.0.0",
-  "description": "Imago serverless functions on Vercel (/api/drip: test gas for guest players; /api/confirm: the ticket confirm for browser wallets).",
+  "description": "Imago serverless functions on Vercel (/api/drip: test gas for guest players; /api/confirm: the ticket confirm for browser wallets; /api/settle: the standalone settle of a battle for browser wallets).",
   "type": "module",
   "scripts": {
     "test": "vitest run --dir _test"

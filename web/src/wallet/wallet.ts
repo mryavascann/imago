@@ -8,6 +8,7 @@ import { noteAccountFunded, withRead } from "../chain/rpc";
 import { createStore } from "../lib/store";
 import { describeError } from "../lib/time";
 import { createGuestProvider, hasGuestKey } from "./guestWallet";
+import { clearPermits } from "../fhe/api";
 
 export type Hex = `0x${string}`;
 
@@ -181,10 +182,20 @@ function forget() {
   walletStore.set((s) => ({ ...s, selected: undefined, account: undefined, chainId: undefined, balance: undefined }));
 }
 
-/** Forgets the wallet in this app (and asks the wallet to drop the permission where supported). */
+/** How long Disconnect waits for the permit to be wiped before it revokes the wallet's permission anyway. */
+const CLEAR_PERMIT_MS = 10_000;
+
+/**
+ * Forgets the wallet in this app, wipes this browser's decryption permit of a real wallet's account (while the wallet
+ * still answers with it: before the permission goes), and asks the wallet to drop the permission where supported.
+ * A guest keeps its permit with its key.
+ */
 export async function disconnect() {
-  const p = walletStore.get().selected?.provider;
+  const s = walletStore.get();
+  const p = s.selected?.provider;
+  const guest = isGuest(s);
   forget();
+  if (p && !guest) await Promise.race([clearPermits(p), new Promise((r) => setTimeout(r, CLEAR_PERMIT_MS))]);
   try {
     await p?.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] });
   } catch {

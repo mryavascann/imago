@@ -25,12 +25,10 @@ import { StatusBar } from "../../components/StatusBar";
 import { ArenaHint } from "../../components/game/ArenaHint";
 import { arenaHint } from "../../game/model/arenaElement";
 import { FheStatus, useFheView } from "../../components/game/FheStatus";
-import { grantPermit, hasPermit } from "../../fhe/api";
 import { battleFlow, presealBattle, recordFor, startBattle } from "../../game/battleFlow";
 import { settlementCache } from "../../game/cache";
 import { readCreature, readPendingBattle } from "../../game/chain";
 import { getSettlement } from "../../game/decrypt";
-import { GAME } from "../../game/deployment";
 import { explainError } from "../../game/errors";
 import { useAsync, useTx } from "../../game/hooks";
 import {
@@ -61,7 +59,6 @@ import { walletWords } from "../../wallet/guestFlow";
 /** How long a complete setup stays untouched before it is encrypted ahead of the click. */
 const PRESEAL_IDLE_MS = 1_200;
 
-const PERMIT_REASON = "lets your browser decrypt only your own battle signs";
 
 export function Setup() {
   const id = Number(useParams().id);
@@ -187,25 +184,8 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const hide = view.toWatch?.battleId ?? 0;
   const signs = useAsync(() => loadSigns(c, hide), [c.id, c.battlesPlayed, settlement?.battleId, hide]);
 
-  // --- permit
-  const permit = useAsync(async () => (wallet && isOwner ? hasPermit(wallet.ethereum, [GAME]) : false), [wallet?.account, isOwner]);
-  const [permitErr, setPermitErr] = useState<unknown>(null);
-  const [permitBusy, setPermitBusy] = useState(false);
-  const askPermit = async () => {
-    if (!wallet) return false;
-    setPermitErr(null);
-    setPermitBusy(true);
-    try {
-      await grantPermit(wallet.ethereum, [GAME]);
-      permit.reload();
-      return true;
-    } catch (err) {
-      setPermitErr(err);
-      return false;
-    } finally {
-      setPermitBusy(false);
-    }
-  };
+  // the decrypt permit is not asked here: the Arena asks for it (if this browser has none) when the battle's own signs
+  // are first needed, after the battle is on-chain, and says what it is first (unlockWords.ts)
 
   // --- other transactions: rematch, settle (+ retire)
   const tx = useTx();
@@ -255,7 +235,6 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
 
   const onSubmit = async () => {
     if (!wallet || !canSubmit) return;
-    if (!permit.data && !(await askPermit())) return;
     await startBattle(wallet, {
       creatureId: c.id,
       stats,
@@ -298,8 +277,9 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
         : `Battle ${projected.battlesPlayed + 1} of ${LIFESPAN}`;
   const playing = !careerOver && !rivalGone && !!rival;
   const sealLabel = evolve && gate.open ? "Seal, evolve and battle" : "Seal and battle";
+  const sealWhat = evolve && gate.open ? "the battle and the evolution" : "the battle";
   // the lesson flies in on a parchment once; never over a battle or permit being signed or sent
-  const lessonOpen = lessonSheetOpen({ lesson, careerOver, isOwner, seen: lessonSeen, busy: flow.busy || !!inFlight || permitBusy });
+  const lessonOpen = lessonSheetOpen({ lesson, careerOver, isOwner, seen: lessonSeen, busy: flow.busy || !!inFlight });
   // the one line under the primary action: what still blocks it, else what the battle carries
   const blocker = !isOwner
     ? null
@@ -466,22 +446,13 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
                   </p>
                 ) : null}
                 {pending > 0 && !settlement && !settleErr && <Waiting text={settleNote} since={settleStart} />}
-                {permitBusy && <Waiting text={words.permitBusy} />}
                 {blocker && <p className="sg-blocker">{blocker}</p>}
                 {!blocker && isOwner && !(pending > 0 && !settlement) && (
                   <p className="seal-summary" data-testid="seal-summary">
                     <span className="sg-armed-sum">{armedSummary(armed, gate.open, endOfLife)}.</span>{" "}
-                    {permit.data || !words.permitAsk ? null : (
-                      <span className="muted">
-                        <span className="sg-permit-why">Your wallet also asks once for a gasless permit: it {PERMIT_REASON}.</span>{" "}
-                        <button type="button" className="link" disabled={!ready} onClick={() => void askPermit()}>
-                          Sign it now
-                        </button>
-                      </span>
-                    )}
                   </p>
                 )}
-                {permitErr ? <ErrorBox error={permitErr} onRetry={() => void askPermit()} /> : null}
+                {isOwner && !blocker && words.why(sealWhat) && <p className="muted sg-wallet-why">{words.why(sealWhat)}</p>}
                 <WalletHint action="battle" />
                 {!fhe.ready && <FheStatus className="sg-fhe" />}
               </>
@@ -489,7 +460,7 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
           </div>
           {isOwner && season.lock?.button}
           {isOwner && !season.lock && (
-            <button className="primary big sg-seal" disabled={!canSubmit || permitBusy || (!fhe.ready && !fhe.failed)} onClick={() => void onSubmit()}>
+            <button className="primary big sg-seal" disabled={!canSubmit || (!fhe.ready && !fhe.failed)} onClick={() => void onSubmit()}>
               {sealLabel}
             </button>
           )}
@@ -659,6 +630,7 @@ function Rematch({ c, tx, reload }: { c: Creature; tx: ReturnType<typeof useTx>;
   const { wallet, ready } = useWalletReady();
   const isOwner = !!wallet && wallet.account.toLowerCase() === c.owner.toLowerCase();
   const noRivals = tx.error?.code === "NoRivals";
+  const words = walletWords(useIsGuest());
   return (
     <div className="card" id="seal">
       <h2>{c.opponent ? "Your rival left the pool" : "Waiting for rivals"}</h2>
@@ -671,6 +643,7 @@ function Rematch({ c, tx, reload }: { c: Creature; tx: ReturnType<typeof useTx>;
       >
         Pick a new rival
       </button>
+      {isOwner && words.why("the new rival") && <p className="muted small">{words.why("the new rival")}</p>}
       {tx.status && !noRivals && <StatusBar title="New rival" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {noRivals && <p className="notice">Still no rival in the pool. Try again in a little while.</p>}
       {tx.error && !noRivals && <ErrorBox error={tx.error} />}
@@ -696,6 +669,7 @@ function CareerEnd({
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
   const first = isFirstGame(c);
+  const { sentForYou } = walletWords(useIsGuest());
   const finish = async () => {
     if (!wallet) return;
     const r = await tx.run(wallet, "settle", [pending, settlement.cleartexts, settlement.proof]);
@@ -716,6 +690,7 @@ function CareerEnd({
       <button className="primary big" disabled={!ready || tx.busy} onClick={() => void finish()}>
         {first ? "Finish: write the result, retire and open everything" : "Settle and retire"}
       </button>
+      {sentForYou && <p className="muted small">{sentForYou}</p>}
       {tx.status && <StatusBar title={first ? "Finish" : "Settle and retire"} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {tx.error && <ErrorBox error={tx.error} onRetry={() => void finish()} />}
     </div>

@@ -5,7 +5,7 @@
 // - One SDK instance per wallet (EIP-1193 provider object), plus one read-only instance for use before a wallet
 //   is connected (encryption and public decryption need no signer).
 // - Relayer transport: `web()` from "@zama-fhe/sdk/web" (encryption in a Web Worker). Storage: the SDK's
-//   `indexedDBStorage` (transport key pair + decryption permit survive reloads, so the permit is signed once).
+//   `indexedDBStorage` (transport key pair + decryption permit survive reloads and wallet locks: see WALLET_CREDENTIALS).
 import type { ZamaSDK } from "@zama-fhe/sdk";
 import type { Eip1193Provider } from "ethers";
 import { RELAYER_URL } from "../config";
@@ -112,6 +112,15 @@ async function chainConfig(m: Modules) {
   return { ...m.chains.sepolia, network: url, relayerUrl: RELAYER_URL };
 }
 
+/**
+ * How the wallet SDK keeps the decryption permit. The SDK default wipes an account's permit and transport key pair
+ * whenever the wallet reports no account (a locked MetaMask, an account switch, a provider "disconnect"): the next
+ * battle then asks for the signature again. Permits are stored per account and per contract, so keeping them never
+ * shows one account's values to another; they last 30 days and are wiped when the player presses Disconnect
+ * (clearPermits in api.ts).
+ */
+export const WALLET_CREDENTIALS = { clearCredentialsOnWalletChange: false, permitTTL: 30, transportKeyPairTTL: 30 * 24 * 3600 } as const;
+
 let readOnly: Promise<ZamaSDK> | null = null;
 const byWallet = new WeakMap<Eip1193Provider, Promise<ZamaSDK>>();
 
@@ -151,6 +160,7 @@ export function getWalletSdk(ethereum: Eip1193Provider): Promise<ZamaSDK> {
         storage: m.core.indexedDBStorage,
         relayers: { [chain.id]: m.web.web() },
         logger,
+        ...WALLET_CREDENTIALS,
       });
       return new m.core.ZamaSDK(config);
     })();

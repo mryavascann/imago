@@ -11,6 +11,7 @@ import { sceneFor, type Scene } from "../game/model/scene";
 import { useStore } from "../lib/store";
 import { connect, disconnect, isGuest, isSepolia, switchToSepolia, walletStore } from "../wallet/wallet";
 import { guestBusy, guestEntryOpen, guestStore, startGuest, useGuestGate } from "../wallet/guest";
+import { CHOICE_GUEST, CHOICE_WALLET } from "../wallet/guestFlow";
 import { GuestClosed, GuestWaiting } from "./game/GuestChoice";
 import { DrawnIcon, DrawnPart } from "./game/drawn";
 import { motionToggle, setReducedMotion, usePrefersReducedMotion, useSystemReducedMotion } from "./game/motion";
@@ -304,6 +305,11 @@ export function WalletButton() {
             >
               Play as guest
             </button>
+          )}
+          {guestEntryOpen(gate) && (
+            <p className="small muted menu-why">
+              <span>{CHOICE_GUEST}</span> <span>{CHOICE_WALLET}</span>
+            </p>
           )}
           {w.wallets.length === 0 && (
             <p className="muted">No wallet found in this browser. On a phone, open this page in your wallet app's browser (MetaMask, Rabby, Coinbase Wallet).</p>

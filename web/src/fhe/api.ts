@@ -93,6 +93,19 @@ export async function hasPermit(ethereum: Eip1193Provider, contracts: Hex[]): Pr
   }
 }
 
+/**
+ * Wipes this browser's decryption permits and transport key pair of the connected account (the player pressed
+ * Disconnect). Must run while the wallet still answers with that account. Never throws.
+ */
+export async function clearPermits(ethereum: Eip1193Provider): Promise<void> {
+  try {
+    const sdk = await getWalletSdk(ethereum);
+    await sdk.permits.clear();
+  } catch (err) {
+    console.warn("[fhe] clearing the permit failed:", describeError(err));
+  }
+}
+
 /** Case-insensitive lookup of a handle in a clear-values record. */
 export function pickClear(record: Record<string, ClearValue>, handle: string): ClearValue | undefined {
   const key = Object.keys(record).find((k) => k.toLowerCase() === handle.toLowerCase());
