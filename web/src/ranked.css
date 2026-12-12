@@ -102,3 +102,6 @@
   .ranked-table .mono { font-size: 0.7rem; }
   .ranked-rule { font-size: 0.88rem; }
 }
+/* a "call" vault: the buy step while the price is encrypted in the browser */
+.ticket-step.encrypting img.ticket-dot { width: 1.6rem; height: 1.6rem; }
+.ticket-step.encrypting .ticket-step-label { color: var(--ink); font-weight: 600; }

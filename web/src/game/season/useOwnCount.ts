@@ -8,7 +8,7 @@ import { useIsGuest } from "../../wallet/guest";
 import type { ConnectedWallet } from "../../wallet/wallet";
 import { chainNow } from "./chain";
 import { countOwnTicket, readOwnSeasons, type OwnSeason } from "./flows";
-import type { SeasonConfig } from "./model";
+import { shownSeason, type SeasonConfig } from "./model";
 
 /** Counts already started in this page (per wallet and season): a second screen joins the same one. */
 const running = new Map<string, Promise<boolean>>();
@@ -70,7 +70,7 @@ export function useOwnCount(cfg: SeasonConfig | null, wallet: ConnectedWallet | 
           p = countOwnTicket(cfg, wallet, season, tx.run, (text, since) => live.current && setLine(text ? { text, since } : null));
           running.set(key, p);
           void p.finally(() => running.delete(key));
-        } else setLine({ text: `Counting your ticket of season ${season}…`, since: Date.now() });
+        } else setLine({ text: `Counting your ticket of season ${shownSeason(season, cfg.numberOffset)}…`, since: Date.now() });
         await p;
       } catch (e) {
         if (live.current) setError(e);

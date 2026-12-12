@@ -32,7 +32,14 @@ import {
   TICKET_STEP_TEXT,
   rejectedText,
   ticketResume,
+  ticketStepText,
   trialConfig,
+  earlierConfig,
+  earlierVaultsFrom,
+  ENCRYPTING_TEXT,
+  shownSeason,
+  rankedClock,
+  rankedLayout,
   type CloseInput,
   type StandingRow,
   type TicketView,
@@ -250,6 +257,42 @@ describe("ticket plan (faucet -> operator -> buy -> proof, from what the chain s
     expect(ticketPlan({ ...base, ticket: confirmed })).toEqual([]);
     expect(none.step).toBe("none");
   });
+  it("an 'operator' vault (the default) plans exactly as before", () => {
+    for (const s of [base, { ...base, isOperator: true }, { ...base, claimed: true, hasBalanceHandle: true }])
+      expect(ticketPlan({ ...s, kind: "operator" })).toEqual(ticketPlan(s));
+  });
+});
+
+describe("ticket plan of a 'call' vault (one player transaction: faucet -> buy -> proof)", () => {
+  const none = ticketResume({ state: 0, depositId: 0, paid: "0x00" });
+  const base = { ticket: none, claimed: false, isOperator: false, hasBalanceHandle: false, kind: "call" as const };
+  it("never an operator step, whatever the operator right", () => {
+    expect(ticketPlan(base)).toEqual(["faucet", "buy", "proof"]);
+    expect(ticketPlan({ ...base, isOperator: true })).toEqual(["faucet", "buy", "proof"]);
+    expect(ticketPlan({ ...base, hasBalanceHandle: true })).toEqual(["buy", "proof"]);
+  });
+  it("no cUSDT and the faucet already claimed: straight to the buy (the proof then shows the payment did not arrive)", () => {
+    expect(ticketPlan({ ...base, claimed: true })).toEqual(["buy", "proof"]);
+    expect(rejectedText(true)).toBe("The payment did not arrive: your balance is below the ticket price.");
+  });
+  it("a pending ticket resumes at the proof; a confirmed one has nothing left", () => {
+    expect(ticketPlan({ ...base, ticket: ticketResume({ state: 1, depositId: 3, paid: "0xab" }) })).toEqual(["proof"]);
+    expect(ticketPlan({ ...base, ticket: ticketResume({ state: 2, depositId: 0, paid: "0x00" }) })).toEqual([]);
+  });
+  it("its labels: the buy says it is one transaction; the others are the operator route's", () => {
+    expect(ticketStepText("call")).toEqual({
+      faucet: "Free test cUSDT from the faucet",
+      operator: "Permission for the season to take the ticket price (30 days)",
+      buy: "Ticket bought (one transaction)",
+      proof: "Payment proven and recorded",
+    });
+    expect(ticketStepText("operator")).toBe(TICKET_STEP_TEXT);
+    expect(ENCRYPTING_TEXT).toBe("Encrypting…");
+  });
+  it("the buy step can show the encryption before anything is sent", () => {
+    const r = ticketRunMark(ticketRunStart(["faucet", "buy", "proof"]), "buy", "encrypting");
+    expect(r.map((x) => x.state)).toEqual(["todo", "encrypting", "todo"]);
+  });
 });
 
 describe("ticket run (one checklist of the plan's steps)", () => {
@@ -379,19 +422,48 @@ describe("configuration gate", () => {
     expect(seasonConfigFrom({ ...dep, seasonVault: "nope" }, null, null)).toBeNull();
     expect(seasonConfigFrom({ ...dep, seasonDeployBlock: 0 }, null, null)).toBeNull();
   });
-  it("a complete record gives the season", () => {
-    expect(seasonConfigFrom(dep, null, null)).toEqual({ vault: dep.seasonVault, faucet: dep.seasonFaucet, token: dep.seasonToken, deployBlock: 5, trial: false });
+  it("a complete record gives the season: an 'operator' vault with no earlier vault unless the record says so", () => {
+    expect(seasonConfigFrom(dep, null, null)).toEqual({ vault: dep.seasonVault, faucet: dep.seasonFaucet, token: dep.seasonToken, deployBlock: 5, trial: false, kind: "operator", numberOffset: 0, earlier: [] });
+    expect(seasonConfigFrom({ ...dep, seasonVaultKind: "nonsense" }, null, null)!.kind).toBe("operator");
+  });
+  it("the live record as it is today (deployments/sepolia.json): the public V2 vault, operator route, no earlier vault", () => {
+    const live = { seasonVault: "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027", seasonFaucet: "0xA128203A581D1497c40bC6dD286cf8e3cF7cBaE7", seasonToken: "0x4E7B06D78965594eB5EF5414c357ca21E1554491", seasonDeployBlock: 12315876 };
+    expect(seasonConfigFrom(live, null, null)).toMatchObject({ vault: live.seasonVault, kind: "operator", numberOffset: 0, earlier: [], trial: false });
+  });
+  it("after a switch (the keys the deploy scripts write): a 'call' vault numbered from 1, the V2 vault as earlier", () => {
+    const old = { vault: "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027" as const, deployBlock: 12315876, numberOffset: 0 };
+    const c = seasonConfigFrom({ ...dep, seasonVaultKind: "call", seasonNumberOffset: 1, seasonEarlier: [old] }, null, null)!;
+    expect(c).toEqual({ vault: dep.seasonVault, faucet: dep.seasonFaucet, token: dep.seasonToken, deployBlock: 5, trial: false, kind: "call", numberOffset: 1, earlier: [old] });
+    // an earlier vault is read with the same faucet and token and its own offset, never as a ticket target
+    expect(earlierConfig(c, old)).toEqual({ vault: old.vault, faucet: dep.seasonFaucet, token: dep.seasonToken, deployBlock: old.deployBlock, trial: false, kind: "operator", numberOffset: 0, earlier: [] });
+  });
+  it("malformed keys fall back: kind operator, offset 0, malformed earlier entries and the vault itself left out", () => {
+    const old = { vault: "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027", deployBlock: 12315876 };
+    const c = seasonConfigFrom({ ...dep, seasonVaultKind: "Call", seasonNumberOffset: -2, seasonEarlier: [old, { vault: "nope", deployBlock: 3 }, { vault: dep.seasonVault, deployBlock: 5 }, { vault: old.vault }, null] }, null, null)!;
+    expect(c.kind).toBe("operator");
+    expect(c.numberOffset).toBe(0);
+    expect(c.earlier).toEqual([{ ...old, numberOffset: 0 }]);
+    expect(seasonConfigFrom({ ...dep, seasonNumberOffset: 1.5 }, null, null)!.numberOffset).toBe(0);
+    expect(earlierVaultsFrom("x")).toEqual([]);
+    expect(earlierVaultsFrom([{ ...old, numberOffset: 3 }])).toEqual([{ ...old, numberOffset: 3 }]);
+  });
+  it("the season number players see: the vault's own index plus its offset", () => {
+    expect(shownSeason(0, 0)).toBe(0);
+    expect(shownSeason(0, 1)).toBe(1);
+    expect(shownSeason(4, 1)).toBe(5);
   });
   it("the trial instance counts only once its vault and deploy block are filled in", () => {
     expect(trialConfig({ ...trial, vault: "" })).toBeNull();
     expect(trialConfig({ ...trial, deployBlock: 0 })).toBeNull();
-    expect(trialConfig(trial)).toEqual(trial);
+    expect(trialConfig(trial)).toEqual({ ...trial, kind: "operator", numberOffset: 0, earlier: [] });
+    const v2 = { vault: "0xd05b13Cb04e1167f7bd97C343888804343bB3e48", deployBlock: 12315577 };
+    expect(trialConfig(trial, { kind: "call", earlier: [v2] })).toEqual({ ...trial, kind: "call", numberOffset: 0, earlier: [{ ...v2, numberOffset: 0 }] });
   });
   it("the trial override works only when a trial instance is passed (dev builds)", () => {
-    expect(seasonConfigFrom({}, "trial", trial)).toEqual({ ...trial, trial: true });
+    expect(seasonConfigFrom({}, "trial", trialConfig(trial))).toEqual({ ...trial, kind: "operator", numberOffset: 0, earlier: [], trial: true });
     expect(seasonConfigFrom({}, "trial", null)).toBeNull();
     expect(seasonConfigFrom(dep, "trial", null)!.vault).toBe(dep.seasonVault);
-    expect(seasonConfigFrom(dep, null, trial)!.vault).toBe(dep.seasonVault);
+    expect(seasonConfigFrom(dep, null, trialConfig(trial))!.vault).toBe(dep.seasonVault);
   });
 });
 
@@ -400,11 +472,35 @@ describe("Nest: the open season's ticket counts the next career", () => {
   it("a confirmed ticket with careers left: one line, with how many so far", () => {
     expect(ticketCountsLine(open(2, []), 3)).toBe("Your Season 2 ticket counts this career (1 of 3 so far).");
     expect(ticketCountsLine(open(2, [214, 215]), 3)).toBe("Your Season 2 ticket counts this career (3 of 3 so far).");
+    // a vault numbered with an offset: the shown number
+    expect(ticketCountsLine({ ...open(0, []), ticket: { state: 2 }, shown: 1 }, 3)).toBe("Your Season 1 ticket counts this career (1 of 3 so far).");
   });
   it("no ticket, a ticket not confirmed yet, or every career counted already: no line", () => {
     expect(ticketCountsLine(null, 3)).toBeNull();
     expect(ticketCountsLine(open(0, []), 3)).toBeNull();
     expect(ticketCountsLine(open(1, []), 3)).toBeNull();
     expect(ticketCountsLine(open(2, [1, 2, 3]), 3)).toBeNull();
+  });
+});
+
+describe("the Ranked screen before the new vault's first season (fake clock) and with an earlier vault", () => {
+  // the public V3 vault: genesis on a round hour after Season 0 of the V2 vault ended; numbered from 1
+  const c = { genesis: 1_797_170_400, firstLength: 86_400, length: 86_400 };
+  const now = c.genesis - 2 * 3600 - 5 * 60;
+  it("before genesis: no season open, the opening time as a countdown, the number players see is 1", () => {
+    const at = seasonAt(now, c);
+    expect(at).toEqual({ open: false, season: 0 });
+    expect(rankedClock(now, c, at.season, at.open)).toEqual({ label: "Opens in", text: "2 h 05 min" });
+    expect(shownSeason(at.season, 1)).toBe(1);
+  });
+  it("before genesis: no ticket button; the earlier vault's finished season sits beside the (empty) standings", () => {
+    expect(rankedLayout({ open: false, tickets: 0, lastFinal: null, earlier: 1 })).toEqual({ ticketButton: false, lastBeside: false, lastBelow: false, earlierBeside: true, earlierBelow: false });
+  });
+  it("once open with tickets, both finished seasons move below; with no earlier vault nothing of it shows (as before)", () => {
+    expect(rankedLayout({ open: true, tickets: 3, lastFinal: 0, earlier: 1 })).toEqual({ ticketButton: true, lastBeside: false, lastBelow: true, earlierBeside: false, earlierBelow: true });
+    expect(rankedLayout({ open: true, tickets: 0, lastFinal: 4, earlier: 0 })).toEqual({ ticketButton: true, lastBeside: true, lastBelow: false, earlierBeside: false, earlierBelow: false });
+  });
+  it("the open season's clock is unchanged", () => {
+    expect(rankedClock(c.genesis + 100, c, 0, true)).toEqual({ label: "Time left", text: countdownText(c.firstLength - 100) });
   });
 });

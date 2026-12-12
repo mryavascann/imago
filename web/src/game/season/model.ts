@@ -8,11 +8,64 @@ export type Hex = `0x${string}`;
 
 // ---- configuration ------------------------------------------------------------------------------------------------
 
-export type SeasonConfig = { vault: Hex; faucet: Hex; token: Hex; deployBlock: number; trial: boolean };
+/**
+ * How the vault takes a ticket's price. "operator" (SeasonVaultV2, the default): the wallet gives the vault the
+ * token's operator right, then `buyTicket` pulls the price. "call" (SeasonVaultV3): one player transaction,
+ * `token.confidentialTransferAndCall(vault, encryptedPrice, proof, "0x")`, whose hook records the same deposit.
+ */
+export type VaultKind = "operator" | "call";
+
+/**
+ * An earlier vault of the same game (after a switch): read only, for its last finished season. `numberOffset`: added
+ * to its own season index for the number players see (see shownSeason).
+ */
+export type EarlierVault = { vault: Hex; deployBlock: number; numberOffset: number };
+
+export type SeasonConfig = {
+  vault: Hex;
+  faucet: Hex;
+  token: Hex;
+  deployBlock: number;
+  trial: boolean;
+  kind: VaultKind;
+  /**
+   * Added to the vault's own season index for the number players see: a new vault counts its seasons from 0 again,
+   * so the vault that follows one with Season 0 has offset 1. Contract calls always use the raw index.
+   */
+  numberOffset: number;
+  /** Earlier vaults, newest first (empty unless the live vault was switched). */
+  earlier: readonly EarlierVault[];
+};
+
+/** The season number players see for a vault's own season index (contract calls keep the raw index). */
+export const shownSeason = (index: number, offset: number): number => index + offset;
 
 const isAddress = (a: unknown): a is Hex => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a);
+const offsetFrom = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 0);
 
-export type SeasonFields = { seasonVault?: unknown; seasonFaucet?: unknown; seasonToken?: unknown; seasonDeployBlock?: unknown };
+/**
+ * The season keys of deployments/sepolia.json. Besides the four addresses and block (all required for a season):
+ * `seasonVaultKind` "operator" | "call" (absent: "operator"), `seasonNumberOffset` (absent: 0), `seasonEarlier`
+ * [{ "vault": "0x…", "deployBlock": n, "numberOffset": n }] (absent: none).
+ */
+export type SeasonFields = {
+  seasonVault?: unknown;
+  seasonFaucet?: unknown;
+  seasonToken?: unknown;
+  seasonDeployBlock?: unknown;
+  seasonVaultKind?: unknown;
+  seasonNumberOffset?: unknown;
+  seasonEarlier?: unknown;
+};
+
+/** The well-formed entries of an earlier-vaults list (malformed entries are left out; anything else: none). */
+export function earlierVaultsFrom(list: unknown): EarlierVault[] {
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((e) => {
+    const v = (e ?? {}) as { vault?: unknown; deployBlock?: unknown; numberOffset?: unknown };
+    return isAddress(v.vault) && typeof v.deployBlock === "number" && v.deployBlock > 0 ? [{ vault: v.vault, deployBlock: v.deployBlock, numberOffset: offsetFrom(v.numberOffset) }] : [];
+  });
+}
 
 /**
  * The season contracts of this build, or null (then the app behaves as if seasons did not exist yet). `override`
@@ -24,13 +77,23 @@ export function seasonConfigFrom(dep: SeasonFields | null | undefined, override:
   const { seasonVault, seasonFaucet, seasonToken, seasonDeployBlock } = dep;
   if (!isAddress(seasonVault) || !isAddress(seasonFaucet) || !isAddress(seasonToken)) return null;
   if (typeof seasonDeployBlock !== "number" || !(seasonDeployBlock > 0)) return null;
-  return { vault: seasonVault, faucet: seasonFaucet, token: seasonToken, deployBlock: seasonDeployBlock, trial: false };
+  const kind: VaultKind = dep.seasonVaultKind === "call" ? "call" : "operator";
+  const earlier = earlierVaultsFrom(dep.seasonEarlier).filter((e) => e.vault.toLowerCase() !== seasonVault.toLowerCase());
+  return { vault: seasonVault, faucet: seasonFaucet, token: seasonToken, deployBlock: seasonDeployBlock, trial: false, kind, numberOffset: offsetFrom(dep.seasonNumberOffset), earlier };
 }
 
 /** The dev-only trial instance (trial.ts), or null while its vault or deploy block is not filled in. */
-export function trialConfig(t: { vault: string; faucet: string; token: string; deployBlock: number }): Omit<SeasonConfig, "trial"> | null {
+export function trialConfig(
+  t: { vault: string; faucet: string; token: string; deployBlock: number },
+  more: { kind?: VaultKind; numberOffset?: number; earlier?: readonly { vault: string; deployBlock: number; numberOffset?: number }[] } = {},
+): Omit<SeasonConfig, "trial"> | null {
   if (!isAddress(t.vault) || !isAddress(t.faucet) || !isAddress(t.token) || !(t.deployBlock > 0)) return null;
-  return { vault: t.vault, faucet: t.faucet, token: t.token, deployBlock: t.deployBlock };
+  return { vault: t.vault, faucet: t.faucet, token: t.token, deployBlock: t.deployBlock, kind: more.kind ?? "operator", numberOffset: offsetFrom(more.numberOffset), earlier: earlierVaultsFrom(more.earlier ?? []) };
+}
+
+/** The read-only config of an earlier vault (same faucet and token, its own number offset; never a ticket target). */
+export function earlierConfig(cfg: SeasonConfig, e: EarlierVault): SeasonConfig {
+  return { vault: e.vault, faucet: cfg.faucet, token: cfg.token, deployBlock: e.deployBlock, trial: cfg.trial, kind: "operator", numberOffset: e.numberOffset, earlier: [] };
 }
 
 // ---- clock --------------------------------------------------------------------------------------------------------
@@ -281,7 +344,8 @@ export function ticketResume(t: { state: number; depositId: number; paid: string
 
 /** The steps of one "Buy a ticket" run: the faucet, the operator right, the buy, the proof with `confirm`. */
 export type TicketStepId = "faucet" | "operator" | "buy" | "proof";
-export type StepState = "todo" | "active" | "done" | "failed";
+/** "encrypting": the buy step of a "call" vault while the price is encrypted in the browser (nothing sent yet). */
+export type StepState = "todo" | "encrypting" | "active" | "done" | "failed";
 export type TicketRunStep = { id: TicketStepId; state: StepState; hash?: string };
 
 export const TICKET_STEP_TEXT: Record<TicketStepId, string> = {
@@ -291,17 +355,27 @@ export const TICKET_STEP_TEXT: Record<TicketStepId, string> = {
   proof: "Payment proven and recorded",
 };
 
+/** The step texts of a "call" vault (one player transaction buys the ticket; no operator step exists). */
+export const TICKET_STEP_TEXT_CALL: Record<TicketStepId, string> = { ...TICKET_STEP_TEXT, buy: "Ticket bought (one transaction)" };
+
+/** The step texts for a vault kind. */
+export const ticketStepText = (kind: VaultKind): Record<TicketStepId, string> => (kind === "call" ? TICKET_STEP_TEXT_CALL : TICKET_STEP_TEXT);
+
+/** What the buy step shows while the price is being encrypted in the browser ("call" vaults). */
+export const ENCRYPTING_TEXT = "Encrypting…";
+
 /**
  * The ordered steps of a ticket run from the chain's state: a pending ticket resumes at the proof, a confirmed one
  * needs nothing; otherwise the faucet (only for a wallet that never received the token and has not claimed it yet),
- * the operator right (only when the vault does not have it), the buy and the proof.
+ * the operator right (only on an "operator" vault, and only when the vault does not have it), the buy and the proof.
+ * A "call" vault (`kind`) never has an operator step: its buy is the one transfer-and-call transaction.
  */
-export function ticketPlan(s: { ticket: TicketFlow; claimed: boolean; isOperator: boolean; hasBalanceHandle: boolean }): TicketStepId[] {
+export function ticketPlan(s: { ticket: TicketFlow; claimed: boolean; isOperator: boolean; hasBalanceHandle: boolean; kind?: VaultKind }): TicketStepId[] {
   if (s.ticket.step === "proof") return ["proof"];
   if (s.ticket.step === "confirmed") return [];
   const out: TicketStepId[] = [];
   if (!s.hasBalanceHandle && !s.claimed) out.push("faucet");
-  if (!s.isOperator) out.push("operator");
+  if ((s.kind ?? "operator") === "operator" && !s.isOperator) out.push("operator");
   out.push("buy", "proof");
   return out;
 }
@@ -410,9 +484,34 @@ export function countsInOpenSeason(creatureId: number, s: { ticket: Pick<TicketV
 }
 
 /** The Nest's line when the open season's confirmed ticket still counts careers: the next hatch is one of them. */
-export function ticketCountsLine(open: { season: number; ticket: Pick<TicketView, "state">; creatures: readonly number[] } | null, careers: number): string | null {
+export function ticketCountsLine(open: { season: number; shown?: number; ticket: Pick<TicketView, "state">; creatures: readonly number[] } | null, careers: number): string | null {
   if (!open || open.ticket.state !== 2 || open.creatures.length >= careers) return null;
-  return `Your Season ${open.season} ticket counts this career (${open.creatures.length + 1} of ${careers} so far).`;
+  return `Your Season ${open.shown ?? open.season} ticket counts this career (${open.creatures.length + 1} of ${careers} so far).`;
 }
 
 export const lockText = (season: number) => `Season ${season} is being counted: one moment, or count it now`;
+
+// ---- the Ranked screen's layout ----------------------------------------------------------------------------------------
+
+/**
+ * Where the Ranked screen puts things. Before the vault's first season opens (`open` false: the chain's clock is
+ * before genesis) there is no ticket button, only the opening countdown. A season with no ticket yet (always so before
+ * genesis) has the last finished season of this vault and of each earlier vault right beside the standings; once
+ * tickets exist they move below everything.
+ */
+export function rankedLayout(s: { open: boolean; tickets: number; lastFinal: number | null; earlier: number }) {
+  const empty = s.tickets === 0;
+  return {
+    ticketButton: s.open,
+    lastBeside: empty && s.lastFinal !== null,
+    lastBelow: !empty && s.lastFinal !== null,
+    earlierBeside: empty && s.earlier > 0,
+    earlierBelow: !empty && s.earlier > 0,
+  };
+}
+
+/** The header's clock: time left in the open season, or the time until the first season opens. */
+export function rankedClock(now: number, c: SeasonClock, season: number, open: boolean): { label: string; text: string } {
+  if (open) return { label: "Time left", text: countdownText(seasonWindow(season, c).end - now) };
+  return { label: "Opens in", text: countdownText(c.genesis - now).replace(/ left$/, "") };
+}

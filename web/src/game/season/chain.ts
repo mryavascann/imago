@@ -84,6 +84,16 @@ export const tokenInterface = new Interface([
   "function confidentialBalanceOf(address account) view returns (bytes32)",
 ]);
 
+/**
+ * The token's transfer-and-call (the one-transaction ticket of a SeasonVaultV3, selector 0xde642119) with the vault's
+ * errors, which its hook reverts with through the token.
+ */
+export const tokenCallInterface = new Interface([
+  "function confidentialTransferAndCall(address to, bytes32 encryptedAmount, bytes inputProof, bytes data) returns (bytes32)",
+  ...vaultInterface.fragments.filter((f) => f.type === "error").map((f) => f.format("full")),
+  "error NotToken(address caller)",
+]);
+
 const n = (v: unknown) => Number(v);
 const big = (v: unknown) => BigInt(v as bigint);
 const addresses = (v: unknown) => [...(v as Iterable<unknown>)].map((a) => String(a) as Hex);

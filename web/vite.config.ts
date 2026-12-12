@@ -93,7 +93,7 @@ function imagoDeployment(): Plugin {
       if (!existsSync(DEPLOYMENT_FILE)) return out(null, "deployments/sepolia.json is missing: the game contract has not been deployed yet.");
       try {
         const d = JSON.parse(readFileSync(DEPLOYMENT_FILE, "utf8")) as Record<string, unknown>;
-        const pick = { chainId: d.chainId, game: d.game, battleLib: d.battleLib, careerLib: d.careerLib, exitLib: d.exitLib, deployBlock: d.deployBlock, deployedAt: d.deployedAt, commit: d.commit, seasonVault: d.seasonVault, seasonFaucet: d.seasonFaucet, seasonToken: d.seasonToken, seasonDeployBlock: d.seasonDeployBlock };
+        const pick = { chainId: d.chainId, game: d.game, battleLib: d.battleLib, careerLib: d.careerLib, exitLib: d.exitLib, deployBlock: d.deployBlock, deployedAt: d.deployedAt, commit: d.commit, seasonVault: d.seasonVault, seasonFaucet: d.seasonFaucet, seasonToken: d.seasonToken, seasonDeployBlock: d.seasonDeployBlock, seasonVaultKind: d.seasonVaultKind, seasonNumberOffset: d.seasonNumberOffset, seasonEarlier: d.seasonEarlier };
         return out(pick, null);
       } catch (err) {
         return out(null, `deployments/sepolia.json could not be read: ${(err as Error).message}`);

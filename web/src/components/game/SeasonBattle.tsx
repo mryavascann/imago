@@ -38,9 +38,9 @@ export function useSeasonBattle(creatureId: number, isOwner: boolean, onUnlocked
     lock: {
       text: (
         <>
-          <p className="sg-blocker">{lockText(waiting.season)}.</p>
+          <p className="sg-blocker">{lockText(waiting.shown)}.</p>
           {own.line && <Waiting text={own.line.text} since={own.line.since} />}
-          {own.tx.status && <StatusBar title={`Season ${waiting.season}`} status={own.tx.status} first="awaiting-signature" withDecrypt={false} />}
+          {own.tx.status && <StatusBar title={`Season ${waiting.shown}`} status={own.tx.status} first="awaiting-signature" withDecrypt={false} />}
           {!!own.tx.error && !own.busy && <ErrorBox error={own.tx.error} onRetry={retry} />}
           {!!own.error && !own.tx.error && !own.busy && <ErrorBox error={own.error} onRetry={retry} />}
         </>

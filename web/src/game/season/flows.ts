@@ -25,6 +25,7 @@ import {
   readUncounted,
   readVaultParams,
   syncChainClock,
+  tokenCallInterface,
   tokenInterface,
   vaultInterface,
 } from "./chain";
@@ -35,6 +36,7 @@ import {
   ownLookBack,
   seasonAt,
   seasonWindow,
+  shownSeason,
   type Hex,
   type SeasonConfig,
   type StepState,
@@ -72,6 +74,11 @@ export const faucetTarget = (cfg: SeasonConfig): TxTarget => ({
   explain: (n) => (n === "AlreadyClaimed" ? "This wallet already got its test cUSDT." : undefined),
 });
 export const tokenTarget = (cfg: SeasonConfig): TxTarget => ({ to: cfg.token, iface: tokenInterface });
+/**
+ * The one-transaction ticket of a "call" vault goes to the token; the vault's hook errors (a second ticket, a full or
+ * closed season) bubble up through it, so they are read with the vault's sentences.
+ */
+export const callTarget = (cfg: SeasonConfig): TxTarget => ({ to: cfg.token, iface: tokenCallInterface, explain: (n) => VAULT_ERRORS[n] });
 
 /** useTx().run: the receipt, or null when it failed (the runner shows the error). */
 export type TxRun = (w: ConnectedWallet, fn: string, args: unknown[], target?: TxTarget) => Promise<TransactionReceipt | null>;
@@ -161,6 +168,13 @@ export async function prepareWhenVisible(w: ConnectedWallet, target: TxTarget, f
  */
 export const BUY_GAS_FIXED = 2_500_000n;
 
+/**
+ * The same for the one-transaction ticket of a "call" vault (`confidentialTransferAndCall`) sent behind an unmined
+ * faucet drip. Measured gasUsed on Sepolia: 3.13–3.23M in the scripted trial (docs/measurements/season3-trial-sepolia.md),
+ * 3.32M from the web app; with sendPrepared's 30 % the wallet sends a limit of 4.68M (about 40 % above the largest).
+ */
+export const CALL_BUY_GAS_FIXED = 3_600_000n;
+
 /** A transaction of the ticket run (`confirm` belongs to the `proof` step). */
 export type TicketTx = "faucet" | "operator" | "buy" | "confirm";
 export type Deposit = { depositId: number; paid: Hex };
@@ -185,6 +199,12 @@ export type TicketRunDeps = {
    * hash of its transaction, or null: the wallet sends `confirm` as before. A guest has none (it sends its own).
    */
   relayConfirm?: (deposit: Deposit, p: { cleartexts: Hex; proof: Hex }) => Promise<string | null>;
+  /**
+   * A "call" vault: encrypts the ticket price in the browser and returns the buy's arguments (for the token's
+   * transfer-and-call). Run once, before anything of the run is sent; the buy step shows "encrypting" meanwhile.
+   * Without it the buy is the operator route's `buyTicket()`.
+   */
+  encryptBuy?: () => Promise<unknown[]>;
   /** A step changed state (with its transaction hash once known). */
   on: (id: TicketStepId, state: StepState, hash?: string) => void;
 };
@@ -196,13 +216,18 @@ export type TicketRunDeps = {
  * before its operator block): each transaction waits for the previous receipt. Then the proof and `confirm`. A failed
  * estimate, send, receipt or proof marks its step failed and sends nothing further (a transaction already sent keeps
  * its own outcome); the error is thrown. `pending`: the deposit of a pending ticket when the plan starts at the proof.
- * With `relayConfirm` the site sends `confirm`; only when it cannot does the wallet.
+ * With `relayConfirm` the site sends `confirm`; only when it cannot does the wallet. With `encryptBuy` (a "call"
+ * vault) the price is encrypted first, then the run goes on as above with the buy's arguments from it; a buy behind
+ * an unmined faucet drip then gets CALL_BUY_GAS_FIXED.
  */
 export async function runTicket(plan: readonly TicketStepId[], d: TicketRunDeps, pending?: Deposit): Promise<{ paid: boolean }> {
   let deposit = pending ?? null;
   const txSteps = plan.filter((s): s is Exclude<TicketStepId, "proof"> => s !== "proof");
   const inFlight: { id: TicketStepId; hash: string }[] = [];
   let current: TicketStepId | null = null;
+  let buyArgs: unknown[] = [];
+  const buyGas = d.encryptBuy ? CALL_BUY_GAS_FIXED : BUY_GAS_FIXED;
+  const args = (id: TicketTx) => (id === "buy" ? buyArgs : []);
   // a transaction already sent whose receipt this run will not wait for any more still shows its outcome
   const settleLater = (rest: { id: TicketStepId; hash: string }[]) => {
     for (const x of rest)
@@ -219,11 +244,19 @@ export async function runTicket(plan: readonly TicketStepId[], d: TicketRunDeps,
     d.on(id, "done", hash);
   };
   try {
+    // the encryption comes before every send (a guest's faucet and buy then still go out back to back)
+    if (d.encryptBuy && txSteps.includes("buy")) {
+      current = "buy";
+      d.on("buy", "encrypting");
+      buyArgs = await d.encryptBuy();
+      d.on("buy", "todo");
+      current = null;
+    }
     if (d.backToBack) {
       for (const id of txSteps) {
         current = id;
         d.on(id, "active");
-        const p = id === "buy" && inFlight.length > 0 ? { ...d.encode("buy", []), gas: BUY_GAS_FIXED } : await d.prepare(id, []);
+        const p = id === "buy" && inFlight.length > 0 ? { ...d.encode("buy", buyArgs), gas: buyGas } : await d.prepare(id, args(id));
         const hash = await d.send(p);
         inFlight.push({ id, hash });
         d.on(id, "active", hash);
@@ -239,7 +272,7 @@ export async function runTicket(plan: readonly TicketStepId[], d: TicketRunDeps,
       for (const id of txSteps) {
         current = id;
         d.on(id, "active");
-        const hash = await d.send(await d.prepare(id, []));
+        const hash = await d.send(await d.prepare(id, args(id)));
         d.on(id, "active", hash);
         took(id, await d.receipt(hash), hash);
       }
@@ -267,7 +300,8 @@ export async function runTicket(plan: readonly TicketStepId[], d: TicketRunDeps,
 
 // ---- the player's own seasons ----------------------------------------------------------------------------------------
 
-export type OwnSeason = { season: number; end: number; ticket: TicketView; creatures: number[] };
+/** `season`: the vault's own index (for contract calls); `shown`: the number players see (shownSeason). */
+export type OwnSeason = { season: number; shown: number; end: number; ticket: TicketView; creatures: number[] };
 
 /**
  * The wallet's ticket in the open season (with the careers it counts) and its tickets in ended seasons that are
@@ -282,6 +316,7 @@ export async function readOwnSeasons(cfg: SeasonConfig, wallet: Hex): Promise<{ 
   if (!at.open) return { open: null, toCount: [] };
   const withCreatures = async (season: number, t: TicketView): Promise<OwnSeason> => ({
     season,
+    shown: shownSeason(season, cfg.numberOffset),
     end: seasonWindow(season, params).end,
     ticket: t,
     creatures: (await readStanding(cfg, season, wallet)).creatures,
@@ -330,7 +365,7 @@ async function settleCounted(cfg: SeasonConfig, w: ConnectedWallet, season: numb
 export async function countOwnTicket(cfg: SeasonConfig, w: ConnectedWallet, season: number, run: TxRun, onLine: OnLine): Promise<boolean> {
   try {
     if (!(await settleCounted(cfg, w, season, w.account, run, onLine))) return false;
-    onLine(`Counting your ticket of season ${season}…`);
+    onLine(`Counting your ticket of season ${shownSeason(season, cfg.numberOffset)}…`);
     const args = [season, [w.account]];
     await untilVisible(w, vaultTarget(cfg), "count", args, ["Unsettled", "SeasonNotEnded"]);
     return !!(await run(w, "count", args, vaultTarget(cfg)));
@@ -366,7 +401,7 @@ export async function closeSeason(
       for (let i = 0; i < pending.length; i++) {
         const id = pending[i]!;
         onProgress({ step: "confirm", done: i, total: pending.length });
-        onLine(`Proving a payment of season ${season}…`, Date.now());
+        onLine(`Proving a payment of season ${shownSeason(season, cfg.numberOffset)}…`, Date.now());
         const handle = await readDepositHandle(cfg, id).catch(() => null);
         if (!handle) continue; // resolved by someone else meanwhile
         const p = await paidProof(handle);
@@ -383,14 +418,14 @@ export async function closeSeason(
         onProgress({ step: "count", done: info.countedTickets, total: info.confirmed });
         const page = left.slice(0, COUNT_PAGE);
         for (const wallet of page) if (!(await settleCounted(cfg, w, season, wallet, run, onLine))) return false;
-        onLine(`Counting ${page.length} ticket${page.length === 1 ? "" : "s"} of season ${season}…`);
+        onLine(`Counting ${page.length} ticket${page.length === 1 ? "" : "s"} of season ${shownSeason(season, cfg.numberOffset)}…`);
         const args = [season, page];
         await untilVisible(w, target, "count", args, "Unsettled");
         if (!(await run(w, "count", args, target))) return false;
       }
       // 3. finalize
       onProgress({ step: "finalize", done: 0, total: 1 });
-      onLine(`Fixing the ranking of season ${season}…`);
+      onLine(`Fixing the ranking of season ${shownSeason(season, cfg.numberOffset)}…`);
       const order = finalizeOrder(await readTicketsForFinalize(cfg, season));
       const args = [season, order];
       await untilVisible(w, target, "finalize", args, ["UncountedTickets", "PendingTickets", "WrongTicketCount", "NotRanked"]);
@@ -401,7 +436,7 @@ export async function closeSeason(
       const ph = await readPhase(cfg, season);
       if (ph.done >= ph.total) break;
       onProgress({ step: "pay", done: ph.done, total: ph.total });
-      onLine(`Paying prizes of season ${season}…`);
+      onLine(`Paying prizes of season ${shownSeason(season, cfg.numberOffset)}…`);
       await untilVisible(w, target, "pay", [season, PAY_PAGE], "NotFinalized");
       if (!(await run(w, "pay", [season, PAY_PAGE], target))) return false;
     }

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../fhe/api", () => ({ decryptPrivate: vi.fn(), pickClear: vi.fn(), withDecryptRetry: vi.fn() }));
 vi.mock("../decrypt", () => ({ getSettlement: vi.fn(), publicProof: vi.fn() }));
 
-const { BUY_GAS_FIXED, runTicket } = await import("./flows");
+const { BUY_GAS_FIXED, CALL_BUY_GAS_FIXED, runTicket } = await import("./flows");
 type Deps = Parameters<typeof runTicket>[1];
 type Plan = Parameters<typeof runTicket>[0];
 
@@ -223,5 +223,82 @@ describe("runTicket: the site sends a browser wallet's confirm", () => {
     f.d.relayConfirm = vi.fn(async () => "0xhash-relayed");
     await expect(runTicket(FULL, f.d)).rejects.toThrow("receipt relayed failed");
     expect(f.last().proof).toBe("failed");
+  });
+});
+
+describe("runTicket on a 'call' vault (the price encrypted in the browser, one buy transaction)", () => {
+  const ENC = ["0xvault", "0xhandle", "0xinputproof", "0x"];
+  const withEncrypt = (f: ReturnType<typeof fake>, fail = false) => {
+    f.d.encryptBuy = vi.fn(async () => {
+      f.log.push("encrypt");
+      if (fail) throw new Error("encrypt failed");
+      return ENC;
+    });
+  };
+
+  it("a guest: the encryption first, then the drip and the buy back to back; the buy gets the call's fixed gas", async () => {
+    const f = fake(true);
+    withEncrypt(f);
+    await expect(runTicket(["faucet", "buy", "proof"], f.d)).resolves.toEqual({ paid: true });
+    expect(f.log.slice(0, 4)).toEqual(["encrypt", "prepare faucet", "send faucet", "send buy"]);
+    expect(f.log).not.toContain("prepare buy");
+    expect(f.sent.find((s) => s.step === "buy")!.gas).toBe(CALL_BUY_GAS_FIXED);
+    expect(CALL_BUY_GAS_FIXED).toBe(3_600_000n);
+    // above the largest measured transfer-and-call (3.32M gas from the web app) even before sendPrepared's 30 %
+    expect(CALL_BUY_GAS_FIXED > 3_330_000n).toBe(true);
+    expect(f.sent.map((s) => s.step)).toEqual(["faucet", "buy", "confirm"]);
+    // the buy step shows "encrypting" before anything is sent, then the usual states
+    expect(f.marks[0]).toEqual(["buy", "encrypting", undefined]);
+    expect(f.last()).toEqual({ faucet: "done", buy: "done", proof: "done" });
+  });
+
+  it("with nothing unmined before it, the buy is estimated with the encrypted arguments", async () => {
+    const f = fake(true);
+    withEncrypt(f);
+    await runTicket(["buy", "proof"], f.d);
+    expect(f.d.prepare).toHaveBeenCalledWith("buy", ENC);
+    expect(f.log.slice(0, 3)).toEqual(["encrypt", "prepare buy", "send buy"]);
+  });
+
+  it("a browser wallet sends exactly one transaction itself (the buy); the site sends the confirm", async () => {
+    const f = fake(false);
+    withEncrypt(f);
+    f.d.relayConfirm = vi.fn(async () => "0xhash-relayed");
+    f.d.receipt = vi.fn(async (hash: string) => ({ hash, blockNumber: 1 }) as unknown as TransactionReceipt);
+    await expect(runTicket(["buy", "proof"], f.d)).resolves.toEqual({ paid: true });
+    expect(f.sent.map((s) => s.step)).toEqual(["buy"]);
+    expect(f.d.prepare).toHaveBeenCalledWith("buy", ENC);
+    expect(f.d.relayConfirm).toHaveBeenCalledWith(DEPOSIT, expect.objectContaining({ proof: "0xproof" }));
+    expect(f.marks).toContainEqual(["proof", "done", "0xhash-relayed"]);
+  });
+
+  it("a payment that did not arrive (paid false at the proof) is reported as before, after the confirm", async () => {
+    const f = fake(true);
+    withEncrypt(f);
+    f.d.proof = vi.fn(async () => ({ value: false, cleartexts: "0xclear" as const, proof: "0xproof" as const }));
+    await expect(runTicket(["buy", "proof"], f.d)).resolves.toEqual({ paid: false });
+    expect(f.sent.map((s) => s.step)).toEqual(["buy", "confirm"]);
+  });
+
+  it("a failed encryption fails the buy step and sends nothing (not even the drip)", async () => {
+    const f = fake(true);
+    withEncrypt(f, true);
+    await expect(runTicket(["faucet", "buy", "proof"], f.d)).rejects.toThrow("encrypt failed");
+    expect(f.sent).toEqual([]);
+    expect(f.last().buy).toBe("failed");
+    expect(f.last().faucet ?? "todo").toBe("todo");
+  });
+
+  it("resuming a pending ticket encrypts nothing", async () => {
+    const f = fake(false);
+    withEncrypt(f);
+    await runTicket(["proof"], f.d, DEPOSIT);
+    expect(f.d.encryptBuy).not.toHaveBeenCalled();
+  });
+
+  it("without encryptBuy the operator route is unchanged (buyTicket takes no arguments)", async () => {
+    const f = fake(false);
+    await runTicket(FULL, f.d);
+    expect(f.d.prepare).toHaveBeenCalledWith("buy", []);
   });
 });

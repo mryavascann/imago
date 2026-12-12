@@ -40,7 +40,9 @@ import {
   type StandingWithTicket,
   type VaultParams,
 } from "../game/season/chain";
+import { encryptValues } from "../fhe/api";
 import {
+  callTarget,
   closeSeason,
   depositFromReceipt,
   faucetTarget,
@@ -56,7 +58,6 @@ import {
 } from "../game/season/flows";
 import {
   closePlan,
-  countdownText,
   formatToken,
   formatTokenShort,
   lastCallText,
@@ -66,14 +67,19 @@ import {
   pickSeasonToClose,
   poolNote,
   prizeGroups,
+  rankedClock,
+  rankedLayout,
   prizeNow,
   rankStandings,
   seasonAt,
   seasonStage,
   seasonWindow,
   rejectedText,
+  shownSeason,
   stageText,
-  TICKET_STEP_TEXT,
+  ENCRYPTING_TEXT,
+  earlierConfig,
+  ticketStepText,
   ticketPlan,
   ticketResume,
   ticketRunMark,
@@ -83,6 +89,7 @@ import {
   type StepState,
   type TicketFlow,
   type TicketRunStep,
+  type VaultKind,
 } from "../game/season/model";
 import { relayConfirm } from "../game/season/relay";
 import { useOwnCount } from "../game/season/useOwnCount";
@@ -157,15 +164,17 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
   const d = ov.data;
   const lastCall = d.open ? lastCallText(end - now) : null;
   const poolExtra = poolNote({ seed: d.info.seed, carry: d.carry, closed: false });
-  const lastBeside = d.rows.length === 0 && d.lastFinal !== null;
+  const lay = rankedLayout({ open: d.open, tickets: d.rows.length, lastFinal: d.lastFinal, earlier: cfg.earlier.length });
+  const lastBeside = lay.lastBeside;
+  const clock = rankedClock(now, d.params, d.season, d.open);
   return (
     <section className="page ranked">
       <header className="panel ranked-head">
-        <h2>Ranked · Season {d.season}</h2>
+        <h2>Ranked · Season {shownSeason(d.season, cfg.numberOffset)}</h2>
         <div className="ranked-stats">
           <span className="ranked-stat">
-            <small>{d.open ? "Time left" : "Opens in"}</small>
-            <strong>{d.open ? countdownText(end - now) : countdownText(start - now).replace(/ left$/, "")}</strong>
+            <small>{clock.label}</small>
+            <strong>{clock.text}</strong>
           </span>
           <span className="ranked-stat">
             <DrawnIcon name="icon-coin" className="ranked-stat-icon" />
@@ -210,6 +219,7 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
         <div className="ranked-main">
           <Standings rows={d.rows} prizes={d.prizes} careers={d.params.careers} />
           {lastBeside && <LastSeason cfg={cfg} season={d.lastFinal!} tick={tick} />}
+          {lay.earlierBeside && cfg.earlier.map((e) => <EarlierLast key={e.vault} cfg={earlierConfig(cfg, e)} tick={tick} />)}
         </div>
         <div className="ranked-side">
           <YourPart cfg={cfg} ov={d} onChange={reload} />
@@ -220,6 +230,7 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
       {d.toClose !== null && <CloseSeason key={d.toClose} cfg={cfg} season={d.toClose} onDone={reload} />}
 
       {d.lastFinal !== null && !lastBeside && <LastSeason cfg={cfg} season={d.lastFinal} tick={tick} />}
+      {lay.earlierBelow && cfg.earlier.map((e) => <EarlierLast key={e.vault} cfg={earlierConfig(cfg, e)} tick={tick} />)}
     </section>
   );
 }
@@ -343,7 +354,7 @@ async function pastLine(cfg: SeasonConfig, season: number, wallet: ConnectedWall
   const prize = info.finalized && t.rank > 0 ? await readPrizeOf(cfg, season, wallet) : 0n;
   const state = myTicketState(t, info, prize);
   // a confirmed ticket not counted yet has its own "Lock in my score" line
-  return state.kind === "confirmed" ? null : myTicketText(season, state, TOKEN);
+  return state.kind === "confirmed" ? null : myTicketText(shownSeason(season, cfg.numberOffset), state, TOKEN);
 }
 
 function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; ov: Overview; wallet: ConnectedWallet; ready: boolean; onChange: () => void }) {
@@ -431,15 +442,16 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
     try {
       const [claimed, isOperator, handle, t] = await Promise.all([
         readClaimed(cfg, wallet.account),
-        readIsOperator(cfg, wallet.account),
+        // a "call" vault takes the price in the buy itself: no operator right to read
+        cfg.kind === "call" ? Promise.resolve(true) : readIsOperator(cfg, wallet.account),
         readBalanceHandle(cfg, wallet.account),
         readTicketOf(cfg, ov.season, wallet.account),
       ]);
       const flow = ticketResume(t);
-      const plan = ticketPlan({ ticket: flow, claimed, isOperator, hasBalanceHandle: !isZeroHandle(handle) });
+      const plan = ticketPlan({ ticket: flow, claimed, isOperator, hasBalanceHandle: !isZeroHandle(handle), kind: cfg.kind });
       if (plan.length === 0) return;
       setSteps(ticketRunStart(plan));
-      const { paid } = await runTicket(plan, ticketDeps(cfg, wallet, guest, (id, state, hash) => setSteps((r) => r && ticketRunMark(r, id, state, hash))), flow.step === "proof" ? { depositId: flow.depositId!, paid: flow.paid as `0x${string}` } : undefined);
+      const { paid } = await runTicket(plan, ticketDeps(cfg, wallet, guest, ov.params.price, (id, state, hash) => setSteps((r) => r && ticketRunMark(r, id, state, hash))), flow.step === "proof" ? { depositId: flow.depositId!, paid: flow.paid as `0x${string}` } : undefined);
       if (!paid) setRejected({ claimed: claimed || plan.includes("faucet") });
       playSound(paid ? "stamp" : "error");
       setElapsed(Math.round((Date.now() - t0) / 1000));
@@ -494,7 +506,7 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
       {own.toCount.map((s) => (
         <div key={s.season} className="ranked-lockin">
           <p>
-            Season {s.season} has ended. {own.guest ? "Your score is being locked in." : "Lock in your score before playing on."}
+            Season {s.shown} has ended. {own.guest ? "Your score is being locked in." : "Lock in your score before playing on."}
           </p>
           {!own.guest && (
             <button className="primary" onClick={() => void own.count(s.season)} disabled={!ready || own.busy}>
@@ -563,7 +575,7 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
           ) : null}
         </>
       )}
-      {steps && <TicketSteps steps={steps} running={busy} secs={secs} />}
+      {steps && <TicketSteps steps={steps} running={busy} secs={secs} kind={cfg.kind} />}
       {rejected && <p className="notice error">{rejectedText(rejected.claimed)}</p>}
       {tx.status && <StatusBar title="Get test cUSDT" status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {!!err && !busy && <ErrorBox error={err} onRetry={() => void buy()} />}
@@ -573,11 +585,23 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
   );
 }
 
-/** The chain calls of a ticket run for this wallet (game/season/flows.ts runTicket). */
-function ticketDeps(cfg: SeasonConfig, wallet: ConnectedWallet, guest: boolean, on: TicketRunDeps["on"]): TicketRunDeps {
-  const target = (x: TicketTx) => (x === "faucet" ? faucetTarget(cfg) : x === "operator" ? tokenTarget(cfg) : vaultTarget(cfg));
+/**
+ * The chain calls of a ticket run for this wallet (game/season/flows.ts runTicket). A "call" vault: the buy is the
+ * token's transfer-and-call with the price encrypted in the browser for the token and this wallet.
+ */
+function ticketDeps(cfg: SeasonConfig, wallet: ConnectedWallet, guest: boolean, price: bigint, on: TicketRunDeps["on"]): TicketRunDeps {
+  const oneTx = cfg.kind === "call";
+  const target = (x: TicketTx) => (x === "faucet" ? faucetTarget(cfg) : x === "operator" ? tokenTarget(cfg) : x === "buy" && oneTx ? callTarget(cfg) : vaultTarget(cfg));
   const call = (x: TicketTx, args: unknown[]): [string, unknown[]] =>
-    x === "faucet" ? ["drip", []] : x === "operator" ? ["setOperator", [cfg.vault, nowSec() + 30 * 24 * 3600]] : x === "buy" ? ["buyTicket", []] : ["confirm", args];
+    x === "faucet"
+      ? ["drip", []]
+      : x === "operator"
+        ? ["setOperator", [cfg.vault, nowSec() + 30 * 24 * 3600]]
+        : x === "buy"
+          ? oneTx
+            ? ["confidentialTransferAndCall", args]
+            : ["buyTicket", []]
+          : ["confirm", args];
   // a lagging node may not have our previous block yet: these errors are the ones that block removes
   const lag: Record<TicketTx, string[]> = { faucet: [], operator: [], buy: ["NotOperator"], confirm: ["UnknownDeposit"] };
   return {
@@ -607,22 +631,32 @@ function ticketDeps(cfg: SeasonConfig, wallet: ConnectedWallet, guest: boolean, 
     proof: (paid) => paidProof(paid),
     // a browser wallet: the site's gas function sends confirm (no wallet window); a guest sends its own
     relayConfirm: guest ? undefined : (deposit, p) => relayConfirm(cfg.vault, deposit, p),
+    encryptBuy: oneTx
+      ? async () => {
+          const t0 = performance.now();
+          const enc = await encryptValues({ values: [{ type: "euint64", value: price }], contractAddress: cfg.token, userAddress: wallet.account });
+          console.info(`[season] ticket price encrypted in ${Math.round(performance.now() - t0)} ms`);
+          return [cfg.vault, enc.handles[0], enc.inputProof, "0x"];
+        }
+      : undefined,
     on,
   };
 }
 
-const DOT: Record<StepState, string> = { done: "step-dot-done", active: "step-dot-active", failed: "step-dot-active", todo: "step-dot-todo" };
-const DOT_ALT: Record<StepState, string> = { done: "Done", active: "In progress", failed: "Failed", todo: "To do" };
+const DOT: Record<StepState, string> = { done: "step-dot-done", active: "step-dot-active", encrypting: "step-dot-active", failed: "step-dot-active", todo: "step-dot-todo" };
+const DOT_ALT: Record<StepState, string> = { done: "Done", active: "In progress", encrypting: "Encrypting", failed: "Failed", todo: "To do" };
 
 /** The ticket run as one checklist: a drawn dot per step, its transaction on Etherscan once sent, one clock. */
-function TicketSteps({ steps, running, secs }: { steps: TicketRunStep[]; running: boolean; secs: number }) {
+function TicketSteps({ steps, running, secs, kind }: { steps: TicketRunStep[]; running: boolean; secs: number; kind: VaultKind }) {
+  const text = ticketStepText(kind);
   return (
     <div className="ticket-run" aria-live="polite">
       <ol className="ticket-steps">
         {steps.map((x) => (
           <li key={x.id} className={`ticket-step ${x.state}`} aria-current={x.state === "active" ? "step" : undefined}>
             <DrawnPart name={DOT[x.state]} alt={DOT_ALT[x.state]} className="ticket-dot" />
-            <span className="ticket-step-label">{TICKET_STEP_TEXT[x.id]}</span>
+            <span className="ticket-step-label">{text[x.id]}</span>
+            {x.state === "encrypting" && <span className="ticket-tx small muted">{ENCRYPTING_TEXT}</span>}
             {x.hash && (
               <a className="ticket-tx small mono" href={txUrl(x.hash)} target="_blank" rel="noreferrer" title="This transaction on Etherscan">
                 {short(x.hash)}
@@ -674,6 +708,7 @@ const STEP_TEXT: Record<CloseProgress["step"], string> = { confirm: "Proving pay
 
 function CloseSeason({ cfg, season, onDone }: { cfg: SeasonConfig; season: number; onDone: () => void }) {
   const { wallet, ready } = useWalletReady();
+  const shown = shownSeason(season, cfg.numberOffset);
   const [tick, setTick] = useState(0);
   const state = useAsync(async () => {
     const [info, ph, pending, uncounted] = await Promise.all([readSeasonInfo(cfg, season), readPhase(cfg, season), readPendingDeposits(cfg, season), readUncounted(cfg, season)]);
@@ -723,9 +758,9 @@ function CloseSeason({ cfg, season, onDone }: { cfg: SeasonConfig; season: numbe
   const s = state.data;
   return (
     <div className="panel ranked-close">
-      <h3>Season {season} has ended</h3>
+      <h3>Season {shown} has ended</h3>
       {!s ? (
-        state.error ? <ErrorBox error={state.error} onRetry={state.reload} /> : <Waiting reading text={`Reading season ${season}…`} />
+        state.error ? <ErrorBox error={state.error} onRetry={state.reload} /> : <Waiting reading text={`Reading season ${shown}…`} />
       ) : (
         <>
           <p>
@@ -735,7 +770,7 @@ function CloseSeason({ cfg, season, onDone }: { cfg: SeasonConfig; season: numbe
           </p>
           {wallet ? (
             <button className="primary" onClick={() => void close()} disabled={!ready || busy || tx.busy}>
-              {busy ? "Closing…" : `Close season ${season}`}
+              {busy ? "Closing…" : `Close season ${shown}`}
             </button>
           ) : (
             <p className="muted small">Connect a wallet or play as a guest to close it.</p>
@@ -749,7 +784,7 @@ function CloseSeason({ cfg, season, onDone }: { cfg: SeasonConfig; season: numbe
         </p>
       )}
       {line && <Waiting text={line.text} since={line.since} />}
-      {tx.status && <StatusBar title={`Close season ${season}`} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
+      {tx.status && <StatusBar title={`Close season ${shown}`} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {!!err && <ErrorBox error={err} onRetry={() => void close()} />}
       {!!tx.error && !err && !busy && <ErrorBox error={tx.error} onRetry={() => void close()} />}
     </div>
@@ -758,8 +793,20 @@ function CloseSeason({ cfg, season, onDone }: { cfg: SeasonConfig; season: numbe
 
 // ---- the last closed season ------------------------------------------------------------------------------------------
 
-function LastSeason({ cfg, season, tick }: { cfg: SeasonConfig; season: number; tick: number }) {
+/**
+ * The last finished season of an earlier vault (after a switch; read only): its standings, prizes and payout links,
+ * so results of seasons run there stay visible. Nothing while it has no finished season.
+ */
+function EarlierLast({ cfg, tick }: { cfg: SeasonConfig; tick: number }) {
+  const last = useAsync(async () => lastFinishedSeason(await readClosedWithTickets(cfg, await readNextToFinalize(cfg))), [cfg.vault, tick]);
+  if (last.error && last.data === undefined) return <ErrorBox error={last.error} onRetry={last.reload} />;
+  if (last.data === undefined || last.data === null) return null;
+  return <LastSeason cfg={cfg} season={last.data} tick={tick} earlier />;
+}
+
+function LastSeason({ cfg, season, tick, earlier = false }: { cfg: SeasonConfig; season: number; tick: number; earlier?: boolean }) {
   const { wallet } = useWalletReady();
+  const shown = shownSeason(season, cfg.numberOffset);
   const me = wallet?.account.toLowerCase();
   const last = useAsync(async () => {
     const [info, ranked, prizes] = await Promise.all([readSeasonInfo(cfg, season), readRankedList(cfg, season), readPrizeTable(cfg, season)]);
@@ -774,14 +821,14 @@ function LastSeason({ cfg, season, tick }: { cfg: SeasonConfig; season: number; 
   return (
     <div className="panel ranked-past">
       <div className="ranked-past-head">
-        <h3>Season {season}: final</h3>
+        <h3>Season {shown}: final</h3>
         <a href={`${addressUrl(cfg.vault)}#events`} target="_blank" rel="noreferrer" className="small">
-          The vault's events on Etherscan
+          {earlier ? `The earlier vault ${short(cfg.vault)} on Etherscan` : "The vault's events on Etherscan"}
         </a>
       </div>
       {last.error && !d ? <ErrorBox error={last.error} onRetry={last.reload} /> : null}
       {!d ? (
-        !last.error && <Waiting reading text={`Reading season ${season}…`} />
+        !last.error && <Waiting reading text={`Reading season ${shown}…`} />
       ) : (
         <>
           <p className="small">

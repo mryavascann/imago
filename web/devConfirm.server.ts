@@ -1,7 +1,7 @@
 // DEV ONLY. `/api/confirm` on the dev server, so the relayed ticket confirm can be tried end to end in `vite dev`: the
 // same handlers as the Vercel function (api/_lib/confirm.js through makeDeps in api/confirm.js), with the gas key read
 // on the server from the repo-root .env (DRIP_PRIVATE_KEY), parsed into a local object and passed to makeDeps only.
-// Besides the vault of deployments/sepolia.json it confirms for the dev-only trial vault (`?season=trial`). The key
+// Besides the vault of deployments/sepolia.json it confirms for the dev-only trial vaults (`?season=trial`, `?season=trial3`). The key
 // never reaches the browser, a response or a log line. It answers only loopback clients.
 // `apply: "serve"`: a production build never loads this plugin (production uses the real function in api/).
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -9,6 +9,7 @@ import { parseEnv } from "node:util";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import { TRIAL_SEASON } from "./src/game/season/trial.ts";
+import { TRIAL3_SEASON } from "./src/game/season/trial3.ts";
 
 export const DEV_CONFIRM_PATH = "/api/confirm";
 const MAX_BODY = 8192;
@@ -52,7 +53,7 @@ export function devConfirm(envFile: string): Plugin {
       const m = (await import(/* @vite-ignore */ `${new URL("confirm.js", apiDir).href}?v=${v}`)) as ConfirmModule;
       const key = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")).DRIP_PRIVATE_KEY : undefined;
       const config = m.readConfig();
-      const vaults = TRIAL_SEASON.vault ? [...config.vaults, TRIAL_SEASON.vault] : config.vaults;
+      const vaults = [...config.vaults, ...[TRIAL_SEASON.vault, TRIAL3_SEASON.vault].filter(Boolean)];
       return { h, deps: m.makeDeps({ DRIP_PRIVATE_KEY: key }, { ...config, vaults }, h.ABI) };
     })());
   };
