@@ -87,10 +87,8 @@ export function BattlePlayback({
   }, [manifest, me, rival]);
   useEffect(() => {
     if (!ui) return;
-    for (const name of STAGE_PARTS) {
-      const src = uiUrl(ui, name);
-      if (src) new Image().src = src;
-    }
+    // decoded ahead and kept: a 70 ms effect frame has no time to load on its first use
+    preloadFrames(STAGE_PARTS.map((name) => uiUrl(ui, name)).filter((u): u is string => !!u));
   }, [ui]);
 
   // a new script starts from the beginning

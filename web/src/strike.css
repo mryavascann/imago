@@ -42,12 +42,12 @@
 .st-mover.mv-dash-a .st-shadow.air, .st-mover.mv-dash-b .st-shadow.air { animation: mv-shadow var(--mv-ms) linear both; }
 @keyframes mv-shadow { 0%, 30% { scale: 1; opacity: 1; } 68% { scale: 0.7; opacity: 0.7; } 100% { scale: 1; opacity: 1; } }
 
-/* dust where a melee attacker pushes off (the drawn stamp dust), at the start of its travel */
+/* dust under a stomp (the drawn stamp dust) */
 .st-dust { position: absolute; pointer-events: none; opacity: 0; translate: -50% -70%; animation: st-dust 360ms ease-out var(--delay, 0ms) both; }
 @keyframes st-dust { 0% { opacity: 0; scale: 0.5; } 20% { opacity: 0.95; } 100% { opacity: 0; scale: 1.15; } }
 
-/* a shot: the drawn element effect, small and spinning, flying into the target on the contact */
-.st-shot { position: absolute; pointer-events: none; opacity: 0; animation: st-shot var(--fly) cubic-bezier(0.45, 0, 0.85, 0.5) var(--delay) both; }
+/* a shot: the element's drawn shot, flying into the target on the contact */
+.st-shot { position: absolute; pointer-events: none; opacity: 0; animation: st-shot var(--fly) cubic-bezier(0.4, 0.1, 0.8, 0.65) var(--delay) both; }
 @keyframes st-shot { 0% { opacity: 1; translate: 0 0; scale: 0.7; } 100% { opacity: 1; translate: var(--dx) var(--dy); scale: 1; } }
 .st-shot-arc { width: 100%; height: 100%; }
 .st-shot.k-lob .st-shot-arc { animation: st-shot-arc var(--fly) linear var(--delay) both; }
@@ -56,9 +56,25 @@
   50% { translate: 0 calc(var(--arc) * -1); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
   100% { translate: 0 0; }
 }
-.st-shot img { display: block; width: 100%; height: 100%; animation: st-shot-spin 380ms linear infinite; }
-.st-shot.k-lob img { animation-duration: 600ms; }
+.st-shot img.spin { display: block; width: 100%; height: 100%; animation: st-shot-spin 380ms linear infinite; }
+.st-shot.k-lob img.spin { animation-duration: 600ms; }
 @keyframes st-shot-spin { to { rotate: 360deg; } }
+/* the drawn shot turns along its way around its tip; its four frames loop (negative delays: one is on from the start) */
+.st-bolt { position: relative; width: 100%; height: 100%; animation: st-bolt-turn var(--fly) linear var(--delay) both; filter: drop-shadow(0 0 0.18cqw rgba(45, 25, 15, 0.55)); }
+@keyframes st-bolt-turn { from { rotate: var(--a0); } to { rotate: var(--a1); } }
+.st-bolt img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: st-loop-4 240ms step-end calc(var(--i) * 60ms - 240ms) infinite; }
+@keyframes st-loop-4 { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
+
+/* flipbooks played once: each frame is on for --frame, one after the other from --at; the last one fades out.
+   The dark soft edge keeps the pale drawings (speed lines, thin fade frames) readable on the light arenas. */
+.st-flip { position: absolute; pointer-events: none; filter: drop-shadow(0 0 0.16cqw rgba(45, 25, 15, 0.8)); }
+.st-flip img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: st-frame-on var(--frame) step-end calc(var(--at, 0ms) + var(--i) * var(--frame)); }
+.st-flip img.last { animation: st-flip-last calc(var(--frame) * 1.8) ease-in calc(var(--at, 0ms) + var(--i) * var(--frame)); }
+@keyframes st-flip-last { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+.st-contact.k-ring { --frame: 85ms; }
+.st-contact.k-effective { --frame: 95ms; }
+/* reduced motion: one still of the crit ring, no growth, no fade */
+.st-contact.still img { animation: st-frame-on 600ms step-end; }
 
 /* a heavy hit (not a crit: that has its own push) thumps the camera a little */
 .st-cam.cam-thump { animation: cam-thump 200ms ease-out both; }
@@ -66,9 +82,6 @@
 
 /* "Very effective" (the stage sizes the burst up): the element burst comes once more, a moment later */
 .st-fx .st-fx-element.again { animation-delay: calc(var(--t-element-fx) * 0.45); }
-
-/* the quake's dust puffs a little flatter, rolling along the ground */
-.st-dust.quake { translate: -50% -62%; }
 
 /* reduced motion: the stage never sets these, and nothing of them would move anyway */
 .rm .st-mover, .rm .st-air { animation: none !important; translate: 0 0 !important; scale: 1 !important; rotate: 0deg !important; }

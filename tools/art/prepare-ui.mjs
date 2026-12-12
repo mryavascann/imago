@@ -30,6 +30,12 @@ const SIZES = [
   ["hp-fill-", null], // 49 px tall, shown at up to ~26 px (stretched in the middle only)
   ["round-plaque", null], // 256 wide, shown at up to ~150 px
   ["heart-", { height: 96 }],
+  // battle-feel effects: drawn at (or under) their size on the widest stage, so the natural size is kept
+  ["fx-bolt-", null], // 192x96, a shot shown at up to ~240 px wide
+  ["fx-dash-", null], // 256x128, shown at up to ~300 px wide
+  ["fx-quake-", null], // 256x128, shown at up to ~250 px wide
+  ["fx-crit-ring-", null], // 384x384, shown at up to ~380 px
+  ["fx-effective-", null], // 288x288, shown at up to ~300 px
   ["fx-", { width: 288 }], // shown at up to ~140 px
   ["sticker-first", { width: 480 }], // 1.2x the rival's width: up to ~240 px
   ["sticker-rival-first", { width: 540 }], // the same strip for the rival's first strike (720x89)
@@ -96,6 +102,13 @@ const DEFAULT_GEOMETRY = [
   ["parchment-seal", {}],
   ["parchment-portrait", { safe: [0.108, 0.069, 0.866, 0.912] }],
   ["parchment", { safe: [0.085, 0.083, 0.881, 0.871] }],
+  // battle-feel effects (measured on the alpha): the point the stage places. A shot flies to the RIGHT, its anchor is the
+  // front tip of the ball; speed lines hang behind a runner's foot (bottom right); the crack wave stands on its ground line.
+  ["fx-bolt-fire-", { anchor: [176, 48] }],
+  ["fx-bolt-grass-", { anchor: [165, 48] }],
+  ["fx-bolt-water-", { anchor: [182, 48] }],
+  ["fx-dash-", { anchor: [255, 127] }],
+  ["fx-quake-", { anchor: [128, 120] }],
   ["hp-fill-", { caps: 24 }],
   // Measured on the drawings (alpha and by eye on the review image). `slice` = 9-slice insets (only the middle
   // stretches; corners stay drawn), `caps` = width of the rounded ends of a 3-slice part.

@@ -18,12 +18,29 @@ export type UiPart = {
   caps?: number;
   /** Text area of a plate (name tab), in the part's own pixels, when the drawing says where it is. */
   text?: Rect;
+  /** The point the stage places (x, y in the part's own pixels): the tip of a shot, a runner's foot, a ground line. */
+  anchor?: [number, number];
   [k: string]: unknown;
 };
 export type UiManifest = { version: number; parts: Record<string, UiPart> };
 
+const frames = (name: string, n: number): readonly string[] => Array.from({ length: n }, (_, i) => `${name}-${i + 1}`);
+
+/** The flying shot of each element (0 Fire, 1 Grass, 2 Earth: not drawn, 3 Water), four looping frames, flying right. */
+export const BOLT_FX: readonly (readonly string[] | null)[] = [frames("fx-bolt-fire", 4), frames("fx-bolt-grass", 4), null, frames("fx-bolt-water", 4)];
+/** Speed lines and dust behind a runner (played once: the lines jump from the last frame back to the first). */
+export const DASH_FX = frames("fx-dash", 3);
+/** The crack wave of a stomp: crack, spikes, rubble. */
+export const QUAKE_FX = frames("fx-quake", 3);
+/** The shock ring around the target of a crit. */
+export const CRIT_RING_FX = frames("fx-crit-ring", 4);
+/** The gold burst of a "Very effective" hit. */
+export const EFFECTIVE_FX = frames("fx-effective", 3);
+/** Every frame of the strike effects (all preloaded with the stage). */
+export const STRIKE_FX: readonly string[] = [...BOLT_FX.flatMap((f) => f ?? []), ...DASH_FX, ...QUAKE_FX, ...CRIT_RING_FX, ...EFFECTIVE_FX];
+
 /** Parts the battle stage uses. */
-export const STAGE_PARTS = [
+export const STAGE_PARTS: readonly string[] = [
   "hp-plate-frame",
   "nameplate-narrow",
   "badge-training",
@@ -52,7 +69,8 @@ export const STAGE_PARTS = [
   "sticker-ko",
   "sticker-victory",
   "sticker-defeat",
-] as const;
+  ...STRIKE_FX,
+];
 
 /** Element effects, by element index (0 Fire, 1 Grass, 2 Earth, 3 Water). */
 export const ELEMENT_FX = ["fx-fire", "fx-grass", "fx-earth", "fx-water"] as const;

@@ -600,6 +600,174 @@
         "height": 384
       }
     },
+    "fx-bolt-fire-1": {
+      "file": "ui/fx-bolt-fire-1.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-fire-1.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        176,
+        48
+      ]
+    },
+    "fx-bolt-fire-2": {
+      "file": "ui/fx-bolt-fire-2.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-fire-2.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        176,
+        48
+      ]
+    },
+    "fx-bolt-fire-3": {
+      "file": "ui/fx-bolt-fire-3.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-fire-3.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        176,
+        48
+      ]
+    },
+    "fx-bolt-fire-4": {
+      "file": "ui/fx-bolt-fire-4.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-fire-4.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        176,
+        48
+      ]
+    },
+    "fx-bolt-grass-1": {
+      "file": "ui/fx-bolt-grass-1.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-grass-1.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        165,
+        48
+      ]
+    },
+    "fx-bolt-grass-2": {
+      "file": "ui/fx-bolt-grass-2.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-grass-2.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        165,
+        48
+      ]
+    },
+    "fx-bolt-grass-3": {
+      "file": "ui/fx-bolt-grass-3.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-grass-3.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        165,
+        48
+      ]
+    },
+    "fx-bolt-grass-4": {
+      "file": "ui/fx-bolt-grass-4.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-grass-4.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        165,
+        48
+      ]
+    },
+    "fx-bolt-water-1": {
+      "file": "ui/fx-bolt-water-1.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-water-1.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        182,
+        48
+      ]
+    },
+    "fx-bolt-water-2": {
+      "file": "ui/fx-bolt-water-2.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-water-2.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        182,
+        48
+      ]
+    },
+    "fx-bolt-water-3": {
+      "file": "ui/fx-bolt-water-3.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-water-3.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        182,
+        48
+      ]
+    },
+    "fx-bolt-water-4": {
+      "file": "ui/fx-bolt-water-4.png",
+      "width": 192,
+      "height": 96,
+      "source": {
+        "file": "fx-bolt-water-4.png",
+        "width": 192,
+        "height": 96
+      },
+      "anchor": [
+        182,
+        48
+      ]
+    },
     "fx-confetti-1": {
       "file": "ui/fx-confetti-1.png",
       "width": 256,
@@ -640,6 +808,88 @@
         "height": 256
       }
     },
+    "fx-crit-ring-1": {
+      "file": "ui/fx-crit-ring-1.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "fx-crit-ring-1.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-crit-ring-2": {
+      "file": "ui/fx-crit-ring-2.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "fx-crit-ring-2.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-crit-ring-3": {
+      "file": "ui/fx-crit-ring-3.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "fx-crit-ring-3.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-crit-ring-4": {
+      "file": "ui/fx-crit-ring-4.png",
+      "width": 384,
+      "height": 384,
+      "source": {
+        "file": "fx-crit-ring-4.png",
+        "width": 384,
+        "height": 384
+      }
+    },
+    "fx-dash-1": {
+      "file": "ui/fx-dash-1.png",
+      "width": 256,
+      "height": 128,
+      "source": {
+        "file": "fx-dash-1.png",
+        "width": 256,
+        "height": 128
+      },
+      "anchor": [
+        255,
+        127
+      ]
+    },
+    "fx-dash-2": {
+      "file": "ui/fx-dash-2.png",
+      "width": 256,
+      "height": 128,
+      "source": {
+        "file": "fx-dash-2.png",
+        "width": 256,
+        "height": 128
+      },
+      "anchor": [
+        255,
+        127
+      ]
+    },
+    "fx-dash-3": {
+      "file": "ui/fx-dash-3.png",
+      "width": 256,
+      "height": 128,
+      "source": {
+        "file": "fx-dash-3.png",
+        "width": 256,
+        "height": 128
+      },
+      "anchor": [
+        255,
+        127
+      ]
+    },
     "fx-earth": {
       "file": "ui/fx-earth.png",
       "width": 288,
@@ -648,6 +898,36 @@
         "file": "fx-earth.png",
         "width": 384,
         "height": 384
+      }
+    },
+    "fx-effective-1": {
+      "file": "ui/fx-effective-1.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-effective-1.png",
+        "width": 288,
+        "height": 288
+      }
+    },
+    "fx-effective-2": {
+      "file": "ui/fx-effective-2.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-effective-2.png",
+        "width": 288,
+        "height": 288
+      }
+    },
+    "fx-effective-3": {
+      "file": "ui/fx-effective-3.png",
+      "width": 288,
+      "height": 288,
+      "source": {
+        "file": "fx-effective-3.png",
+        "width": 288,
+        "height": 288
       }
     },
     "fx-fire": {
@@ -709,6 +989,48 @@
         "width": 384,
         "height": 384
       }
+    },
+    "fx-quake-1": {
+      "file": "ui/fx-quake-1.png",
+      "width": 256,
+      "height": 128,
+      "source": {
+        "file": "fx-quake-1.png",
+        "width": 256,
+        "height": 128
+      },
+      "anchor": [
+        128,
+        120
+      ]
+    },
+    "fx-quake-2": {
+      "file": "ui/fx-quake-2.png",
+      "width": 256,
+      "height": 128,
+      "source": {
+        "file": "fx-quake-2.png",
+        "width": 256,
+        "height": 128
+      },
+      "anchor": [
+        128,
+        120
+      ]
+    },
+    "fx-quake-3": {
+      "file": "ui/fx-quake-3.png",
+      "width": 256,
+      "height": 128,
+      "source": {
+        "file": "fx-quake-3.png",
+        "width": 256,
+        "height": 128
+      },
+      "anchor": [
+        128,
+        120
+      ]
     },
     "fx-sparkle-1": {
       "file": "ui/fx-sparkle-1.png",

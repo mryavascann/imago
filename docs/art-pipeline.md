@@ -184,10 +184,17 @@ only (`web/src/game/model/cardFrame.ts`); `card-frame-ranked` is imported but re
 used. For each part:
 
 - **Size.** Shrunk to at most twice its largest size on screen (table `SIZES` in the script: icons 96 px wide,
-  hearts 96 px tall, log icons 64 px, step dots 80 px, effects 288 px, `sticker-first` 480 px, `sticker-rival-first`
+  hearts 96 px tall, log icons 64 px, step dots 80 px, effects 288 px (the strike effects below keep their size), `sticker-first` 480 px, `sticker-rival-first`
   540 px, other stickers 400 px; plates, fills, plaque, frames,
   buttons, card frames, eggs, stamps and the rail keep their drawn size, which is already at most ~2x). Parts not in
   the table keep their size up to 1024 px on the longest side. The battle stage is at most ~940 CSS px wide.
+- **Strike effects.** `fx-bolt-fire|grass|water-1..4` (192x96, a shot flying right, loops), `fx-dash-1..3` (256x128,
+  speed lines behind a runner, played once), `fx-quake-1..3` (256x128, a crack wave), `fx-crit-ring-1..4` (384x384) and
+  `fx-effective-1..3` (288x288) keep their natural size: they are drawn at about their size on the widest stage, not 2x.
+  `anchor` in `ui.json` is the point the stage places: the front tip of a shot's ball, the runner's foot (bottom right),
+  the middle of the ground line; the ring and the burst are placed by their centre. Where and when each one plays is in
+  `web/src/game/model/choreo.ts`; the dark soft edge that keeps the pale frames readable on the light arenas is CSS
+  (`web/src/strike.css`). There is no earth shot (Earth creatures fight at close range).
 - **Centre.** The step dots (`RECENTRE_PARTS`) are placed by the middle of their canvas, but two of them are drawn
   to one side of it (`step-dot-done` ~9 px left, `step-dot-todo` ~10 px right on a 128 px canvas). Before scaling,
   the drawing is moved by whole pixels so that the centre of its body (the centre of the largest circle inside the

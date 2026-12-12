@@ -4,17 +4,21 @@ import { describe, expect, it } from "vitest";
 import type { ArtManifest, CreatureRef, Element } from "../../art/manifest";
 import {
   bodyRect,
+  contactFx,
   contactShare,
   isRanged,
   motionOf,
+  quakeOf,
   shotOf,
   STAGE_H,
   STAGE_W,
   stagePlan,
   STYLE_BY_CREATURE,
   styleOf,
+  trailOf,
   type StagePlan,
 } from "./choreo";
+import { BOLT_FX, CRIT_RING_FX, DASH_FX, EFFECTIVE_FX, QUAKE_FX } from "../../art/ui";
 import { DEFAULT_PACE, durationOf, timeline, type Beat } from "./playback";
 import { ANY_SCENARIO, simulate } from "./sim";
 import type { Step } from "./script";
@@ -150,6 +154,19 @@ describe("strike choreography", () => {
         expect(beat.ms).toBe(c[i]!.ms);
         for (const who of ["me", "rival"] as const) expect(motionOf(beat, who, plan, false)).toEqual(motionOf(c[i]!, who, plan, false));
         expect(shotOf(beat, plan, false)).toEqual(shotOf(c[i]!, plan, false));
+        for (const who of ["me", "rival"] as const) expect(trailOf(beat, who, plan, false)).toEqual(trailOf(c[i]!, who, plan, false));
+        expect(quakeOf(beat, plan, false)).toEqual(quakeOf(c[i]!, plan, false));
+        // the crit's ring and the "Very effective" burst: nothing of them before the contact, whatever the hit
+        for (const r of [false, true]) {
+          expect(contactFx(beat, plan, r)).toEqual([]);
+          expect(contactFx(c[i]!, plan, r)).toEqual([]);
+        }
+        // on the contact they come with the number, and only for the hit that earned them
+        expect(contactFx(a[i + 1]!, plan, false)).toEqual([]);
+        const kinds = contactFx(c[i + 1]!, plan, false).map((x) => x.kind);
+        expect(kinds).toEqual(beat.strike.by === "me" ? ["ring", "effective"] : ["ring"]);
+        // a stomp's wave at the target is the same for every hit
+        expect(quakeOf(a[i + 1]!, plan, false)).toEqual(quakeOf(c[i + 1]!, plan, false));
       });
     }
     // from the contact on, the size shows: a bigger knockback for the crit
@@ -179,6 +196,97 @@ describe("strike choreography", () => {
         expect(motionOf(beat, "me", plan, true)).toEqual({ kind: "none" });
         expect(motionOf(beat, "rival", plan, true)).toEqual({ kind: "none" });
         expect(shotOf(beat, plan, true)).toBeNull();
+        expect(trailOf(beat, "me", plan, true)).toBeNull();
+        expect(trailOf(beat, "rival", plan, true)).toBeNull();
+        expect(quakeOf(beat, plan, true)).toEqual([]);
+        // only a crit's ring stays, as one still frame
+        const fx = contactFx(beat, plan, true);
+        expect(fx.map((x) => x.kind)).toEqual(beat.pop?.crit ? ["ring"] : []);
+        for (const x of fx) expect([x.still, x.parts]).toEqual([true, [CRIT_RING_FX[1]]]);
+      }
+  });
+
+  const VERY: Step[] = (["me", "rival"] as const).flatMap((by): Step[] => [
+    { kind: "strike", round: 1, by, label: "30–31", bucket: 15, crit: true, surge: false, effectiveness: "Very effective", expected: null },
+  ]);
+
+  it("gives each attacker its drawn effect: bolts for Fire, Grass and Water, the wave for a stomp, the trail for a runner", () => {
+    for (const ref of KINDS)
+      for (const by of ["me", "rival"] as const) {
+        const other: CreatureRef = { kind: "hatchling" };
+        const plan = stagePlan(manifest, by === "me" ? { me: ref, rival: other } : { me: other, rival: ref });
+        const beat = timeline(VERY).find((x) => x.strike?.phase === "windup" && x.strike.by === by)!;
+        const style = styleOf(manifest, ref);
+        const shot = shotOf(beat, plan, false);
+        const trail = trailOf(beat, by, plan, false);
+        const wave = quakeOf(beat, plan, false);
+        const name = `${JSON.stringify(ref)} ${by}`;
+        expect(trailOf(beat, by === "me" ? "rival" : "me", plan, false), name).toBeNull();
+        if (style === "bolt" || style === "lob") {
+          expect(shot!.parts, name).toBe(BOLT_FX[(ref as { element: number }).element]);
+          expect(shot!.parts).toHaveLength(4);
+          // the drawing flies right: mirrored when it travels left, and turned less than a quarter
+          expect(shot!.mirror).toBe(by === "rival");
+          for (const t of shot!.tilt) expect(Math.abs(t)).toBeLessThan(80);
+          if (style === "lob") expect(shot!.tilt[0] * (by === "me" ? 1 : -1)).toBeLessThan(shot!.tilt[1] * (by === "me" ? 1 : -1));
+        }
+        if (style === "quake") {
+          // spots run from the attacker to the target, all inside the beat; the spikes come up at the target on the contact
+          expect(wave.map((w) => w.parts[0])).toEqual([QUAKE_FX[0], QUAKE_FX[0], QUAKE_FX[0]]);
+          const dir = by === "me" ? 1 : -1;
+          expect((wave[1]!.x - wave[0]!.x) * dir).toBeGreaterThan(0);
+          expect((wave[2]!.x - wave[1]!.x) * dir).toBeGreaterThan(0);
+          for (const w of wave) expect(w.at + w.parts.length * w.frame).toBeLessThanOrEqual(beat.ms + 2);
+          const hit = quakeOf(timeline(VERY).find((x) => x.strike?.phase === "stop" && x.strike.by === by)!, plan, false);
+          expect(hit).toHaveLength(1);
+          expect(hit[0]!.at).toBe(0);
+          expect(hit[0]!.parts).toEqual(QUAKE_FX.slice(1));
+        } else expect(wave, name).toEqual([]);
+        if (isRanged(style)) expect(trail, name).toBeNull();
+        else {
+          expect(trail!.parts, name).toBe(DASH_FX);
+          expect(trail!.mirror).toBe(by === "rival");
+        }
+        // a hunchling never shows an element
+        if (ref.kind === "hatchling") expect([plan.element[by], shot]).toEqual([null, null]);
+      }
+  });
+
+  it("keeps every effect inside the stage, and the crit ring around the target", () => {
+    for (const me of KINDS)
+      for (const rival of KINDS) {
+        const plan = stagePlan(manifest, { me, rival });
+        const name = `${JSON.stringify(me)} ${JSON.stringify(rival)}`;
+        for (const beat of timeline(VERY)) {
+          for (const c of contactFx(beat, plan, false)) {
+            expect(c.x - c.size / 2, name).toBeGreaterThanOrEqual(-0.001);
+            expect(c.x + c.size / 2, name).toBeLessThanOrEqual(STAGE_W + 0.001);
+            expect(c.y - c.size / 2, name).toBeGreaterThanOrEqual(-0.001);
+            expect(c.y + c.size / 2, name).toBeLessThanOrEqual(STAGE_H + 0.001);
+            expect(c.parts).toBe(c.kind === "ring" ? CRIT_RING_FX : EFFECTIVE_FX);
+            const t = plan.boxes[beat.pop!.on];
+            if (c.kind === "ring") expect(c.size, name).toBeGreaterThan(t.bodyH);
+            // the body's centre stays in the middle part of the effect
+            expect(Math.abs(c.y - (t.footY - t.bodyH / 2)), name).toBeLessThan(c.size * 0.25);
+          }
+          for (const w of quakeOf(beat, plan, false)) {
+            expect(w.x - w.width / 2, name).toBeGreaterThanOrEqual(0);
+            expect(w.x + w.width / 2, name).toBeLessThanOrEqual(STAGE_W);
+            expect(w.y - w.width / 2, name).toBeGreaterThanOrEqual(0);
+            expect(w.y, name).toBeLessThanOrEqual(STAGE_H);
+          }
+          for (const who of ["me", "rival"] as const) {
+            const t = trailOf(beat, who, plan, false);
+            if (!t) continue;
+            expect(t.width, name).toBeGreaterThan(8);
+            // at the contact the whole trail is on the stage (its edge cuts it only as the runner sets off)
+            const b = plan.boxes[who];
+            const p = plan.path[who];
+            const end = b.footX + p.tx + (t.x - b.footX) * p.scale;
+            expect(t.mirror ? end + t.width * p.scale : end, name).toBeLessThanOrEqual(STAGE_W);
+            expect(t.mirror ? end : end - t.width * p.scale, name).toBeGreaterThanOrEqual(0);
+          }
+        }
       }
   });
 

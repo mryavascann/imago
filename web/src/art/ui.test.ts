@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { ELEMENT_FX, ELEMENT_ICON, missingParts, PLANNED_PARTS, referencedUiFiles, SCREEN_PARTS, skinCss, STAGE_PARTS, STAT_ICON, uiPart, uiUrl, type UiManifest } from "./ui";
+import { BOLT_FX, ELEMENT_FX, ELEMENT_ICON, missingParts, PLANNED_PARTS, referencedUiFiles, SCREEN_PARTS, skinCss, STAGE_PARTS, STAT_ICON, STRIKE_FX, uiPart, uiUrl, type UiManifest } from "./ui";
 
 const ASSETS = fileURLToPath(new URL("../../../assets/", import.meta.url));
 const ui = JSON.parse(readFileSync(`${ASSETS}ui/ui.json`, "utf8")) as UiManifest;
@@ -10,6 +10,27 @@ describe("drawn UI parts", () => {
   it("has every part the battle stage uses", () => {
     expect(missingParts(ui)).toEqual([]);
     for (const name of ELEMENT_FX) expect(STAGE_PARTS).toContain(name);
+  });
+
+  it("has every frame of the strike effects, preloaded with the stage, with the point the stage places", () => {
+    expect(STRIKE_FX).toHaveLength(4 * 3 + 3 + 3 + 4 + 3);
+    expect(missingParts(ui, STRIKE_FX)).toEqual([]);
+    for (const name of STRIKE_FX) expect(STAGE_PARTS).toContain(name);
+    expect(BOLT_FX[2]).toBeNull(); // no earth bolt is drawn
+    for (const name of STRIKE_FX) {
+      const p = uiPart(ui, name)!;
+      if (/ring|effective/.test(name)) {
+        expect(p.anchor, name).toBeUndefined(); // placed by the centre
+        expect(p.width).toBe(p.height);
+        continue;
+      }
+      expect(p.width, name).toBe(2 * p.height);
+      const [x, y] = p.anchor!;
+      expect(x, name).toBeGreaterThan(0);
+      expect(x, name).toBeLessThanOrEqual(p.width);
+      expect(y, name).toBeGreaterThan(0);
+      expect(y, name).toBeLessThanOrEqual(p.height);
+    }
   });
 
   it("has every part the screens around the stage use", () => {
@@ -94,13 +115,14 @@ describe("drawn UI parts", () => {
   // the entry screen's clip (assets/intro) has its own budget too (below)
   // fifth round: the ticket and coin icons of the ranked season screen and the open Ranked gate (+ hover, WebP) raised
   // assets/ui from 4.8 MB (it was at 4.78 MB; 4.97 MB after)
-  it("stays within the size budget (about 5.0 MB for assets/ui, about 17.8 MB for all of assets but the sounds and the intro)", () => {
+  // sixth round: the strike effects (shots, speed lines, crack wave, crit ring, gold burst: 25 frames, +0.27 MB)
+  it("stays within the size budget (about 5.3 MB for assets/ui, about 18.1 MB for all of assets but the sounds and the intro)", () => {
     const total = readdirSync(`${ASSETS}ui`).reduce((t, f) => t + statSync(`${ASSETS}ui/${f}`).size, 0);
-    expect(total).toBeLessThan(5_000_000);
+    expect(total).toBeLessThan(5_300_000);
     const root = ASSETS.replace(/[\\/]$/, "");
     const walk = (d: string): number =>
       readdirSync(d).reduce((t, f) => (d === root && (f === "audio" || f === "intro") ? t : t + (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : statSync(`${d}/${f}`).size)), 0);
-    expect(walk(root)).toBeLessThan(17_800_000);
+    expect(walk(root)).toBeLessThan(18_100_000);
   });
 
   it("has the fourth round's parts: lettered signs on one canvas, the ribbon, the small icons, and the building hit masks", () => {
