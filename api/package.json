@@ -2,7 +2,7 @@
   "name": "@imago/api",
   "private": true,
   "version": "0.0.0",
-  "description": "Imago serverless functions on Vercel (/api/drip: test gas for guest players; /api/confirm: the ticket confirm for browser wallets; /api/settle: the standalone settle of a battle, /api/publish: a career's publication and /api/reveal: a battle's dice, all for browser wallets).",
+  "description": "Imago serverless functions on Vercel (/api/drip: test gas for guest players; /api/confirm: the ticket confirm for browser wallets; /api/settle: the standalone settle of a battle, /api/publish: a career's publication and /api/reveal: a battle's dice, all for browser wallets; /api/names: display names of players and creatures, kept in Upstash Redis, never on chain).",
   "type": "module",
   "scripts": {
     "test": "vitest run --dir _test"

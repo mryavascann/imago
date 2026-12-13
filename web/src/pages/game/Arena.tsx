@@ -41,6 +41,8 @@ import { invalidateMine } from "../../game/useMine";
 import { markBattleWatched, markNotesHint, useNotesHint } from "../../game/localState";
 import { LABEL, NOTES_HINT, sealedSetupView, type SealedSetupView } from "../../game/model/battleReport";
 import { SealedSetup } from "../../components/game/SealedSetup";
+import { CreatureName } from "../../components/game/names";
+import { useCreatureName } from "../../names/names";
 import { advance, isTerminal, startAction, type ActionStatus } from "../../tx/status";
 import { useIsGuest } from "../../wallet/guest";
 import { walletWords } from "../../wallet/guestFlow";
@@ -328,6 +330,9 @@ function ArenaLoaded({
   const rival = role === "defender" ? { art: challengerArt, id: c.id } : { art: defenderArt, id: d.id };
   const myName = useArtName(me.art.ref);
   const rivalName = useArtName(rival.art.ref);
+  // a named creature goes by its name on the stage's plates and in the battle log
+  const myGiven = useCreatureName(me.id);
+  const rivalGiven = useCreatureName(rival.id);
 
   const myWin = won === null ? null : role === "defender" ? !won : won;
   const outcome =
@@ -381,6 +386,7 @@ function ArenaLoaded({
           reload={reload}
           onBack={() => (skipped ? setSkipped(false) : setAfter(false))}
           sealed={sealed}
+          kind={myName}
         />
       </div>
     </div>
@@ -470,11 +476,11 @@ function ArenaLoaded({
         <BattlePlayback
           scene
           arena={b.arena}
-          me={{ ref: me.art.ref, look: me.art.look, name: `${myName} #${me.id}` }}
+          me={{ ref: me.art.ref, look: me.art.look, name: `${myGiven ?? myName} #${me.id}` }}
           rival={{
             ref: rival.art.ref,
             look: rival.art.look,
-            name: `${rivalName} #${rival.id}`,
+            name: `${rivalGiven ?? rivalName} #${rival.id}`,
             tag: role !== "defender" && training ? "Training rival" : undefined,
           }}
           steps={script!}
@@ -515,6 +521,17 @@ function ArenaLoaded({
   );
 }
 
+/** A named creature's name over the facts after its battle ("Ember · Embermoth #226"); nothing without a name. */
+function AfterName({ id, kind }: { id: number; kind: string }) {
+  const given = useCreatureName(id);
+  if (!given) return null;
+  return (
+    <p className="after-name">
+      <CreatureName id={id} kind={kind} plain={null} />
+    </p>
+  );
+}
+
 /** The battle's scene: the arena fills it; a slim bar with the way back and the title floats on top. */
 function BattleScene({ arena, title, bare = false, children }: { arena: number | null; title: string; bare?: boolean; children: ReactNode }) {
   const { manifest } = useManifest();
@@ -543,6 +560,7 @@ function AfterBattle({
   reload,
   onBack,
   sealed,
+  kind,
 }: {
   c: Creature;
   b: Battle;
@@ -553,6 +571,8 @@ function AfterBattle({
   reload: () => void;
   onBack: () => void;
   sealed: SealedSetupView | null;
+  /** The creature's kind as the battle showed it ("Embermoth"). */
+  kind: string;
 }) {
   const { wallet, ready } = useWalletReady();
   const navigate = useNavigate();
@@ -581,6 +601,7 @@ function AfterBattle({
       {tx.status && <StatusBar title={first ? "Finish" : "Retire"} status={tx.status} first="awaiting-signature" withDecrypt={false} />}
       {isLast && fled && <p className="notice fled">{FLED_TEXT}</p>}
       {sealed && <SealedSetup view={sealed} compact />}
+      {isLast && <AfterName id={c.id} kind={kind} />}
       {isLast && (
         <Facts>
           <HeartsDisplay view={hearts} />

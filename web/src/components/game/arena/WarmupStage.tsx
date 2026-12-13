@@ -7,6 +7,7 @@ import type { Beat, FighterBeat } from "../../../game/model/playback";
 import { WARMUP_LOOP, warmAction, warmFrames, warmupAt, type WarmScene, type WarmSide } from "../../../game/model/warmup";
 import { preloadFrames, useManifest } from "../../Sprite";
 import { useArtName } from "../bits";
+import { useCreatureName } from "../../../names/names";
 import { usePrefersReducedMotion } from "../motion";
 import { BattleStage } from "./BattleStage";
 import "../../../warmup.css";
@@ -92,13 +93,16 @@ export function WarmupStage({
   };
   const myName = useArtName(scene.me.ref);
   const rivalName = useArtName(scene.rival.ref);
+  // a named creature goes by its name on the plates, as in the battle itself (pages/game/Arena.tsx)
+  const myGiven = useCreatureName(scene.me.id);
+  const rivalGiven = useCreatureName(scene.rival.id);
   return (
     <div className={`card stage-card scene-mode warmup is-playing ${reduced ? "rm" : ""}`}>
       <div className="stage-holder">
         <BattleStage
           arena={scene.arena}
-          me={{ ref: scene.me.ref, look: scene.me.look, name: `${myName} #${scene.me.id}` }}
-          rival={{ ref: scene.rival.ref, look: scene.rival.look, name: `${rivalName} #${scene.rival.id}`, tag: scene.rival.training ? "Training rival" : undefined }}
+          me={{ ref: scene.me.ref, look: scene.me.look, name: `${myGiven ?? myName} #${scene.me.id}` }}
+          rival={{ ref: scene.rival.ref, look: scene.rival.look, name: `${rivalGiven ?? rivalName} #${scene.rival.id}`, tag: scene.rival.training ? "Training rival" : undefined }}
           beat={beat}
           won={null}
           reduced={reduced}

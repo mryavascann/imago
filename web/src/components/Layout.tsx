@@ -15,6 +15,7 @@ import { CHOICE_GUEST, CHOICE_WALLET, noWalletWords } from "../wallet/guestFlow"
 import { useTouchScreen } from "./game/touch";
 import { GuestClosed, GuestWaiting } from "./game/GuestChoice";
 import { DrawnIcon, DrawnPart } from "./game/drawn";
+import { NameControl } from "./game/names";
 import { motionToggle, setReducedMotion, usePrefersReducedMotion, useSystemReducedMotion } from "./game/motion";
 import { useManifest } from "./Sprite";
 import { arenaUrl } from "../art/manifest";
@@ -274,6 +275,7 @@ export function WalletButton() {
               </a>{" "}
               · {w.balance === undefined ? "…" : `${Number(formatEther(w.balance)).toFixed(4)} ETH`} · <NetworkBadge />
             </p>
+            <NameControl kind="player" target={w.account} label="Show a name in the standings" changeLabel="Change" className="menu-name" />
             <button
               onClick={() => {
                 setOpen(false);

@@ -23,6 +23,8 @@ import { NatureButton } from "../../components/game/NatureButton";
 import { WAY_ICON, WayLink, Ways } from "../../components/game/Ways";
 import { PoppedStamp } from "../../components/game/Popped";
 import { TutorialIntro } from "../../components/game/tutorial/Tutorial";
+import { CreatureName, NameControl, creatureText } from "../../components/game/names";
+import { useCreatureName } from "../../names/names";
 import { Sprite, Still, useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
 import { preloadFhe } from "../../fhe/sdk";
@@ -392,9 +394,10 @@ function NestCreature({ row }: { row: Row }) {
   const reduced = usePrefersReducedMotion();
   const art = rowState(row).art;
   const name = useArtName(art.ref);
+  const given = useCreatureName(row.c.id);
   if (!manifest) return null;
   return (
-    <div className="nest-hero" role="img" aria-label={`${name} #${row.c.id} in the ${isFirstGame(row.c) ? "first game" : "nest"}`}>
+    <div className="nest-hero" role="img" aria-label={`${creatureText(name, row.c.id, given)} in the ${isFirstGame(row.c) ? "first game" : "nest"}`}>
       {art.look === "plain" ? (
         <Sprite creature={art.ref} look="plain" action="idle" mirror={mirrorFor(manifest, art.ref, "left")} paused={reduced} className="nest-hero-sprite" />
       ) : (
@@ -410,10 +413,22 @@ function CreaturePlate({ row }: { row: Row }) {
   const s = rowState(row);
   const art = s.art;
   const name = useArtName(art.ref);
+  const given = useCreatureName(c.id);
+  const { wallet } = useWalletReady();
+  const own = !!wallet && wallet.account.toLowerCase() === c.owner.toLowerCase();
   return (
-    <section className="nest-plate panel slim" aria-label={`${name} #${c.id}`}>
+    <section className="nest-plate panel slim" aria-label={creatureText(name, c.id, given)}>
       <p className="nest-plate-name">
-        {name} <small>#{c.id}</small> {isFirstGame(c) && <span className="tag">first game</span>}
+        <CreatureName
+          id={c.id}
+          kind={name}
+          plain={
+            <>
+              {name} <small>#{c.id}</small>
+            </>
+          }
+        />{" "}
+        {isFirstGame(c) && <span className="tag">first game</span>}
       </p>
       <HeartsDisplay view={s.hearts} compact />
       <p className="nest-plate-line">
@@ -431,6 +446,8 @@ function CreaturePlate({ row }: { row: Row }) {
         <p className={`nest-plate-note gate-line tone-${s.gate.tone}`}>Evolution: {s.gate.headline}.</p>
       )}
       <NatureButton creatureId={c.id} owner={c.owner} />
+      {/* optional and small: never a step of the first game */}
+      {own && !c.seed && <NameControl kind="creature" target={c.id} label="Give it a name" changeLabel="Rename" className="nest-plate-naming" />}
     </section>
   );
 }
@@ -485,6 +502,7 @@ function AlbumCard({ row, index }: { row: Row; index: number }) {
   const { c } = row;
   const art = artOf(c);
   const name = useArtName(art.ref);
+  const given = useCreatureName(c.id);
   const v = verifiedCache.get(c.id);
   const sealed = !!v && v.total > 0 && v.verified === v.total;
   const cls = c.evoClass === "radiant" || c.evoClass === "plain" || c.evoClass === "scarred" ? c.evoClass : null;
@@ -497,15 +515,21 @@ function AlbumCard({ row, index }: { row: Row; index: number }) {
         : `${c.wins} won`;
   return (
     <li style={{ "--i": index } as CSSProperties}>
-      <Link to={`/card/${c.id}`} className="album-card" viewTransition aria-label={`${name} #${c.id}: ${cls ? CLASS_LABEL[cls] + ", " : ""}${line}${sealed ? ", 6/6 verified" : ""}`}>
+      <Link to={`/card/${c.id}`} className="album-card" viewTransition aria-label={`${creatureText(name, c.id, given)}: ${cls ? CLASS_LABEL[cls] + ", " : ""}${line}${sealed ? ", 6/6 verified" : ""}`}>
         <CardFrame
           cls={c.evoClass}
           creature={art.ref}
           look={art.look}
           name={
-            <>
-              {name} <small>#{c.id}</small>
-            </>
+            <CreatureName
+              id={c.id}
+              kind={name}
+              plain={
+                <>
+                  {name} <small>#{c.id}</small>
+                </>
+              }
+            />
           }
           overlays={
             <>
@@ -555,7 +579,7 @@ function CreatureRow({ row }: { row: Row }) {
       <CreatureStill refx={art.ref} look={art.look} size={96} />
       <div className="creature-info">
         <h3>
-          {name} #{c.id} <span className="tag">{label}</span> {isFirstGame(c) && <span className="tag">first game</span>} {c.popped && <PoppedStamp />}
+          <CreatureName id={c.id} kind={name} plain={`${name} #${c.id}`} /> <span className="tag">{label}</span> {isFirstGame(c) && <span className="tag">first game</span>} {c.popped && <PoppedStamp />}
         </h3>
         {!c.seed && (
           <p>

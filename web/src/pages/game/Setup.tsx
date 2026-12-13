@@ -14,6 +14,7 @@ import { armedFor, armedSummary, evolveRequestFor, guessBlocker } from "../../ga
 import { disarmEvolution, draftStore, markLessonSeen, useArmed, useLessonSeen } from "../../game/localState";
 import { RuleCard } from "../../components/game/RuleCard";
 import { FaceOff } from "../../components/game/FaceOff";
+import { CreatureName } from "../../components/game/names";
 import { StatRail, TokenTray } from "../../components/game/StatRail";
 import { Highlight, LessonCard, LessonParchment } from "../../components/game/tutorial/Tutorial";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
@@ -317,7 +318,15 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
             <CreatureStill refx={art.ref} look={art.look} size={52} />
             <div className="sg-me-text">
               <strong>
-                {name} <small>#{c.id}</small>
+                <CreatureName
+                  id={c.id}
+                  kind={name}
+                  plain={
+                    <>
+                      {name} <small>#{c.id}</small>
+                    </>
+                  }
+                />
               </strong>
               <span className="sg-me-line">
                 <span className="sg-me-part">{head}</span> ·{" "}

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { CopyNote, CreatureStill, ErrorBox, Waiting, useArtName, useWalletReady } from "../components/game/bits";
 import { ClassStamp, DrawnIcon, DrawnPart } from "../components/game/drawn";
+import { PlayerName } from "../components/game/names";
 import { uiUrl, useUi } from "../art/ui";
 import { useAsync, type Async } from "../game/hooks";
 import { artOf, formatX2 } from "../game/model/career";
@@ -138,7 +139,7 @@ function Ranking({ data }: { data: ReturnType<typeof useWatchData> }) {
                 <HallName creature={byId.get(r.creatureId)} id={r.creatureId} />
                 {me && r.owner.toLowerCase() === me && <span className="tag you-tag">You</span>}
                 <ModeTag mode={r.mode} />
-                <span className="muted small mono">{r.owner.slice(0, 8)}…</span>
+                <PlayerName address={r.owner} className="small" fallback={<span className="muted small mono" title={r.owner}>{r.owner.slice(0, 8)}…</span>} />
               </span>
               <span className="hall-class">{r.cls !== "none" ? <ClassStamp cls={r.cls} className="hall-stamp" /> : <span className="muted">unevolved</span>}</span>
               <span className="hall-score">

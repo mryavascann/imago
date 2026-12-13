@@ -8,6 +8,7 @@ import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { PoppedStamp } from "../../components/game/Popped";
 import { WAY_ICON, WayLink, Ways } from "../../components/game/Ways";
 import { CardFrame } from "../../components/game/CardFrame";
+import { CreatureName, PlayerName } from "../../components/game/names";
 import { ClassStamp, DrawnIcon, DrawnPart, ElementIcon, Encrypted, Lock, VerdictMark } from "../../components/game/drawn";
 import { useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
@@ -246,9 +247,15 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
               creature={art.ref}
               look={art.look}
               name={
-                <>
-                  {name} <small>#{c.id}</small>
-                </>
+                <CreatureName
+                  id={c.id}
+                  kind={name}
+                  plain={
+                    <>
+                      {name} <small>#{c.id}</small>
+                    </>
+                  }
+                />
               }
               overlays={
                 <>
@@ -279,7 +286,7 @@ function CareerReveal({ c, retired, own }: { c: Creature; retired: Awaited<Retur
           <div className="reveal-side panel">
             <p className="eyebrow">{careerOverEyebrow(c, own)}</p>
             <h2 className="reveal-title">
-              {name} #{c.id}
+              <CreatureName id={c.id} kind={name} plain={`${name} #${c.id}`} />
               {cls ? ` · ${CLASS_LABEL[cls]}` : ""}
             </h2>
             <p className={`reveal-line ${phase >= 1 ? "in" : ""}`}>
@@ -525,9 +532,15 @@ function CreatureCard({
         creature={art.ref}
         look={art.look}
         name={
-          <>
-            {name} <small>#{c.id}</small>
-          </>
+          <CreatureName
+            id={c.id}
+            kind={name}
+            plain={
+              <>
+                {name} <small>#{c.id}</small>
+              </>
+            }
+          />
         }
         overlays={
           <>
@@ -556,13 +569,18 @@ function CreatureCard({
       </CardFrame>
       <div className="panel card-body">
         <h1 className="card-title">
-          {name} #{c.id}
+          <CreatureName id={c.id} kind={name} plain={`${name} #${c.id}`} />
         </h1>
         <p className="muted">
           {kindLine} · {c.status === "retired" ? "retired" : "active"} · owner{" "}
-          <a href={addressUrl(c.owner)} target="_blank" rel="noreferrer" className="mono">
-            {c.owner.slice(0, 8)}…
-          </a>
+          <PlayerName
+            address={c.owner}
+            fallback={
+              <a href={addressUrl(c.owner)} target="_blank" rel="noreferrer" className="mono" title={c.owner}>
+                {c.owner.slice(0, 8)}…
+              </a>
+            }
+          />
         </p>
         {!c.seed && (
           <table className="kv">

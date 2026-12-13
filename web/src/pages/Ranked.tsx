@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ErrorBox, Waiting, useWalletReady } from "../components/game/bits";
 import { DrawnIcon, DrawnPart } from "../components/game/drawn";
+import { NameControl, PlayerName } from "../components/game/names";
 import { StatusBar } from "../components/StatusBar";
 import { addressUrl, txUrl } from "../config";
 import { isZeroHandle, noteOwnReceipt } from "../game/chain";
@@ -316,7 +317,7 @@ function Standings({ rows, prizes, careers, title = "Standings", ended = false }
             <thead>
               <tr>
                 <th>#</th>
-                <th>Wallet</th>
+                <th>Player</th>
                 <th>Score</th>
                 <th>Careers</th>
                 <th>Prize now</th>
@@ -330,7 +331,7 @@ function Standings({ rows, prizes, careers, title = "Standings", ended = false }
                   <tr key={r.wallet} className={`${mine ? "mine" : ""} ${r.rank === null ? "unranked" : ""}`}>
                     <td className="ranked-rank">{r.rank ?? "–"}</td>
                     <td>
-                      <span className="mono">{short(r.wallet)}</span> {mine && <span className="tag you-tag">You</span>}
+                      <PlayerName address={r.wallet} fallback={<span className="mono" title={r.wallet}>{short(r.wallet)}</span>} /> {mine && <span className="tag you-tag">You</span>}
                       {r.rank === null && <span className="ranked-not-yet muted">not ranked yet</span>}
                     </td>
                     <td className="ranked-score">{r.scoreX2 / 2}</td>
@@ -551,6 +552,7 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
   return (
     <div className="panel ranked-you">
       <h3>Your part</h3>
+      <NameControl kind="player" target={wallet.account} label="Show a name in the standings" changeLabel="Change" className="ranked-name" />
       <div className="ranked-balance">
         {balance !== null ? (
           <p className="ranked-balance-line">
@@ -920,7 +922,7 @@ function LastSeason({ cfg, season, tick, earlier = false }: { cfg: SeasonConfig;
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Wallet</th>
+                    <th>Player</th>
                     <th>Prize</th>
                     <th>Paid</th>
                   </tr>
@@ -934,7 +936,7 @@ function LastSeason({ cfg, season, tick, earlier = false }: { cfg: SeasonConfig;
                       <tr key={w} className={mine ? "mine" : ""}>
                         <td className="ranked-rank">{rank}</td>
                         <td>
-                          <span className="mono">{short(w)}</span> {mine && <span className="tag you-tag">You</span>}
+                          <PlayerName address={w} fallback={<span className="mono" title={w}>{short(w)}</span>} /> {mine && <span className="tag you-tag">You</span>}
                         </td>
                         <td>{prize > 0n ? `${formatToken(prize)}` : "–"}</td>
                         <td className="small">

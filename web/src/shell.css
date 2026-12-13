@@ -935,3 +935,36 @@ img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--c
   .verify-steps li.big strong { font-size: 1.3rem; }
   .card-title { font-size: 1.4rem; }
 }
+
+/* ---- names (components/game/names.tsx): a player's or a creature's name, and the small control that sets one ---- */
+a.player-name { color: inherit; font-weight: 600; text-decoration: none; border-bottom: 1px dotted currentColor; }
+a.player-name:hover, a.player-name:focus-visible { color: var(--accent); }
+.given-kind { font-size: 0.72em; opacity: 0.78; white-space: nowrap; }
+/* the drawn card's name strip holds one line: a given name stands over its kind and number there */
+.card-name:has(.given-name) { flex-direction: column; gap: 0; line-height: 1; }
+.card-name .given-name { font-size: 0.86em; }
+.card-name .given-kind { font-size: 0.5em; opacity: 0.8; }
+.card-name .given-dot { display: none; }
+/* a VS plate keeps its width: the kind and number give way first, then the name ends in an ellipsis */
+.vs-name:has(.given-name) { display: flex; align-items: baseline; justify-content: center; gap: 0.25em; justify-self: stretch; min-width: 0; padding: 0 var(--vs-edge, 6px); overflow: hidden; }
+.vs-name .given-name { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; }
+.vs-name .given-kind { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); opacity: 1; }
+.after-name { margin: 0 0 0.3rem; text-align: center; font: 400 1.25rem/1.15 var(--font-display); color: var(--ink); }
+.name-control { margin: 0.25rem 0; font-size: 0.85rem; line-height: 1.3; }
+.name-control .name-current { font-weight: 600; overflow-wrap: anywhere; }
+.name-control button.link { color: var(--accent); }
+.name-edit { display: grid; gap: 0.25rem; margin: 0.35rem 0; min-width: 0; }
+.name-edit-label { font-size: 0.8rem; font-weight: 600; color: var(--fg); }
+.name-edit input { font: 500 1rem var(--font-body); color: var(--fg); background: #fffaf0; border: 2px solid var(--line); border-radius: 8px; padding: 0.35rem 0.55rem; min-height: 40px; width: 100%; min-width: 0; box-sizing: border-box; }
+.name-edit input:focus { outline: none; border-color: var(--accent); }
+.name-edit input[aria-invalid="true"] { border-color: var(--err); }
+.name-edit p { margin: 0; }
+.name-edit .name-hint.bad { color: var(--err); }
+.name-edit .name-hint.muted, .name-edit .name-free { color: var(--muted); }
+.name-edit-actions { gap: 0.4rem; flex-wrap: wrap; align-items: center; margin: 0.15rem 0 0; }
+.name-edit-actions button { min-height: 36px; padding: 0.1rem 0.8rem; font-size: 0.85rem; }
+.menu .name-control, .menu .name-edit { max-width: 260px; }
+.nest-plate .name-control { margin: 0.1rem 0 0; font-size: 0.78rem; }
+.nest-plate .name-edit { margin: 0.2rem 0 0; }
+.nest-plate .name-edit input { min-height: 34px; font-size: 0.9rem; padding: 0.2rem 0.45rem; }
+.nest-plate .name-edit-actions button { min-height: 32px; font-size: 0.78rem; padding: 0.05rem 0.6rem; }

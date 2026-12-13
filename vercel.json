@@ -24,6 +24,10 @@
     "api/reveal.js": {
       "includeFiles": "{api/config.json,deployments/sepolia.json}",
       "maxDuration": 30
+    },
+    "api/names.js": {
+      "includeFiles": "{api/config.json,deployments/sepolia.json}",
+      "maxDuration": 15
     }
   },
   "rewrites": [

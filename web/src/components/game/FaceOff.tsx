@@ -14,6 +14,8 @@ import { CLASS_LABEL, ELEMENT_NAMES, SEED_KIND, type Creature } from "../../game
 import { Still, useManifest } from "../Sprite";
 import { ArenaHint } from "./ArenaHint";
 import { useArtName } from "./bits";
+import { CreatureName, creatureText } from "./names";
+import { useCreatureName } from "../../names/names";
 import { DrawnPart, ElementIcon, Lock } from "./drawn";
 import { HeartsDisplay } from "./HeartsDisplay";
 import { Term } from "./Term";
@@ -41,6 +43,8 @@ export function FaceOff({
   const art = artOf(rival);
   const myName = useArtName(me.ref);
   const name = useArtName(art.ref);
+  const myGiven = useCreatureName(me.creature.id);
+  const rivalGiven = useCreatureName(rival.id);
   const { manifest } = useManifest();
   const ui = useUi();
   const stage = useRef<HTMLDivElement>(null);
@@ -95,7 +99,7 @@ export function FaceOff({
       <div
         className="vs-stage"
         role="img"
-        aria-label={`${myTag}: ${myName} #${me.creature.id}, versus ${rivalTag.toLowerCase()}: ${name} #${rival.id}, in the ${arenaName} arena${manifest ? `. ${arenaHint(arena, arenaName).full}.` : ""}`}
+        aria-label={`${myTag}: ${creatureText(myName, me.creature.id, myGiven)}, versus ${rivalTag.toLowerCase()}: ${creatureText(name, rival.id, rivalGiven)}, in the ${arenaName} arena${manifest ? `. ${arenaHint(arena, arenaName).full}.` : ""}`}
       >
         {manifest && <img className="vs-arena" src={arenaUrl(manifest, arena as Element)} alt="" draggable={false} />}
         {manifest && l && (
@@ -160,7 +164,15 @@ function Plate({ side, box, tag, name, id, ribbon, children }: { side: "me" | "r
     <div className={`vs-plate vs-plate-${side}`} style={at(box)}>
       <div className="vs-plate-card panel slim">
         <strong className="vs-name">
-          {name} <small>#{id}</small>
+          <CreatureName
+            id={id}
+            kind={name}
+            plain={
+              <>
+                {name} <small>#{id}</small>
+              </>
+            }
+          />
         </strong>
         <div className="vs-facts">{children}</div>
       </div>

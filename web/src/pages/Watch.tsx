@@ -12,6 +12,7 @@ import { EvolutionReveal } from "../components/game/arena/EvolutionReveal";
 import { CopyNote, ErrorBox, Waiting, useArtName } from "../components/game/bits";
 import { CardFrame } from "../components/game/CardFrame";
 import { ClassStamp, DrawnIcon, DrawnPart, Lock, VerdictMark } from "../components/game/drawn";
+import { PlayerName } from "../components/game/names";
 import { useManifest } from "../components/Sprite";
 import { addressUrl, txUrl } from "../config";
 import { GAME } from "../game/deployment";
@@ -211,9 +212,14 @@ function CareerStory({ career, isShowcase, link, fromCopy }: { career: WatchCare
           </p>
           <p className="muted">
             {c.mode === 0 ? "First game" : "Free play"} · owner{" "}
-            <a href={addressUrl(c.owner)} target="_blank" rel="noreferrer" className="mono">
-              {c.owner.slice(0, 8)}…
-            </a>
+            <PlayerName
+              address={c.owner}
+              fallback={
+                <a href={addressUrl(c.owner)} target="_blank" rel="noreferrer" className="mono" title={c.owner}>
+                  {c.owner.slice(0, 8)}…
+                </a>
+              }
+            />
             {c.hatchTx && (
               <>
                 {" "}
