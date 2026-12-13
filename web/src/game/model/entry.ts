@@ -254,6 +254,33 @@ export function clipLayout(
   return { title, fontSize: Math.floor((h / NAME_EM) * 100) / 100, button: btn };
 }
 
+// ---- the top right corner: "Watch a verified career" and the 2-min demo ----
+
+/**
+ * The corner of the entry screen (WatchInvite, entry.css .entry-watch): its inset, the row of its two links side by
+ * side (measured: 233 + 8 + 239 px at 14.4 px Fredoka, with a margin) and the room kept between that row and the name.
+ */
+export const INVITE_CORNER = { inset: 12, rowWidth: 490, rowHeight: 42, clear: 16 } as const;
+
+/** The name's box on the in-engine intro: the drawn name, NAME_EM tall, centred at the layout's title top. */
+export function engineTitleRect(screenWidth: number, title: { top: number; size: number }): Rect {
+  const height = NAME_EM * title.size;
+  const width = height * NAME_ASPECT;
+  return { left: (screenWidth - width) / 2, top: title.top, width, height };
+}
+
+/**
+ * Whether the corner's two links stand side by side (else stacked: the demo under the watch link). Only where the row
+ * fits the screen and stays clear of the game's name, wherever the name stands (the clip's title zone, or the top of
+ * the in-engine intro).
+ */
+export function inviteSideBySide(screenWidth: number, title: Rect): boolean {
+  const c = INVITE_CORNER;
+  const left = screenWidth - c.inset - c.rowWidth;
+  if (left < c.inset) return false;
+  return left >= title.left + title.width + c.clear || title.top >= c.inset + c.rowHeight + c.clear;
+}
+
 // ---- the clip's own sound ----
 
 /**

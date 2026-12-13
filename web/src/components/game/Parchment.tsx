@@ -28,8 +28,11 @@ export type ParchmentProps = {
   eyebrow?: ReactNode;
   title: ReactNode;
   children: ReactNode;
-  /** Label of the primary button (closes the sheet). */
-  closeLabel?: string;
+  /**
+   * Label of the primary button (closes the sheet). null: no primary button yet, the sheet's action is in its body
+   * (focus goes to the first control there); the button takes the focus when it appears.
+   */
+  closeLabel?: string | null;
   /** Runs once the sheet has left the screen (after the closing motion). */
   onClose: () => void;
   /** An optional second action: closes the sheet too, then runs its own callback instead of `onClose`. */
@@ -70,12 +73,20 @@ export function Parchment({ eyebrow, title, children, closeLabel = "Got it", onC
       before.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       playSound([...PAPER_OPEN]);
     }
-    primary.current?.focus({ preventScroll: true });
+    const first = primary.current ?? dialog.current?.querySelector<HTMLElement>(`.parchment-body :is(${FOCUSABLE}), .parchment-actions :is(${FOCUSABLE})`);
+    first?.focus({ preventScroll: true });
     return () => {
       const b = before.current;
       if (b && b.isConnected && b !== document.body) b.focus({ preventScroll: true });
     };
   }, [host]);
+  // a primary button that appears later (the action in the body is done) takes the focus
+  const hasPrimary = closeLabel !== null;
+  const hadPrimary = useRef(hasPrimary);
+  useEffect(() => {
+    if (hasPrimary && !hadPrimary.current) primary.current?.focus({ preventScroll: true });
+    hadPrimary.current = hasPrimary;
+  }, [hasPrimary]);
 
   const leave = useCallback(
     (then: () => void) => {
@@ -172,9 +183,11 @@ export function Parchment({ eyebrow, title, children, closeLabel = "Got it", onC
                   {secondary.label}
                 </button>
               )}
-              <button ref={primary} type="button" className="primary" onClick={close}>
-                {closeLabel}
-              </button>
+              {closeLabel !== null && (
+                <button ref={primary} type="button" className="primary" onClick={close}>
+                  {closeLabel}
+                </button>
+              )}
             </div>
           </div>
         </div>

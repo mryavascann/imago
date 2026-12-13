@@ -11,12 +11,12 @@ import { DrawnIcon, DrawnPart, Lock, StatIcon } from "../../components/game/draw
 import { WAY_ICON } from "../../components/game/Ways";
 import { IconPicker } from "../../components/game/IconPicker";
 import { armedFor, armedSummary, evolveRequestFor, guessBlocker } from "../../game/model/armed";
-import { disarmEvolution, draftStore, markLessonSeen, useArmed, useLessonSeen } from "../../game/localState";
+import { disarmEvolution, draftStore, markLessonSeen, markNatureRefusalSeen, markNatureStepSeen, useArmed, useLessonSeen, useNatureStepSeen } from "../../game/localState";
 import { RuleCard } from "../../components/game/RuleCard";
 import { FaceOff } from "../../components/game/FaceOff";
 import { CreatureName } from "../../components/game/names";
 import { StatRail, TokenTray } from "../../components/game/StatRail";
-import { Highlight, LessonCard, LessonParchment } from "../../components/game/tutorial/Tutorial";
+import { Highlight, LessonCard, LessonParchment, NatureStep } from "../../components/game/tutorial/Tutorial";
 import { HeartsDisplay } from "../../components/game/HeartsDisplay";
 import { FocusFeedback, NatureGuide } from "../../components/game/NatureGuide";
 import { SignsStrip } from "../../components/game/SignsStrip";
@@ -43,7 +43,7 @@ import {
 } from "../../game/model/career";
 import { BUDGET, DEFAULT_STATS, MAX_STAT, maxFor, pointsLeft, setStat, setupProblems, type Stats } from "../../game/model/setup";
 import type { Settlement } from "../../game/model/settlement";
-import { lessonFor, lessonRings, lessonSheetOpen, type TutorialControl } from "../../game/model/tutorial";
+import { lessonFor, lessonRings, setupSheet, type TutorialControl } from "../../game/model/tutorial";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, SEED_KIND, STAT_NAMES, type Creature } from "../../game/types";
 import { loadSigns } from "../../game/signs";
 import { UNLOCK_RETRY } from "../../game/model/unlockWords";
@@ -132,6 +132,8 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   // dismissed once per creature and battle, kept in this browser (leaving for the Lab or the Nest and coming back
   // does not reopen it)
   const lessonSeen = useLessonSeen(c.id, nextNo);
+  // the first game's nature step (right after the hatch, before lesson 1), once per creature in this browser
+  const natureSeen = useNatureStepSeen(c.id);
   // the lesson's control, and the control the previous lesson pointed at after its battle (notes, gate); the ring
   // stays after the lesson's sheet is closed, so the player finds what it talked about
   const prevLesson = firstGame ? lessonFor(nextNo - 1) : null;
@@ -277,8 +279,9 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
   const playing = !careerOver && !rivalGone && !!rival;
   const sealLabel = evolve && gate.open ? "Seal, evolve and battle" : "Seal and battle";
   const sealWhat = evolve && gate.open ? "the battle and the evolution" : "the battle";
-  // the lesson flies in on a parchment once; never over a battle or permit being signed or sent
-  const lessonOpen = lessonSheetOpen({ lesson, careerOver, isOwner, seen: lessonSeen, busy: flow.busy || !!inFlight });
+  // the lesson flies in on a parchment once (in battle 1 after the nature step); never over a battle or permit being
+  // signed or sent
+  const sheet = setupSheet({ lesson, careerOver, isOwner, busy: flow.busy || !!inFlight, lessonSeen, natureSeen });
   // the one line under the primary action: what still blocks it, else what the battle carries
   const blocker = !isOwner
     ? null
@@ -493,7 +496,10 @@ function SetupLoaded({ c, rival, pending, reload }: { c: Creature; rival: Creatu
         </div>
       )}
 
-      {lessonOpen && lesson && <LessonParchment key={`${c.id}-${nextNo}`} lesson={lesson} phase="before" onClose={() => markLessonSeen(c.id, nextNo)} closeLabel="Got it" />}
+      {sheet === "nature" && (
+        <NatureStep key={`nature-${c.id}`} creatureId={c.id} owner={c.owner} onRefusal={() => markNatureRefusalSeen(c.id)} onDone={() => markNatureStepSeen(c.id)} />
+      )}
+      {sheet === "lesson" && lesson && <LessonParchment key={`${c.id}-${nextNo}`} lesson={lesson} phase="before" onClose={() => markLessonSeen(c.id, nextNo)} closeLabel="Got it" />}
 
       {help && (
         <SetupHelp

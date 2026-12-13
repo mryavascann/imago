@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { DISCLAIMER, PROGRAM_PARTS, REPO_LINK, REPO_URL, disclaimerLines, programLines } from "./disclaimer";
+import { DEMO_LINK, DEMO_URL, DISCLAIMER, PROGRAM_PARTS, REPO_LINK, REPO_URL, disclaimerLines, programLines } from "./disclaimer";
 
 const SRC = fileURLToPath(new URL("../../", import.meta.url));
 const text = (f: string) => readFileSync(f, "utf8");
@@ -26,6 +26,21 @@ describe("the disclaimer", () => {
       const t = text(SRC + f);
       expect(t, f).toMatch(/\{DISCLAIMER\} ·\{" "\}\s*<a href=\{REPO_URL\} target="_blank" rel="noreferrer"[^\n]*\n\s*\{REPO_LINK\}\s*<\/a>/);
     }
+  });
+
+  it("the 2-min demo is linked beside “Watch a verified career” on the entry screen, in a new tab, a press of its own", () => {
+    expect(DEMO_URL).toBe("https://youtu.be/6To6px8eSLE");
+    expect(DEMO_LINK).toBe("Watch the 2-min demo");
+    const invite = text(SRC + "components/game/WatchInvite.tsx");
+    expect(invite).toMatch(/<a\s+href=\{DEMO_URL\}\s+target="_blank"\s+rel="noreferrer"/);
+    expect(invite).toContain("{DEMO_LINK}");
+    // the same look as the watch link (one class, so one height) and its own press: the entry screen enters on a
+    // press anywhere, so the link stops it (as the code on GitHub does)
+    expect(invite).toMatch(/href=\{DEMO_URL\}[^>]*className="button watch-invite-link/);
+    expect(invite).toMatch(/href=\{DEMO_URL\}[^>]*onClick=\{\(e\) => e\.stopPropagation\(\)\}/);
+    // the entry screen asks for it; the village keeps its corner as it was
+    expect(text(SRC + "components/game/EntryScreen.tsx")).toMatch(/<WatchInvite[^>]*demo=/);
+    expect(text(SRC + "pages/game/Village.tsx")).not.toMatch(/demo=/);
   });
 
   it("numbers and dates read in English whatever the browser's language: no toLocale*String without a locale", () => {

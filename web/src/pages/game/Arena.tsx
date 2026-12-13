@@ -25,9 +25,9 @@ import { getOwnView, getSettlement, publicNumbers } from "../../game/decrypt";
 import { useAsync, useElapsed, useTx } from "../../game/hooks";
 import { askPermitAgain, permitStore, resetPermit } from "../../game/permit";
 import { artOf, classAtBattle, FLED_TEXT, heartsView, isFirstGame, projectCareer, stageHearts } from "../../game/model/career";
-import { lessonFor } from "../../game/model/tutorial";
+import { lessonAfter, lessonFor } from "../../game/model/tutorial";
 import { Highlight, LessonCard } from "../../components/game/tutorial/Tutorial";
-import { outcomeOf } from "../../game/model/outcome";
+import { clueFor, outcomeOf } from "../../game/model/outcome";
 import { SIGN_LINE, signProblem, unlockView } from "../../game/model/unlockWords";
 import { warmScene, type WarmScene } from "../../game/model/warmup";
 import { buildScript, ownerView, type DecryptedView, type Role, type Step } from "../../game/model/script";
@@ -38,7 +38,7 @@ import { useStore } from "../../lib/store";
 import { classifyError } from "../../fhe/errors";
 import { describeError } from "../../lib/time";
 import { invalidateMine } from "../../game/useMine";
-import { markBattleWatched, markNotesHint, useNotesHint } from "../../game/localState";
+import { markBattleWatched, markNotesHint, useNatureRefusalSeen, useNotesHint } from "../../game/localState";
 import { LABEL, NOTES_HINT, sealedSetupView, type SealedSetupView } from "../../game/model/battleReport";
 import { SealedSetup } from "../../components/game/SealedSetup";
 import { CreatureName } from "../../components/game/names";
@@ -490,6 +490,8 @@ function ArenaLoaded({
           /* played to its end or skipped to it: the own screens may now show this battle's result */
           onDone={role === "challenger" ? () => markBattleWatched(b.id) : undefined}
           extra={role !== "spectator" ? <NatureGuide /> : null}
+          /* the other clue after "No 'Attuned!'": the owner's first game only (battle 1 shows no "expected" yet) */
+          clue={clueFor({ firstGame: isFirstGame(c), battleNo: b.battleNo, role })}
           reportTop={sealed && <SealedSetup view={sealed} />}
           reportFoot={
             role === "challenger" ? (
@@ -580,7 +582,10 @@ function AfterBattle({
   const isLast = c.lastBattle === b.id;
   const hearts = heartsView(c, projected);
   const first = isFirstGame(c);
-  const lesson = first && isLast ? lessonFor(b.battleNo) : null;
+  // lesson 1 refers back to the refusal instead of asking again when the nature step showed it (game/model/tutorial.ts)
+  const refusalSeen = useNatureRefusalSeen(c.id);
+  const ownLesson = first && isLast ? lessonFor(b.battleNo) : null;
+  const lesson = ownLesson && lessonAfter(ownLesson, refusalSeen);
   const { sentForYou } = walletWords(useIsGuest());
   // the way to the career notes is pointed out after the first two battles only
   const hint = useNotesHint(b.id);

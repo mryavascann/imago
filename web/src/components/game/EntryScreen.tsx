@@ -26,6 +26,8 @@ import {
   clipSoundStart,
   clipVolume,
   coverRect,
+  engineTitleRect,
+  inviteSideBySide,
   pressAction,
   type ClipSound,
   entryStep,
@@ -165,6 +167,8 @@ export function EntryScreen({ onLeaving, onGone, onWatch }: { onLeaving: (from: 
   const clip = pick?.kind === "clip" ? pick : null;
   const clipFrame = frame ?? clip?.clip.size ?? (clip?.orientation === "portrait" ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 });
   const onClip = clip ? clipLayout(clip.clip, clipFrame, view, { width: L.button.w, height: L.button.h }, L.foot.top) : null;
+  // the corner's two links side by side where that row clears the name, else the demo under the watch link
+  const demoStacked = !inviteSideBySide(view.width, onClip ? onClip.title : engineTitleRect(view.width, L.title));
   const btn = onClip ? onClip.button : { x: L.w / 2, y: L.button.y };
   const zoom = clip ? { x: L.w / 2, y: L.h / 2 } : { x: L.egg.x, y: L.egg.foot - L.egg.h / 2 };
 
@@ -286,7 +290,7 @@ export function EntryScreen({ onLeaving, onGone, onWatch }: { onLeaving: (from: 
       {/* a phone: one quiet line that the game is made for a desktop browser, under the corner's lines */}
       {state.phase !== "leaving" && state.phase !== "gone" &&
         (onWatch ? (
-          <WatchInvite className="entry-watch" onWatch={onWatch}>
+          <WatchInvite className="entry-watch" onWatch={onWatch} demo={{ stacked: demoStacked }}>
             {!L.programInFoot && <ProgramLine className="entry-program-top" />}
             {phone && <DesktopNote />}
           </WatchInvite>

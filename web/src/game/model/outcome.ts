@@ -25,6 +25,39 @@ export function attunedNote(steps: readonly Step[], look: "plain" | "radiant" | 
 }
 
 /**
+ * Where a first-game result stands for the other clue: "now" (battles 2–6: the own hits show next to “expected”),
+ * "next" (battle 1: “expected” comes with battle 2, Arena.tsx).
+ */
+export type ClueWhen = "now" | "next";
+
+/** How to read what the result shows (never a count, never a hint about the hidden nature). */
+export const CLUE_HOW = "The other clue is “expected”: compare each hit you land with it, battle after battle.";
+/** Battle 1 of the first game shows no “expected” yet. */
+export const CLUE_NEXT = "The other clue comes next battle: each hit you land will show next to “expected”.";
+
+/**
+ * Whether a result gets the other clue, and which one: the owner's first game only (the tutorial's flow), as the
+ * challenger; never free play, ranked play, a defence or a replay. Owner decision, 13 December 2026.
+ */
+export function clueFor(o: { firstGame: boolean; battleNo: number; role: Role | "spectator" }): ClueWhen | undefined {
+  if (!o.firstGame || o.role !== "challenger") return undefined;
+  return o.battleNo < 2 ? "next" : "now";
+}
+
+/**
+ * The line after NO_ATTUNED_LINE in a first game: how to read the other clue (the gap between “expected” and what
+ * you hit, which the rules engine leaves to read attunement, arena and speed). It explains what is on the screen and
+ * adds nothing to it: no count, no verdict. Null wherever NO_ATTUNED_LINE is not said, and on a screen that shows no
+ * “expected” outside battle 1 (a setup sealed in another browser: nothing to compare there).
+ */
+export function otherClue(steps: readonly Step[], look: "plain" | "radiant" | "scarred", when: ClueWhen): string | null {
+  if (attunedNote(steps, look) === null) return null;
+  const shown = steps.some((s) => s.kind === "strike" && s.by === "me" && !!s.expected);
+  if (shown) return CLUE_HOW;
+  return when === "next" ? CLUE_NEXT : null;
+}
+
+/**
  * @param steps the owner's script (faints come from it)
  * @param won whether this owner's side won (public)
  * @param role challenger or defender (a tie goes to the defender)

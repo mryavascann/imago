@@ -2,7 +2,20 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { INTRO_FRAMES, LESSONS, lessonFor, lessonRings, lessonSheetOpen } from "./tutorial";
+import {
+  INTRO_FRAMES,
+  LESSONS,
+  lessonAfter,
+  lessonFor,
+  lessonRings,
+  lessonSheetOpen,
+  NATURE_SEEN_AFTER,
+  NATURE_STEP,
+  NATURE_STEP_SLOW_MS,
+  natureStepActions,
+  relayerProof,
+  setupSheet,
+} from "./tutorial";
 import { simulate, ANY_SCENARIO } from "./sim";
 
 describe("first-game tutorial content", () => {
@@ -41,6 +54,69 @@ describe("first-game tutorial content", () => {
     expect(at(4, "signs")).toBe(true); // lesson 3 pointed at the notes after its battle
     expect(at(5, "gate")).toBe(true); // lesson 4 pointed at the gate after its battle
     expect(lessonRings(null, null, "stats")).toBe(false);
+  });
+
+  it("right after the hatch: one short step that asks for one press of “Decrypt my nature”", () => {
+    expect(NATURE_STEP.title).toBe("Try to read its nature");
+    expect(NATURE_STEP.line).toContain("“Decrypt my nature” once");
+    // one or two short sentences, the answer itself left to the relayer's refusal
+    expect(NATURE_STEP.line.split(/(?<=\.) /).length).toBeLessThanOrEqual(2);
+    expect(NATURE_STEP.line.length).toBeLessThan(110);
+    expect(NATURE_STEP.slow).toMatch(/Nest/);
+    expect([NATURE_STEP.next, NATURE_STEP.skip]).toEqual(["Next", "Skip"]);
+  });
+
+  it("opens the nature step first, then the first lesson; once each, a first game's battle 1 only", () => {
+    const base = { lesson: lessonFor(1), careerOver: false, isOwner: true, busy: false, lessonSeen: false, natureSeen: false };
+    expect(setupSheet(base)).toBe("nature");
+    expect(setupSheet({ ...base, natureSeen: true })).toBe("lesson");
+    expect(setupSheet({ ...base, natureSeen: true, lessonSeen: true })).toBeNull();
+    // a player who already read the first lesson is not sent back to the step (+1 step, never a repeat)
+    expect(setupSheet({ ...base, lessonSeen: true })).toBeNull();
+    // later battles: their lesson only
+    expect(setupSheet({ ...base, lesson: lessonFor(2) })).toBe("lesson");
+    expect(setupSheet({ ...base, lesson: lessonFor(2), natureSeen: true })).toBe("lesson");
+    // the same guards as the lesson sheet: not free play, not a visitor, never over a transaction, not after the career
+    expect(setupSheet({ ...base, lesson: null })).toBeNull();
+    expect(setupSheet({ ...base, isOwner: false })).toBeNull();
+    expect(setupSheet({ ...base, busy: true })).toBeNull();
+    expect(setupSheet({ ...base, careerOver: true })).toBeNull();
+  });
+
+  it("the nature step never blocks the first battle: Skip at once, Next once answered, failed or slow", () => {
+    expect(natureStepActions({ asked: false, answer: null, waitedMs: 0 })).toEqual({ next: false, skip: true, slow: false });
+    // asked and waiting: still Skip, until the relayer is slow
+    expect(natureStepActions({ asked: true, answer: null, waitedMs: NATURE_STEP_SLOW_MS - 1000 })).toEqual({ next: false, skip: true, slow: false });
+    expect(natureStepActions({ asked: true, answer: null, waitedMs: NATURE_STEP_SLOW_MS })).toEqual({ next: true, skip: false, slow: true });
+    // any answer: the refusal (the expected one), an error, or the impossible decryption
+    for (const answer of ["not-entitled", "error", "decrypted"] as const)
+      expect(natureStepActions({ asked: true, answer, waitedMs: NATURE_STEP_SLOW_MS * 2 }), answer).toEqual({ next: true, skip: false, slow: false });
+    expect(NATURE_STEP_SLOW_MS).toBeGreaterThanOrEqual(10_000);
+    expect(NATURE_STEP_SLOW_MS).toBeLessThanOrEqual(20_000);
+  });
+
+  it("the step's answer: one short proof line, the relayer's full answer behind a toggle", () => {
+    const raw =
+      "NotEntitledError [NOT_ENTITLED] Account 0xd475678B3E56e96d7791322e135e1F2cF11CC462 is not entitled to decrypt encrypted value 0x0aeceb66 on contract 0xdF034c5B. Version: @fhevm/sdk@0.14.8";
+    expect(relayerProof(raw)).toBe("Relayer answer: NOT_ENTITLED");
+    // a refusal classified without the code in its words, or without words at all
+    expect(relayerProof("not authorized to decrypt handle")).toBe("Relayer answer: not entitled");
+    expect(relayerProof(undefined)).toBe("Relayer answer: not entitled");
+    expect([NATURE_STEP.more, NATURE_STEP.less]).toEqual(["Show the relayer's full answer", "Hide the relayer's full answer"]);
+  });
+
+  it("after battle 1, lesson 1 does not ask for the press again when the step showed the refusal", () => {
+    const one = lessonFor(1)!;
+    const seen = lessonAfter(one, true);
+    expect(seen.after[0]).toBe(NATURE_SEEN_AFTER);
+    expect(NATURE_SEEN_AFTER).toBe("You saw it before this battle: the relayer's refusal is a real permission error.");
+    expect(seen.after.join(" ")).not.toMatch(/press/i);
+    expect(seen.after.slice(1)).toEqual(one.after.slice(1));
+    expect(seen.afterHighlight).toBeUndefined();
+    expect({ ...seen, after: one.after, afterHighlight: one.afterHighlight }).toEqual(one);
+    // skipped (or failed): the card stays as it was; other lessons never change
+    expect(lessonAfter(one, false)).toBe(one);
+    for (const l of LESSONS.slice(1)) expect(lessonAfter(l, true)).toBe(l);
   });
 
   it("every lesson's dev battle exists, and the first one is won", () => {

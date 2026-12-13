@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { actionFrames } from "../../../art/manifest";
 import { STAGE_PARTS, uiUrl, useUi } from "../../../art/ui";
-import { attunedNote, type Outcome } from "../../../game/model/outcome";
+import { attunedNote, otherClue, type ClueWhen, type Outcome } from "../../../game/model/outcome";
 import { LABEL } from "../../../game/model/battleReport";
 import { logRow } from "../../../game/model/logRows";
 import { timeline, type Beat, type Pace } from "../../../game/model/playback";
@@ -42,6 +42,7 @@ export function BattlePlayback({
   reportFoot,
   battle,
   force,
+  clue,
 }: {
   arena: number;
   me: FighterInfo;
@@ -71,6 +72,8 @@ export function BattlePlayback({
   battle: string;
   /** Dev pages only: always this attack move. */
   force?: Partial<Record<Who, MoveId>>;
+  /** The owner's first game only (game/model/outcome.ts clueFor): after "No 'Attuned!'", how to read the other clue. */
+  clue?: ClueWhen;
 }) {
   const [report, setReport] = useState(false);
   const { manifest } = useManifest();
@@ -144,6 +147,7 @@ export function BattlePlayback({
   usePanelSound(report);
 
   const noAttuned = attunedNote(steps, me.look);
+  const otherSign = clue ? otherClue(steps, me.look, clue) : null;
   const skip = () => setIndex(beats.length - 1);
   const replay = () => {
     setIndex(0);
@@ -167,6 +171,7 @@ export function BattlePlayback({
               <h2 className={`result ${outcome.won ? "win" : "loss"}`}>{outcome.headline}</h2>
               <p className="result-reason">{outcome.reason}</p>
               {noAttuned && <p className="result-attuned">{noAttuned}</p>}
+              {otherSign && <p className="result-clue">{otherSign}</p>}
             </>
           )}
           <div className="row result-actions">

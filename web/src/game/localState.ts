@@ -39,7 +39,18 @@ export const draftStore = {
  * What the player has seen: settled battles whose notes were opened, finished cards that were opened, and (first game)
  * the last battle whose "before the battle" lesson was dismissed, per creature.
  */
-type Seen = { notes: Record<number, number>; cards: number[]; lessons?: Record<number, number>; watched?: number[]; notesHints?: number[]; evolutions?: number[] };
+type Seen = {
+  notes: Record<number, number>;
+  cards: number[];
+  lessons?: Record<number, number>;
+  /** First game: creatures whose nature step (right after the hatch) was closed. */
+  natureSteps?: number[];
+  /** First game: creatures whose nature step got the relayer's real refusal (lesson 1 then refers back to it). */
+  natureRefused?: number[];
+  watched?: number[];
+  notesHints?: number[];
+  evolutions?: number[];
+};
 export const seenStore = createStore<Seen>(load<Seen>("seen") ?? { notes: {}, cards: [] });
 const saveSeen = (fn: (s: Seen) => Seen) =>
   seenStore.set((s) => {
@@ -55,15 +66,27 @@ export const markCardSeen = (creatureId: number) => saveSeen((s) => (s.cards.inc
 export const lessonSeen = (s: Seen, creatureId: number, battleNo: number): boolean => (s.lessons?.[creatureId] ?? 0) >= battleNo;
 export const markLessonSeen = (creatureId: number, battleNo: number) =>
   saveSeen((s) => (lessonSeen(s, creatureId, battleNo) ? s : { ...s, lessons: { ...s.lessons, [creatureId]: battleNo } }));
-/** Forgets a creature's dismissed lessons, so they open again (the dev pages' "reset"). */
+/** Forgets a creature's dismissed lessons and its nature step, so they open again (the dev pages' "reset"). */
 export const forgetLessonSeen = (creatureId: number) =>
   saveSeen((s) => {
-    if (!s.lessons || !(creatureId in s.lessons)) return s;
+    const inLessons = !!s.lessons && creatureId in s.lessons;
+    if (!inLessons && !natureStepSeen(s, creatureId) && !natureRefusalSeen(s, creatureId)) return s;
     const lessons = { ...s.lessons };
     delete lessons[creatureId];
-    return { ...s, lessons };
+    const others = (ids: number[] | undefined) => (ids ?? []).filter((id) => id !== creatureId);
+    return { ...s, lessons, natureSteps: others(s.natureSteps), natureRefused: others(s.natureRefused) };
   });
 export const useLessonSeen = (creatureId: number, battleNo: number): boolean => lessonSeen(useStore(seenStore), creatureId, battleNo);
+
+/** The first game's nature step (right after the hatch, game/model/tutorial.ts) was closed for this creature. */
+export const natureStepSeen = (s: Seen, creatureId: number): boolean => (s.natureSteps ?? []).includes(creatureId);
+export const markNatureStepSeen = (creatureId: number) =>
+  saveSeen((s) => (natureStepSeen(s, creatureId) ? s : { ...s, natureSteps: [...(s.natureSteps ?? []), creatureId].slice(-200) }));
+export const useNatureStepSeen = (creatureId: number): boolean => natureStepSeen(useStore(seenStore), creatureId);
+export const natureRefusalSeen = (s: Seen, creatureId: number): boolean => (s.natureRefused ?? []).includes(creatureId);
+export const markNatureRefusalSeen = (creatureId: number) =>
+  saveSeen((s) => (natureRefusalSeen(s, creatureId) ? s : { ...s, natureRefused: [...(s.natureRefused ?? []), creatureId].slice(-200) }));
+export const useNatureRefusalSeen = (creatureId: number): boolean => natureRefusalSeen(useStore(seenStore), creatureId);
 
 /**
  * Own battles this browser played to their end (or skipped to the end) in the Arena. Until then the player's own

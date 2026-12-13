@@ -507,6 +507,9 @@ button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 .result-block h2 { margin: 0.2rem 0; font-size: 1.6rem; }
 .result-reason { font-size: 1.05rem; margin: 0.2rem 0 0.4rem; }
 .result-attuned { margin: 0.2rem 0 0.5rem; color: var(--muted); font-style: italic; }
+/* the other clue under it (game/model/outcome.ts otherClue): one plain sentence, kept close to the note it answers */
+.result-attuned:has(+ .result-clue) { margin-bottom: 0.15rem; }
+.result-clue { margin: 0 0 0.5rem; color: var(--fg); }
 .result.win { color: var(--ok) !important; }
 .result.loss { color: var(--err) !important; }
 

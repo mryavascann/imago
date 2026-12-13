@@ -7,17 +7,17 @@ import { useSearchParams } from "react-router";
 import { type CreatureRef, type Element } from "../../art/manifest";
 import { BattlePlayback } from "../../components/game/arena/BattlePlayback";
 import { EvolutionOutcomes, EvolutionReveal } from "../../components/game/arena/EvolutionReveal";
-import { useArtName } from "../../components/game/bits";
+import { useArtName, useWalletReady } from "../../components/game/bits";
 import { GateBanner } from "../../components/game/GateBanner";
 import { NotEntitledNotice } from "../../components/game/NatureButton";
 import { FocusFeedback } from "../../components/game/NatureGuide";
 import { SignsStrip } from "../../components/game/SignsStrip";
 import { Term } from "../../components/game/Term";
-import { Highlight, LessonCard, LessonParchment, TutorialIntro } from "../../components/game/tutorial/Tutorial";
+import { Highlight, LessonCard, LessonParchment, NatureStep, TutorialIntro } from "../../components/game/tutorial/Tutorial";
 import { forgetLessonSeen, markLessonSeen, useLessonSeen } from "../../game/localState";
 import { useManifest } from "../../components/Sprite";
 import { gateFor } from "../../game/model/career";
-import { outcomeOf } from "../../game/model/outcome";
+import { clueFor, outcomeOf } from "../../game/model/outcome";
 import { signsOf, type BattleSigns } from "../../game/model/script";
 import { BUDGET, maxFor, pointsLeft, setStat, type Stats } from "../../game/model/setup";
 import { Encrypted, StatIcon } from "../../components/game/drawn";
@@ -51,9 +51,15 @@ function sheetFromParam(v: string | null): SheetPick | null {
   return v === "longest" ? LONGEST : v === "shortest" ? SHORTEST : null;
 }
 
-/** The parchment sheet on demand: the longest and the shortest lesson, and one that behaves like Setup's (persisted). */
-function ParchmentDev({ initial, persisted }: { initial: SheetPick | null; persisted: boolean }) {
+/**
+ * The parchment sheet on demand: the longest and the shortest lesson, one that behaves like Setup's (persisted), and
+ * the nature step with a real attempt (`?sheet=nature&creature=<id>`: a creature of the connected wallet; nothing is
+ * remembered for it).
+ */
+function ParchmentDev({ initial, persisted, nature: natureCreature }: { initial: SheetPick | null; persisted: boolean; nature: number | null }) {
   const [sheet, setSheet] = useState<SheetPick | null>(initial);
+  const [nature, setNature] = useState(natureCreature !== null);
+  const { wallet } = useWalletReady();
   const [likeSetup, setLikeSetup] = useState(persisted);
   const seen = useLessonSeen(DEV_CREATURE, LONGEST.lesson.battle);
   const setupOpen = likeSetup && lessonSheetOpen({ lesson: LONGEST.lesson, careerOver: false, isOwner: true, seen, busy: false });
@@ -67,10 +73,12 @@ function ParchmentDev({ initial, persisted }: { initial: SheetPick | null; persi
         Shortest (battle {SHORTEST.lesson.battle}, {SHORTEST.phase})
       </button>
       <button onClick={() => setLikeSetup(true)}>Like Setup (once)</button>
+      {natureCreature !== null && <button onClick={() => setNature(true)}>Nature step (creature #{natureCreature})</button>}
       <button onClick={() => forgetLessonSeen(DEV_CREATURE)}>Forget it was read</button>
       <span className="muted small" data-testid="parchment-seen">
         {seen ? "read" : "not read"}
       </span>
+      {nature && natureCreature !== null && wallet && <NatureStep creatureId={natureCreature} owner={wallet.account} onDone={() => setNature(false)} />}
       {sheet && <LessonParchment key={`${sheet.lesson.battle}-${sheet.phase}`} lesson={sheet.lesson} phase={sheet.phase} onClose={() => setSheet(null)} />}
       {!sheet && setupOpen && (
         <LessonParchment
@@ -170,7 +178,11 @@ export function DevTutorial() {
   return (
     <section className="page dev-page tutorial-page">
       <p className="dev-badge">Dev playground · first-game tutorial · engine battles in this browser · nothing is sent to the chain</p>
-      <ParchmentDev initial={sheetFromParam(sheetParam)} persisted={sheetParam === "setup"} />
+      <ParchmentDev
+        initial={sheetFromParam(sheetParam)}
+        persisted={sheetParam === "setup"}
+        nature={sheetParam === "nature" && Number(params.get("creature")) > 0 ? Number(params.get("creature")) : null}
+      />
       <div className="row lesson-steps" role="tablist" aria-label="Lessons">
         <button onClick={() => setIntro(true)}>Intro</button>
         {LESSONS.map((l, i) => (
@@ -277,6 +289,7 @@ export function DevTutorial() {
             }}
             steps={steps}
             battle={`lesson-${n}-${seed}`}
+            clue={clueFor({ firstGame: true, battleNo: lesson.battle, role: "challenger" })}
             outcome={outcomeOf({ steps: battle.steps, won: battle.result.challengerWins, role: "challenger", hpLeft: battle.hpLeft })}
             onDone={finishBattle}
           />

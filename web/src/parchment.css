@@ -80,6 +80,19 @@ html.rm .parchment-root.leaving .parchment-dim, .parchment-root.calm.leaving .pa
 .parchment-body p { margin: 0 0 0.5em; }
 .parchment-body p:last-child { margin-bottom: 0; }
 .parchment-body .lesson-look { margin-top: 0.7em; font-weight: 600; color: #7a3d12; }
+/* the nature step (right after the hatch): the real "Decrypt my nature" ringed in the middle of the sheet, at the
+   sheet's text size; its answer under it (the refusal, one proof line, the full answer folded away) */
+.nature-step .parchment-body { flex: 1; display: flex; flex-direction: column; }
+.nature-step-stage { margin: auto 0; padding-top: 0.6em; }
+.nature-step-try { display: flex; justify-content: center; padding-top: 0.5em; }
+.nature-step-try .tutorial-highlight { width: fit-content; }
+.parchment-body .nature-btn { font-size: 0.92em; min-height: 2.3em; padding-inline: 1.1em; }
+.parchment-body .nature-step-answer { max-width: none; margin-top: 0.8em; font-size: 0.92em; }
+.parchment-body .nature-step-answer.nature-result p { margin: 0 0 0.3em; }
+.parchment-body .nature-step-answer .nature-step-proof { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.9em; color: #7d5630; font-size: 0.9em; }
+.parchment-body .nature-step-proof button.link { color: #6b3f1a; }
+.parchment-body .nature-step-raw { display: block; font-size: 0.78em; line-height: 1.3; overflow-wrap: anywhere; color: #7d5630; }
+.parchment-body .nature-step-slow { margin-top: 0.6em; font-weight: 600; color: #7a3d12; text-align: center; }
 .parchment-actions { margin-top: auto; padding-top: 0.7em; display: flex; align-items: center; justify-content: flex-end; gap: 0.9rem; flex-wrap: wrap; }
 .parchment-actions button.link { color: #6b3f1a; min-height: 40px; display: inline-flex; align-items: center; }
 .parchment-actions button.primary { min-width: 8.5rem; }

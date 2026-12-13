@@ -1,5 +1,6 @@
 // First-game tutorial: content only. Six lessons, one per battle, each opens ONE new element of the game; plus the
-// three-frame intro shown while the encryption library loads. The first-game flow attaches these to its screens
+// three-frame intro shown while the encryption library loads, and the nature step right after the hatch (one press
+// of the real “Decrypt my nature”). The first-game flow attaches these to its screens
 // later (the `highlight` id names the control the lesson rings); /dev/tutorial plays them with engine battles.
 // Rule numbers come from @imago/rules (first-game mode).
 import { evolutionEffect, lastEvolutionBattle, LIFESPAN, MODES, RULE } from "@imago/rules";
@@ -137,6 +138,61 @@ export function lessonFor(battleNo: number): Lesson | null {
  */
 export function lessonSheetOpen(o: { lesson: Lesson | null; careerOver: boolean; isOwner: boolean; seen: boolean; busy: boolean }): boolean {
   return !!o.lesson && !o.careerOver && o.isOwner && !o.seen && !o.busy;
+}
+
+/**
+ * The step right after the hatch, before the first lesson: the player presses the real “Decrypt my nature” once and
+ * reads the relayer's real refusal (NatureButton's own answer). One sheet; it never blocks the first battle: Skip at
+ * once, Next as soon as the relayer answered, the attempt failed, or the answer takes longer than NATURE_STEP_SLOW_MS.
+ */
+export const NATURE_STEP = {
+  eyebrow: "It hatched",
+  title: "Try to read its nature",
+  line: "Its element and affinity are sealed. Press “Decrypt my nature” once and see who may read them.",
+  slow: "The relayer is slow right now. Go on: the button stays on your creature's plate in the Nest.",
+  next: "Next",
+  skip: "Skip",
+  more: "Show the relayer's full answer",
+  less: "Hide the relayer's full answer",
+} as const;
+
+/** The step's proof line under the refusal: the relayer's error code, its full answer folded away behind NATURE_STEP.more. */
+export function relayerProof(message: string | undefined): string {
+  return `Relayer answer: ${message && /\bNOT_ENTITLED\b/.test(message) ? "NOT_ENTITLED" : "not entitled"}`;
+}
+
+/** Lesson 1 after the battle, for a player whose nature step showed the real refusal: it refers back instead of asking again. */
+export const NATURE_SEEN_AFTER = "You saw it before this battle: the relayer's refusal is a real permission error.";
+
+/**
+ * The lesson card shown after its battle. Lesson 1 asks for a press of “Decrypt my nature”; when the nature step
+ * already showed the refusal (`refusalSeen`, kept per creature), its first line refers back to it and the button is
+ * not ringed. Every other case: the lesson as it is.
+ */
+export function lessonAfter(lesson: Lesson, refusalSeen: boolean): Lesson {
+  if (lesson.battle !== 1 || !refusalSeen) return lesson;
+  const [, rest] = lesson.after;
+  return { ...lesson, after: rest === undefined ? [NATURE_SEEN_AFTER] : [NATURE_SEEN_AFTER, rest], afterHighlight: undefined };
+}
+
+/** How long the step waits for the relayer's answer before it offers Next anyway. */
+export const NATURE_STEP_SLOW_MS = 15_000;
+
+/** What the nature step offers: Skip until something happened, then Next (with a line when the relayer is slow). */
+export function natureStepActions(s: { asked: boolean; answer: "not-entitled" | "error" | "decrypted" | null; waitedMs: number }): { next: boolean; skip: boolean; slow: boolean } {
+  const slow = s.asked && s.answer === null && s.waitedMs >= NATURE_STEP_SLOW_MS;
+  const next = s.answer !== null || slow;
+  return { next, skip: !next, slow };
+}
+
+/**
+ * Which sheet opens on Setup: in a first game's battle 1 the nature step first (right after the hatch), then the
+ * lesson; later battles their lesson only. Once each per creature (`natureSeen`, `lessonSeen`), with the lesson
+ * sheet's guards; a player who already closed the first lesson never gets the step afterwards.
+ */
+export function setupSheet(o: { lesson: Lesson | null; careerOver: boolean; isOwner: boolean; busy: boolean; lessonSeen: boolean; natureSeen: boolean }): "nature" | "lesson" | null {
+  if (!lessonSheetOpen({ lesson: o.lesson, careerOver: o.careerOver, isOwner: o.isOwner, seen: o.lessonSeen, busy: o.busy })) return null;
+  return o.lesson?.battle === 1 && !o.natureSeen ? "nature" : "lesson";
 }
 
 /**

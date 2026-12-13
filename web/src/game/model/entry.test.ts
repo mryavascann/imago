@@ -10,6 +10,9 @@ import {
   clipVolume,
   coverPoint,
   EGG_HALF,
+  engineTitleRect,
+  INVITE_CORNER,
+  inviteSideBySide,
   NAME_ASPECT,
   NAME_BODY,
   nameReach,
@@ -248,6 +251,68 @@ describe("the name and the button on the clip", () => {
       expect(t.top).toBeGreaterThanOrEqual(zoneTop - nameReach(frame) * pic.height - 0.5);
     });
   }
+
+  describe("the corner's two links: “Watch a verified career” and the 2-min demo", () => {
+    const titleOnClip = (w: number, h: number) => {
+      const portrait = h > w;
+      const frame = portrait ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
+      return clipLayout(portrait ? port : land, frame, { width: w, height: h }, { width: Math.min(330, w - 48), height: 58 }, introLayout(w, h).foot.top).title;
+    };
+    const titleEngine = (w: number, h: number) => engineTitleRect(w, introLayout(w, h).title);
+
+    it("stand side by side at 1366x768 and 1920x1080 (the clip's name sits far below the corner)", () => {
+      for (const [w, h] of [
+        [1366, 768],
+        [1920, 1080],
+      ] as const) {
+        expect(inviteSideBySide(w, titleOnClip(w, h)), `${w}x${h}`).toBe(true);
+        // the in-engine intro (when the clip is late) at 1920: its name is centred, far from the corner
+        if (w === 1920) expect(inviteSideBySide(w, titleEngine(w, h))).toBe(true);
+      }
+    });
+
+    it("stack on phones: the row is wider than the screen", () => {
+      for (const [w, h] of [
+        [375, 812],
+        [360, 640],
+        [414, 896],
+      ] as const) {
+        expect(inviteSideBySide(w, titleOnClip(w, h)), `${w}x${h}`).toBe(false);
+        expect(inviteSideBySide(w, titleEngine(w, h)), `${w}x${h}`).toBe(false);
+      }
+    });
+
+    it("never cover the name: side by side only where the row clears it, wherever the name stands", () => {
+      const c = INVITE_CORNER;
+      for (const [w, h] of [
+        [1024, 768],
+        [1280, 720],
+        [1366, 768],
+        [1366, 1024],
+        [1440, 900],
+        [1536, 864],
+        [1920, 1080],
+        [2560, 1440],
+        [768, 1024],
+        [375, 812],
+      ] as const)
+        for (const t of [titleOnClip(w, h), titleEngine(w, h)]) {
+          if (!inviteSideBySide(w, t)) continue;
+          const rowLeft = w - c.inset - c.rowWidth;
+          expect(rowLeft >= t.left + t.width + c.clear || c.inset + c.rowHeight + c.clear <= t.top, `${w}x${h}`).toBe(true);
+          expect(rowLeft).toBeGreaterThanOrEqual(c.inset);
+        }
+    });
+
+    it("the in-engine name's box is the drawn name: 1.3em tall at its own proportions, centred", () => {
+      const L = introLayout(1280, 720);
+      const t = engineTitleRect(1280, L.title);
+      expect(t.height).toBeCloseTo(1.3 * L.title.size, 5);
+      expect(t.width / t.height).toBeCloseTo(NAME_ASPECT, 5);
+      expect(t.left + t.width / 2).toBeCloseTo(640, 5);
+      expect(t.top).toBe(L.title.top);
+    });
+  });
 
   it("keeps the button at the clip's spot when nothing is in the way", () => {
     const L = clipLayout(land, { width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 330, height: 58 }, 689.6);

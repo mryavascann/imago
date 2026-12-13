@@ -7,6 +7,10 @@ export const DISCLAIMER = "This project is not audited, endorsed or operated by 
 export const REPO_URL = "https://github.com/mryavascann/imago";
 export const REPO_LINK = "Code on GitHub";
 
+/** The 2-minute demo video: on the entry screen, beside "Watch a verified career" (in a new tab). */
+export const DEMO_URL = "https://youtu.be/6To6px8eSLE";
+export const DEMO_LINK = "Watch the 2-min demo";
+
 /** The program line's parts, shown joined by " · "; a narrow screen breaks it only between parts. */
 export const PROGRAM_PARTS = ["Zama Developer Program", "Season 5", "Confidential Gaming", "Built on Zama FHEVM"] as const;
 
