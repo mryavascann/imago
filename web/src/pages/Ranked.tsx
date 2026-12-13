@@ -86,6 +86,8 @@ import {
   stageText,
   ENCRYPTING_TEXT,
   earlierConfig,
+  ticketLeftText,
+  ticketRuleText,
   ticketStepText,
   ticketPlan,
   ticketResume,
@@ -222,9 +224,7 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
       </header>
 
       <ul className="ranked-rule">
-        <li>
-          One ticket per season ({formatToken(d.params.price)} {TOKEN}): your next {d.params.careers} careers count.
-        </li>
+        <li>{ticketRuleText(d.params.price, d.params.careers, TOKEN)}</li>
         <li>The top half gets the ticket price back first; the rest of the pool goes to the top.</li>
         <li>Battles after the season ends do not count.</li>
       </ul>
@@ -278,9 +278,7 @@ function RankedClosed({ cfg, d, entry, now, tick, reload }: { cfg: SeasonConfig;
       </header>
 
       <ul className="ranked-rule">
-        <li>
-          One ticket per season ({formatToken(d.params.price)} {TOKEN}): your next {d.params.careers} careers count.
-        </li>
+        <li>{ticketRuleText(d.params.price, d.params.careers, TOKEN)}</li>
         <li>The top half gets the ticket price back first; the rest of the pool goes to the top.</li>
         <li>Battles after the season ends do not count.</li>
       </ul>
@@ -620,7 +618,7 @@ function YourWallet({ cfg, ov, standings, wallet, ready, onChange }: { cfg: Seas
           {hasTicket ? (
             <div className="ranked-ticket">
               <p>
-                <DrawnIcon name="icon-ticket" className="ranked-line-icon" /> <strong>Your ticket counts your next {ov.params.careers} careers.</strong>
+                <DrawnIcon name="icon-ticket" className="ranked-line-icon" /> <strong>{ticketLeftText(ov.params.careers, careersDone)}</strong>
               </p>
               <p>
                 {careersDone} of {ov.params.careers} careers so far

@@ -515,16 +515,33 @@ export function countsInOpenSeason(creatureId: number, s: { ticket: Pick<TicketV
 }
 
 /**
- * The Nest's ticket chip when the open season's confirmed ticket still counts careers: the next hatch is one of them.
- * `label` is all the chip shows (beside the drawn ticket); `text`, the whole sentence, is its tooltip and accessible name.
+ * The Nest's ticket chip for the open season's confirmed ticket. The vault counts the first `careers` free-play eggs
+ * hatched after the ticket, in hatch order: while some are left the next hatch is one of them (`counts`); once all are
+ * hatched the chip says the ticket is full and a new egg will not count. `label` is all the chip shows (beside the
+ * drawn ticket); `text`, the whole sentence, is its tooltip and accessible name.
  */
 export function ticketCountsBadge(
   open: { season: number; shown?: number; ticket: Pick<TicketView, "state">; creatures: readonly number[] } | null,
   careers: number,
-): { label: string; text: string } | null {
-  if (!open || open.ticket.state !== 2 || open.creatures.length >= careers) return null;
+): { label: string; text: string; counts: boolean } | null {
+  if (!open || open.ticket.state !== 2) return null;
+  const season = open.shown ?? open.season;
+  if (open.creatures.length >= careers)
+    return { label: "Ranked full", text: `Your Season ${season} ticket already counts ${careers} careers. Wins in them still count; a new egg will not.`, counts: false };
   const n = open.creatures.length + 1;
-  return { label: `Ranked ${n}/${careers}`, text: `Your Season ${open.shown ?? open.season} ticket counts this career: ${n} of ${careers} so far.` };
+  return { label: `Ranked ${n}/${careers}`, text: `Your Season ${season} ticket counts this career: ${n} of ${careers} so far.`, counts: true };
+}
+
+/** The Ranked rule line: which careers a ticket counts (the vault's own rule: first eggs after buying, in hatch order). */
+export function ticketRuleText(price: bigint, careers: number, unit: string): string {
+  return `One ticket per season (${formatToken(price)} ${unit}): the first ${careers} eggs you hatch after buying it count, in hatch order (your first game does not).`;
+}
+
+/** Your part on Ranked, with a confirmed ticket: the eggs it still counts, or that every counted career is hatched. */
+export function ticketLeftText(careers: number, done: number): string {
+  const left = careers - done;
+  if (left <= 0) return `All ${careers} counted eggs are hatched. Their wins still count; new eggs do not.`;
+  return `Your ticket counts your next ${left === 1 ? "egg" : `${left} eggs`}.`;
 }
 
 export const lockText = (season: number) => `Season ${season} is being counted: one moment, or count it now`;

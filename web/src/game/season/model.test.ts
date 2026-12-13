@@ -26,6 +26,8 @@ import {
   seasonWindow,
   stageText,
   ticketCountsBadge,
+  ticketLeftText,
+  ticketRuleText,
   ticketPlan,
   ticketRunMark,
   ticketRunStart,
@@ -478,21 +480,55 @@ describe("configuration gate", () => {
 describe("Nest: the open season's ticket counts the next career", () => {
   const open = (state: number, creatures: number[]) => ({ season: 2, ticket: { state }, creatures });
   it("a confirmed ticket with careers left: a short chip label, the whole sentence for the tooltip and screen readers", () => {
-    expect(ticketCountsBadge(open(2, []), 3)).toEqual({ label: "Ranked 1/3", text: "Your Season 2 ticket counts this career: 1 of 3 so far." });
-    expect(ticketCountsBadge(open(2, [214, 215]), 3)).toEqual({ label: "Ranked 3/3", text: "Your Season 2 ticket counts this career: 3 of 3 so far." });
+    expect(ticketCountsBadge(open(2, []), 3)).toEqual({ label: "Ranked 1/3", text: "Your Season 2 ticket counts this career: 1 of 3 so far.", counts: true });
+    expect(ticketCountsBadge(open(2, [214, 215]), 3)).toEqual({ label: "Ranked 3/3", text: "Your Season 2 ticket counts this career: 3 of 3 so far.", counts: true });
     // a vault numbered with an offset: the shown number
-    expect(ticketCountsBadge({ ...open(0, []), ticket: { state: 2 }, shown: 1 }, 5)).toEqual({ label: "Ranked 1/5", text: "Your Season 1 ticket counts this career: 1 of 5 so far." });
+    expect(ticketCountsBadge({ ...open(0, []), ticket: { state: 2 }, shown: 1 }, 5)).toEqual({ label: "Ranked 1/5", text: "Your Season 1 ticket counts this career: 1 of 5 so far.", counts: true });
+  });
+  it("a confirmed ticket with every career hatched: the chip says it is full, and that a new egg will not count", () => {
+    const full = { label: "Ranked full", text: "Your Season 2 ticket already counts 3 careers. Wins in them still count; a new egg will not.", counts: false };
+    expect(ticketCountsBadge(open(2, [1, 2, 3]), 3)).toEqual(full);
+    // the vault never lists more than its careers; the chip would still say full
+    expect(ticketCountsBadge(open(2, [1, 2, 3, 4]), 3)).toEqual(full);
+    expect(ticketCountsBadge({ season: 0, shown: 1, ticket: { state: 2 }, creatures: [9, 10, 11, 12, 13] }, 5)).toEqual({
+      label: "Ranked full",
+      text: "Your Season 1 ticket already counts 5 careers. Wins in them still count; a new egg will not.",
+      counts: false,
+    });
   });
   it("the label stays a chip: no sentence, at most a dozen characters", () => {
     const b = ticketCountsBadge({ season: 12, ticket: { state: 2 }, creatures: [1, 2, 3, 4, 5, 6, 7, 8, 9] }, 10)!;
     expect(b.label).toBe("Ranked 10/10");
     expect(b.label.length).toBeLessThanOrEqual(12);
+    expect(ticketCountsBadge({ season: 12, ticket: { state: 2 }, creatures: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }, 10)!.label.length).toBeLessThanOrEqual(12);
   });
-  it("no ticket, a ticket not confirmed yet, or every career counted already: no badge", () => {
+  it("no ticket, or a ticket not confirmed yet (even with careers listed): no badge", () => {
     expect(ticketCountsBadge(null, 3)).toBeNull();
     expect(ticketCountsBadge(open(0, []), 3)).toBeNull();
     expect(ticketCountsBadge(open(1, []), 3)).toBeNull();
-    expect(ticketCountsBadge(open(2, [1, 2, 3]), 3)).toBeNull();
+    expect(ticketCountsBadge(open(1, [1, 2, 3]), 3)).toBeNull();
+  });
+});
+
+describe("Ranked: which careers a ticket counts, in words", () => {
+  it("the rule: the first N eggs hatched after buying, in hatch order, never the first game", () => {
+    expect(ticketRuleText(1_000_000n, 5, "test cUSDT")).toBe(
+      "One ticket per season (1.00 test cUSDT): the first 5 eggs you hatch after buying it count, in hatch order (your first game does not).",
+    );
+    expect(ticketRuleText(2_500_000n, 3, "test cUSDT")).toBe(
+      "One ticket per season (2.50 test cUSDT): the first 3 eggs you hatch after buying it count, in hatch order (your first game does not).",
+    );
+  });
+  it("Your part while careers are left: how many of the next eggs count", () => {
+    expect(ticketLeftText(5, 0)).toBe("Your ticket counts your next 5 eggs.");
+    expect(ticketLeftText(5, 3)).toBe("Your ticket counts your next 2 eggs.");
+    expect(ticketLeftText(5, 4)).toBe("Your ticket counts your next egg.");
+  });
+  it("Your part once every career is hatched: the wins still count, new eggs do not", () => {
+    const full = "All 5 counted eggs are hatched. Their wins still count; new eggs do not.";
+    expect(ticketLeftText(5, 5)).toBe(full);
+    expect(ticketLeftText(5, 6)).toBe(full);
+    expect(ticketLeftText(3, 3)).toBe("All 3 counted eggs are hatched. Their wins still count; new eggs do not.");
   });
 });
 

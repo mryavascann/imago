@@ -128,12 +128,14 @@ export function Nest() {
   const hatchKind = nestHatchKind(!!wallet, firstOpen.data);
   const firstGame = hatchKind !== "free-play";
   const firstUnknown = hatchKind === "unknown";
-  // the open season's confirmed ticket counts the wallet's next careers: the next hatch is one of them
+  // the open season's confirmed ticket counts the wallet's first careers after it: the next hatch, or none once full
   const ticket = useAsync(
     async () => (SEASON && wallet && !firstGame ? Promise.all([readOwnSeasons(SEASON, wallet.account), readVaultParams(SEASON)]) : null),
     [wallet?.account, firstGame, mine.data?.length],
   );
   const ticketBadge = ticket.data ? ticketCountsBadge(ticket.data[0].open, ticket.data[1].careers) : null;
+  // the next hatch is one of the ticket's careers (a full ticket's chip says a new egg will not count: free play)
+  const nextCounts = !!ticketBadge?.counts;
   // the broken egg shows for a moment before the first battle's screen (not after leaving the Nest)
   const toSetup = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(toSetup.current), []);
@@ -173,6 +175,7 @@ export function Nest() {
   const s = current ? rowState(current) : null;
   const action = current && s ? primaryAction(current, s) : null;
   // the chip shows while a hatch is on offer (the primary action or "Hatch another egg"): that hatch is what it counts
+  // (or, once the ticket is full, what it will not)
   const showTicket = !!ticketBadge && !loading && !hatching && (hatchIsPrimary || (!!wallet && freePlayHatchOpen((mine.data ?? []).map((r) => r.c), firstOpen.data)));
 
   const hatchButton = (primary: boolean) =>
@@ -196,7 +199,7 @@ export function Nest() {
       </button>
     ) : (
       <button className={primary ? "primary big" : ""} disabled={!ready || hatch.busy || firstOpen.loading} onClick={() => void onHatch(MODE_FREE)}>
-        {hatch.busy ? "Hatching…" : primary ? "Hatch an egg" : ticketBadge ? "Hatch another egg" : "Hatch another egg (free play)"}
+        {hatch.busy ? "Hatching…" : primary ? "Hatch an egg" : nextCounts ? "Hatch another egg" : "Hatch another egg (free play)"}
       </button>
     );
 
@@ -240,7 +243,7 @@ export function Nest() {
             : "Hatching…"
           : firstGame
             ? "Six battles, a short lesson before each."
-            : ticketBadge
+            : nextCounts
               ? "One transaction hatches the egg; your first rival is picked at once."
               : "Free play: one transaction hatches the egg; your first rival is picked at once.",
       }
@@ -300,7 +303,7 @@ export function Nest() {
         {current && <HudLink to={`/card/${current.c.id}`} icon="icon-trophy" label={`Card of creature #${current.c.id}`} />}
         <HudLink to="/how-to-play" icon="icon-nav-help" label="How to play" />
         <HudLink to="/hall" icon={["icon-leaderboard", "icon-trophy"]} label="Hall of verified careers" />
-        {/* the ranked ticket counts the next hatch: a small chip (the sentence is its tooltip), never a line over the scene */}
+        {/* the ranked ticket counts the next hatch, or is full: a small chip (the sentence is its tooltip), never a line over the scene */}
         {showTicket && ticketBadge && (
           <Link to="/ranked" className="tag pool-tag nest-ticket-tag" data-testid="ticket-chip" title={ticketBadge.text} aria-label={ticketBadge.text} viewTransition>
             <DrawnIcon name="icon-ticket" />
