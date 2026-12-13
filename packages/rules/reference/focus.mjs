@@ -1,12 +1,12 @@
 // Odak mekaniği ölçümü (beşinci geçiş). Her kurulumda bir de odak seçilir; odak gizli yatkınlıkla aynıysa
 // özelliğe özgü uyum artısı işler (profile'da aff = 0..3), değilse hiçbir artı yok (aff = 4).
 // Durumlar: 0..3 = o yatkınlıkta uyum tuttu; 4 = uyum yok.
-// node huy-odak.mjs <genler.json> '<fB json>' [q_alan] [çıktı.json]
+// node focus.mjs <genler.json> '<fB json>' [q_alan] [çıktı.json]
 //   q_alan: alan oyuncularının odak tutturma olasılığı (0,25 = rastgele; 0,8 = sonsala göre)
 import fs from 'node:fs';
-import { SETUPS, STAT, fmt, profile, winPair, bonusPairs, topK } from './huy-cekirdek.mjs';
-import { toRule } from './huy-genler.mjs';
-import { hcuTx } from './huy-hcu.mjs';
+import { SETUPS, STAT, fmt, profile, winPair, bonusPairs, topK } from './core.mjs';
+import { toRule } from './genes.mjs';
+import { hcuTx } from './hcu.mjs';
 
 export function odakKural(genler, fB) {
   const r = toRule({ ...genler, affQ: [0, 0, 0, 0], affF: [0, 0, 0, 0] });
@@ -87,7 +87,7 @@ export function olc(rule, opts = {}) {
   return m;
 }
 
-if (process.argv[1] && process.argv[1].endsWith('huy-odak.mjs')) {
+if (process.argv[1] && process.argv[1].endsWith('focus.mjs')) {
   const g = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const fB = JSON.parse(process.argv[3]);
   const q = Number(process.argv[4] ?? 0.25);

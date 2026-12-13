@@ -1,8 +1,8 @@
 // Öğretici tohumları: ilk oyunun ilk iki rakibi. Ortalama oyuncu hangi kurulumla gelirse gelsin (489 kurulumun hepsi,
 // huyu ve odağı rastgele) ilk dövüşü en az %99, ikinciyi en az %85 kazansın.
-// node huy-tohum.mjs <kariyer yapılandırması.json>
+// node tutorial-seeds.mjs <kariyer yapılandırması.json>
 import fs from 'node:fs';
-import { SETUPS, profile, winPair, bonusPairs, fmt } from './huy-cekirdek.mjs';
+import { SETUPS, profile, winPair, bonusPairs, fmt } from './core.mjs';
 const cfg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const rule = cfg.rule;
 const pairs = bonusPairs(rule);

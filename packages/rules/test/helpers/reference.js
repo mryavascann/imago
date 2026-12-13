@@ -1,9 +1,9 @@
-// Runs the frozen reference (`reference/huy-cekirdek.mjs`, never edited) on one battle with explicit dice, using
-// the same dice injection as `reference/huy-ornek-dovus.mjs`. The rule object is built here independently of src/.
-import { profile, fightSample, rel, rng } from '../../reference/huy-cekirdek.mjs';
-import { toRule } from '../../reference/huy-genler.mjs';
-import genes from '../../reference/genler/huy-kural-genler.json' with { type: 'json' };
-import evo from '../../reference/genler/huy-kural-evrim.json' with { type: 'json' };
+// Runs the frozen reference (`reference/core.mjs`, never edited) on one battle with explicit dice, using
+// the same dice injection as `reference/example-battle.mjs`. The rule object is built here independently of src/.
+import { profile, fightSample, rel, rng } from '../../reference/core.mjs';
+import { toRule } from '../../reference/genes.mjs';
+import genes from '../../reference/genes/rule-genes.json' with { type: 'json' };
+import evo from '../../reference/genes/evolution-genes.json' with { type: 'json' };
 
 export const REF_RULE = toRule(genes);
 export const REF_EVO = evo;

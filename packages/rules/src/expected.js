@@ -15,7 +15,7 @@
 //     setups (4), overridable with `opponentArmor`.
 // The gap between "expected" and "you hit" is what lets the owner read attunement, arena (= own element) and speed.
 import { RULE, VALID_SETUPS, DIE_SIDES } from './rule.js';
-import { coreDmg, rel } from '../reference/huy-cekirdek.mjs';
+import { coreDmg, rel } from '../reference/core.mjs';
 import { evolutionEffect } from './battle.js';
 import { bucketLabel } from './view.js';
 

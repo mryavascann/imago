@@ -1,8 +1,8 @@
 // Sözleşme testleri için beklenen değerler: üç örnek dövüş, adım adım (zarlar ve kritik zarları açıkça verilir).
-// node huy-ornek-dovus.mjs <genler.json>
+// node example-battle.mjs <genler.json>
 import fs from 'node:fs';
-import { profile, roundBases, fightSample, rel, STAT, ELEM } from './huy-cekirdek.mjs';
-import { toRule } from './huy-genler.mjs';
+import { profile, roundBases, fightSample, rel, STAT, ELEM } from './core.mjs';
+import { toRule } from './genes.mjs';
 const rule = toRule(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')));
 const D = 1 << rule.dieBits;
 // zar: randEuint8(4) çıktısı 0..3; kritik zarı: randEuint8(16) çıktısı 0..15, (çıktı < eşik) ise kritik

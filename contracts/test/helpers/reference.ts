@@ -1,13 +1,13 @@
 // Bridge to the frozen reference rule in `packages/rules/reference/` (never edited from here, only imported).
-// The rule object is ONLY `toRule(huy-kural-genler.json)`; `ruleV2()` is an older rule and is not used.
+// The rule object is ONLY `toRule(rule-genes.json)`; `ruleV2()` is an older rule and is not used.
 import fs from "node:fs";
 // @ts-expect-error plain ESM module without type declarations
-import { profile, roundBases, fightSample, rel, rng } from "../../../packages/rules/reference/huy-cekirdek.mjs";
+import { profile, roundBases, fightSample, rel, rng } from "../../../packages/rules/reference/core.mjs";
 // @ts-expect-error plain ESM module without type declarations
-import { toRule } from "../../../packages/rules/reference/huy-genler.mjs";
+import { toRule } from "../../../packages/rules/reference/genes.mjs";
 
-const genesUrl = new URL("../../../packages/rules/reference/genler/huy-kural-genler.json", import.meta.url);
-const evoUrl = new URL("../../../packages/rules/reference/genler/huy-kural-evrim.json", import.meta.url);
+const genesUrl = new URL("../../../packages/rules/reference/genes/rule-genes.json", import.meta.url);
+const evoUrl = new URL("../../../packages/rules/reference/genes/evolution-genes.json", import.meta.url);
 
 export const RULE = toRule(JSON.parse(fs.readFileSync(genesUrl, "utf8")));
 export const EVO = JSON.parse(fs.readFileSync(evoUrl, "utf8"));
@@ -87,7 +87,7 @@ function barState(hp: number, dmg: number): number {
   return (left > hp >> 1 ? 1 : 0) + (left > hp >> 2 ? 1 : 0) + (left > 0 ? 1 : 0);
 }
 
-/** Runs the reference `fightSample` with the given explicit dice (same injection as `huy-ornek-dovus.mjs`). */
+/** Runs the reference `fightSample` with the given explicit dice (same injection as `example-battle.mjs`). */
 export function referenceBattle(A: Side, B: Side, arena: number, dice: Dice): Expected {
   const pa = profileOf(A);
   const pb = profileOf(B);

@@ -1,4 +1,4 @@
-// The three worked battles of the frozen rule (packages/rules/reference/huy-ornek-dovus.mjs), reproduced exactly on-chain.
+// The three worked battles of the frozen rule (packages/rules/reference/example-battle.mjs), reproduced exactly on-chain.
 import assert from "node:assert/strict";
 import { network } from "hardhat";
 import { referenceBattle, type Dice, type Side } from "./helpers/reference.js";

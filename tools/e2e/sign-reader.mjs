@@ -9,7 +9,7 @@
 //   the flag, quick +1 unknown when surge, impossible without surge) + die 0..3, then x1.5 on a shown crit. The
 //   opponent's effective Armor follows the Armor column of the 489 valid setups, +3 with probability 1/16
 //   (opponent attuned on Armor). P(observed bucket) is the exact sum over armor, die and quick; floored at 1e-3.
-import { coreDmg } from "../../packages/rules/reference/huy-cekirdek.mjs";
+import { coreDmg } from "../../packages/rules/reference/core.mjs";
 import { MAX_EFFECTIVE_ARMOR, RULE, VALID_SETUPS, viewFor } from "../../packages/rules/src/index.js";
 
 const REL_INDEX = { superior: 0, neutral: 1, weak: 2 };

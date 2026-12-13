@@ -1,6 +1,6 @@
 // Çekirdeğin doğruluk denetimi: tam hesap ile zar çekerek örnekleme aynı sonucu veriyor mu.
-// Çalıştır: node huy-sinama.mjs
-import { ruleV2, SETUPS, profile, winPair, fightSample, rng } from './huy-cekirdek.mjs';
+// Çalıştır: node selfcheck.mjs
+import { ruleV2, SETUPS, profile, winPair, fightSample, rng } from './core.mjs';
 
 function check(rule, label) {
   const r = rng(7);

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const SRC = new URL('../src/', import.meta.url);
-const LOADED_REFERENCE = ['../reference/huy-cekirdek.mjs', '../reference/huy-genler.mjs'];
+const LOADED_REFERENCE = ['../reference/core.mjs', '../reference/genes.mjs'];
 const FORBIDDEN = [/from\s+['"]node:/, /from\s+['"](fs|path|os|url|crypto|child_process)['"]/, /\brequire\(/, /\bprocess\./, /\bBuffer\b/, /\b__dirname\b/];
 
 test('src/ and the reference modules it loads use no Node-only APIs', () => {

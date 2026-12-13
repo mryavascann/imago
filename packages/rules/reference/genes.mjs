@@ -1,5 +1,5 @@
 // Arama genlerini kural nesnesine çevirir (arama, ayar ve doğrulama betikleri ortak kullanır).
-import { ruleV2 } from './huy-cekirdek.mjs';
+import { ruleV2 } from './core.mjs';
 export function toRule(g, name = 'aday') {
   return {
     ...ruleV2(), name,

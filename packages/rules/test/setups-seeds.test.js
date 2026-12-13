@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VALID_SETUPS, SETUP_BUDGET, STAT_MAX, isValidSetup, TUTORIAL_SEEDS, tutorialSeedSide, battle } from '../src/index.js';
-import { SETUPS, profile, winPair, bonusPairs } from '../reference/huy-cekirdek.mjs';
+import { SETUPS, profile, winPair, bonusPairs } from '../reference/core.mjs';
 import { REF_RULE } from './helpers/reference.js';
 
 test('489 valid setups: budget 16, every stat 0..8', () => {
@@ -21,7 +21,7 @@ test('489 valid setups: budget 16, every stat 0..8', () => {
   assert.equal(isValidSetup([8, 7, 0, 0], 0), false, 'sum 15');
 });
 
-// The reference's exact win probability (winPair, no sampling), computed like reference/huy-tohum.mjs worst():
+// The reference's exact win probability (winPair, no sampling), computed like reference/tutorial-seeds.mjs worst():
 // player = challenger with any of the 489 setups, focus matched with probability 1/4 (random focus), seed =
 // defender 4-4-4-4 with random nature and focus; element and arena pairs from bonusPairs.
 function seedWinRates(mod) {

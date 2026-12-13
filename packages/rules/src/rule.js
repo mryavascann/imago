@@ -1,18 +1,18 @@
 // The frozen rule as a single object. Every battle number comes from the two genes files of the reference,
 // through the reference's own `toRule` (never `ruleV2()`, which is an older rule). Nothing here depends on Node:
 // the JSON files are imported as modules, so the same code runs in Node, in Hardhat tests and in a Vite build.
-import genes from '../reference/genler/huy-kural-genler.json' with { type: 'json' };
-import evolutionGenes from '../reference/genler/huy-kural-evrim.json' with { type: 'json' };
-import { toRule } from '../reference/huy-genler.mjs';
-import { setupsFor, armorTable } from '../reference/huy-cekirdek.mjs';
+import genes from '../reference/genes/rule-genes.json' with { type: 'json' };
+import evolutionGenes from '../reference/genes/evolution-genes.json' with { type: 'json' };
+import { toRule } from '../reference/genes.mjs';
+import { setupsFor, armorTable } from '../reference/core.mjs';
 
 /**
- * Battle rule object, exactly `toRule(huy-kural-genler.json)`. Treat as read-only. Not frozen: the reference's
+ * Battle rule object, exactly `toRule(rule-genes.json)`. Treat as read-only. Not frozen: the reference's
  * functions keep private caches on the rule object (`_T`, `_procs`, ...).
  */
 export const RULE = toRule(genes);
 
-/** Evolution genes (`huy-kural-evrim.json`): effects of each class and card values. */
+/** Evolution genes (`evolution-genes.json`): effects of each class and card values. */
 export const EVOLUTION_GENES = Object.freeze(evolutionGenes);
 
 /** Index names. Element 0 Fire, 1 Grass, 2 Earth, 3 Water; stat/affinity 0 Power, 1 Armor, 2 Speed, 3 Vitality. */

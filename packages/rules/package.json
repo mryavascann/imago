@@ -11,7 +11,7 @@
   },
   "files": ["src", "reference"],
   "scripts": {
-    "selfcheck": "node reference/huy-sinama.mjs",
-    "test": "node reference/huy-sinama.mjs && node --test \"test/**/*.test.js\""
+    "selfcheck": "node reference/selfcheck.mjs",
+    "test": "node reference/selfcheck.mjs && node --test \"test/**/*.test.js\""
   }
 }

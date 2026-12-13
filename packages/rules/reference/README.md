@@ -5,36 +5,36 @@ This folder is the reference implementation of Imago's battle rule: a dependency
 measurement stays reproducible. Nothing in this folder is edited; the engine in `../src/` and the contract
 tests import from it.
 
-The frozen rule object is always built as `toRule(JSON.parse(genler/huy-kural-genler.json))` (see
-`huy-genler.mjs`). `ruleV2()` in `huy-cekirdek.mjs` is the default of an earlier rule and is not the frozen rule.
+The frozen rule object is always built as `toRule(JSON.parse(genes/rule-genes.json))` (see
+`genes.mjs`). `ruleV2()` in `core.mjs` is the default of an earlier rule and is not the frozen rule.
 
 ## Files
 
 | file | content |
 |---|---|
-| `huy-cekirdek.mjs` | core: setups, element relation, effective stats (`profile`), armor table, hit bases (`roundBases`), exact win probability (`winPair`), one battle with drawn dice (`fightSample`), seeded PRNG (`rng`) |
-| `huy-genler.mjs` | `toRule(genes)`: turns a genes file into a rule object |
-| `genler/huy-kural-genler.json` | battle genes of the frozen rule |
-| `genler/huy-kural-evrim.json` | evolution genes: class effects and card values |
-| `huy-sinama.mjs` | self-check: exact win probability versus sampling, for several rule shapes |
-| `huy-ornek-dovus.mjs` | the three worked example battles, step by step |
-| `huy-tohum.mjs` | tutorial seed opponents: win rates for seed setups and weakenings |
-| `huy-odak.mjs` | focus mechanism measurement |
-| `huy-hcu.mjs` | HCU count of a rule shape, operation by operation |
+| `core.mjs` | core: setups, element relation, effective stats (`profile`), armor table, hit bases (`roundBases`), exact win probability (`winPair`), one battle with drawn dice (`fightSample`), seeded PRNG (`rng`) |
+| `genes.mjs` | `toRule(genes)`: turns a genes file into a rule object |
+| `genes/rule-genes.json` | battle genes of the frozen rule |
+| `genes/evolution-genes.json` | evolution genes: class effects and card values |
+| `selfcheck.mjs` | self-check: exact win probability versus sampling, for several rule shapes |
+| `example-battle.mjs` | the three worked example battles, step by step |
+| `tutorial-seeds.mjs` | tutorial seed opponents: win rates for seed setups and weakenings |
+| `focus.mjs` | focus mechanism measurement |
+| `hcu.mjs` | HCU count of a rule shape, operation by operation |
 
 ## Run
 
 From `packages/rules/`:
 
 ```sh
-node reference/huy-sinama.mjs
-node reference/huy-ornek-dovus.mjs reference/genler/huy-kural-genler.json
+node reference/selfcheck.mjs
+node reference/example-battle.mjs reference/genes/rule-genes.json
 ```
 
 The self-check prints one line per rule shape and ends each with `TAMAM` (OK); it sets a non-zero exit code
 otherwise. `pnpm test:rules` at the repository root runs the self-check and the package tests.
 
-`huy-tohum.mjs` takes a career configuration file and writes its result to `gecis5/tohum.json` relative to the
+`tutorial-seeds.mjs` takes a career configuration file and writes its result to `gecis5/tohum.json` relative to the
 working directory; create that folder before running it. The package tests reproduce its seed numbers directly
 with `winPair` (`../test/setups-seeds.test.js`).
 

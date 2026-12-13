@@ -19,7 +19,7 @@ import {
   RULE, VALID_SETUPS, MINTED_RIVAL_SETUPS, battle, sealSide, decodeFlags, decodeExtraA, expectedRange,
   evolve, newCareer, applyBattle, gateStatus, careerScoreX2, armorMultiplier,
 } from '../../packages/rules/src/index.js';
-import { profile, winPair, rel } from '../../packages/rules/reference/huy-cekirdek.mjs';
+import { profile, winPair, rel } from '../../packages/rules/reference/core.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'out');

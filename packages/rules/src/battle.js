@@ -1,14 +1,14 @@
 // Deterministic battle engine: the frozen rule (sections 2-4) with explicit dice.
 //
 // Two goals at once:
-// 1. Battle math identical to the reference `fightSample` (packages/rules/reference/huy-cekirdek.mjs) for every
+// 1. Battle math identical to the reference `fightSample` (packages/rules/reference/core.mjs) for every
 //    valid input, including evolution effects and tutorial-seed weakenings.
 // 2. The private view in exactly the encoding BattleLib.sol emits, and the contract's semantics for invalid
 //    inputs: the battle is still computed with 8-bit wrapping arithmetic (euint8), then a single validity
 //    fold makes the challenger lose (challengerWins = validA AND (fightWon OR NOT validB)).
 //
 // For valid inputs no value ever wraps (BattleLib.sol header), so (1) and (2) never conflict.
-import { rel, coreDmg } from '../reference/huy-cekirdek.mjs';
+import { rel, coreDmg } from '../reference/core.mjs';
 import {
   RULE, EVOLUTION_GENES, SETUP_BUDGET, STAT_MAX, FOCUS_COUNT, ROUNDS, MAX_EFFECTIVE_ARMOR, armorMultiplier,
 } from './rule.js';
@@ -44,7 +44,7 @@ import { packView } from './view.js';
 /** Wraps to an unsigned byte, like euint8 arithmetic. */
 export const u8 = (/** @type {number} */ x) => ((x % 256) + 256) % 256;
 
-/** Evolution effects per class, from huy-kural-evrim.json. */
+/** Evolution effects per class, from evolution-genes.json. */
 export function evolutionEffect(/** @type {EvolutionClass} */ evolution) {
   const g = EVOLUTION_GENES;
   const fx = evolution === 'radiant' ? g.shiny : evolution === 'plain' ? g.ord : evolution === 'scarred' ? g.wound : {};
