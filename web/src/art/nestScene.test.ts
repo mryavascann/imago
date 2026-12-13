@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { fitPortraitFoot, NEST_STANDIN, parseNestLayout } from "./nestScene";
+import { actionsUnderFoot, fitPortraitFoot, NEST_STANDIN, parseNestLayout } from "./nestScene";
 
 const ASSETS = fileURLToPath(new URL("../../../assets/", import.meta.url));
 
@@ -63,5 +63,21 @@ describe("nest scene layout (assets/scenes/nest*.json)", () => {
     it("ignores a stage that has no size yet", () => {
       expect(fitPortraitFoot(L, { top: 0, height: 0 }, { top: 0, bottom: 0 })).toEqual({ footY: L.foot.y, creatureHeight: L.creatureHeight, eggHeight: L.eggHeight });
     });
+  });
+});
+
+describe("landscape Nest: the action buttons stand right under the creature", () => {
+  it("the group's centre is the creature's foot x when the group fits there", () => {
+    // 1920 x 1080 window: frame 1806 px, foot at 61.5 % of the stage, "Battle 5" + "Hatch another egg" about 380 px
+    expect(actionsUnderFoot(1111, 380, 1806, 36)).toBe(1111);
+  });
+  it("a group that would leave the frame is pushed back in, the margin kept on that side", () => {
+    // a 4:3 frame crops the stage on the right: the foot is near the right edge
+    const x = actionsUnderFoot(840, 420, 1024, 20);
+    expect(x + 420 / 2).toBe(1024 - 20);
+    expect(actionsUnderFoot(100, 300, 1200, 24) - 300 / 2).toBe(24);
+  });
+  it("a group wider than the room between the margins sits in the middle of the frame", () => {
+    expect(actionsUnderFoot(700, 1000, 1000, 20)).toBe(500);
   });
 });

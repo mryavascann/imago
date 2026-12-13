@@ -514,10 +514,17 @@ export function countsInOpenSeason(creatureId: number, s: { ticket: Pick<TicketV
   return s.ticket.state !== 0 && s.creatures.includes(creatureId);
 }
 
-/** The Nest's line when the open season's confirmed ticket still counts careers: the next hatch is one of them. */
-export function ticketCountsLine(open: { season: number; shown?: number; ticket: Pick<TicketView, "state">; creatures: readonly number[] } | null, careers: number): string | null {
+/**
+ * The Nest's ticket chip when the open season's confirmed ticket still counts careers: the next hatch is one of them.
+ * `label` is all the chip shows (beside the drawn ticket); `text`, the whole sentence, is its tooltip and accessible name.
+ */
+export function ticketCountsBadge(
+  open: { season: number; shown?: number; ticket: Pick<TicketView, "state">; creatures: readonly number[] } | null,
+  careers: number,
+): { label: string; text: string } | null {
   if (!open || open.ticket.state !== 2 || open.creatures.length >= careers) return null;
-  return `Your Season ${open.shown ?? open.season} ticket counts this career (${open.creatures.length + 1} of ${careers} so far).`;
+  const n = open.creatures.length + 1;
+  return { label: `Ranked ${n}/${careers}`, text: `Your Season ${open.shown ?? open.season} ticket counts this career: ${n} of ${careers} so far.` };
 }
 
 export const lockText = (season: number) => `Season ${season} is being counted: one moment, or count it now`;

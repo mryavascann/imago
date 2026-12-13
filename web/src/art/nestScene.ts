@@ -70,6 +70,18 @@ export function fitPortraitFoot(
   return { footY: lifted ? ((foot - stage.top) / H) * 100 : layout.foot.y, creatureHeight: fit(layout.creatureHeight), eggHeight: fit(layout.eggHeight) };
 }
 
+/**
+ * Landscape, a creature in play: where the centre of the bottom action group goes (px from the frame's left edge), so
+ * the next battle stands right under the creature. The group stays whole inside the frame, `margin` px from each edge;
+ * one wider than that room sits in the middle.
+ */
+export function actionsUnderFoot(footX: number, groupWidth: number, frameWidth: number, margin: number): number {
+  const lo = margin + groupWidth / 2;
+  const hi = frameWidth - margin - groupWidth / 2;
+  if (lo > hi) return frameWidth / 2;
+  return Math.min(Math.max(footX, lo), hi);
+}
+
 export type NestArt = { image: string; layout: NestLayout };
 
 const cache = new Map<string, Promise<NestArt>>();

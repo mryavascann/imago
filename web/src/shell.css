@@ -758,11 +758,18 @@ img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--c
 .nest-tool.hud-btn .icon { width: 34px; height: 34px; vertical-align: 0; }
 .nest-tool.hud-btn:hover { background: #fff4dc; }
 .nest-hud-tools .pool-tag { font-size: 0.78rem; }
+/* the ranked ticket chip beside the pool tag: the drawn ticket and "Ranked 1/5"; the whole sentence is its tooltip */
+.nest-hud-tools .nest-ticket-tag { text-decoration: none; white-space: nowrap; padding-left: 0.35rem; }
+.nest-ticket-tag .icon { width: 1.75em; height: 1.75em; margin: -0.4em 0; vertical-align: middle; flex: none; }
+.nest-ticket-tag:hover, .nest-ticket-tag:focus-visible { background: #fff4dc; }
 .nest-pop { position: absolute; right: 0; top: calc(100% + 0.4rem); width: min(360px, 80cqw); margin: 0; }
 .nest-banner { position: absolute; left: 50%; top: 1.6%; translate: -50% 0; z-index: 25; margin: 0; max-width: min(520px, 60%); text-align: center; }
 /* bottom band: the words of the moment and ONE primary action */
 .nest-bottom { position: absolute; left: 50%; bottom: 3%; translate: -50% 0; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; width: min(720px, 94%); text-align: center; }
 .nest-place.landscape .nest-bottom { left: auto; right: 2%; translate: none; align-items: flex-end; text-align: right; width: min(560px, 60%); }
+/* a creature in play: the buttons' centre right under its feet (Nest.tsx measures --actions-x; kept inside the frame) */
+.nest-place.landscape .nest-bottom.under-creature { right: auto; left: var(--actions-x, 61.5%); translate: -50% 0; width: max-content; max-width: 60%; align-items: center; text-align: center; }
+.nest-place.landscape .nest-bottom.under-creature .nest-actions { justify-content: center; }
 .nest-words .scene-title { font-size: clamp(1.5rem, 3.4cqw, 2.6rem); }
 .nest-words .scene-line { font-size: clamp(0.95rem, 1.5cqw, 1.2rem); margin-top: 0.2em; }
 /* a wide (16:9) scene puts the egg level with the words: they keep to the band right of it, never under it */

@@ -10,7 +10,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { mirrorFor } from "../../art/manifest";
-import { fitPortraitFoot, useNestArt } from "../../art/nestScene";
+import { actionsUnderFoot, fitPortraitFoot, useNestArt } from "../../art/nestScene";
 import { usePortrait } from "../../art/village";
 import { CreatureStill, ErrorBox, Waiting, WalletHint, useArtName, useWalletReady } from "../../components/game/bits";
 import { CardFrame } from "../../components/game/CardFrame";
@@ -43,7 +43,7 @@ import { isTerminal } from "../../tx/status";
 import { SEASON } from "../../game/season/config";
 import { readVaultParams } from "../../game/season/chain";
 import { readOwnSeasons } from "../../game/season/flows";
-import { ticketCountsLine } from "../../game/season/model";
+import { ticketCountsBadge } from "../../game/season/model";
 import { GuestChoice, GuestWaiting } from "../../components/game/GuestChoice";
 import { guestBusy, guestEntryOpen, guestStore, useGuestGate } from "../../wallet/guest";
 import { walletWords } from "../../wallet/guestFlow";
@@ -133,7 +133,7 @@ export function Nest() {
     async () => (SEASON && wallet && !firstGame ? Promise.all([readOwnSeasons(SEASON, wallet.account), readVaultParams(SEASON)]) : null),
     [wallet?.account, firstGame, mine.data?.length],
   );
-  const ticketLine = ticket.data ? ticketCountsLine(ticket.data[0].open, ticket.data[1].careers) : null;
+  const ticketBadge = ticket.data ? ticketCountsBadge(ticket.data[0].open, ticket.data[1].careers) : null;
   // the broken egg shows for a moment before the first battle's screen (not after leaving the Nest)
   const toSetup = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(toSetup.current), []);
@@ -172,6 +172,8 @@ export function Nest() {
 
   const s = current ? rowState(current) : null;
   const action = current && s ? primaryAction(current, s) : null;
+  // the chip shows while a hatch is on offer (the primary action or "Hatch another egg"): that hatch is what it counts
+  const showTicket = !!ticketBadge && !loading && !hatching && (hatchIsPrimary || (!!wallet && freePlayHatchOpen((mine.data ?? []).map((r) => r.c), firstOpen.data)));
 
   const hatchButton = (primary: boolean) =>
     primary && guestBusy(guest.phase) ? (
@@ -194,12 +196,13 @@ export function Nest() {
       </button>
     ) : (
       <button className={primary ? "primary big" : ""} disabled={!ready || hatch.busy || firstOpen.loading} onClick={() => void onHatch(MODE_FREE)}>
-        {hatch.busy ? "Hatching…" : primary ? "Hatch an egg" : ticketLine ? "Hatch another egg" : "Hatch another egg (free play)"}
+        {hatch.busy ? "Hatching…" : primary ? "Hatch an egg" : ticketBadge ? "Hatch another egg" : "Hatch another egg (free play)"}
       </button>
     );
 
   const L = art.layout;
   // portrait phones: the creature (or the egg) stands clear above the bottom actions and below the HUD plate
+  const placeRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const hudRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -237,14 +240,32 @@ export function Nest() {
             : "Hatching…"
           : firstGame
             ? "Six battles, a short lesson before each."
-            : ticketLine
+            : ticketBadge
               ? "One transaction hatches the egg; your first rival is picked at once."
               : "Free play: one transaction hatches the egg; your first rival is picked at once.",
       }
     : null;
+  // landscape, a creature in play (no words of the moment): its next battle stands right under it, not in the corner
+  const underCreature = !portrait && !showEgg && !!current && !words;
+  const [actionsX, setActionsX] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!underCreature) return setActionsX(null);
+    const measure = () => {
+      const place = placeRef.current?.getBoundingClientRect();
+      const st = stageRef.current?.getBoundingClientRect();
+      const bottom = bottomRef.current?.getBoundingClientRect();
+      if (!place || !st || !bottom || !(place.width > 0)) return;
+      const x = actionsUnderFoot(st.left - place.left + (L.foot.x / 100) * st.width, bottom.width, place.width, place.width * 0.02);
+      setActionsX((v) => (v !== null && Math.abs(v - x) < 0.5 ? v : x));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const el of [placeRef.current, stageRef.current, bottomRef.current]) if (el) ro.observe(el);
+    return () => ro.disconnect();
+  }, [underCreature, L]);
 
   return (
-    <div className={`nest-place ${portrait ? "portrait" : "landscape"}`} style={stageVars}>
+    <div className={`nest-place ${portrait ? "portrait" : "landscape"}`} style={stageVars} ref={placeRef}>
       <h1 className="visually-hidden">Nest</h1>
       {/* the painted place, cover-fitted like the village; the creature, the egg and the shelf are placed in it */}
       <div className="nest-stage" ref={stageRef}>
@@ -279,6 +300,13 @@ export function Nest() {
         {current && <HudLink to={`/card/${current.c.id}`} icon="icon-trophy" label={`Card of creature #${current.c.id}`} />}
         <HudLink to="/how-to-play" icon="icon-nav-help" label="How to play" />
         <HudLink to="/hall" icon={["icon-leaderboard", "icon-trophy"]} label="Hall of verified careers" />
+        {/* the ranked ticket counts the next hatch: a small chip (the sentence is its tooltip), never a line over the scene */}
+        {showTicket && ticketBadge && (
+          <Link to="/ranked" className="tag pool-tag nest-ticket-tag" data-testid="ticket-chip" title={ticketBadge.text} aria-label={ticketBadge.text} viewTransition>
+            <DrawnIcon name="icon-ticket" />
+            {ticketBadge.label}
+          </Link>
+        )}
         {pool.data && (
           <button type="button" className="tag pool-tag" data-testid="pool-counter" aria-expanded={poolOpen} onClick={() => setPoolOpen((o) => !o)}>
             {pool.data[0].players + pool.data[0].seeds} in the pool
@@ -306,7 +334,11 @@ export function Nest() {
       ) : null}
 
       {/* bottom band: the words of the moment and ONE primary action */}
-      <div className="nest-bottom" ref={bottomRef}>
+      <div
+        className={`nest-bottom ${underCreature ? "under-creature" : ""}`}
+        ref={bottomRef}
+        style={actionsX !== null ? ({ "--actions-x": `${actionsX}px` } as CSSProperties) : undefined}
+      >
         {words && (
           <div className="nest-words">
             <h2 className="scene-title">{words.title}</h2>
@@ -331,9 +363,6 @@ export function Nest() {
           )}
           {!loading && !hatchIsPrimary && wallet && freePlayHatchOpen((mine.data ?? []).map((r) => r.c), firstOpen.data) && hatchButton(false)}
         </div>
-        {ticketLine && !loading && !hatching && (hatchIsPrimary || freePlayHatchOpen((mine.data ?? []).map((r) => r.c), firstOpen.data)) && (
-          <p className="scene-line small nest-ticket-line">{ticketLine}</p>
-        )}
       </div>
 
       {/* the transaction and its problems, over the scene */}

@@ -25,7 +25,7 @@ import {
   seasonStage,
   seasonWindow,
   stageText,
-  ticketCountsLine,
+  ticketCountsBadge,
   ticketPlan,
   ticketRunMark,
   ticketRunStart,
@@ -476,17 +476,22 @@ describe("configuration gate", () => {
 
 describe("Nest: the open season's ticket counts the next career", () => {
   const open = (state: number, creatures: number[]) => ({ season: 2, ticket: { state }, creatures });
-  it("a confirmed ticket with careers left: one line, with how many so far", () => {
-    expect(ticketCountsLine(open(2, []), 3)).toBe("Your Season 2 ticket counts this career (1 of 3 so far).");
-    expect(ticketCountsLine(open(2, [214, 215]), 3)).toBe("Your Season 2 ticket counts this career (3 of 3 so far).");
+  it("a confirmed ticket with careers left: a short chip label, the whole sentence for the tooltip and screen readers", () => {
+    expect(ticketCountsBadge(open(2, []), 3)).toEqual({ label: "Ranked 1/3", text: "Your Season 2 ticket counts this career: 1 of 3 so far." });
+    expect(ticketCountsBadge(open(2, [214, 215]), 3)).toEqual({ label: "Ranked 3/3", text: "Your Season 2 ticket counts this career: 3 of 3 so far." });
     // a vault numbered with an offset: the shown number
-    expect(ticketCountsLine({ ...open(0, []), ticket: { state: 2 }, shown: 1 }, 3)).toBe("Your Season 1 ticket counts this career (1 of 3 so far).");
+    expect(ticketCountsBadge({ ...open(0, []), ticket: { state: 2 }, shown: 1 }, 5)).toEqual({ label: "Ranked 1/5", text: "Your Season 1 ticket counts this career: 1 of 5 so far." });
   });
-  it("no ticket, a ticket not confirmed yet, or every career counted already: no line", () => {
-    expect(ticketCountsLine(null, 3)).toBeNull();
-    expect(ticketCountsLine(open(0, []), 3)).toBeNull();
-    expect(ticketCountsLine(open(1, []), 3)).toBeNull();
-    expect(ticketCountsLine(open(2, [1, 2, 3]), 3)).toBeNull();
+  it("the label stays a chip: no sentence, at most a dozen characters", () => {
+    const b = ticketCountsBadge({ season: 12, ticket: { state: 2 }, creatures: [1, 2, 3, 4, 5, 6, 7, 8, 9] }, 10)!;
+    expect(b.label).toBe("Ranked 10/10");
+    expect(b.label.length).toBeLessThanOrEqual(12);
+  });
+  it("no ticket, a ticket not confirmed yet, or every career counted already: no badge", () => {
+    expect(ticketCountsBadge(null, 3)).toBeNull();
+    expect(ticketCountsBadge(open(0, []), 3)).toBeNull();
+    expect(ticketCountsBadge(open(1, []), 3)).toBeNull();
+    expect(ticketCountsBadge(open(2, [1, 2, 3]), 3)).toBeNull();
   });
 });
 
