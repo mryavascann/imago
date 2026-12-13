@@ -6,7 +6,7 @@
 
 ![Network: Sepolia](https://img.shields.io/badge/network-Sepolia-5b4bd6) ![Zama FHEVM v0.14](https://img.shields.io/badge/Zama%20FHEVM-v0.14-ffd208) ![ERC-7984 prizes](https://img.shields.io/badge/prizes-ERC--7984-2f9e6e) ![Contracts verified](https://img.shields.io/badge/contracts-verified%20on%20Sourcify-2b7bb9) ![Tests: 1,180 passing](https://img.shields.io/badge/tests-1%2C191%20passing-2f9e6e)
 
-**[Play](https://playimago.xyz)** · **[Demo video, 2 min](https://youtu.be/6To6px8eSLE)** · **[Submission post](<post link>)** · **[Judges start here](#for-judges)**
+**[Play](https://playimago.xyz)** · **[Demo video, 2 min](https://youtu.be/6To6px8eSLE)** · **[Submission post](https://x.com/play_imago/status/2132153033647944023)** · **[Judges start here](#for-judges)**
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
@@ -20,7 +20,7 @@
 
 ![Hatch: element and affinity are encrypted, even its owner can't see them. Battle: the focus matches the hidden affinity, replayed from chain data. Evolve: guessed right, Radiant; misread element, Scarred.](docs/three-frames.png)
 
-**Live on Sepolia** (block 12328969, 13 Dec 2026): 100 eggs hatched · 341 battles settled · 40 careers finished · 20 first games published to [/watch](https://playimago.xyz/watch) (publishing is optional), every one replaying to "6/6 verified" with no wallet. Counted from the contract's events: `cd tools/e2e && pnpm install && node usage.mjs` (public RPC, no keys).
+**Live on Sepolia** (block 12330238, 13 Dec 2026): 101 eggs hatched · 367 battles settled · 40 careers finished · 20 first games published to [/watch](https://playimago.xyz/watch) (publishing is optional), every one replaying to "6/6 verified" with no wallet. Counted from the contract's events: `cd tools/e2e && pnpm install && node usage.mjs` (public RPC, no keys).
 
 | | |
 |---|---|
