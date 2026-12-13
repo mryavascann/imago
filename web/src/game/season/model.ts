@@ -548,6 +548,11 @@ export function rankedLayout(s: { open: boolean; tickets: number; lastFinal: num
   };
 }
 
+/** Where the player names themself on the Ranked screen: a pencil beside their own row of the standings, else in Your part. */
+export function nameSpot(s: { standings: boolean; ownRow: boolean }): "row" | "panel" {
+  return s.standings && s.ownRow ? "row" : "panel";
+}
+
 // ---- the entry limit (after the vault's last season players may enter) -----------------------------------------------
 
 /**

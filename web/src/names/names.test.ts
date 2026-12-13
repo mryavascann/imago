@@ -4,7 +4,7 @@ import { Wallet, verifyTypedData } from "ethers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NAME_DOMAIN, NAME_TYPES } from "../../../api/_lib/nameRules.js";
 import { createGuestProvider } from "../wallet/guestWallet";
-import { NAME_TTL_MS, changeName, checkNames, creatureNameOf, namesStore, playerNameOf, resetNames, wantNames } from "./names";
+import { NAME_TTL_MS, changeName, checkNames, creatureNameOf, namesStore, pencilLabel, playerNameOf, resetNames, wantNames } from "./names";
 
 const A = "0x" + "a".repeat(40);
 const B = "0x" + "b".repeat(40);
@@ -134,5 +134,14 @@ describe("a change", () => {
     expect(await changeName(rejecting, "creature", 226, "Ember")).toEqual({ ok: false, reason: "Signature rejected in the wallet." });
     resetNames({ fetch: vi.fn(async () => json({ ok: false, reason: "names unavailable" })) });
     expect(await changeName(signer, "player", w.address, "Ember")).toEqual({ ok: false, reason: "Names are not available on this site right now." });
+  });
+});
+
+describe("the pencil that opens the name editor", () => {
+  it("says what a press does: name it, or change the name it has", () => {
+    expect(pencilLabel("creature", false)).toBe("Give it a name");
+    expect(pencilLabel("creature", true)).toBe("Rename");
+    expect(pencilLabel("player", false)).toBe("Set your name");
+    expect(pencilLabel("player", true)).toBe("Change your name");
   });
 });

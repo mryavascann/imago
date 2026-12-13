@@ -40,6 +40,7 @@ import {
   shownSeason,
   rankedClock,
   rankedLayout,
+  nameSpot,
   seasonEntry,
   nextSeasonClock,
   closedEntryText,
@@ -574,5 +575,16 @@ describe("the entry limit: the V2 vault after its Season 0 (seasonLastIndex 0, s
     expect(enterableOpen({ season: 1 }, limited)).toBeNull();
     expect(enterableOpen({ season: 7 }, {})).toEqual({ season: 7 });
     expect(enterableOpen(null, limited)).toBeNull();
+  });
+});
+
+describe("Ranked: where the player names themself", () => {
+  it("beside their own row while the standings show one", () => {
+    expect(nameSpot({ standings: true, ownRow: true })).toBe("row");
+  });
+  it("in Your part while they have no row yet, or the standings are not on the page", () => {
+    expect(nameSpot({ standings: true, ownRow: false })).toBe("panel");
+    expect(nameSpot({ standings: false, ownRow: true })).toBe("panel");
+    expect(nameSpot({ standings: false, ownRow: false })).toBe("panel");
   });
 });

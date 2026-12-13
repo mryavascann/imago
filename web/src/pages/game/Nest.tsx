@@ -23,7 +23,7 @@ import { NatureButton } from "../../components/game/NatureButton";
 import { WAY_ICON, WayLink, Ways } from "../../components/game/Ways";
 import { PoppedStamp } from "../../components/game/Popped";
 import { TutorialIntro } from "../../components/game/tutorial/Tutorial";
-import { CreatureName, NameControl, creatureText } from "../../components/game/names";
+import { CreatureName, NameEditor, NamePencil, creatureText, useNaming } from "../../components/game/names";
 import { useCreatureName } from "../../names/names";
 import { Sprite, Still, useManifest } from "../../components/Sprite";
 import { StatusBar } from "../../components/StatusBar";
@@ -445,6 +445,9 @@ function CreaturePlate({ row }: { row: Row }) {
   const given = useCreatureName(c.id);
   const { wallet } = useWalletReady();
   const own = !!wallet && wallet.account.toLowerCase() === c.owner.toLowerCase();
+  // optional and small: a pencil beside the title, never a step of the first game
+  const canName = own && !c.seed;
+  const naming = useNaming("creature", c.id);
   return (
     <section className="nest-plate panel slim" aria-label={creatureText(name, c.id, given)}>
       <p className="nest-plate-name">
@@ -457,8 +460,10 @@ function CreaturePlate({ row }: { row: Row }) {
             </>
           }
         />{" "}
+        {canName && <NamePencil naming={naming} className="nest-plate-pencil" />}{" "}
         {isFirstGame(c) && <span className="tag">first game</span>}
       </p>
+      {canName && <NameEditor naming={naming} className="nest-plate-naming" />}
       <HeartsDisplay view={s.hearts} compact />
       <p className="nest-plate-line">
         Battle {s.fought}/{LIFESPAN} · <DrawnIcon name="icon-trophy" /> {s.wins} won
@@ -475,8 +480,6 @@ function CreaturePlate({ row }: { row: Row }) {
         <p className={`nest-plate-note gate-line tone-${s.gate.tone}`}>Evolution: {s.gate.headline}.</p>
       )}
       <NatureButton creatureId={c.id} owner={c.owner} />
-      {/* optional and small: never a step of the first game */}
-      {own && !c.seed && <NameControl kind="creature" target={c.id} label="Give it a name" changeLabel="Rename" className="nest-plate-naming" />}
     </section>
   );
 }

@@ -163,6 +163,12 @@ export function checkNames(): Promise<void> {
   }));
 }
 
+/** The pencil that opens the name editor: its tooltip and accessible name, by what a press does. */
+export function pencilLabel(kind: NameKind, named: boolean): string {
+  if (kind === "creature") return named ? "Rename" : "Give it a name";
+  return named ? "Change your name" : "Set your name";
+}
+
 // ---- a change ---------------------------------------------------------------------------------------------------------
 
 type Signer = { ethereum: { request(a: { method: string; params?: unknown[] }): Promise<unknown> }; account: string };

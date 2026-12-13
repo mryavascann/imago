@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ErrorBox, Waiting, useWalletReady } from "../components/game/bits";
 import { DrawnIcon, DrawnPart } from "../components/game/drawn";
-import { NameControl, PlayerName } from "../components/game/names";
+import { NameEditor, NamePencil, PlayerName, useNaming } from "../components/game/names";
 import { StatusBar } from "../components/StatusBar";
 import { addressUrl, txUrl } from "../config";
 import { isZeroHandle, noteOwnReceipt } from "../game/chain";
@@ -69,6 +69,7 @@ import {
   lastCallText,
   lastFinishedSeason,
   myTicketState,
+  nameSpot,
   myTicketText,
   pickSeasonToClose,
   poolNote,
@@ -237,7 +238,7 @@ function RankedSeason({ cfg }: { cfg: SeasonConfig }) {
           {lay.earlierBeside && cfg.earlier.map((e) => <EarlierLast key={e.vault} cfg={earlierConfig(cfg, e)} tick={tick} />)}
         </div>
         <div className="ranked-side">
-          <YourPart cfg={cfg} ov={d} onChange={reload} />
+          <YourPart cfg={cfg} ov={d} standings onChange={reload} />
           <Prizes prizes={d.prizes} confirmed={d.info.confirmed} />
         </div>
       </div>
@@ -291,7 +292,7 @@ function RankedClosed({ cfg, d, entry, now, tick, reload }: { cfg: SeasonConfig;
           {lay.earlierBeside && cfg.earlier.map((e) => <EarlierLast key={e.vault} cfg={earlierConfig(cfg, e)} tick={tick} />)}
         </div>
         <div className="ranked-side">
-          <YourPart cfg={cfg} ov={d} onChange={reload} />
+          <YourPart cfg={cfg} ov={d} standings={lay.liveStandings} onChange={reload} />
           {lay.prizes && <Prizes prizes={d.prizes} confirmed={d.info.confirmed} title={`Season ${entry.lastShown} prizes`} />}
         </div>
       </div>
@@ -306,6 +307,9 @@ function RankedClosed({ cfg, d, entry, now, tick, reload }: { cfg: SeasonConfig;
 function Standings({ rows, prizes, careers, title = "Standings", ended = false }: { rows: RankedRow<StandingWithTicket>[]; prizes: bigint[]; careers: number; title?: string; ended?: boolean }) {
   const { wallet } = useWalletReady();
   const me = wallet?.account.toLowerCase();
+  // the player names themself right beside their own row (the editor opens under the table)
+  const naming = useNaming("player", wallet?.account ?? "");
+  const ownRow = !!me && rows.some((r) => r.wallet.toLowerCase() === me);
   return (
     <div className="panel ranked-standings">
       <h3>{title}</h3>
@@ -332,6 +336,7 @@ function Standings({ rows, prizes, careers, title = "Standings", ended = false }
                     <td className="ranked-rank">{r.rank ?? "–"}</td>
                     <td>
                       <PlayerName address={r.wallet} fallback={<span className="mono" title={r.wallet}>{short(r.wallet)}</span>} /> {mine && <span className="tag you-tag">You</span>}
+                      {mine && <NamePencil naming={naming} className="ranked-name-pencil" />}
                       {r.rank === null && <span className="ranked-not-yet muted">not ranked yet</span>}
                     </td>
                     <td className="ranked-score">{r.scoreX2 / 2}</td>
@@ -354,6 +359,7 @@ function Standings({ rows, prizes, careers, title = "Standings", ended = false }
           </table>
         </div>
       )}
+      {ownRow && <NameEditor naming={naming} className="ranked-name-edit" />}
       <p className="small muted">Score: the game's career score over the counted careers. Ties: more Radiant cards, then fewer Scarred, then the earlier ticket. A ticket ranks once one of its careers has fought.</p>
     </div>
   );
@@ -393,7 +399,8 @@ function Prizes({ prizes, confirmed, title = "Prizes" }: { prizes: bigint[]; con
 
 type Mine = { claimed: boolean; drip: bigint; flow: TicketFlow; past: string | null };
 
-function YourPart({ cfg, ov, onChange }: { cfg: SeasonConfig; ov: Overview; onChange: () => void }) {
+/** `standings`: the live standings are on the page (the player with a row names themself there). */
+function YourPart({ cfg, ov, standings, onChange }: { cfg: SeasonConfig; ov: Overview; standings: boolean; onChange: () => void }) {
   const { wallet, ready, wrongNetwork } = useWalletReady();
   if (!wallet)
     return (
@@ -409,7 +416,7 @@ function YourPart({ cfg, ov, onChange }: { cfg: SeasonConfig; ov: Overview; onCh
         <p>Your wallet is not on Sepolia.</p>
       </div>
     );
-  return <YourWallet key={wallet.account} cfg={cfg} ov={ov} wallet={wallet} ready={ready} onChange={onChange} />;
+  return <YourWallet key={wallet.account} cfg={cfg} ov={ov} standings={standings} wallet={wallet} ready={ready} onChange={onChange} />;
 }
 
 /** The player's ticket of the season before the open one, in one line (null without one). */
@@ -423,8 +430,9 @@ async function pastLine(cfg: SeasonConfig, season: number, wallet: ConnectedWall
   return state.kind === "confirmed" ? null : myTicketText(shownSeason(season, cfg.numberOffset), state, TOKEN);
 }
 
-function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; ov: Overview; wallet: ConnectedWallet; ready: boolean; onChange: () => void }) {
+function YourWallet({ cfg, ov, standings, wallet, ready, onChange }: { cfg: SeasonConfig; ov: Overview; standings: boolean; wallet: ConnectedWallet; ready: boolean; onChange: () => void }) {
   const guest = useIsGuest();
+  const naming = useNaming("player", wallet.account);
   const words = walletWords(guest);
   const [tick, setTick] = useState(0);
   // entry closed: no ticket to buy or finish here; only the last enterable season's line (ov.season is that season)
@@ -552,7 +560,13 @@ function YourWallet({ cfg, ov, wallet, ready, onChange }: { cfg: SeasonConfig; o
   return (
     <div className="panel ranked-you">
       <h3>Your part</h3>
-      <NameControl kind="player" target={wallet.account} label="Show a name in the standings" changeLabel="Change" className="ranked-name" />
+      {/* no row of the player's own in the standings yet: the pencil and its short label here */}
+      {nameSpot({ standings, ownRow: !!myRow }) === "panel" && naming.shown && (
+        <div className="ranked-name">
+          <NamePencil naming={naming} text={naming.current ?? "Set your name"} />
+          <NameEditor naming={naming} />
+        </div>
+      )}
       <div className="ranked-balance">
         {balance !== null ? (
           <p className="ranked-balance-line">

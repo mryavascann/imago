@@ -943,7 +943,7 @@ img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--c
   .card-title { font-size: 1.4rem; }
 }
 
-/* ---- names (components/game/names.tsx): a player's or a creature's name, and the small control that sets one ---- */
+/* ---- names (components/game/names.tsx): a player's or a creature's name, the pencil and the editor that set one ---- */
 a.player-name { color: inherit; font-weight: 600; text-decoration: none; border-bottom: 1px dotted currentColor; }
 a.player-name:hover, a.player-name:focus-visible { color: var(--accent); }
 .given-kind { font-size: 0.72em; opacity: 0.78; white-space: nowrap; }
@@ -957,21 +957,40 @@ a.player-name:hover, a.player-name:focus-visible { color: var(--accent); }
 .vs-name .given-name { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; }
 .vs-name .given-kind { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); opacity: 1; }
 .after-name { margin: 0 0 0.3rem; text-align: center; font: 400 1.25rem/1.15 var(--font-display); color: var(--ink); }
-.name-control { margin: 0.25rem 0; font-size: 0.85rem; line-height: 1.3; }
-.name-control .name-current { font-weight: 600; overflow-wrap: anywhere; }
-.name-control button.link { color: var(--accent); }
-.name-edit { display: grid; gap: 0.25rem; margin: 0.35rem 0; min-width: 0; }
-.name-edit-label { font-size: 0.8rem; font-weight: 600; color: var(--fg); }
-.name-edit input { font: 500 1rem var(--font-body); color: var(--fg); background: #fffaf0; border: 2px solid var(--line); border-radius: 8px; padding: 0.35rem 0.55rem; min-height: 40px; width: 100%; min-width: 0; box-sizing: border-box; }
-.name-edit input:focus { outline: none; border-color: var(--accent); }
-.name-edit input[aria-invalid="true"] { border-color: var(--err); }
+/* the pencil that opens the editor: a small cream key with the ink ring of the HUD's drawn buttons; beside a title
+   or a row it carries no words (they are its tooltip), in "Your part" a short label in the display face */
+button.name-pencil { position: relative; flex: none; box-sizing: border-box; width: 1.85em; height: 1.85em; min-height: 0; padding: 0; margin: -0.2em 0; vertical-align: middle; font: 400 0.85rem/1 var(--font-display); border-radius: 9px; border: 2px solid var(--ink); background: rgba(255, 244, 220, 0.95); color: var(--ink); box-shadow: 0 2px 4px rgba(20, 10, 0, 0.25); }
+button.name-pencil:hover:not(:disabled), button.name-pencil[aria-expanded="true"] { background: #fff4dc; }
+button.name-pencil:hover:not(:disabled) .pencil-glyph { transform: translateY(-1px) rotate(-6deg); }
+button.name-pencil.with-text { width: auto; height: auto; min-height: 40px; margin: 0; padding: 0.2rem 0.95rem 0.2rem 0.6rem; gap: 0.4rem; border-radius: 999px; font-size: 1rem; letter-spacing: 0.03em; }
+.name-pencil-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pencil-glyph { width: 1.2em; height: 1.2em; flex: none; transition: transform 0.15s ease; }
+.pencil-glyph path:first-child { fill: #f0a23a; }
+.pencil-glyph path { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+/* a finger reaches the small pencil at 44 px (invisibly) */
+@media (pointer: coarse) {
+  button.name-pencil:not(.with-text)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; translate: -50% -50%; }
+}
+/* the open editor: the game's faces (display for the label and buttons, body for the field), the drawn ink outlines */
+.name-edit { display: grid; gap: 0.3rem; margin: 0.4rem 0; min-width: 0; }
 .name-edit p { margin: 0; }
-.name-edit .name-hint.bad { color: var(--err); }
-.name-edit .name-hint.muted, .name-edit .name-free { color: var(--muted); }
-.name-edit-actions { gap: 0.4rem; flex-wrap: wrap; align-items: center; margin: 0.15rem 0 0; }
-.name-edit-actions button { min-height: 36px; padding: 0.1rem 0.8rem; font-size: 0.85rem; }
-.menu .name-control, .menu .name-edit { max-width: 260px; }
-.nest-plate .name-control { margin: 0.1rem 0 0; font-size: 0.78rem; }
-.nest-plate .name-edit { margin: 0.2rem 0 0; }
-.nest-plate .name-edit input { min-height: 34px; font-size: 0.9rem; padding: 0.2rem 0.45rem; }
-.nest-plate .name-edit-actions button { min-height: 32px; font-size: 0.78rem; padding: 0.05rem 0.6rem; }
+.name-edit-label { font: 400 1rem/1.1 var(--font-display); letter-spacing: 0.02em; color: var(--ink); }
+.name-edit input { font: 600 1rem var(--font-body); color: var(--fg); background: #fffaf0; border: 2px solid var(--ink); border-radius: 10px; padding: 0.3rem 0.6rem; min-height: 40px; width: 100%; min-width: 0; box-sizing: border-box; box-shadow: inset 0 2px 3px rgba(74, 46, 30, 0.12); }
+.name-edit input::placeholder { color: #a08a74; font-weight: 500; }
+.name-edit input:focus { outline: 3px solid #ffd27a; outline-offset: 1px; }
+.name-edit input[aria-invalid="true"] { border-color: var(--err); }
+.name-edit .name-hint, .name-edit .name-free { font-size: 0.78rem; line-height: 1.25; color: var(--muted); }
+.name-edit .name-hint.bad, .name-edit .name-error { color: var(--err); font-weight: 600; }
+.name-edit .name-error { font-size: 0.82rem; }
+.name-edit-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin: 0.1rem 0 0; }
+.name-edit-actions button { min-height: 36px; padding: 0.1rem 0.85rem; font: 400 0.95rem/1 var(--font-display); letter-spacing: 0.03em; }
+.name-edit-actions button.primary { font-size: 1rem; }
+.name-edit-actions button:not(.primary) { color: var(--ink); }
+.name-edit-actions button:not(.primary):disabled { color: #7b746c; }
+/* the Nest plate: the pencil sits after the title; the editor opens right under it, compact */
+.nest-plate-name button.name-pencil { font-size: 0.8rem; margin-left: 0.1rem; vertical-align: 0.1em; }
+.nest-plate .name-edit { margin: 0.25rem 0 0.15rem; }
+.nest-plate .name-edit input { min-height: 34px; font-size: 0.92rem; padding: 0.2rem 0.5rem; }
+.nest-plate .name-edit-actions button { min-height: 32px; font-size: 0.85rem; padding: 0.05rem 0.7rem; }
+/* a phone's plate is narrow: Save and Cancel keep to one row */
+.nest-place.portrait .nest-plate .name-edit-actions button { font-size: 0.78rem; padding-inline: 0.45rem; }
