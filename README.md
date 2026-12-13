@@ -25,7 +25,7 @@
 | | |
 |---|---|
 | Game contract | [`ImagoGame` 0xdF03…F7db](https://sepolia.etherscan.io/address/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db), verified on [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db) |
-| Ranked seasons | [`SeasonVaultV3` 0x8C4b…f1B3](https://sepolia.etherscan.io/address/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3), prizes in an ERC-7984 confidential token |
+| Ranked seasons | [`SeasonVaultV3` 0x8C4b…f1B3](https://sepolia.etherscan.io/address/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3), verified on [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3), prizes in an ERC-7984 confidential token |
 | FHE in the contract | `FHE.randEuint8`, `FHE.fromExternal`, arithmetic and comparisons on ciphertexts, `FHE.allow` per owner, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` ([how each is used](#why-zama-and-where-the-game-uses-it)) |
 | Tests | 1,197 passing: rules 51 · contracts 259 · web 757 · api 130 |
 | License | [BSD-3-Clause-Clear](LICENSE) |
