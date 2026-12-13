@@ -2,7 +2,7 @@
 
 **Guess your creature's hidden nature right and it evolves Radiant; misread its element and it's Scarred. Even you can't see it.**
 
-**Imago is a browser game on Zama's FHEVM (Sepolia).** You hatch a creature whose element and affinity are drawn onchain and encrypted: nobody can read them, you included. Every battle is fought by the contract on those encrypted values; you only get signs. When you're sure, you call its evolution. When your first game ends, its sealed values and its six rivals open, and your browser recomputes all six battles from chain data: **6/6 verified**. No game server: every rule runs in the contract.
+**Imago is a browser game on Zama's FHEVM (Sepolia).** You hatch a creature whose element and affinity are drawn onchain and encrypted: nobody can read them, you included. Every battle is fought by the contract on those encrypted values; you only get signs. When you're sure, you call its evolution. When your first game ends, its sealed values open, its six rivals' too, and your browser recomputes all six battles from chain data: **6/6 verified**. No game server decides anything: every rule runs in the contract.
 
 ![Network: Sepolia](https://img.shields.io/badge/network-Sepolia-5b4bd6) ![Zama FHEVM v0.14](https://img.shields.io/badge/Zama%20FHEVM-v0.14-ffd208) ![ERC-7984 prizes](https://img.shields.io/badge/prizes-ERC--7984-2f9e6e) ![Contracts verified](https://img.shields.io/badge/contracts-verified%20on%20Sourcify-2b7bb9) ![Tests: 1,173 passing](https://img.shields.io/badge/tests-1%2C173%20passing-2f9e6e)
 
@@ -20,7 +20,7 @@
 
 ![Hatch: element and affinity are encrypted, even its owner can't see them. Battle: the focus matches the hidden affinity, replayed from chain data. Evolve: guessed right, Radiant; misread element, Scarred.](docs/three-frames.png)
 
-**Live on Sepolia** (block 12328969, 13 Dec 2026): 100 eggs hatched · 341 battles settled · 40 careers finished · 20 replayed to "6/6 verified" by anyone on [/watch](https://playimago.xyz/watch), no wallet needed. Counted from the contract's events: `cd tools/e2e && pnpm install && node usage.mjs` (public RPC, no keys).
+**Live on Sepolia** (block 12328969, 13 Dec 2026): 100 eggs hatched · 341 battles settled · 40 careers finished · 20 first games published to [/watch](https://playimago.xyz/watch) (publishing is optional), every one replaying to "6/6 verified" with no wallet. Counted from the contract's events: `cd tools/e2e && pnpm install && node usage.mjs` (public RPC, no keys).
 
 | | |
 |---|---|
@@ -32,9 +32,9 @@
 
 ## How it plays
 
-1. **Hatch** a hunchling. Its element (Fire, Grass, Earth, Water) and affinity (Power, Armor, Speed, HP) are encrypted the moment they are drawn. Press "Decrypt my nature" and the network refuses: `NOT_ENTITLED`.
+1. **Hatch** a hunchling. Its element (Fire, Grass, Earth, Water) and affinity (Power, Armor, Speed, HP) are encrypted the moment they are drawn. Even its owner is refused: press "Decrypt my nature" and Zama's network answers `NOT_ENTITLED`.
 2. **Battle.** Split 16 points over four stats and pick a focus; your browser encrypts and seals the setup. The contract fights on the encrypted nature, your setup and your rival's setup. You see your hits as small ranges next to what you'd expect, and now and then "Attuned!": it only ever appears when your focus matches the hidden affinity, so it is the one sure sign.
-3. **Evolve when you're sure.** Two guesses in the Lab, sent with your next battle; the contract scores them against the encrypted nature. Both right: Radiant, stronger and worth more the earlier you call it. Element right: Plain. Element wrong: Scarred.
+3. **Evolve when you're sure.** Two guesses in the Lab (its element and its affinity), sent with your next battle; the contract scores them against the encrypted nature. Both right: Radiant, stronger and worth more the earlier you call it. Element right, affinity wrong: Plain. Element wrong: Scarred.
 4. **Check it.** At the end of the career its sealed values open, with a proof the contract checks, and your browser recomputes every battle with the open rules engine: "6/6 verified". One optional transaction publishes the proof; from then on anyone can verify the career on `/watch`, with no wallet and no decryption service.
 
 **Why it needs encryption.** If the nature were public there would be nothing to read and no surprise at evolution; if setups were public every defender could be countered; a game server could hide them, but then you would have to trust it. Here the game runs onchain and the checking runs in your browser.
@@ -46,7 +46,7 @@
 | Element and affinity | yes, drawn in the contract (`FHE.randEuint8`) | nobody, not even the owner: only the contract holds access | the evolution reveals the true element and the class; retirement opens both |
 | Battle setup (4 stats and focus) | yes, encrypted in the browser, checked on entry (`FHE.fromExternal`) | nobody | at retirement |
 | Battle dice (hits, crits, "Attuned!") | yes, drawn in the contract | nobody | once both creatures have retired (`revealDice`, sent by the site; a first game opens all six at its end) |
-| Rival and arena | no: public block randomness, one transaction before the battle | everyone, before you seal: part of the strategy | at once |
+| Rival and arena | no: drawn from block randomness in the transaction before, so it is fixed before you seal | everyone: you see both and plan around them (a creature of the arena's element hits harder there) | at once |
 | Winner | yes | everyone, right after the battle (public decryption, KMS proof checked by the contract) | right after the battle |
 | Hit ranges (shared view) | yes | the two owners | recomputable once the battle opens |
 | Own view (HP bars, "Attuned!", effectiveness) | yes | that owner only (`FHE.allow`) | never needed: derivable once the battle opens |
@@ -92,7 +92,7 @@ FHE work per battle: 10.0 M HCU (50% of the per-transaction limit), the heaviest
 |---|---|
 | Gameplay and UX | The first game teaches one rule per battle and ends in an evolution. A "How it works" card and [How to play](https://playimago.xyz/how-to-play) give the four steps up front; rival, arena and its element bonus are shown before you seal. |
 | Confidentiality design | The nature is hidden from everyone, owner included, and every battle is computed on it; setups stay sealed until retirement; each side gets its own private view. Try "Decrypt my nature": the real `NOT_ENTITLED`. [Who sees what](#who-sees-what). |
-| Fairness | Nature and dice are drawn onchain with encrypted randomness; rival and arena with public block randomness one transaction earlier. At the end everything opens and your browser recomputes every battle against the result the contract settled. |
+| Fairness | Nature and dice are drawn onchain with encrypted randomness; rival and arena are fixed one transaction earlier from block randomness and shown before you seal. At the end everything opens and your browser recomputes every battle against the result the contract settled. |
 | Functionality | Full careers on Sepolia, egg to retirement, every result written with a KMS proof; 20 careers replay to "6/6 verified" for anyone on [/watch](https://playimago.xyz/watch). Ranked seasons pay prizes in encrypted balances. |
 | Demo quality | 2-minute video, real person, the owner's own voice: `<video link>` |
 | Code quality | The battle contract is tested against a reference simulation of the rule (same inputs, same result); access tests check who-sees-what stage by stage; HCU per transaction is measured in tests. |
