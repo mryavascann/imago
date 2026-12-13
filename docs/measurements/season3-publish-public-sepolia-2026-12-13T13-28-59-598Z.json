@@ -1,0 +1,46 @@
+{
+  "kind": "season3-publish-public",
+  "instance": "public",
+  "at": "2026-12-13T13:28:59.597Z",
+  "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+  "txs": [],
+  "gate": {
+    "flag": true,
+    "vault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+    "finalized": true,
+    "ranked": 6,
+    "paidRanks": 3,
+    "pool": "148050000",
+    "phase": 4,
+    "paidDone": 3,
+    "paidTotal": 3,
+    "end": 1797168384,
+    "ok": true
+  },
+  "reserve": "200000000",
+  "target": "C:\\Users\\Buğra\\Desktop\\projeler\\imago\\deployments\\sepolia.json",
+  "changed": [
+    "seasonVault",
+    "seasonDeployBlock",
+    "seasonVaultKind",
+    "seasonNumberOffset",
+    "seasonEarlier"
+  ],
+  "written": {
+    "seasonVault": "0x8C4baF814f5008138dffD3a0222125b7cD19f1B3",
+    "seasonDeployBlock": 12322202,
+    "seasonVaultKind": "call",
+    "seasonNumberOffset": 1,
+    "seasonEarlier": [
+      {
+        "vault": "0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027",
+        "deployBlock": 12315876,
+        "numberOffset": 0
+      }
+    ]
+  },
+  "removed": [
+    "seasonLastIndex",
+    "seasonNextOpensAt"
+  ]
+}
