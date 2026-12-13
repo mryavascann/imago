@@ -759,7 +759,7 @@ img.drawn.nest-shadow { position: absolute; left: 0; top: 0; width: calc(var(--c
 .nest-tool.hud-btn:hover { background: #fff4dc; }
 .nest-hud-tools .pool-tag { font-size: 0.78rem; }
 /* the ranked ticket chip beside the pool tag: the drawn ticket and "Ranked 1/5"; the whole sentence is its tooltip */
-.nest-hud-tools .nest-ticket-tag { text-decoration: none; white-space: nowrap; padding-left: 0.35rem; }
+.nest-hud-tools .nest-ticket-tag { text-decoration: none; white-space: nowrap; padding-left: 0.35rem; min-height: 42px; box-sizing: border-box; }
 .nest-ticket-tag .icon { width: 1.75em; height: 1.75em; margin: -0.4em 0; vertical-align: middle; flex: none; }
 .nest-ticket-tag:hover, .nest-ticket-tag:focus-visible { background: #fff4dc; }
 .nest-pop { position: absolute; right: 0; top: calc(100% + 0.4rem); width: min(360px, 80cqw); margin: 0; }
