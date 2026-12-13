@@ -26,7 +26,7 @@
 |---|---|
 | Game contract | [`ImagoGame` 0xdF03…F7db](https://sepolia.etherscan.io/address/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db), verified on [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db) |
 | Ranked seasons | [`SeasonVaultV3` 0x8C4b…f1B3](https://sepolia.etherscan.io/address/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3), prizes in an ERC-7984 confidential token |
-| FHE in the contract | `FHE.randEuint8`, `FHE.fromExternal`, arithmetic and comparisons on ciphertexts, `FHE.allow` per owner, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` ([how each is used](#how-zama-fhevm-is-used)) |
+| FHE in the contract | `FHE.randEuint8`, `FHE.fromExternal`, arithmetic and comparisons on ciphertexts, `FHE.allow` per owner, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` ([how each is used](#why-zama-and-where-the-game-uses-it)) |
 | Tests | 1,180 passing: rules 51 · contracts 259 · web 740 · api 130 |
 | License | [BSD-3-Clause-Clear](LICENSE) |
 
@@ -37,7 +37,7 @@
 3. **Evolve when you're sure.** Two guesses in the Lab (its element and its affinity), sent with your next battle; the contract scores them against the encrypted nature. Both right: Radiant, stronger and worth more the earlier you call it. Element right, affinity wrong: Plain. Element wrong: Scarred.
 4. **Check it.** At the end of the career its sealed values open, with a proof the contract checks, and your browser recomputes every battle with the open rules engine: "6/6 verified". One optional transaction publishes the proof; from then on anyone can verify the career on `/watch`, with no wallet and no decryption service.
 
-**Why it needs encryption.** If the nature were public there would be nothing to read and no surprise at evolution; if setups were public every defender could be countered; a game server could hide them, but then you would have to trust it. Here the game runs onchain and the checking runs in your browser.
+**Why it needs encryption.** If the nature were public there would be nothing to read and no surprise at evolution; if setups were public every defender could be countered; a game server could hide them, but then you would have to trust it. Here the game runs onchain and the checking runs in your browser: [why Zama, and where the game uses it](#why-zama-and-where-the-game-uses-it).
 
 ## Who sees what
 
@@ -71,18 +71,29 @@ flowchart LR
   V -- "prize transfers" --> T
 ```
 
-## How Zama FHEVM is used
+## Why Zama, and where the game uses it
 
-| Primitive | What it does in Imago | Code |
+Imago needs four things at once, and Zama's FHEVM gives all four on a public chain:
+
+- **A secret nobody holds.** The nature must stay hidden from everyone, its owner included. With commit-reveal or a zero-knowledge proof, someone has to know the secret to commit to it or prove it. With FHE the contract draws it encrypted and computes on it, and nobody ever holds it in the clear.
+- **A battle between two players who are never online together.** Your rival defends with the setup its owner sealed earlier and went away. The contract fights both sealed setups and both hidden natures in one transaction, and neither side reveals anything.
+- **Dice nobody sees first.** Hits, crits and "Attuned!" come from encrypted random numbers drawn by the contract, so no player and no block producer knows the roll before the battle is fought.
+- **Secrets that open with a proof.** When a career ends, Zama's decryption network opens its values with a signature the contract checks. Your browser then replays every battle and shows "6/6 verified", trusting neither us nor a game server.
+
+Ranked adds a fifth: prizes are paid in ERC-7984, Zama's confidential token standard, so a winner's balance stays private.
+
+| In the game | Zama feature | Code |
 |---|---|---|
-| `FHE.randEuint8`, `FHE.randEbool` | draws the nature, the battle dice and the setups of contract-minted rivals inside the contract | [`ImagoGame.sol`](contracts/contracts/ImagoGame.sol) |
-| `FHE.fromExternal` | takes the setup the browser encrypted, with its input proof | [`ImagoGame.sol`](contracts/contracts/ImagoGame.sol) |
-| `add`, `sub`, `mul`, `select`, `lt`, `eq`, … on `euint8/16/32/64`, `ebool` | the whole battle rule: speed order, hits, crits, armor, HP, "Attuned!", evolution class | [`BattleLib.sol`](contracts/contracts/BattleLib.sol) |
-| `FHE.allowThis`, `FHE.allow` | the contract keeps access to what it stores; each owner alone gets their own view | [`CareerLib.sol`](contracts/contracts/CareerLib.sol) |
-| `FHE.makePubliclyDecryptable` | opens the winner after each battle, the evolution code after evolution, everything at retirement | [`CareerLib.sol`](contracts/contracts/CareerLib.sol), [`ExitLib.sol`](contracts/contracts/ExitLib.sol) |
-| `FHE.checkSignatures` | every result (`settle`) and every publication (`publish`) is written only with a valid KMS proof | [`CareerLib.sol`](contracts/contracts/CareerLib.sol), [`ExitLib.sol`](contracts/contracts/ExitLib.sol) |
-| ERC-7984 `confidentialTransferAndCall` | a Ranked ticket in one transaction; the vault's hook records it and checks the encrypted amount | [`SeasonVaultV3.sol`](contracts/contracts/season/SeasonVaultV3.sol) |
-| Zama SDK (`@zama-fhe/sdk`) in the browser | encrypt the setup, user-decrypt your own view (one signature, 30 days), public-decrypt with proof | [`web/src/fhe/`](web/src/fhe) |
+| **Hatch:** element and affinity are drawn and sealed | encrypted randomness (`FHE.randEuint8`); access control grants them to the contract only (`FHE.allowThis`) | [`ImagoGame.sol`](contracts/contracts/ImagoGame.sol) |
+| **"Decrypt my nature"** answers `NOT_ENTITLED`, even for the owner | user decryption works only for addresses the access control allows | [`web/src/fhe/`](web/src/fhe) |
+| **Seal a setup:** 16 points and a focus, encrypted in your browser | client-side encryption with one input proof (`@zama-fhe/sdk`), taken in by `FHE.fromExternal` | [`web/src/fhe/`](web/src/fhe), [`ImagoGame.sol`](contracts/contracts/ImagoGame.sol) |
+| **Battle:** speed order, hits, crits, armor, HP, element and arena bonuses | arithmetic and comparisons on encrypted integers (`add`, `sub`, `mul`, `select`, `lt`, `eq` on `euint8` to `euint64`); dice from `FHE.randEuint8`, contract-minted rivals' setups from `FHE.randEbool` | [`BattleLib.sol`](contracts/contracts/BattleLib.sol), [`ImagoGame.sol`](contracts/contracts/ImagoGame.sol) |
+| **Your hit ranges, HP bars and "Attuned!"** | `FHE.allow` gives each owner its own view; user decryption with one signature that lasts 30 days | [`CareerLib.sol`](contracts/contracts/CareerLib.sol), [`web/src/fhe/`](web/src/fhe) |
+| **The result on screen** | the winner is made publicly decryptable (`FHE.makePubliclyDecryptable`); `settle` writes it only with a valid KMS proof (`FHE.checkSignatures`) | [`CareerLib.sol`](contracts/contracts/CareerLib.sol) |
+| **Evolution:** your two guesses scored against the hidden nature | encrypted equality (`FHE.eq`, `FHE.and`); the evolution code opens publicly | [`BattleLib.sol`](contracts/contracts/BattleLib.sol), [`CareerLib.sol`](contracts/contracts/CareerLib.sol) |
+| **"6/6 verified"** | retirement makes the nature and every setup publicly decryptable, the dice once both creatures have retired; `publish` stores them checked against the KMS proof; your browser recomputes every battle | [`ExitLib.sol`](contracts/contracts/ExitLib.sol), [`packages/rules`](packages/rules) |
+| **Ranked ticket** in one transaction | ERC-7984 `confidentialTransferAndCall`; the vault checks the encrypted amount with `FHE.eq` | [`SeasonVaultV3.sol`](contracts/contracts/season/SeasonVaultV3.sol) |
+| **Ranked prizes** | paid into ERC-7984 balances that only the holder can decrypt | [`SeasonVaultV3.sol`](contracts/contracts/season/SeasonVaultV3.sol) |
 
 FHE work per battle: 10.0 M HCU (50% of the per-transaction limit), the heaviest battle 13.3 M; the heaviest player transaction 12.3 M gas, under the 16.78 M cap (HCU: [docs/measurements.md](docs/measurements.md); gas on Sepolia: [docs/measurements-sepolia.md](docs/measurements-sepolia.md)).
 
