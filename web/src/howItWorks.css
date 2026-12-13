@@ -1,0 +1,104 @@
+/* "How it works" (components/game/HowItWorks.tsx): four drawn steps. In the village a newcomer's card stands in the
+   scene's left column, over the Notes board and the Hall: the Nest (where the first game starts), the Arena, the Lab,
+   the Ranked gate, the watch link and the one call to action (bottom right; on phones the bottom row) stay clear. On
+   How to play the same steps open the first page. The drawings carry the idea; the words stay one short line each. */
+
+/* ---- the steps ---- */
+.hiw-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45em; }
+.hiw-step { margin: 0; min-width: 0; }
+.hiw-art { position: relative; display: flex; align-items: center; justify-content: center; }
+.hiw-words { display: flex; flex-direction: column; gap: 0.1em; min-width: 0; }
+.hiw-title { font: 400 1.1em/1.1 var(--font-display); letter-spacing: 0.01em; color: var(--ink); }
+.hiw-line { font-size: 0.86em; line-height: 1.3; color: var(--fg); }
+
+/* the drawings: the hunchling (its body is about half of its frame, feet at 90 %) with the "encrypted" tag hung on
+   it, the four stats with the first battle's suggested start, the sticker, the three stamps fanned out */
+img.hiw-hunchling { position: absolute; left: 44%; bottom: -17%; height: 180% !important; width: auto !important; max-width: none; translate: -50% 0; }
+img.hiw-tag { position: absolute; right: -2%; bottom: 6%; width: 60%; height: auto; rotate: -9deg; filter: drop-shadow(0 2px 1px rgba(40, 20, 10, 0.3)); }
+.hiw-stats { display: grid; grid-template-columns: auto auto; gap: 0.15em 0.35em; font: 400 1em/1 var(--font-display); color: var(--ink); }
+.hiw-stats > span { display: inline-flex; align-items: center; gap: 0.15em; }
+.hiw-stats .icon { width: 1.45em; height: 1.45em; vertical-align: 0; }
+img.hiw-sticker { width: 100%; max-width: 9.5em; height: auto; rotate: -5deg; }
+.hiw-stamps { position: absolute; inset: 0; }
+img.hiw-stamp { position: absolute; width: 66%; height: auto; filter: drop-shadow(0 2px 1px rgba(40, 20, 10, 0.3)); }
+img.hiw-stamp.s1 { left: -2%; top: 2%; rotate: -8deg; z-index: 3; }
+img.hiw-stamp.s2 { left: 17%; top: 31%; rotate: 4deg; z-index: 2; }
+img.hiw-stamp.s3 { left: 36%; top: 58%; rotate: -4deg; z-index: 1; }
+
+/* ---- the village card: a list, each drawing beside its words ---- */
+.village .hiw-card {
+  /* the left column (assets/scenes/village.json: the Notes and Hall boxes end at x 0.35 of the 16:9 scene, the Nest's
+     and the Arena's begin at 0.405): the right edge at 0.395 of the scene, whose height is the frame's, so 50 % of the
+     frame less 10.5 % of 16/9 of its height; a 4:3 frame (the scene's sides cropped) only makes it narrower. Centred a
+     little above the middle: the Hall's sign (from y 0.75) stays readable under it, the encryption line and the
+     disclaimer at the bottom left stay clear. */
+  position: absolute; z-index: 57; right: calc(50% + 18.7cqh); top: 42%; translate: 0 -50%; margin: 0;
+  width: min(64cqh, 44rem, calc(50% - 18.7cqh - 1.2%)); max-height: calc(100% - 4% - 52px); overflow-y: auto;
+  font-size: clamp(13px, 2.1cqh, 18px); padding: 0.5em 0.95em 0.6em;
+  animation: hiw-in 360ms 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.skin .village .hiw-card { filter: drop-shadow(0 12px 20px rgba(20, 10, 0, 0.45)); }
+/* entering from the entry screen: it comes in after the places and the call to action */
+.shell.entry-reveal .hiw-card, .shell.entry-reveal-clip .hiw-card { animation-name: hiw-in-again; animation-delay: 520ms; }
+@keyframes hiw-in { from { opacity: 0; transform: translateY(6%) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes hiw-in-again { from { opacity: 0; transform: translateY(6%) scale(0.96); } to { opacity: 1; transform: none; } }
+.rm .village .hiw-card { animation-duration: 1ms; animation-delay: 0ms; }
+.hiw-card .hiw-head { margin: 0 0 0.3em; font-size: 1.45em; line-height: 1.1; }
+.hiw-steps.in-village .hiw-step { display: grid; grid-template-columns: 6em minmax(0, 1fr); align-items: center; gap: 0.75em; }
+.hiw-steps.in-village .hiw-art { height: 4.4em; }
+.hiw-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.4em 0.8em; flex-wrap: wrap; margin-top: 0.55em; padding-top: 0.45em; border-top: 2px dashed var(--line); }
+.hiw-teach { margin: 0; font-size: 0.9em; font-weight: 600; line-height: 1.25; color: var(--fg); flex: 1 1 100%; }
+.hiw-actions { display: flex; gap: 0.45em; align-items: center; margin-left: auto; }
+.hiw-actions .button, .hiw-actions button { min-height: 2.5em; font-size: 0.92em; white-space: nowrap; }
+
+/* a low landscape frame (a short window, a phone on its side): the words only */
+@container scene (max-height: 600px) and (orientation: landscape) {
+  .hiw-card .hiw-art { display: none; }
+  .hiw-steps.in-village { gap: 0.3em; }
+  .hiw-steps.in-village .hiw-step { display: block; }
+  .village .hiw-card { padding-block: 0.35em 0.45em; }
+  .hiw-card .hiw-head { font-size: 1.2em; margin-bottom: 0.15em; }
+  .hiw-card .hiw-foot { margin-top: 0.3em; padding-top: 0.3em; }
+}
+/* a phone on its side: no room beside the bottom row; the header's How to play stays the way in */
+@container scene (max-height: 430px) and (orientation: landscape) {
+  .village .hiw-card { display: none; }
+}
+
+/* phones (portrait): full width between the watch link and the bottom row */
+.village.portrait .hiw-card {
+  --panel-scale: 0.42; left: 50%; right: auto; top: calc(1.2% + 86px); translate: -50% 0; width: calc(100cqw - 0.9rem); max-width: 30rem;
+  max-height: calc(100% - 1.2% - 86px - 66px); overflow-y: auto; font-size: clamp(12.5px, 4cqw, 15px); padding: 0.35em 0.65em 0.45em;
+}
+.village.portrait .hiw-card .hiw-head { font-size: 1.3em; margin-bottom: 0.15em; }
+.village.portrait .hiw-steps.in-village { gap: 0.35em; }
+.village.portrait .hiw-steps.in-village .hiw-step { grid-template-columns: 4.8em minmax(0, 1fr); gap: 0.6em; }
+.village.portrait .hiw-steps.in-village .hiw-art { height: 3.5em; }
+.village.portrait .hiw-foot { margin-top: 0.35em; padding-top: 0.35em; }
+.village.portrait .hiw-teach { flex-basis: 100%; }
+
+/* ---- How to play, first page: the same steps as framed cards on the table ---- */
+.how-hero-four { display: block; }
+.how-hero-four h1 { margin-bottom: 0.3rem; }
+.how-hero-four .lead { margin: 0; max-width: 46rem; }
+.hiw-steps.in-page { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0 0.2rem; font-size: 1rem; }
+.hiw-steps.in-page .hiw-step { margin: 0; padding: 0.4rem 0.75rem 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.hiw-steps.in-page .hiw-art { height: 5.4rem; }
+.hiw-steps.in-page .hiw-sticker { max-width: 9rem; }
+.hiw-steps.in-page .hiw-stamps { inset: 0 16%; }
+.hiw-steps.in-page img.hiw-stamp { width: 56%; }
+.hiw-steps.in-page .hiw-stats { font-size: 1.15rem; gap: 0.2em 0.6em; }
+.hiw-steps.in-page .hiw-title { font-size: 1.15rem; }
+.hiw-steps.in-page .hiw-line { font-size: 0.9rem; }
+.how-four-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; flex-wrap: wrap; margin: 0.8rem 0 0; color: var(--on-table); font-weight: 600; }
+@media (max-width: 900px) {
+  .hiw-steps.in-page { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .hiw-steps.in-page { grid-template-columns: 1fr; gap: 0.5rem; }
+  .hiw-steps.in-page .hiw-step { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: 0.6rem; }
+  .hiw-steps.in-page .hiw-art { height: 3.8rem; }
+  .hiw-steps.in-page .hiw-stamps { inset: 0; }
+  .hiw-steps.in-page img.hiw-stamp { width: 66%; }
+  .hiw-steps.in-page .hiw-stats { font-size: 0.9rem; gap: 0.1em 0.35em; }
+}

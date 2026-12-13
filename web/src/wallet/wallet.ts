@@ -45,6 +45,9 @@ export const isGuest = (s: Pick<WalletState, "selected"> = walletStore.get()) =>
 export const playingAsGuest = () =>
   isGuest() || (!walletStore.get().selected && typeof localStorage !== "undefined" && localStorage.getItem(REMEMBER_KEY) === GUEST_RDNS);
 
+/** This browser remembers a wallet (guest or browser wallet) that is not connected yet: the silent reconnect may still bring it. */
+export const walletRemembered = () => !walletStore.get().selected && typeof localStorage !== "undefined" && !!localStorage.getItem(REMEMBER_KEY);
+
 let guest: DetectedWallet | null = null;
 /** The guest wallet (its key is created on first use and kept in this browser). */
 export function guestWallet(): DetectedWallet {

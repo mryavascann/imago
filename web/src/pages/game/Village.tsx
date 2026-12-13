@@ -1,8 +1,9 @@
 // The village (/): the game's home, a scene with places to tap. Each place has its lettered drawn sign (and the
 // notification dot when something waits there); taps and the pointer are resolved by visible pixels (art/hit.ts).
 // The ONE primary call to action leads to the Arena (or to the Nest when there is no creature in play). The creature
-// in play stands by the Nest with its idle frames.
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+// in play stands by the Nest with its idle frames. A newcomer also sees the "How it works" card (four drawn steps,
+// the way to How to play) beside the call to action, until it is closed once or the player has played.
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import { decodeMask, hitTest, type HitMask, type HitTarget } from "../../art/hit";
 import { arenaUrl, mirrorFor } from "../../art/manifest";
@@ -22,7 +23,10 @@ import { DISCLAIMER } from "../../game/model/disclaimer";
 import { placeHref, type Place } from "../../game/model/scene";
 import { SEASON } from "../../game/season/config";
 import { villageView, type VillageCreature } from "../../game/model/village";
-import { armedStore, seenStore } from "../../game/localState";
+import { armedStore, howCardDoneStore, markHowCardDone, seenStore } from "../../game/localState";
+import { hasPlayed, howCardShows, playedHere } from "../../game/model/howItWorks";
+import { HowItWorksCard } from "../../components/game/HowItWorks";
+import { walletRemembered } from "../../wallet/wallet";
 import { finished, inPlay, rowState, type Row } from "../../game/myCreatures";
 import { useFirstGameOpen, useMine } from "../../game/useMine";
 import { LIFESPAN } from "../../game/types";
@@ -87,6 +91,23 @@ export function Village() {
   const offerGuest = !wallet && guestEntryOpen(gate) && view.cta.place === "nest";
   // the Nest opens the first game's intro once the wallet (guest or connected) is ready
   const toFirstGame = () => navigate("/nest", { state: { startFirstGame: true }, viewTransition: true });
+  // "How it works" (game/model/howItWorks.ts): a newcomer's card beside the call to action, put away for good once
+  // closed or once this browser's wallet is known to have played
+  const howDone = useStore(howCardDoneStore);
+  const creatures = wallet ? (mine.data ? mine.data.length : null) : null;
+  const firstGameOpen = wallet ? firstOpen.data : undefined;
+  const played = !!wallet && hasPlayed({ creatures, firstGameOpen });
+  useEffect(() => {
+    if (played) markHowCardDone();
+  }, [played]);
+  const showHow = howCardShows({
+    done: howDone,
+    playedHere: playedHere(seen),
+    wallet: wallet ? "connected" : walletRemembered() ? "reconnecting" : "none",
+    creatures,
+    firstGameOpen,
+    ctaToNest: view.cta.place === "nest",
+  });
 
   const go = (place: Place) => {
     // without a season vault the Ranked gate is chained: its small "coming next" note instead
@@ -160,6 +181,7 @@ export function Village() {
         </div>
       )}
       {current && <CreatureChip row={current} />}
+      {showHow && <HowItWorksCard onClose={markHowCardDone} onGuide={markHowCardDone} />}
       <div className="village-cta">
         {guestBusy(guest.phase) ? (
           <GuestWaiting />

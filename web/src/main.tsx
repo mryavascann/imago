@@ -34,6 +34,7 @@ import "./setup.css";
 import "./parchment.css";
 import "./evolve.css";
 import "./entry.css";
+import "./howItWorks.css";
 
 const router = createBrowserRouter([
   {

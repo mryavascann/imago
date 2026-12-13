@@ -79,6 +79,29 @@ export const evolutionSeen = (s: Seen, creatureId: number): boolean => (s.evolut
 export const markEvolutionSeen = (creatureId: number) =>
   saveSeen((s) => (evolutionSeen(s, creatureId) ? s : { ...s, evolutions: [...(s.evolutions ?? []), creatureId].slice(-200) }));
 
+/**
+ * The village's "How it works" card is put away for good (game/model/howItWorks.ts): closed once, the full guide
+ * opened, or a wallet of this browser has played. One flag for the browser, whatever the deployment.
+ */
+const HOW_CARD_KEY = "imago:how-it-works";
+const readHowCardDone = () => {
+  try {
+    return globalThis.localStorage?.getItem(HOW_CARD_KEY) === "done";
+  } catch {
+    return false;
+  }
+};
+export const howCardDoneStore = createStore<boolean>(readHowCardDone());
+export const markHowCardDone = () => {
+  if (howCardDoneStore.get()) return;
+  try {
+    globalThis.localStorage?.setItem(HOW_CARD_KEY, "done");
+  } catch {
+    /* storage blocked: it stays put away for this visit */
+  }
+  howCardDoneStore.set(true);
+};
+
 /** The after-battle panel points out the career notes for the first two battles only (game/model/battleReport.ts). */
 export const useNotesHint = (battleId: number): boolean => notesHint(useStore(seenStore).notesHints ?? [], battleId).show;
 export const markNotesHint = (battleId: number) =>

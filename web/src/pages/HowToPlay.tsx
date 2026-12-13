@@ -1,5 +1,6 @@
-// How to play (/how-to-play): the first game as every new wallet plays it (training rivals, hearts, the evolution
-// gate, end-of-life evolution, Finish and "6/6 verified", optional publication, /watch), the three outcomes, what is
+// How to play (/how-to-play): first the core idea in the four drawn steps of the village's "How it works" card
+// (components/game/HowItWorks.tsx), then the detail: the first game as every new wallet plays it (training rivals,
+// hearts, the evolution gate, end-of-life evolution, Finish and "6/6 verified", optional publication, /watch), the three outcomes, what is
 // hidden from whom, and how the game runs without a game server. Short and visual, with the game's own drawings and
 // drawn UI parts. Rule numbers come from @imago/rules. An in-game panel: the text is split into pages (drawn back/next
 // buttons, step dots, left/right arrow keys, ?step=n in the address), each page sized to fit the window without scrolling.
@@ -9,13 +10,16 @@ import { Link, useSearchParams } from "react-router";
 import { arenaUrl, type CreatureRef, type Element } from "../art/manifest";
 import { uiUrl, useUi } from "../art/ui";
 import { EvolutionOutcomes } from "../components/game/arena/EvolutionReveal";
-import { ClassStamp, DrawnIcon, DrawnPart, Encrypted, StatIcon } from "../components/game/drawn";
+import { ClassStamp, DrawnIcon, DrawnPart, StatIcon } from "../components/game/drawn";
+import { HowSteps } from "../components/game/HowItWorks";
+import { HOW_FOOT } from "../game/model/howItWorks";
+import { markHowCardDone } from "../game/localState";
 import { NatureGuide } from "../components/game/NatureGuide";
 import { FIRST_GAME_HEARTS_LINE } from "../game/model/terms";
 import { DISCLAIMER } from "../game/model/disclaimer";
 import { RuleCard } from "../components/game/RuleCard";
 import { Term } from "../components/game/Term";
-import { Sprite, Still, useManifest } from "../components/Sprite";
+import { Still, useManifest } from "../components/Sprite";
 import { formatX2 } from "../game/model/career";
 import { useStartPlaying } from "../components/game/useStartPlaying";
 import { clampPage, pageFromParam, pageKeyStep } from "../lib/pager";
@@ -52,6 +56,8 @@ export function HowToPlay() {
   // first game (the Nest's story starts at once, as from the village)
   const { label, start: startPlaying } = useStartPlaying();
   const startLabel = `${label} →`;
+  // this page opens with the village's "How it works" steps: that card is not shown again in this browser
+  useEffect(markHowCardDone, []);
   const radiantBase = cardValueX2("radiant", 0);
   const radiantPerBattle = cardValueX2("radiant", 1) - radiantBase;
   const pages: { title: string; body: ReactNode }[] = [
@@ -59,26 +65,21 @@ export function HowToPlay() {
       title: "How to play",
       body: (
         <>
-          <header className="how-hero">
-            <div>
-              <p className="eyebrow">How to play</p>
-              <h1>Your hunchling's nature is hidden, even from you.</h1>
-              <p className="lead">
-                Read it from the way it fights, then evolve it with the right guess. {LIFESPAN} battles, one career, every result checkable.
-              </p>
-              <button type="button" className="button primary big" onClick={startPlaying}>
-                {startLabel}
-              </button>
-            </div>
-            <figure className="how-sealed" data-testid="how-sealed">
-              <Sprite creature={HUNCHLING} action="idle" size={220} className="how-hero-art" />
-              <div className="intro-tags">
-                <Encrypted what="Element" />
-                <Encrypted what="Affinity" />
-              </div>
-              <figcaption>Even its owner can't see them.</figcaption>
-            </figure>
+          <header className="how-hero how-hero-four">
+            <p className="eyebrow">How to play</p>
+            <h1>Your hunchling's nature is hidden, even from you.</h1>
+            <p className="lead">
+              Read it from the way it fights, then evolve it with the right guess. {LIFESPAN} battles, one career, every result checkable.
+            </p>
           </header>
+          {/* the four steps of the village's "How it works" card, with the same drawings; the pages after this one go into detail */}
+          <HowSteps variant="page" />
+          <p className="how-four-foot">
+            <span>{HOW_FOOT}</span>
+            <button type="button" className="button primary big" onClick={startPlaying}>
+              {startLabel}
+            </button>
+          </p>
         </>
       ),
     },
