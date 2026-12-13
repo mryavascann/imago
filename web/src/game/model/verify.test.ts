@@ -46,10 +46,24 @@ describe("verification", () => {
     expect(verifyBattle({ ...e, chain: { settled: false, challengerWins: false } }).status).toBe("pending");
   });
 
+  it("waits, not fails, while a creature of the battle still plays (its dice open once both have retired)", () => {
+    const { e, wins } = evidence();
+    const w = verifyBattle({ ...e, dice: null, defender: null, waitingFor: 42 });
+    expect(w.status).toBe("waiting");
+    expect(w.reason).toMatch(/rival #42 retires/);
+    expect(w.reason).not.toMatch(/not|fail|mismatch/i);
+    // values that are public are always recomputed: a real difference is still a mismatch
+    expect(verifyBattle({ ...e, waitingFor: 42 }).status).toBe("verified");
+    expect(verifyBattle({ ...e, waitingFor: 42, chain: { settled: true, challengerWins: !wins } }).status).toBe("mismatch");
+    // an unsettled result stays pending; with both retired the sealed dice are pending, not waiting
+    expect(verifyBattle({ ...e, dice: null, waitingFor: 42, chain: { settled: false, challengerWins: false } }).status).toBe("pending");
+    expect(verifyBattle({ ...e, dice: null }).status).toBe("pending");
+  });
+
   it("summarizes k/n and checks the evolution class", () => {
     const { e } = evidence();
-    const s = summarize([verifyBattle(e), verifyBattle({ ...e, dice: null }), verifyBattle(e)]);
-    expect(s).toEqual({ verified: 2, pending: 1, mismatch: 0, total: 3 });
+    const s = summarize([verifyBattle(e), verifyBattle({ ...e, dice: null }), verifyBattle(e), verifyBattle({ ...e, dice: null, waitingFor: 9 })]);
+    expect(s).toEqual({ verified: 2, pending: 1, waiting: 1, mismatch: 0, total: 4 });
     expect(verifyEvolution({ element: 2, affinity: 1, guessElement: 2, guessAffinity: 1, chainClass: "radiant" }).ok).toBe(true);
     expect(verifyEvolution({ element: 2, affinity: 1, guessElement: 2, guessAffinity: 3, chainClass: "radiant" })).toEqual({ ok: false, expected: "plain" });
     expect(verifyEvolution({ element: 2, affinity: 1, guessElement: 0, guessAffinity: 1, chainClass: "scarred" }).ok).toBe(true);

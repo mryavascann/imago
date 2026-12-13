@@ -21,7 +21,7 @@ import { parseWatchLink, type WatchLink } from "../game/model/deepLink";
 import { outcomeOf } from "../game/model/outcome";
 import { buildScript } from "../game/model/script";
 import { CLASS_LABEL, ELEMENT_NAMES, LIFESPAN, STAT_NAMES } from "../game/types";
-import type { WatchCareer } from "../game/model/watch";
+import { careerState, verificationText, watchOrder, type CareerState, type WatchCareer } from "../game/model/watch";
 import type { useWatchData } from "./Hall";
 
 const NO_RELAYER_NOTE = "Verified from chain data alone — no decryption service used.";
@@ -121,7 +121,11 @@ export function Watch({ data }: { data: ReturnType<typeof useWatchData> }) {
 
 const classText = (c: WatchCareer) => (c.creature.evoClass !== "none" ? CLASS_LABEL[c.creature.evoClass] : "unevolved");
 
+/** Text style of a career's verification: green when verified, red only for a real mismatch, calm otherwise. */
+const STATE_TEXT: Record<CareerState, string> = { verified: "ok-text", waiting: "muted", pending: "muted", mismatch: "error-text", unpublished: "muted" };
+
 function CareerList({ careers, selected, onSelect }: { careers: WatchCareer[]; selected: number | null; onSelect: (id: number) => void }) {
+  const rows = useMemo(() => watchOrder(careers), [careers]);
   return (
     <table className="kv watch-list stack rows">
       <thead>
@@ -136,7 +140,7 @@ function CareerList({ careers, selected, onSelect }: { careers: WatchCareer[]; s
         </tr>
       </thead>
       <tbody>
-        {careers.map((c) => (
+        {rows.map((c) => (
           <tr key={c.creature.id} className={c.creature.id === selected ? "on" : ""}>
             <td data-label="Creature">#{c.creature.id}</td>
             <td data-label="Mode">{c.creature.mode === 0 ? "first game" : "free play"}</td>
@@ -145,8 +149,8 @@ function CareerList({ careers, selected, onSelect }: { careers: WatchCareer[]; s
               {c.wins}–{c.battles.length - c.wins}
             </td>
             <td data-label="Score">{formatX2(c.creature.retired?.scoreX2 ?? 0)}</td>
-            <td data-label="Verified" className={c.fullyVerified ? "ok-text" : "muted"}>
-              {c.published && <VerdictMark status={c.fullyVerified ? "verified" : "pending"} />} {c.published ? `${c.verified}/${c.total}` : "not published"}
+            <td data-label="Verified" className={STATE_TEXT[careerState(c)]}>
+              <CareerVerified career={c} />
             </td>
             <td>
               {c.published && (
@@ -159,6 +163,23 @@ function CareerList({ careers, selected, onSelect }: { careers: WatchCareer[]; s
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** The list's Verified cell: "6/6" with the verified mark; otherwise the career's line ("Opens when its rivals retire"…). */
+function CareerVerified({ career: c }: { career: WatchCareer }) {
+  const state = careerState(c);
+  if (state === "unpublished") return <>not published</>;
+  if (state === "verified")
+    return (
+      <>
+        <VerdictMark status="verified" /> {`${c.verified}/${c.total}`}
+      </>
+    );
+  return (
+    <>
+      <VerdictMark status={state} /> {verificationText(c)}
+    </>
   );
 }
 
@@ -175,6 +196,7 @@ function CareerStory({ career, isShowcase, link, fromCopy }: { career: WatchCare
   const nature = career.check.nature;
   const linked = link?.battle && link.battle <= career.check.rows.length ? link.battle - 1 : null;
   const [open, setOpen] = useState<number | null>(linked);
+  const state = careerState(career);
   return (
     <article className="panel watch-story" data-testid="watch-story">
       <p className="eyebrow">{isShowcase ? "Showcase career" : "Career"}</p>
@@ -194,6 +216,8 @@ function CareerStory({ career, isShowcase, link, fromCopy }: { career: WatchCare
               {evoCls && <ClassStamp cls={evoCls} className="card-stamp" />}
               {career.fullyVerified ? (
                 <DrawnPart name="seal-verified" alt={`${career.verified}/${career.total} verified`} className="card-seal" />
+              ) : state !== "mismatch" ? (
+                <DrawnPart name="mark-pending" alt={verificationText(career)} className="card-seal waiting" />
               ) : (
                 <DrawnPart name="badge-pending" alt="Not fully verified" className="card-seal pending" />
               )}
@@ -204,12 +228,15 @@ function CareerStory({ career, isShowcase, link, fromCopy }: { career: WatchCare
           <h2>
             {finalName} #{c.id} · {classText(career)} · score {formatX2(c.retired?.scoreX2 ?? 0)}
           </h2>
-          <p className={career.fullyVerified ? "ok-text" : "error-text"} data-testid="watch-verified">
-            <strong>
-              {career.verified}/{career.total} verified
-            </strong>
+          <p className={STATE_TEXT[state]} data-testid="watch-verified">
+            <strong>{state === "verified" ? `${career.verified}/${career.total} verified` : verificationText(career)}</strong>
             {career.check.evolution && <> · evolution class {career.check.evolution.ok ? "matches the guesses" : "does NOT match the guesses"}</>}
           </p>
+          {career.waiting > 0 && (
+            <p className="muted small" data-testid="watch-waiting-note">
+              A battle's dice open once both creatures have retired. Some of its rivals are still playing: those battles are checked then. Nothing is wrong.
+            </p>
+          )}
           <p className="muted">
             {c.mode === 0 ? "First game" : "Free play"} · owner{" "}
             <PlayerName
@@ -313,6 +340,7 @@ function WatchBattleRow({
   const { manifest } = useManifest();
   const s = row.sides;
   const res = row.verdict.result;
+  const waiting = row.verdict.status === "waiting";
   const defenderKind = row.sides.defender?.seedWeakening ? "training rival" : "rival";
   const arenaName = manifest?.arenas[String(b.arena)]?.displayName ?? ELEMENT_NAMES[b.arena];
   const ref = useRef<HTMLLIElement | null>(null);
@@ -341,10 +369,10 @@ function WatchBattleRow({
       </p>
       <p className="small">
         Setups (P-A-S-HP · focus): #{b.challenger} {s.challenger ? `${s.challenger.setup.join("-")} · ${STAT_NAMES[s.challenger.focus]}` : "not published"} — #{b.defender}{" "}
-        {s.defender ? `${s.defender.setup.join("-")} · ${STAT_NAMES[s.defender.focus]}` : "not published"}
+        {s.defender ? `${s.defender.setup.join("-")} · ${STAT_NAMES[s.defender.focus]}` : waiting ? "sealed while it plays" : "not published"}
         {s.defender?.seedWeakening && ` (training: every hit ${s.defender.seedWeakening.hit}, HP ${s.defender.seedWeakening.hp})`}
         <br />
-        Dice (hits · crits · coins): {s.dice ? `${s.dice.hits.join(" ")} · ${s.dice.crits.join(" ")} · ${s.dice.coins.join(" ")}` : "not published"}
+        Dice (hits · crits · coins): {s.dice ? `${s.dice.hits.join(" ")} · ${s.dice.crits.join(" ")} · ${s.dice.coins.join(" ")}` : waiting ? "sealed until both have retired" : "not published"}
         {res && (
           <>
             <br />
@@ -353,7 +381,7 @@ function WatchBattleRow({
           </>
         )}
       </p>
-      <p className={`verdict-line ${row.verdict.status === "verified" ? "ok-text small" : "error-text small"}`}>
+      <p className={`verdict-line small ${row.verdict.status === "verified" ? "ok-text" : row.verdict.status === "mismatch" ? "error-text" : "muted"}`}>
         <VerdictMark status={row.verdict.status} /> {row.verdict.reason}
       </p>
       {res && s.challenger && s.defender && (

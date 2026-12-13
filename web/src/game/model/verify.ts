@@ -1,10 +1,11 @@
 // Verification after retirement: every battle of a career recomputed in the browser with battle(...) from
 // @imago/rules, from the values the chain made public (both natures, both setups and focuses, the dice), then
-// compared with what the chain recorded. Pending = something is still sealed (the rival is not retired yet, or
-// the dice are not revealed).
+// compared with what the chain recorded. Pending = something is still sealed (the dice are not revealed, or a value
+// is not published). Waiting = something is still sealed because the rival still plays: a battle's dice open only
+// once both creatures have retired, so it cannot be checked yet. Neither is a failure; only mismatch is.
 import { battle, evolve, type BattleResult, type Dice, type EvolutionClass, type PrivateView, type Side } from "@imago/rules";
 
-export type VerifyStatus = "verified" | "mismatch" | "pending";
+export type VerifyStatus = "verified" | "mismatch" | "pending" | "waiting";
 
 export type BattleEvidence = {
   battleId: number;
@@ -18,6 +19,8 @@ export type BattleEvidence = {
   chain: { settled: boolean; challengerWins: boolean };
   /** Why something is missing, in plain words (shown when pending). */
   missing?: string;
+  /** The rival that has not retired yet, if any: while values are sealed the battle waits for it (not pending). */
+  waitingFor?: number;
   /** The owner's decrypted private view, if this browser has it: compared too. */
   ownView?: { role: "challenger" | "defender"; view: PrivateView } | null;
 };
@@ -35,7 +38,11 @@ export type BattleVerdict = {
 export function verifyBattle(e: BattleEvidence): BattleVerdict {
   const base = { battleId: e.battleId, battleNo: e.battleNo };
   if (!e.chain.settled) return { ...base, status: "pending", reason: "The result is not settled on-chain yet." };
-  if (!e.challenger || !e.defender || !e.dice) return { ...base, status: "pending", reason: e.missing ?? "Some values are still sealed." };
+  if (!e.challenger || !e.defender || !e.dice) {
+    if (e.waitingFor !== undefined)
+      return { ...base, status: "waiting", reason: `Opens when rival #${e.waitingFor} retires: a battle's dice open once both creatures have retired.` };
+    return { ...base, status: "pending", reason: e.missing ?? "Some values are still sealed." };
+  }
   const result = battle({ challenger: e.challenger, defender: e.defender, arena: e.arena, dice: e.dice });
   const winner = result.challengerWins === e.chain.challengerWins;
   let ownView: boolean | null = null;
@@ -57,7 +64,7 @@ export function verifyBattle(e: BattleEvidence): BattleVerdict {
 /** "k/n verified" headline. */
 export function summarize(verdicts: readonly BattleVerdict[]) {
   const count = (s: VerifyStatus) => verdicts.filter((v) => v.status === s).length;
-  return { verified: count("verified"), pending: count("pending"), mismatch: count("mismatch"), total: verdicts.length };
+  return { verified: count("verified"), pending: count("pending"), waiting: count("waiting"), mismatch: count("mismatch"), total: verdicts.length };
 }
 
 /**

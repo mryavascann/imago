@@ -66,13 +66,17 @@ export function Egg({ stage, size = 200, className = "" }: { stage: 1 | 2 | 3; s
   );
 }
 
-/** The drawn mark of a verdict (mark-verified / mark-pending), with the word for screen readers and as a tooltip. */
+/**
+ * The drawn mark of a verdict (mark-verified / mark-pending), with the word for screen readers and as a tooltip.
+ * "waiting" (a rival still plays) shows the same calm hourglass as pending.
+ */
 export function VerdictMark({ status }: { status: string }) {
-  const name = status === "verified" ? "mark-verified" : status === "pending" ? "mark-pending" : null;
+  const name = status === "verified" ? "mark-verified" : status === "pending" || status === "waiting" ? "mark-pending" : null;
+  const word = status === "waiting" ? "opens later" : status;
   return (
-    <span className={`verdict-mark ${status}`} title={status}>
-      {name && <DrawnPart name={name} alt={status} className="mark" />}
-      <strong className={name ? "visually-hidden" : ""}>{status}</strong>
+    <span className={`verdict-mark ${status}`} title={word}>
+      {name && <DrawnPart name={name} alt={word} className="mark" />}
+      <strong className={name ? "visually-hidden" : ""}>{word}</strong>
     </span>
   );
 }

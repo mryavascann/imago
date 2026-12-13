@@ -34,7 +34,14 @@ export type WatchCareer = {
   creature: WatchCreature;
   battles: WatchBattle[];
   check: CareerCheck;
+  /** battles recomputed from published values and equal to the chain */
   verified: number;
+  /** battles not opened yet because their rival still plays (dice open once both have retired) */
+  waiting: number;
+  /** battles with values still sealed although both creatures retired (or not published) */
+  pending: number;
+  /** battles whose recomputation differs from the chain */
+  mismatch: number;
   total: number;
   /** every battle recomputed from published values and equal to the chain */
   fullyVerified: boolean;
@@ -139,6 +146,7 @@ export function careersFromEvents(events: WatchEvent[]): WatchCareer[] {
     evoClass: c.evoClass,
     guessElement: c.guessElement,
     guessAffinity: c.guessAffinity,
+    retired: !!c.retired,
   });
   const rivals = new Map([...creatures.values()].map((c) => [c.id, asFacts(c)]));
 
@@ -155,6 +163,9 @@ export function careersFromEvents(events: WatchEvent[]): WatchCareer[] {
       battles: own,
       check,
       verified: s.verified,
+      waiting: s.waiting,
+      pending: s.pending,
+      mismatch: s.mismatch,
       total: s.total,
       fullyVerified: s.total > 0 && s.verified === s.total && (!check.evolution || check.evolution.ok),
       published,
@@ -162,6 +173,54 @@ export function careersFromEvents(events: WatchEvent[]): WatchCareer[] {
     });
   }
   return out.sort((x, y) => y.creature.id - x.creature.id);
+}
+
+/**
+ * Where a career's verification stands. "waiting": nothing failed and every battle not verified yet waits for a
+ * rival that still plays. "mismatch": a battle or the evolution class differs from the chain (a real failure).
+ */
+export type CareerState = "verified" | "waiting" | "pending" | "mismatch" | "unpublished";
+
+type CareerCounts = Pick<WatchCareer, "published" | "fullyVerified" | "verified" | "waiting" | "pending" | "mismatch" | "total"> & {
+  check: { evolution: CareerCheck["evolution"] };
+};
+
+export function careerState(c: CareerCounts): CareerState {
+  if (!c.published) return "unpublished";
+  if (c.fullyVerified) return "verified";
+  if (c.mismatch > 0 || c.check.evolution?.ok === false) return "mismatch";
+  if (c.waiting > 0 && c.verified + c.waiting === c.total) return "waiting";
+  return "pending";
+}
+
+/**
+ * The career's verification in one short line. "k/n verified" counts only battles recomputed and matched, and is
+ * left out while none is; battles waiting for a rival say when they open.
+ */
+export function verificationText(c: CareerCounts): string {
+  const parts: string[] = [];
+  if (c.verified > 0 || (c.waiting === 0 && c.pending === 0)) parts.push(`${c.verified}/${c.total} verified`);
+  if (c.mismatch > 0) parts.push(`${c.mismatch} ${c.mismatch === 1 ? "does" : "do"} not match the chain`);
+  if (c.check.evolution?.ok === false) parts.push("evolution class does not match");
+  if (c.waiting > 0) {
+    if (c.waiting === c.total && parts.length === 0) parts.push(c.total === 1 ? "Opens when its rival retires" : "Opens when its rivals retire");
+    else parts.push(c.waiting === 1 ? "1 opens when its rival retires" : `${c.waiting} open when their rivals retire`);
+  }
+  if (c.pending > 0) parts.push(c.pending === c.total ? "Pending" : `${c.pending} pending`);
+  return parts.join(" · ");
+}
+
+const ORDER: Record<CareerState, number> = { verified: 0, waiting: 1, pending: 1, mismatch: 2, unpublished: 2 };
+
+/**
+ * The /watch list: fully verified careers first, then published ones still opening (waiting for rivals, or dice not
+ * revealed yet), then the rest (order kept within each).
+ */
+export function watchOrder(careers: readonly WatchCareer[]): WatchCareer[] {
+  return careers
+    .map((c, i) => ({ c, i, g: ORDER[careerState(c)] }))
+    .sort((a, b) => a.g - b.g || a.i - b.i)
+    .map((x) => x.c);
 }
 
 const CLASS_RANK: Record<EvoClass, number> = { radiant: 3, plain: 2, scarred: 1, none: 0 };

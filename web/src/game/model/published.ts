@@ -154,6 +154,8 @@ export type CreatureFacts = {
   evoClass: EvolutionClass;
   guessElement: number;
   guessAffinity: number;
+  /** Known from the events (Watch): false while the creature still plays. Left out where it is not known. */
+  retired?: boolean;
 };
 
 export type CareerCheck = {
@@ -195,6 +197,7 @@ export function checkCareer(player: CreatureFacts, battles: BattleFacts[], rival
       dice: sides.dice,
       chain: { settled: b.settled, challengerWins: b.challengerWins },
       missing: sides.missing ?? undefined,
+      waitingFor: d?.retired === false ? b.defender : undefined,
     };
     return { battle: b, sides, verdict: verifyBattle(evidence) };
   });
