@@ -109,7 +109,7 @@ Daily seasons, paid in **cUSDT**, an ERC-7984 confidential token on Sepolia (fre
 - **A ticket counts your next five careers.** 85% of every ticket goes to the season pool, plus up to 20 cUSDT a season from a reserve held in the contract.
 - **The top half of the ranked tickets get the ticket price back first;** the rest of the pool is shared, weighted towards the top. Prizes land in ERC-7984 balances that only the holder can read; the ranking and each prize are public, so anyone can audit the payout.
 - **Anyone can close a season:** the contract reads the scores from the game contract and checks the ranking itself.
-- **Season 0** (48 h, on [`SeasonVaultV2`](https://sepolia.etherscan.io/address/0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027)) closed and paid on 13 Dec 2026: `<season 0 close and payout links>`. Season 1 opened on [`SeasonVaultV3`](https://sepolia.etherscan.io/address/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3) the same day.
+- **Season 0** (48 h, on [`SeasonVaultV2`](https://sepolia.etherscan.io/address/0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027)) is closed and paid: 11 tickets, a pool of 148.05 test cUSDT, prizes paid to the top three. On chain: [count](https://sepolia.etherscan.io/tx/0x4e602724824a1227b826c8ea24e4e093456df10540762d50ab9eef588a324056) · [ranking checked and fixed](https://sepolia.etherscan.io/tx/0x36e7f4f1a3950403218bb9c70f0331332665245ec3185725df5cac151f54e857) · [prizes paid](https://sepolia.etherscan.io/tx/0x9c380bfb0fe9e1e1eff03b5e84c4ec54b77a72abc1f69961f03b0c5b1973325f) ([record](docs/measurements/season2-close-s0-sepolia-2026-12-13T13-27-35-266Z.json)). Season 1 runs on [`SeasonVaultV3`](https://sepolia.etherscan.io/address/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3) from 13 Dec 2026, 14:00 UTC, with a new season every 24 h.
 
 ## How verification works
 
@@ -149,7 +149,7 @@ Since these runs, the browser encrypts a complete setup as soon as you pause on 
 
 | Path | What it holds |
 |---|---|
-| [`contracts/`](contracts) | `ImagoGame.sol` with its libraries `CareerLib.sol` (career, settlement, evolution, first-game rivals), `ExitLib.sol` (retirement, reveal, publication), `BattleLib.sol` (the encrypted battle rule); `season/SeasonVaultV3.sol` (Ranked: one-transaction tickets, ranking check, payouts in ERC-7984) and its faucet. Hardhat tests on the FHEVM mock in `contracts/test/` |
+| [`contracts/`](contracts) | `ImagoGame.sol` with its libraries `CareerLib.sol` (career, settlement, evolution, first-game rivals), `ExitLib.sol` (retirement, reveal, publication), `BattleLib.sol` (the encrypted battle rule); `season/SeasonVaultV3.sol` (Ranked: one-transaction tickets, ranking check, payouts in ERC-7984; Season 0 ran on `SeasonVaultV2.sol`) and its faucet. Hardhat tests on the FHEVM mock in `contracts/test/` |
 | [`packages/rules/`](packages/rules) | `@imago/rules`: the deterministic rules engine (battle, private views, expected range, evolution, career) used by the tests and the browser, with the frozen reference simulation of the battle rule |
 | [`web/`](web) | The game (Vite + React + TypeScript): village, Nest, Setup, Arena, Lab, Card, Ranked, Watch, How to play |
 | [`api/`](api) | The site's helper functions: guest gas, the relays for calls anyone may send, display names |
