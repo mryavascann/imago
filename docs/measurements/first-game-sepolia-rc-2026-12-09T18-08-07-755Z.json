@@ -417,7 +417,7 @@
           {
             "t": 9.04,
             "retryable": false,
-            "text": "RelayerRequestFailedError [RELAYER_REQUEST_FAILED] Public decryption: Relayer API error [internal_server_error]: Transaction failed: Failed to check contract code: error sending request for url (https://rpc-zama-testnet-0.t.conduit.xyz/6WXrMBenWP8MwaPVNbbyvBEbmzmviwj3F)\nstatus: 500\nurl: https://rela"
+            "text": "RelayerRequestFailedError [RELAYER_REQUEST_FAILED] Public decryption: Relayer API error [internal_server_error]: Transaction failed: Failed to check contract code: error sending request for url (https://rpc-zama-testnet-0.t.conduit.xyz/<redacted>)\nstatus: 500\nurl: https://rela"
           }
         ]
       },
