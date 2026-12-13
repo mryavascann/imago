@@ -4,7 +4,7 @@
 
 **Imago is a browser game on Zama's FHEVM (Sepolia).** You hatch a creature whose element and affinity are drawn onchain and encrypted: nobody can read them, you included. Every battle is fought by the contract on those encrypted values; you only get signs. When you're sure, you call its evolution. When your first game ends, its sealed values open, its six rivals' too, and your browser recomputes all six battles from chain data: **6/6 verified**. No game server decides anything: every rule runs in the contract.
 
-![Network: Sepolia](https://img.shields.io/badge/network-Sepolia-5b4bd6) ![Zama FHEVM v0.14](https://img.shields.io/badge/Zama%20FHEVM-v0.14-ffd208) ![ERC-7984 prizes](https://img.shields.io/badge/prizes-ERC--7984-2f9e6e) ![Contracts verified](https://img.shields.io/badge/contracts-verified%20on%20Sourcify-2b7bb9) ![Tests: 1,180 passing](https://img.shields.io/badge/tests-1%2C180%20passing-2f9e6e)
+![Network: Sepolia](https://img.shields.io/badge/network-Sepolia-5b4bd6) ![Zama FHEVM v0.14](https://img.shields.io/badge/Zama%20FHEVM-v0.14-ffd208) ![ERC-7984 prizes](https://img.shields.io/badge/prizes-ERC--7984-2f9e6e) ![Contracts verified](https://img.shields.io/badge/contracts-verified%20on%20Sourcify-2b7bb9) ![Tests: 1,180 passing](https://img.shields.io/badge/tests-1%2C187%20passing-2f9e6e)
 
 **[Play](https://playimago.xyz)** · **[Demo video, 2 min](<video link>)** · **[Submission post](<post link>)** · **[Judges start here](#for-judges)**
 
@@ -27,7 +27,7 @@
 | Game contract | [`ImagoGame` 0xdF03…F7db](https://sepolia.etherscan.io/address/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db), verified on [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db) |
 | Ranked seasons | [`SeasonVaultV3` 0x8C4b…f1B3](https://sepolia.etherscan.io/address/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3), prizes in an ERC-7984 confidential token |
 | FHE in the contract | `FHE.randEuint8`, `FHE.fromExternal`, arithmetic and comparisons on ciphertexts, `FHE.allow` per owner, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` ([how each is used](#why-zama-and-where-the-game-uses-it)) |
-| Tests | 1,180 passing: rules 51 · contracts 259 · web 740 · api 130 |
+| Tests | 1,187 passing: rules 51 · contracts 259 · web 747 · api 130 |
 | License | [BSD-3-Clause-Clear](LICENSE) |
 
 ## How it plays
@@ -180,7 +180,7 @@ pnpm --filter @imago/web dev
 
 The dev server opens at http://localhost:5173 and plays against the contracts named in `deployments/sepolia.json`. On Windows PowerShell use `pnpm.cmd`. Contract tests alone: `cd contracts && npx hardhat test`. Deployment: [docs/deploy.md](docs/deploy.md).
 
-Tests: rules 51 · contracts 259 (FHEVM mock: the battle rule against the reference simulation, the private views, career rules, the first game, matchmaking, settlement and proofs, access stage by stage, full "6/6 verified" careers, Ranked seasons, HCU per function) · web 740 · api 130.
+Tests: rules 51 · contracts 259 (FHEVM mock: the battle rule against the reference simulation, the private views, career rules, the first game, matchmaking, settlement and proofs, access stage by stage, full "6/6 verified" careers, Ranked seasons, HCU per function) · web 747 · api 130.
 
 ## Art and sound
 
