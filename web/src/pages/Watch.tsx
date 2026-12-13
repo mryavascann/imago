@@ -234,7 +234,7 @@ function CareerStory({ career, isShowcase, link, fromCopy }: { career: WatchCare
           </p>
           {career.waiting > 0 && (
             <p className="muted small" data-testid="watch-waiting-note">
-              A battle's dice open once both creatures have retired. Some of its rivals are still playing: those battles are checked then. Nothing is wrong.
+              A battle's dice open once both creatures have retired. Some of its rivals are still playing: those battles are checked then.
             </p>
           )}
           <p className="muted">

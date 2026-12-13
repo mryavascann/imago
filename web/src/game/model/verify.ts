@@ -82,7 +82,7 @@ export function pendingNote(rows: readonly { status: VerifyStatus; rivalPlaying:
   const pending = rows.filter((r) => r.status === "pending");
   if (!pending.length) return null;
   if (pending.some((r) => r.rivalPlaying))
-    return "A rival's sealed setup opens when that rival's career ends. Nothing is wrong, and nothing is needed from you.";
+    return "A rival's sealed setup opens when that rival's career ends; nothing is needed from you.";
   return "Both creatures are retired: the dice can be revealed now (one transaction, anyone may send it, from the evidence).";
 }
 
