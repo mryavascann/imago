@@ -260,7 +260,7 @@ export function myTicketText(season: number, t: MyTicket, unit: string): string 
       return `${s} not ranked (none of your counted careers fought).`;
     case "placed":
       if (t.prize === 0n) return `${s} rank ${t.rank}, no prize.`;
-      return `${s} rank ${t.rank}, ${formatToken(t.prize)} ${unit}, ${t.paid ? "paid" : "waiting to be paid"}.`;
+      return `${s} rank ${t.rank}, ${formatTokenExact(t.prize)} ${unit}, ${t.paid ? "paid" : "waiting to be paid"}.`;
   }
 }
 
@@ -352,6 +352,14 @@ export function formatToken(amount: bigint): string {
     decimals = trimmed.length > 2 ? trimmed : trimmed.padEnd(2, "0");
   }
   return `${neg ? "-" : ""}${whole.toLocaleString("en-US")}.${decimals}`;
+}
+
+/** A prize, exactly: every decimal the token has, trailing zeros trimmed, at least two ("72.525", "43.55625", "3.00"). */
+export function formatTokenExact(amount: bigint): string {
+  const neg = amount < 0n;
+  const v = neg ? -amount : amount;
+  const frac = (v % UNIT).toString().padStart(TOKEN_DECIMALS, "0").replace(/0+$/, "").padEnd(2, "0");
+  return `${neg ? "-" : ""}${(v / UNIT).toLocaleString("en-US")}.${frac}`;
 }
 
 /** The same for a short button label: a whole amount without its ".00" ("50", "3"); any other value as formatToken. */
@@ -487,6 +495,33 @@ export function poolNote(p: { seed: bigint; carry: bigint; closed: boolean }): s
   if (p.seed > 0n) parts.push(`${formatToken(p.seed)} from the reserve${p.closed ? "" : " if a ticket ranks"}`);
   if (!p.closed && p.carry > 0n) parts.push(`${formatToken(p.carry)} carried over`);
   return parts.length ? `with ${parts.join(" and ")}` : null;
+}
+
+/** A confirmed ticket's part of its season's pool (SeasonVaultV2/V3 POOL_BPS: 85%; 10% treasury, 5% next season). */
+const POOL_BPS = 8_500n;
+
+/**
+ * The line under a closed season's title: its pool, then the tickets. A vault's first season (index 0) takes nothing
+ * from earlier seasons (no 5% shares, no dust, no skipped pools), so its pool is exactly what the treasury seeded,
+ * 85% of each confirmed ticket and the reserve's seed: shown in those parts. Any other season, a price not read, or
+ * parts that do not add up: the pool with its reserve seed and the ticket count, as before.
+ */
+export function closedPoolLine(
+  p: { season: number; pool: bigint; seed: bigint; confirmed: number; ranked: number; price: bigint | null },
+  unit: string,
+): string {
+  const head = `Pool ${formatToken(p.pool)} ${unit}`;
+  const tickets = p.price === null ? null : BigInt(p.confirmed) * ((p.price * POOL_BPS) / 10_000n);
+  const seeded = tickets === null ? -1n : p.pool - tickets - p.seed;
+  if (p.season === 0 && tickets !== null && seeded >= 0n) {
+    const parts: string[] = [];
+    if (seeded > 0n) parts.push(`${formatToken(seeded)} seeded`);
+    if (tickets > 0n) parts.push(`${formatToken(tickets)} from ${p.confirmed} ticket${p.confirmed === 1 ? "" : "s"}`);
+    if (p.seed > 0n) parts.push(`${formatToken(p.seed)} from the reserve`);
+    return `${head}${parts.length ? ` (${parts.join(", ")})` : ""} · ${p.ranked} ranked.`;
+  }
+  const note = poolNote({ seed: p.seed, carry: 0n, closed: true });
+  return `${head}${note ? ` (${note})` : ""} · ${p.confirmed} ticket${p.confirmed === 1 ? "" : "s"}, ${p.ranked} ranked.`;
 }
 
 /**

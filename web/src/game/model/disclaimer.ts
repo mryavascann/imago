@@ -3,15 +3,19 @@
 // the program the game is built for, in small capitals (components/game/ProgramLine.tsx).
 export const DISCLAIMER = "This project is not audited, endorsed or operated by Zama. Use at your own risk. Sepolia testnet.";
 
+/** The public repository, linked right after the disclaimer (" · Code on GitHub", in a new tab) wherever it is shown. */
+export const REPO_URL = "https://github.com/mryavascann/imago";
+export const REPO_LINK = "Code on GitHub";
+
 /** The program line's parts, shown joined by " · "; a narrow screen breaks it only between parts. */
 export const PROGRAM_PARTS = ["Zama Developer Program", "Season 5", "Confidential Gaming", "Built on Zama FHEVM"] as const;
 
 /** Average advance of the line's characters at 12 px Fredoka (measured: 515 px for the whole line), with a margin. */
 const CHAR_PX = 5.4;
 
-/** How many lines the disclaimer takes at 12 px in a box `share` of the screen width (the entry screen: 92 %). */
+/** How many lines the disclaimer and its link take at 12 px in a box `share` of the screen width (the entry screen: 92 %). */
 export function disclaimerLines(screenWidth: number, share = 0.92): number {
-  return Math.max(1, Math.ceil((DISCLAIMER.length * CHAR_PX) / (screenWidth * share)));
+  return Math.max(1, Math.ceil(((DISCLAIMER.length + 3 + REPO_LINK.length) * CHAR_PX) / (screenWidth * share)));
 }
 
 /** Average advance of the program line's capitals (10 px Fredoka, upper case, 0.08em apart), with a margin. */

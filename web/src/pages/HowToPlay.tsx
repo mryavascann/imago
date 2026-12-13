@@ -16,7 +16,7 @@ import { HOW_FOOT } from "../game/model/howItWorks";
 import { markHowCardDone } from "../game/localState";
 import { NatureGuide } from "../components/game/NatureGuide";
 import { FIRST_GAME_HEARTS_LINE } from "../game/model/terms";
-import { DISCLAIMER } from "../game/model/disclaimer";
+import { DISCLAIMER, REPO_LINK, REPO_URL } from "../game/model/disclaimer";
 import { RuleCard } from "../components/game/RuleCard";
 import { Term } from "../components/game/Term";
 import { Still, useManifest } from "../components/Sprite";
@@ -313,7 +313,12 @@ export function HowToPlay() {
             </Link>
           </p>
           <footer className="how-foot muted small">
-            <p>{DISCLAIMER}</p>
+            <p>
+              {DISCLAIMER} ·{" "}
+              <a href={REPO_URL} target="_blank" rel="noreferrer">
+                {REPO_LINK}
+              </a>
+            </p>
             <p>
               Updates:{" "}
               <a href="https://x.com/play_imago" target="_blank" rel="noreferrer">

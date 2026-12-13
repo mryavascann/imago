@@ -19,7 +19,7 @@ import { battleFlow, recordFor } from "../../game/battleFlow";
 import { armedFor } from "../../game/model/armed";
 import { LABEL } from "../../game/model/battleReport";
 import { isFirstGame } from "../../game/model/career";
-import { DISCLAIMER } from "../../game/model/disclaimer";
+import { DISCLAIMER, REPO_LINK, REPO_URL } from "../../game/model/disclaimer";
 import { placeHref, type Place } from "../../game/model/scene";
 import { SEASON } from "../../game/season/config";
 import { villageView, type VillageCreature } from "../../game/model/village";
@@ -203,7 +203,12 @@ export function Village() {
       <p className="village-foot">
         {/* the program line with the way in (no creature yet), right above the disclaimer */}
         {!current && <ProgramLine />}
-        <span className="village-disclaimer">{DISCLAIMER}</span>
+        <span className="village-disclaimer">
+          {DISCLAIMER} ·{" "}
+          <a href={REPO_URL} target="_blank" rel="noreferrer">
+            {REPO_LINK}
+          </a>
+        </span>
       </p>
     </div>
   );

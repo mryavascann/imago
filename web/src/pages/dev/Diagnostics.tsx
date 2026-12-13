@@ -134,7 +134,7 @@ function GameDiagnostics() {
         <tbody>
           <tr><th>Public decryption</th><td>at most {PUBLIC_DECRYPT.maxHandles} handles per request · {PUBLIC_DECRYPT.requestTimeoutMs / 1000} s timeout per request</td></tr>
           <tr><th>Decryption retries</th><td>every {DECRYPT_RETRY.fastIntervalMs / 1000} s for {DECRYPT_RETRY.fastPhaseMs / 1000} s, then every {DECRYPT_RETRY.slowIntervalMs / 1000} s · give up after {DECRYPT_RETRY.timeoutMs / 1000} s</td></tr>
-          <tr><th>Log scan window</th><td>{LOG_WINDOW.initial.toLocaleString()} blocks, shrinking to {LOG_WINDOW.min} when an RPC refuses the range</td></tr>
+          <tr><th>Log scan window</th><td>{LOG_WINDOW.initial.toLocaleString("en-US")} blocks, shrinking to {LOG_WINDOW.min} when an RPC refuses the range</td></tr>
           <tr><th>Relayer</th><td className="mono">{RELAYER_URL}</td></tr>
           <tr><th>RPCs</th><td className="mono">{RPC_URLS.join(", ")}</td></tr>
         </tbody>

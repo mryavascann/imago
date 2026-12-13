@@ -64,7 +64,9 @@ import {
   nextSeasonClock,
   seasonEntry,
   type SeasonEntry,
+  closedPoolLine,
   formatToken,
+  formatTokenExact,
   formatTokenShort,
   lastCallText,
   lastFinishedSeason,
@@ -349,7 +351,7 @@ function Standings({ rows, prizes, careers, title = "Standings", ended = false }
                         </span>
                       ))}
                     </td>
-                    <td>{prize !== null && prize > 0n ? formatToken(prize) : "–"}</td>
+                    <td>{prize !== null && prize > 0n ? formatTokenExact(prize) : "–"}</td>
                   </tr>
                 );
               })}
@@ -379,7 +381,7 @@ function Prizes({ prizes, confirmed, title = "Prizes" }: { prizes: bigint[]; con
               <li key={g.label}>
                 <span className="ranked-prize-rank">{g.label}</span>
                 <span className="ranked-prize-amount">
-                  {formatToken(g.amount)} <span className="unit">{TOKEN}</span>
+                  {formatTokenExact(g.amount)} <span className="unit">{TOKEN}</span>
                 </span>
               </li>
             ))}
@@ -629,7 +631,7 @@ function YourWallet({ cfg, ov, standings, wallet, ready, onChange }: { cfg: Seas
                     {myPrize !== null && myPrize > 0n && (
                       <>
                         {" "}
-                        · now {formatToken(myPrize)} {TOKEN}
+                        · now {formatTokenExact(myPrize)} {TOKEN}
                       </>
                     )}
                   </>
@@ -891,11 +893,12 @@ function LastSeason({ cfg, season, tick, earlier = false }: { cfg: SeasonConfig;
   const shown = shownSeason(season, cfg.numberOffset);
   const me = wallet?.account.toLowerCase();
   const last = useAsync(async () => {
+    // the ticket price only for a vault's first season, whose pool the line shows in parts (closedPoolLine); unread, the plain line
+    const price = season === 0 ? readVaultParams(cfg).then((p) => p.price, () => null) : null;
     const [info, ranked, prizes] = await Promise.all([readSeasonInfo(cfg, season), readRankedList(cfg, season), readPrizeTable(cfg, season)]);
-    return { info, ranked, prizes };
+    return { info, ranked, prizes, price: await price };
   }, [cfg.vault, season, tick]);
   const d = last.data;
-  const note = d ? poolNote({ seed: d.info.seed, carry: 0n, closed: true }) : null;
   // the closing and paying transactions (from the vault's events since the season ended): read again only when a
   // rank gets paid; while loading or on an error the table shows "paid" without a link
   const txs = useAsync(async () => (d ? readSeasonPayouts(cfg, season, d.info.end) : null), [cfg.vault, season, d?.info.paidRanks, !!d]);
@@ -914,9 +917,7 @@ function LastSeason({ cfg, season, tick, earlier = false }: { cfg: SeasonConfig;
       ) : (
         <>
           <p className="small">
-            Pool {formatToken(d.info.pool)} {TOKEN}
-            {note && <> ({note})</>}{" "}
-            · {d.info.confirmed} ticket{d.info.confirmed === 1 ? "" : "s"}, {d.info.ranked} ranked.
+            {closedPoolLine({ season, pool: d.info.pool, seed: d.info.seed, confirmed: d.info.confirmed, ranked: d.info.ranked, price: d.price }, TOKEN)}
             {pay?.finalized && (
               <>
                 {" "}
@@ -950,7 +951,7 @@ function LastSeason({ cfg, season, tick, earlier = false }: { cfg: SeasonConfig;
                         <td>
                           <PlayerName address={w} fallback={<span className="mono" title={w}>{short(w)}</span>} /> {mine && <span className="tag you-tag">You</span>}
                         </td>
-                        <td>{prize > 0n ? `${formatToken(prize)}` : "–"}</td>
+                        <td>{prize > 0n ? formatTokenExact(prize) : "–"}</td>
                         <td className="small">
                           {prize === 0n ? (
                             ""

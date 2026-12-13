@@ -103,7 +103,7 @@ function Ranking({ data }: { data: ReturnType<typeof useWatchData> }) {
       <Waiting
         text={
           data.progress
-            ? `Reading the game's events from Sepolia (blocks ${data.progress.from.toLocaleString()}–${data.progress.to.toLocaleString()} of ${data.progress.head.toLocaleString()})…`
+            ? `Reading the game's events from Sepolia (blocks ${data.progress.from.toLocaleString("en-US")}–${data.progress.to.toLocaleString("en-US")} of ${data.progress.head.toLocaleString("en-US")})…`
             : "Reading the game's events from Sepolia…"
         }
       />
@@ -158,7 +158,7 @@ function Ranking({ data }: { data: ReturnType<typeof useWatchData> }) {
         </ol>
       )}
       <p className="muted small">
-        Events read up to block {data.data.head.toLocaleString()}.{" "}
+        Events read up to block {data.data.head.toLocaleString("en-US")}.{" "}
         <button className="link" onClick={data.reload}>
           Read new blocks
         </button>{" "}

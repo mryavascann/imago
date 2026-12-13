@@ -76,7 +76,7 @@ export const logCopyUsed = createStore<{ toBlock: number; uses: number } | null>
 
 /** The plain line the screens show when their data came (in part) from the copy. */
 export const copyNote = (toBlock: number) =>
-  `Read from the site's saved copy of the game's events up to block ${toBlock.toLocaleString()}: the history nodes did not answer. Newer events come from the chain.`;
+  `Read from the site's saved copy of the game's events up to block ${toBlock.toLocaleString("en-US")}: the history nodes did not answer. Newer events come from the chain.`;
 
 /** After a scan failed and the copy served it, the next scans go to "copy + rest" at once for this long. */
 export const PREFER_COPY_MS = 60_000;

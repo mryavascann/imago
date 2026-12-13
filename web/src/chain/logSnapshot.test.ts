@@ -1,7 +1,7 @@
 // The site's saved copy of the game's events (public/history/sepolia-logs.json): a filter with eth_getLogs topic
 // semantics over it, and a missing or broken file read as "no copy".
 import { describe, expect, it, vi } from "vitest";
-import { copyCovers, createSnapshotLoader, parseSnapshot, snapshotLogs, type LogSnapshot } from "./logSnapshot";
+import { copyCovers, copyNote, createSnapshotLoader, parseSnapshot, snapshotLogs, type LogSnapshot } from "./logSnapshot";
 
 const A = "0x00000000000000000000000000000000000000aa";
 const T1 = `0x${"1".repeat(64)}`;
@@ -93,5 +93,11 @@ describe("createSnapshotLoader", () => {
         throw new Error("offline");
       })(),
     ).toBeNull();
+  });
+});
+
+describe("copyNote", () => {
+  it("writes the block in English digits, whatever the browser's language", () => {
+    expect(copyNote(12_330_272)).toContain("up to block 12,330,272:");
   });
 });

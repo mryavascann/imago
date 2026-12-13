@@ -6,7 +6,9 @@ import {
   countsInOpenSeason,
   finalizeOrder,
   formatToken,
+  formatTokenExact,
   formatTokenShort,
+  closedPoolLine,
   lastCallText,
   lockText,
   myTicketState,
@@ -143,6 +145,7 @@ describe("the player's ticket", () => {
     expect(myTicketText(2, { kind: "placed", rank: 1, prize: 7_250_000n, paid: true }, u)).toBe("Season 2: rank 1, 7.25 test cUSDT, paid.");
     expect(myTicketText(2, { kind: "placed", rank: 4, prize: 3_000_000n, paid: false }, u)).toBe("Season 2: rank 4, 3.00 test cUSDT, waiting to be paid.");
     expect(myTicketText(2, { kind: "placed", rank: 9, prize: 0n, paid: true }, u)).toBe("Season 2: rank 9, no prize.");
+    expect(myTicketText(0, { kind: "placed", rank: 1, prize: 72_525_000n, paid: true }, u)).toBe("Season 0: rank 1, 72.525 test cUSDT, paid.");
   });
 });
 
@@ -239,6 +242,18 @@ describe("amounts (6 decimals)", () => {
     expect(formatTokenShort(3_005_000n)).toBe("3.00");
     expect(formatTokenShort(1_500n)).toBe("0.0015");
     expect(formatTokenShort(0n)).toBe("0");
+  });
+  it("shows a prize exactly: every decimal the token has, trailing zeros trimmed, at least two (Season 0's top three)", () => {
+    expect(formatTokenExact(72_525_000n)).toBe("72.525");
+    expect(formatTokenExact(43_556_250n)).toBe("43.55625");
+    expect(formatTokenExact(31_968_750n)).toBe("31.96875");
+    expect(formatTokenExact(72_525_000n + 43_556_250n + 31_968_750n)).toBe("148.05");
+    expect(formatTokenExact(3_000_000n)).toBe("3.00");
+    expect(formatTokenExact(12_750_000n)).toBe("12.75");
+    expect(formatTokenExact(1_234_567_891n)).toBe("1,234.567891");
+    expect(formatTokenExact(1_500n)).toBe("0.0015");
+    expect(formatTokenExact(0n)).toBe("0.00");
+    expect(formatTokenExact(-2_500_000n)).toBe("-2.50");
   });
 });
 
@@ -401,6 +416,20 @@ describe("what the pool holds besides tickets", () => {
   it("closed season: the seed it took", () => {
     expect(poolNote({ seed: 20n * M, carry: 0n, closed: true })).toBe("with 20.00 from the reserve");
     expect(poolNote({ seed: 0n, carry: 5n, closed: true })).toBeNull();
+  });
+  const u = "test cUSDT";
+  const s0 = { season: 0, pool: 148_050_000n, seed: 20n * M, confirmed: 11, ranked: 6, price: 3n * M };
+  it("a vault's first season, closed: its pool in parts (seeded, 85% of each ticket, the reserve), as Season 0 closed", () => {
+    expect(closedPoolLine(s0, u)).toBe("Pool 148.05 test cUSDT (100.00 seeded, 28.05 from 11 tickets, 20.00 from the reserve) · 6 ranked.");
+    // no seeding, no reserve: only the tickets' part; one ticket
+    expect(closedPoolLine({ ...s0, pool: 2_550_000n, seed: 0n, confirmed: 1, ranked: 1 }, u)).toBe("Pool 2.55 test cUSDT (2.55 from 1 ticket) · 1 ranked.");
+    expect(closedPoolLine({ ...s0, pool: 22_550_000n, confirmed: 1, ranked: 0 }, u)).toBe("Pool 22.55 test cUSDT (2.55 from 1 ticket, 20.00 from the reserve) · 0 ranked.");
+  });
+  it("any other season (shares, dust and skipped pools come in from before), an unknown price or parts that do not add up: the plain line", () => {
+    expect(closedPoolLine({ ...s0, season: 3 }, u)).toBe("Pool 148.05 test cUSDT (with 20.00 from the reserve) · 11 tickets, 6 ranked.");
+    expect(closedPoolLine({ ...s0, price: null }, u)).toBe("Pool 148.05 test cUSDT (with 20.00 from the reserve) · 11 tickets, 6 ranked.");
+    expect(closedPoolLine({ ...s0, pool: 40n * M }, u)).toBe("Pool 40.00 test cUSDT (with 20.00 from the reserve) · 11 tickets, 6 ranked.");
+    expect(closedPoolLine({ ...s0, season: 1, seed: 0n, confirmed: 1, ranked: 1 }, u)).toBe("Pool 148.05 test cUSDT · 1 ticket, 1 ranked.");
   });
 });
 

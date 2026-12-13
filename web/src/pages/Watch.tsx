@@ -46,7 +46,7 @@ export function Watch({ data }: { data: ReturnType<typeof useWatchData> }) {
         <Waiting
           text={
             progress
-              ? `Reading the game's events from Sepolia (blocks ${progress.from.toLocaleString()}–${progress.to.toLocaleString()} of ${progress.head.toLocaleString()}, ${progress.logs} events so far)…`
+              ? `Reading the game's events from Sepolia (blocks ${progress.from.toLocaleString("en-US")}–${progress.to.toLocaleString("en-US")} of ${progress.head.toLocaleString("en-US")}, ${progress.logs} events so far)…`
               : "Reading the game's events from Sepolia…"
           }
         />
@@ -110,7 +110,7 @@ export function Watch({ data }: { data: ReturnType<typeof useWatchData> }) {
         </>
       )}
       <p className="muted small">
-        Events read up to block {data.data.head.toLocaleString()}.{" "}
+        Events read up to block {data.data.head.toLocaleString("en-US")}.{" "}
         <button className="link" onClick={data.reload}>
           Read new blocks
         </button>

@@ -68,6 +68,8 @@
 /* the program line over it (shell.css .program-line): 13 px a line, as introLayout counts it */
 .entry-foot .program-line { line-height: 13px; }
 .entry-disclaimer { display: block; }
+/* the code on GitHub: the one press the line takes */
+.entry-disclaimer a { pointer-events: auto; color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 /* portrait: the program line in the top corner, the last line under the way in */
 .entry-program-top { margin-top: 0.1rem; padding-inline: 0.6rem; text-align: right; opacity: 1; color: var(--cream); text-shadow: 0 1px 2px #000, 0 0 6px rgba(20, 10, 2, 0.75); }
 @keyframes entry-fade-in { from { opacity: 0; } }

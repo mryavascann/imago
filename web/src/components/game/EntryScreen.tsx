@@ -46,7 +46,7 @@ import { ENTER_SOUND } from "../../sound/clicks";
 import { useManifest } from "../Sprite";
 import { usePrefersReducedMotion } from "./motion";
 import { Wordmark } from "./Wordmark";
-import { DISCLAIMER } from "../../game/model/disclaimer";
+import { DISCLAIMER, REPO_LINK, REPO_URL } from "../../game/model/disclaimer";
 import { ProgramLine } from "./ProgramLine";
 import { DESKTOP_NOTE } from "../../wallet/guestFlow";
 import { useTouchScreen } from "./touch";
@@ -146,6 +146,8 @@ export function EntryScreen({ onLeaving, onGone, onWatch }: { onLeaving: (from: 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Enter" && e.key !== " ") return;
+      // a focused link (the code on GitHub, the way to watch) opens itself
+      if (e.target instanceof Element && e.target.closest("a")) return;
       e.preventDefault();
       press();
     };
@@ -298,7 +300,13 @@ export function EntryScreen({ onLeaving, onGone, onWatch }: { onLeaving: (from: 
         ))}
       <p className="entry-foot" style={{ top: L.foot.top }}>
         {L.programInFoot && <ProgramLine />}
-        <span className="entry-disclaimer">{DISCLAIMER}</span>
+        {/* the link is its own press (the screen enters on a press anywhere) */}
+        <span className="entry-disclaimer">
+          {DISCLAIMER} ·{" "}
+          <a href={REPO_URL} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+            {REPO_LINK}
+          </a>
+        </span>
       </p>
     </div>
   );
