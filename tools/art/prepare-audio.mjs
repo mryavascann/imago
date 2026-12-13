@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prepares the game's sounds (music loops, jingles, effects) for the web app.
 //
-//   node prepare-audio.mjs --src "<raw folder>/cikti/audio" --out "<repo>/assets/audio"
+//   node prepare-audio.mjs --src "<raw art folder>/audio" --out "<repo>/assets/audio"
 //
 // Reads the source `sounds.json` (top-level `music`, `sting`, `sfx` objects keyed by event name; each entry has a
 // `file` or a `files` array, relative to the source folder) and copies ONLY the referenced files into the output,
@@ -18,7 +18,7 @@ const GROUPS = ["music", "sting", "sfx"];
 
 const { values: args } = parseArgs({ options: { src: { type: "string" }, out: { type: "string" } } });
 if (!args.src || !args.out) {
-  console.error('usage: node prepare-audio.mjs --src "<raw>/cikti/audio" --out "<repo>/assets/audio"');
+  console.error('usage: node prepare-audio.mjs --src "<raw art folder>/audio" --out "<repo>/assets/audio"');
   process.exit(2);
 }
 const SRC = resolve(args.src);

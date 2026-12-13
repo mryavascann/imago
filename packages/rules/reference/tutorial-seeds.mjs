@@ -1,6 +1,7 @@
-// Öğretici tohumları: ilk oyunun ilk iki rakibi. Ortalama oyuncu hangi kurulumla gelirse gelsin (489 kurulumun hepsi,
-// huyu ve odağı rastgele) ilk dövüşü en az %99, ikinciyi en az %85 kazansın.
-// node tutorial-seeds.mjs <kariyer yapılandırması.json>
+// Tutorial seeds: the first two opponents of the first game. Whatever setup an average player brings (any of the
+// 489 setups, nature and focus random), the player should win the first battle at least 99% and the second at least
+// 85% of the time.
+// node tutorial-seeds.mjs <career-config.json>   (the config's `rule` is the rule object; writes pass5/tutorial-seeds.json)
 import fs from 'node:fs';
 import { SETUPS, profile, winPair, bonusPairs, fmt } from './core.mjs';
 const cfg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
@@ -13,7 +14,7 @@ function worst(seedSetup, mod) {
   const ps = SETUPS.map((s) => {
     let acc = 0;
     for (const [st, w] of myStates) { const me = profile(s, st, rule, null); for (const o of seedStates) for (const bp of pairs) { winPair(rule, me, o.prof, bp.bA, bp.bB, out, bp.rA); acc += w * o.w * bp.w * out[1]; } }
-    return acc; // meydan okuyan oyuncu, savunan tohum
+    return acc; // the player challenges, the seed defends
   });
   const sorted = [...ps].sort((a, b) => a - b);
   const wi = ps.indexOf(sorted[0]);
@@ -24,6 +25,6 @@ const res = [];
 for (const seed of seeds) for (const [hit, hp] of [[-2, -6], [-3, -10], [-4, -14], [-5, -18], [-6, -22], [-7, -26], [-8, -30]]) {
   const r = worst(seed, { hit, hp });
   res.push({ seed: fmt(seed), hit, hp, ...r });
-  console.log(`tohum ${fmt(seed)} · vuruş ${hit}, can ${hp} → en kötü kurulum ${r.worstSetup} %${(100 * r.min).toFixed(1)} · en kötü %5 dilimi %${(100 * r.p5).toFixed(1)} · ortalama %${(100 * r.mean).toFixed(1)}`);
+  console.log(`seed ${fmt(seed)} · hit ${hit}, HP ${hp} → worst setup ${r.worstSetup} ${(100 * r.min).toFixed(1)}% · worst 5% slice ${(100 * r.p5).toFixed(1)}% · mean ${(100 * r.mean).toFixed(1)}%`);
 }
-fs.writeFileSync('gecis5/tohum.json', JSON.stringify(res, null, 1));
+fs.writeFileSync('pass5/tutorial-seeds.json', JSON.stringify(res, null, 1));

@@ -13,8 +13,8 @@ once V2's Season 0 has ended, the site sells no ticket for V2's Season 1 (which 
 same) and its Ranked screen says "Season 1 opens on 13 Dec 2026, 14:00 UTC" with a countdown, while Season 0 stays
 on screen with its standings, its close button, prizes and payout links. `--publish` removes these two keys.
 
-Run the commands one at a time: two `season3-*` steps of the same instance running at once each save their own
-copy of the run record, and the last one wins.
+Every command block below starts and ends in the repository root. Run the commands one at a time: two `season3-*`
+steps of the same instance running at once each save their own copy of the run record, and the last one wins.
 
 ## Checklist for 13 Dec 2026 (after 13:26:24 UTC)
 
@@ -24,15 +24,17 @@ Anyone can close; the deployer pays the gas. Re-run the same command if it stops
 stopped).
 
 ```powershell
-cd C:\Users\Buğra\Desktop\projeler\imago\tools\e2e
+cd tools/e2e
 node season2-close.mjs --instance public
+cd ../..
 ```
 
 ### 2. The gate (read-only)
 
 ```powershell
-cd C:\Users\Buğra\Desktop\projeler\imago\tools\e2e
+cd tools/e2e
 node season3-run.mjs --instance public --step gate
+cd ../..
 ```
 
 It must end with `GATE OPEN`, and show `finalized: true`, `phase: 4`, `paidDone` equal to `paidTotal`,
@@ -41,15 +43,15 @@ It must end with `GATE OPEN`, and show `finalized: true`, `phase: 4`, `paidDone`
 ### 3. Publish
 
 ```powershell
-cd C:\Users\Buğra\Desktop\projeler\imago\tools\e2e
+cd tools/e2e
 node season3-deploy.mjs --instance public --publish --i-know-season-0-is-paid
+cd ../..
 ```
 
 It must print `keys changed: seasonVault, seasonDeployBlock, seasonVaultKind, seasonNumberOffset, seasonEarlier;
 keys removed: seasonLastIndex, seasonNextOpensAt`. Check the file:
 
 ```powershell
-cd C:\Users\Buğra\Desktop\projeler\imago
 git diff deployments/sepolia.json
 ```
 
@@ -61,7 +63,6 @@ and `seasonLastIndex` / `seasonNextOpensAt` gone. `seasonFaucet` and `seasonToke
 ### 4. Commit and push (this deploys the site)
 
 ```powershell
-cd C:\Users\Buğra\Desktop\projeler\imago
 git add deployments/sepolia.json tools/e2e/deployments/sepolia-season2.json tools/e2e/deployments/sepolia-season3.json
 git add docs/measurements/season2-close-s0-sepolia-*.json docs/measurements/season3-*public*-sepolia-*.json
 git commit -m "Ranked moves to SeasonVaultV3: Season 0 on V2 closed and paid; the one-transaction ticket goes live"
@@ -87,8 +88,9 @@ After 14:00 UTC:
    "confirmed" after the proof. If a ticket stays "waiting for proof":
 
 ```powershell
-cd C:\Users\Buğra\Desktop\projeler\imago\tools\e2e
+cd tools/e2e
 node season3-confirm.mjs --instance public
+cd ../..
 ```
 
 6. `/api/confirm` relays for the V3 vault (it reads `seasonVault`) and still for the V2 vault (`seasonEarlier`).
@@ -135,7 +137,6 @@ on V2 directly (not through the site) stays on V2: close that season with
 Restore the previous file from git and push:
 
 ```powershell
-cd C:\Users\Buğra\Desktop\projeler\imago
 git log --oneline -3 -- deployments/sepolia.json
 git checkout <the commit before the switch> -- deployments/sepolia.json
 git commit -m "Ranked back on SeasonVaultV2" deployments/sepolia.json
@@ -150,8 +151,9 @@ running on chain; tickets already bought there stay there and can be closed and 
 ### Later seasons (after the switch)
 
 ```powershell
-cd C:\Users\Buğra\Desktop\projeler\imago\tools\e2e
+cd tools/e2e
 node season3-close.mjs --instance public
+cd ../..
 ```
 
 Closes the earliest ended V3 season with tickets (empty seasons are skipped), then verifies the pool, every

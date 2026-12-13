@@ -26,7 +26,7 @@ Creatures: hunchling, embermoth, magmaback, thornspring, fungolem, quartzram, ge
 For every creature and sheet kind (attack, idle-hit, looks, back-idle-hit, back-attack) the script takes the
 highest-versioned file present (a missing back sheet is normal and skipped):
 `<base>.png` < `<base>-v2.png` < `<base>-v3.png` < ... Three tables at the top of the script handle the exceptions
-listed in the raw folder's `OKU.md`, plus one for placement:
+listed in the raw folder's readme, plus one for placement:
 
 - `OVERRIDES` (`"<creature>/<kind>": "<file>"`) pins a file when the newest one is marked invalid (currently empty);
 - `OBSOLETE` lists files that are never candidates (currently `quartzram/{idle-sheet,hit-sheet,radiant,scarred}.png`);

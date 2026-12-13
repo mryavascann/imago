@@ -177,7 +177,7 @@ function likelihoodSharp(o, pool) {
       const cf = me.S > op.S;
       if (cf !== o.first) continue;
       const diff = Math.abs(me.S - op.S);
-      const surge = diff >= RULE.atilimT;
+      const surge = diff >= RULE.surgeT;
       if (surge !== o.surge) continue;
       const quick = diff >= RULE.roundT;
       const q = Math.min(16, diff * RULE.spNum) / 16;
@@ -196,7 +196,7 @@ function likelihoodSharp(o, pool) {
           for (let r = 0; r < 3 && l > 0; r++) {
             const k1 = 2 * r, k2 = 2 * r + 1;
             if (k1 < o.strikes) {
-              let bF = fFlat + (fast && surge && r === 0 ? RULE.atilimX : 0) + (fast && quick ? RULE.roundX : 0);
+              let bF = fFlat + (fast && surge && r === 0 ? RULE.surgeX : 0) + (fast && quick ? RULE.roundX : 0);
               if (bF < 0) bF = 0;
               const c = o.crits[r];
               l *= (c ? q : 1 - q) * CNT[c ? 1 : 0][bF * MAXB + o.hv[k1]] / 4;

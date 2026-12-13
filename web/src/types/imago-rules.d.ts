@@ -51,8 +51,8 @@ declare module "@imago/rules" {
   /** The frozen rule object (read-only). Only the fields the web app explains on screen are declared. */
   export const RULE: {
     /** Speed lead that triggers Surge, and Surge's bonus on the faster side's first hit. */
-    readonly atilimT: number;
-    readonly atilimX: number;
+    readonly surgeT: number;
+    readonly surgeX: number;
     /** Speed lead that adds `roundX` to every hit of the faster side. */
     readonly roundT: number;
     readonly roundX: number;

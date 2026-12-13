@@ -16,5 +16,5 @@
   "wound": -5
  },
  "cardRem": 0.5,
- "not": "parlak: uyum kalıcı (odak gerekmez) + her vuruşa +1; olağan: cana +1, odak seçimi sürer; yaralı: candan −4, odak seçimi sürer. Parlak kartı = 3 + 0,5 × kalan dövüş (evrimin eklendiği dövüş dahil)."
+ "note": "shiny (Radiant): attunement is permanent (no focus needed) and +1 on every hit; ord (Plain): +1 HP, the focus choice still applies; wound (Scarred): −4 HP, the focus choice still applies. Radiant card value = 3 + 0.5 × remaining battles (counting the battle in which it evolved)."
 }

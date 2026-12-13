@@ -1,13 +1,13 @@
-// Huy dövüş kuralı: başvuru benzetimi (çekirdek).
-// Bağımlılıksız; Node 24. Kural bir parametre nesnesidir; aynı ölçüm takımı her biçime uygulanır.
-// Dövüşün kazanma olasılığı zar üzerinden TAM hesaplanır (örnekleme yok): her taraf için
-// "kaçıncı turda rakibi bayıltır" dağılımı ve bayıltamazsa toplam vuruş dağılımı çıkarılır;
-// iki tarafın zarları bağımsız olduğu için ikisi birleştirilir.
+// Imago battle rule: reference simulation (core).
+// No dependencies; Node 24. A rule is a parameter object; the same measurement suite applies to every rule shape.
+// A battle's win probability is computed EXACTLY over the dice (no sampling): for each side, the distribution of
+// "in which round it knocks the opponent out" and, if it does not, the distribution of its total damage;
+// the two sides' dice are independent, so the two distributions are combined.
 
-export const STAT = ['Güç', 'Zırh', 'Hız', 'Can'];
-export const ELEM = ['Ateş', 'Ot', 'Toprak', 'Su'];
+export const STAT = ['Power', 'Armor', 'Speed', 'Vitality'];
+export const ELEM = ['Fire', 'Grass', 'Earth', 'Water'];
 
-// ---------- tohumlu rastgelelik ----------
+// ---------- seeded randomness ----------
 export function rng(seed) {
   let a = seed >>> 0;
   return function () {
@@ -19,7 +19,7 @@ export function rng(seed) {
   };
 }
 
-// ---------- kurulumlar ----------
+// ---------- setups ----------
 export function setupsFor(budget = 16, max = 8) {
   const out = [];
   for (let p = 0; p <= max; p++) for (let a = 0; a <= max; a++) for (let s = 0; s <= max; s++) {
@@ -30,40 +30,40 @@ export function setupsFor(budget = 16, max = 8) {
 }
 export const SETUPS = setupsFor(16, 8); // 489
 export const ALL_SETUPS = SETUPS.slice();
-// Kaba tarama için: yalnız çift değerli kurulumlar (85). Dizi yerinde değiştirilir; bütün modüller aynı diziyi görür.
-export function useSetups(mode) { const list = mode === 'kaba' ? ALL_SETUPS.filter((x) => x.every((v) => v % 2 === 0)) : ALL_SETUPS; SETUPS.length = 0; SETUPS.push(...list); return SETUPS.length; }
+// For a coarse scan: only setups with even values (85). The array is changed in place; every module sees the same array.
+export function useSetups(mode) { const list = mode === 'coarse' ? ALL_SETUPS.filter((x) => x.every((v) => v % 2 === 0)) : ALL_SETUPS; SETUPS.length = 0; SETUPS.push(...list); return SETUPS.length; }
 export const fmt = (s) => s.join('-');
 
-// ---------- kural ----------
-// v2: fikirler.md "Dövüş kuralı v2" ve F32 kartı, aynen.
+// ---------- rule ----------
+// v2: the earlier "battle rule v2" of the design notes (card F32), verbatim.
 export function ruleV2() {
   return {
-    name: 'v2 (bugünkü)',
-    rounds: 3, dieBits: 2,           // zar 0..3
+    name: 'v2 (then current)',
+    rounds: 3, dieBits: 2,           // die 0..3
     hitBase: 6,
-    armorMode: 'sub', armorNum: 1, armorShift: 1, // vuruştan (Zırh*1)>>1 düşülür
-    armorK: 16, armorSh: 4,          // çarpanlı mod için: ((taban+Güç)*(K-Zırh))>>sh
+    armorMode: 'sub', armorNum: 1, armorShift: 1, // (Armor*1)>>1 is subtracted from the hit
+    armorK: 16, armorSh: 4,          // for the multiplicative mode: ((base+Power)*(K-Armor))>>sh
     hpBase: 34, hpMul: 2,
-    elem: [4, 2, 0],                 // üstün / nötr / zayıf vuruş artısı
-    arena: 0,                        // arena elementi = yaratığın elementi ise vuruş artısı
-    atilimT: 4, atilimX: 4,          // hız farkı >= T ise hızlı olan 1. turda +X
-    roundT: 99, roundX: 0,           // hız farkı >= T ise hızlı olan her turda +X
-    affQ: [2, 2, 2, 2],              // yatkın özellik: x + (x*q)>>2  (q=2 -> x1,5)
-    affF: [0, 0, 0, 0],              // yatkın özelliğe sabit artı
-    endMode: 'abs',                  // 3 tur sonu: kalan can (abs) ya da kalan can oranı (frac)
+    elem: [4, 2, 0],                 // hit bonus when superior / neutral / weak
+    arena: 0,                        // hit bonus when the arena element = the creature's element
+    surgeT: 4, surgeX: 4,            // speed lead >= T: the faster side gets +X in round 1 (surge)
+    roundT: 99, roundX: 0,           // speed lead >= T: the faster side gets +X in every round
+    affQ: [2, 2, 2, 2],              // affinity stat: x + (x*q)>>2  (q=2 -> x1.5)
+    affF: [0, 0, 0, 0],              // flat bonus to the affinity stat
+    endMode: 'abs',                  // after 3 rounds: remaining HP (abs) or remaining HP fraction (frac)
   };
 }
 
-// ---------- element ilişkisi ----------
-// Ateş(0) > Ot(1) > Toprak(2) > Su(3) > Ateş(0)
-export function rel(a, b) { // 0 üstün, 1 nötr, 2 zayıf  (a'nın b'ye göre)
+// ---------- element relation ----------
+// Fire(0) > Grass(1) > Earth(2) > Water(3) > Fire(0)
+export function rel(a, b) { // 0 superior, 1 neutral, 2 weak  (a against b)
   if (b === (a + 1) % 4) return 0;
   if (a === (b + 1) % 4) return 2;
   return 1;
 }
 
-// Huylar bilinmezken (iki taraf da) element+arena artı çiftlerinin dağılımı.
-// relFilter: null ya da 0/1/2 (A'nın ilişkisi)
+// Distribution of the element + arena bonus pairs while both natures are unknown.
+// relFilter: null or 0/1/2 (A's relation)
 export function bonusPairs(rule, relFilter = null) {
   const m = new Map();
   let tot = 0;
@@ -78,16 +78,16 @@ export function bonusPairs(rule, relFilter = null) {
   return [...m.entries()].map(([k, c]) => { const [a, b, r] = k.split(',').map(Number); return { bA: a, bB: b, rA: r, w: c / tot }; });
 }
 
-// Olasılıklı adımlar var mı (genel tam hesap yolu gerekir)
+// Are there probabilistic steps (they need the general exact path)
 export function hasProcs(rule) {
   return (rule.ecP || 0) > 0 || (rule.egP || 0) > 0 || rule.armorMode === 'prob' || (rule.spNum || 0) > 0 || (rule.spOnce || 0) > 0;
 }
 
-// Zırh tablosu (c): vuruş × T[Zırh] >> 4, T = 16·c/(c+Zırh) yuvarlanmış (açık sabitler; select zinciriyle seçilir)
+// Armor table (c): hit × T[Armor] >> 4, T = 16·c/(c+Armor) rounded (plaintext constants; picked with a select chain)
 export function armorTable(c) { const T = []; for (let a = 0; a <= 24; a++) T.push(Math.round(16 * c / (c + a))); return T; }
 
-// ---------- etkin özellikler ----------
-// mod: evrim etkisi { pts:[4] ham puan, hit: vuruş artısı, hp: can artısı }
+// ---------- effective stats ----------
+// mod: evolution effect { pts:[4] raw points, hit: hit bonus, hp: HP bonus }
 export function profile(setup, aff, rule, mod) {
   const e = [0, 0, 0, 0];
   for (let i = 0; i < 4; i++) {
@@ -95,17 +95,17 @@ export function profile(setup, aff, rule, mod) {
     if (x < 0) x = 0;
     if (i === aff && !rule.focusMode) {
       let boost = ((x * rule.affQ[i]) >> 2) + rule.affF[i];
-      // uyum: yatkınlık artısı yalnız o özellik kurulumun en yüksek (ya da eşit en yüksek) özelliğiyse tam, değilse yarım
+      // affinity fit: the affinity bonus is full only if that stat is the setup's highest (or tied highest), else half
       if (rule.affFit && setup[i] < Math.max(setup[0], setup[1], setup[2], setup[3])) boost >>= 1;
       x = x + boost;
     }
     e[i] = x;
   }
-  // odak mekaniği: odak gizli yatkınlıkla aynıysa (aff = o özellik) özelliğe özgü uyum artısı; değilse (aff = 4) hiçbir artı yok
+  // focus mechanism: if the focus equals the hidden affinity (aff = that stat), that stat's attunement bonus; else (aff = 4) no bonus
   let fHit = 0, fHp = 0;
   if (rule.focusMode && aff >= 0 && aff < 4) {
     const fb = rule.fB;
-    // Güç: etkin puan (fPpts) ya da vuruşa doğrudan artı
+    // Power: effective points (fPpts) or a direct hit bonus
     if (aff === 0) { if (rule.fPpts) e[0] += fb[0]; else fHit = fb[0]; } else if (aff === 1) e[1] += fb[1]; else if (aff === 2) e[2] += fb[2]; else fHp = fb[3];
   }
   return {
@@ -117,15 +117,15 @@ export function profile(setup, aff, rule, mod) {
 
 export function coreDmg(rule, P, Aopp) {
   if (rule.armorMode === 'sub') return rule.hitBase + P - ((Aopp * rule.armorNum) >> rule.armorShift);
-  if (rule.armorMode === 'prob') return rule.hitBase + P; // Zırh olasılıkla sıyırtır (vuruş dağılımında)
-  if (rule.armorMode === 'pw') { const T = Math.max(16 - 2 * Aopp, (rule.pwB ?? 10) - (Aopp >> 1), rule.pwF ?? 4); return ((rule.hitBase + P) * T) >> 4; } // parçalı doğrusal: max(16 − 2·Zırh, 10 − Zırh/2, 4)
+  if (rule.armorMode === 'prob') return rule.hitBase + P; // Armor glances with a probability (in the hit distribution)
+  if (rule.armorMode === 'pw') { const T = Math.max(16 - 2 * Aopp, (rule.pwB ?? 10) - (Aopp >> 1), rule.pwF ?? 4); return ((rule.hitBase + P) * T) >> 4; } // piecewise linear: max(16 − 2·Armor, 10 − Armor/2, 4)
   if (rule.armorMode === 'table') { if (!rule._T) rule._T = armorTable(rule.armorC); return ((rule.hitBase + P) * rule._T[Aopp]) >> 4; }
-  // çarpanlı
+  // multiplicative
   return ((rule.hitBase + P) * (rule.armorK - Aopp)) >> rule.armorSh;
 }
 
-// ---------- olasılıklı adımlar için genel tam hesap ----------
-// Tek vuruşun dağılımı: zar, element olayı ("çok etkili" / "sıyırdı"), hız kritiği, Zırh sıyırması.
+// ---------- general exact computation for probabilistic steps ----------
+// Distribution of a single hit: die, element event ("super effective" / "glanced"), speed crit, Armor glance.
 const MAXV = 128;
 const dense = new Float64Array(MAXV);
 function hitDistCompact(rule, base, relMe, scN, agN) {
@@ -162,13 +162,13 @@ function getDist(rule, base, relMe, scN, agN) {
 }
 
 const gc1 = new Float64Array(256), gc2 = new Float64Array(256);
-// Bir tarafın sonucu: cross[r] = r. turda bayıltma olasılığı; res[c] = bayıltmadan biriken c; cdf.
+// One side's result: cross[r] = probability of a knockout in round r; res[c] = probability of total c without a knockout; cdf.
 function sideGen(rule, bases, me, opp, relMe, oppHP, scForce) {
   const dS = me.S - opp.S;
   if (rule.spOnce && scForce === undefined && dS > 0) {
-    // dövüşün başında tek bir zar: hızlı tarafın bütün vuruşları birlikte 1,5 kat ya da hiçbiri
+    // one roll at the start of the battle: all hits of the faster side are x1.5 together, or none of them
     const p = Math.min(16, dS * rule.spOnce) / 16;
-    // spOnceBase: kritik yalnız vuruş tabanına uygulanır (taban × 1,5, zar eklenmeden önce); bir kez hesaplanır
+    // spOnceBase: the crit applies to the hit base only (base × 1.5, before the die is added); computed once
     const a = rule.spOnceBase ? sideGen(rule, Int32Array.from(bases, (x) => x + (x >> 1)), me, opp, relMe, oppHP, 0) : sideGen(rule, bases, me, opp, relMe, oppHP, 16);
     const b = sideGen(rule, bases, me, opp, relMe, oppHP, 0);
     const res = a.res.map((x, i) => p * x + (1 - p) * b.res[i]);
@@ -216,11 +216,11 @@ function combineGen(R, A, B, aFirst, aDef, hpA, hpB, frac) {
   let pr = 0;
   const lenA = A.res.length, lenB = B.res.length;
   if (!frac) {
-    // A kazanır: hpA − j > hpB − i  ⇔  j < i + hpA − hpB ; eşitlikte savunan
+    // A wins: hpA − j > hpB − i  ⇔  j < i + hpA − hpB ; a tie goes to the defender
     const k = hpA - hpB;
     for (let i = 0; i < lenA; i++) {
       const pi = A.res[i]; if (pi === 0) continue;
-      let lim = i + k; // j < lim kazanır, j == lim eşit
+      let lim = i + k; // j < lim wins, j == lim is a tie
       let pw;
       if (lim <= 0) pw = 0; else if (lim >= lenB) pw = B.cdf[lenB]; else pw = B.cdf[lim];
       if (aDef && lim >= 0 && lim < lenB) pw += B.res[lim];
@@ -249,25 +249,25 @@ function winPairGen(rule, pa, pb, bA, bB, rA, out) {
   const dS = pa.S - pb.S;
   if (dS > 0) { out[0] = combineGen(R, A, B, true, true, pa.hp, pb.hp, frac); out[1] = combineGen(R, A, B, true, false, pa.hp, pb.hp, frac); }
   else if (dS < 0) { out[0] = combineGen(R, A, B, false, true, pa.hp, pb.hp, frac); out[1] = combineGen(R, A, B, false, false, pa.hp, pb.hp, frac); }
-  else { out[0] = combineGen(R, A, B, true, true, pa.hp, pb.hp, frac); out[1] = combineGen(R, A, B, false, false, pa.hp, pb.hp, frac); } // eşit hızda savunan önce
+  else { out[0] = combineGen(R, A, B, true, true, pa.hp, pb.hp, frac); out[1] = combineGen(R, A, B, false, false, pa.hp, pb.hp, frac); } // equal speed: the defender first
   return out;
 }
 
-// Bir tarafın tur tur vuruş tabanları (zar hariç)
+// One side's hit bases, round by round (die excluded)
 export function roundBases(rule, me, opp, bonus, out) {
   const d = coreDmg(rule, me.P, opp.A) + bonus + me.hit;
   const dS = me.S - opp.S;
   for (let r = 0; r < rule.rounds; r++) {
     let b = d;
-    if (dS >= rule.atilimT && r === 0) b += rule.atilimX;
+    if (dS >= rule.surgeT && r === 0) b += rule.surgeX;
     if (dS >= rule.roundT) b += rule.roundX;
-    if (rule.speedLin && dS > 0) b += Math.min(rule.speedCap || 99, (dS * rule.speedLin) >> 2); // hızlı olana her vuruşta fark ile orantılı artı
+    if (rule.speedLin && dS > 0) b += Math.min(rule.speedCap || 99, (dS * rule.speedLin) >> 2); // the faster side gets a bonus proportional to the lead on every hit
     out[r] = b < 0 ? 0 : b;
   }
   return out;
 }
 
-// ---------- tam kazanma olasılığı ----------
+// ---------- exact win probability ----------
 const MAXR = 6, MAXS = 200;
 const bufA = { cross: new Float64Array(MAXR), res: new Float64Array(MAXS), cum: 0, rt: 0 };
 const bufB = { cross: new Float64Array(MAXR), res: new Float64Array(MAXS), cum: 0, rt: 0 };
@@ -283,9 +283,9 @@ function sideDP(bases, R, D, oppHP, buf) {
     for (let i = 0; i < nl; i++) nxt[i] = 0;
     for (let i = 0; i < len; i++) { const p = cur[i] * inv; if (p === 0) continue; for (let d = 0; d < D; d++) nxt[i + d] += p; }
     cum += bases[r];
-    // geçen (bayıltan) kütle
+    // mass that crosses the line (knocks out)
     let c = 0;
-    const thr = oppHP - cum; // s >= thr ise bayıltır
+    const thr = oppHP - cum; // knocks out if s >= thr
     for (let i = (thr < 0 ? 0 : thr); i < nl; i++) { c += nxt[i]; nxt[i] = 0; }
     buf.cross[r] = c;
     const t = cur; cur = nxt; nxt = t; len = nl;
@@ -295,17 +295,17 @@ function sideDP(bases, R, D, oppHP, buf) {
   buf.len = len; buf.cum = cum; buf.rt = rt;
 }
 
-// A'nın kazanma olasılığı. aFirst: A önce vurur mu. aDef: eşitlikte A mı kazanır (savunan).
+// A's win probability. aFirst: does A strike first. aDef: does A win a tie (A is the defender).
 function combine(R, aFirst, aDef, hpA, hpB, frac) {
   const cA = bufA.cross, cB = bufB.cross;
   let pA = 0, cumA = 0, cumB = 0;
   if (aFirst) {
-    // A r. turda bayıltır: B daha önceki turlarda bayıltmamış olmalı
+    // A knocks out in round r: B must not have knocked out in an earlier round
     for (let r = 0; r < R; r++) { pA += cA[r] * (1 - cumB); cumB += cB[r]; }
   } else {
     for (let r = 0; r < R; r++) { cumB += cB[r]; pA += cA[r] * (1 - cumB); }
   }
-  // kalanlar
+  // remainders
   const rA = bufA.res, rB = bufB.res;
   const baseRemA = hpA - bufB.cum, baseRemB = hpB - bufA.cum;
   let pr = 0;
@@ -324,7 +324,7 @@ function combine(R, aFirst, aDef, hpA, hpB, frac) {
   return pA + pr;
 }
 
-// A'nın kazanma olasılığı: [A savunan iken, B savunan iken]
+// A's win probability: [when A defends, when B defends]
 export function winPair(rule, pa, pb, bA, bB, out, rA = 1) {
   if (rule._procs === undefined) rule._procs = hasProcs(rule);
   if (rule._procs) return winPairGen(rule, pa, pb, bA, bB, rA, out);
@@ -337,13 +337,13 @@ export function winPair(rule, pa, pb, bA, bB, out, rA = 1) {
   const dS = pa.S - pb.S;
   if (dS > 0) { out[0] = combine(R, true, true, pa.hp, pb.hp, frac); out[1] = combine(R, true, false, pa.hp, pb.hp, frac); }
   else if (dS < 0) { out[0] = combine(R, false, true, pa.hp, pb.hp, frac); out[1] = combine(R, false, false, pa.hp, pb.hp, frac); }
-  else { out[0] = combine(R, true, true, pa.hp, pb.hp, frac); out[1] = combine(R, false, false, pa.hp, pb.hp, frac); } // eşit hızda savunan önce vurur (kart kuralı)
+  else { out[0] = combine(R, true, true, pa.hp, pb.hp, frac); out[1] = combine(R, false, false, pa.hp, pb.hp, frac); } // equal speed: the defender strikes first (card rule)
   return out;
 }
 
-// Rastgele bir dövüş (zar çekilerek), gözlem için ayrıntılı kayıtla.
-// tek vuruşu çek (olasılıklı adımlar dahil); ev: olay kaydı
-let lastFlag = 0; // 1 çok etkili, 2 element sıyırması, 4 kritik, 8 Zırh sıyırması
+// One random battle (dice drawn), with a detailed log for inspection.
+// draw a single hit (probabilistic steps included); ev: event log
+let lastFlag = 0; // 1 super effective, 2 element glance, 4 crit, 8 Armor glance
 function drawHit(rule, base, me, opp, relMe, rnd) {
   lastFlag = 0;
   const D = 1 << rule.dieBits;
@@ -361,20 +361,20 @@ export function fightSample(rule, pa, pb, bA, bB, aDef, rnd, rA = 1) {
   const ba = roundBases(rule, pa, pb, bA, new Int32Array(R));
   const bb = roundBases(rule, pb, pa, bB, new Int32Array(R));
   const dS = pa.S - pb.S;
-  const aFirst = dS > 0 ? true : dS < 0 ? false : aDef; // eşit hızda savunan önce vurur
+  const aFirst = dS > 0 ? true : dS < 0 ? false : aDef; // equal speed: the defender strikes first
   let hA = pa.hp, hB = pb.hp;
   const hitsA = [], hitsB = [], diceA = [], diceB = [], evA = [], evB = [];
-  let ko = 0; // 1: A bayılttı, 2: B bayılttı
-  let cbA = false, cbB = false; // geri dönüş kullanıldı mı
+  let ko = 0; // 1: A knocked B out, 2: B knocked A out
+  let cbA = false, cbB = false; // comeback already used
   const procs = rule._procs === undefined ? (rule._procs = hasProcs(rule)) : rule._procs;
-  // dövüş başına bir kez kritik (spOnce): hızlı tarafın bütün vuruşları birlikte
+  // one crit roll per battle (spOnce): all hits of the faster side together
   const onceA = rule.spOnce && dS > 0 && rnd() < Math.min(16, dS * rule.spOnce) / 16;
   const onceB = rule.spOnce && dS < 0 && rnd() < Math.min(16, -dS * rule.spOnce) / 16;
   for (let r = 0; r < R && !ko; r++) {
     let xA, xB, fA = 0, fB = 0;
     if (procs) { xA = drawHit(rule, ba[r], pa, pb, rA, rnd); fA = lastFlag; xB = drawHit(rule, bb[r], pb, pa, 2 - rA, rnd); fB = lastFlag; if (onceA) { xA += rule.spOnceBase ? ba[r] >> 1 : xA >> 1; fA |= 4; } if (onceB) { xB += rule.spOnceBase ? bb[r] >> 1 : xB >> 1; fB |= 4; } }
     else { const dA = Math.floor(rnd() * D), dB = Math.floor(rnd() * D); diceA.push(dA); diceB.push(dB); xA = ba[r] + dA; xB = bb[r] + dB; }
-    // geri dönüş: vuruş anında canı çeyreğin altındaki taraf, dövüşte bir kez
+    // comeback: the side whose HP is below a quarter when it strikes, once per battle
     const cbAhit = () => { if (rule.cbX && !cbA && hA * 4 < pa.hp) { xA += rule.cbX; cbA = true; } };
     const cbBhit = () => { if (rule.cbX && !cbB && hB * 4 < pb.hp) { xB += rule.cbX; cbB = true; } };
     if (aFirst) {
@@ -392,17 +392,17 @@ export function fightSample(rule, pa, pb, bA, bB, aDef, rnd, rA = 1) {
   return { aWin, aFirst, hitsA, hitsB, hA, hB, ko, basesA: ba, basesB: bb, evA, evB };
 }
 
-// ---------- alanlar ----------
-// Kurulum puanı: alan (ağırlıklı kurulum listesi) karşısında, iki tarafın huyu da bilinmezken,
-// iki rol (meydan okuyan / savunan) ortalaması.
+// ---------- fields ----------
+// Setup score: against a field (a weighted list of setups), with both natures unknown,
+// averaged over the two roles (challenger / defender).
 export function profilesAll(rule, setups, mod) {
   const pr = new Array(setups.length * 4);
   for (let i = 0; i < setups.length; i++) for (let a = 0; a < 4; a++) pr[i * 4 + a] = profile(setups[i], a, rule, mod);
   return pr;
 }
 
-// W[s][aff] tablosu: kurulum s, kendi yatkınlığı aff, rakip alan (field: [{idx, w}]) ve rakip yatkınlığı bilinmez.
-// rakip profilleri oppProf (alanın kurulum listesi üzerinden). pairs: bonus çiftleri.
+// W[s][aff] table: setup s with own affinity aff, against the opponent field (field: [{idx, w}]), opponent affinity unknown.
+// Opponent profiles oppProf (indexed by the field's setup list). pairs: bonus pairs.
 export function tableVsField(rule, myProf, nMy, oppProf, field, pairs) {
   const W = new Float64Array(nMy * 4);
   const out = [0, 0];
@@ -432,14 +432,14 @@ export function topK(scores, k) {
   return idx.slice(0, k);
 }
 
-// Kendini yineleyen güçlü alan
+// Self-iterating strong field
 export function strongField(rule, opts = {}) {
   const K = opts.K || 60, iters = opts.iters || 6, seed = opts.seed || 1, startN = opts.startN || 489;
   const prof = profilesAll(rule, SETUPS);
   const pairs = bonusPairs(rule);
   const r = rng(seed);
   let start = [...SETUPS.keys()];
-  if (startN < SETUPS.length) { // tohumlu alt örnek
+  if (startN < SETUPS.length) { // seeded subsample
     for (let i = start.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [start[i], start[j]] = [start[j], start[i]]; }
     start = start.slice(0, startN);
   }
@@ -453,7 +453,7 @@ export function strongField(rule, opts = {}) {
     hist.push({ it, best: top[0], bestScore: sc[top[0]], set: new Set(top) });
     field = top.map((idx) => ({ idx, w: 1 / K }));
   }
-  // salınım: son alanın önceki alanlarla örtüşmesi
+  // oscillation: overlap of the last field with the earlier ones
   const last = hist[hist.length - 1].set;
   const overlap = hist.map((h) => [...h.set].filter((x) => last.has(x)).length);
   return { field, W, sc, hist, overlap, prof, pairs };

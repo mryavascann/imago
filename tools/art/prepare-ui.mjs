@@ -2,7 +2,7 @@
 // Prepares the drawn UI parts (plates, fills, plaque, hearts, hit effects, stickers, and whatever is added later) for
 // the web app.
 //
-//   node prepare-ui.mjs --src "<raw folder>/cikti/ui" --out "<repo>/assets/ui" [--review "<scratch dir>"]
+//   node prepare-ui.mjs --src "<raw art folder>/ui" --out "<repo>/assets/ui" [--review "<scratch dir>"]
 //
 // Every individually cut transparent PNG in the source folder is copied under the same name (the highest version wins:
 // `<name>.png` < `<name>-v2.png` < ...; the output is always `<name>.png`). Raw sheets (`*-sheet*.png`) are skipped.
@@ -246,7 +246,7 @@ const GEOMETRY_KEYS = new Set(["slot", "slots", "slice", "insets", "caps", "anch
 
 const { values: args } = parseArgs({ options: { src: { type: "string" }, out: { type: "string" }, review: { type: "string" } } });
 if (!args.src || !args.out) {
-  console.error('usage: node prepare-ui.mjs --src "<raw>/cikti/ui" --out "<repo>/assets/ui" [--review "<dir>"]');
+  console.error('usage: node prepare-ui.mjs --src "<raw art folder>/ui" --out "<repo>/assets/ui" [--review "<dir>"]');
   process.exit(2);
 }
 const SRC = resolve(args.src);

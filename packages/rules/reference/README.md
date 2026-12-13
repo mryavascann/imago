@@ -1,12 +1,12 @@
 # Reference simulation (frozen rule)
 
 This folder is the reference implementation of Imago's battle rule: a dependency-free JavaScript simulation
-(Node 24). It is kept verbatim, byte for byte as it was when the rule was frozen, so that every balance
-measurement stays reproducible. Nothing in this folder is edited; the engine in `../src/` and the contract
-tests import from it.
+(Node 24). Its logic is kept exactly as it was when the rule was frozen, so that every balance measurement stays
+reproducible: the self-check and the worked examples below print the same numbers as on the day of the freeze. The
+engine in `../src/` and the contract tests import from it.
 
-The frozen rule object is always built as `toRule(JSON.parse(genes/rule-genes.json))` (see
-`genes.mjs`). `ruleV2()` in `core.mjs` is the default of an earlier rule and is not the frozen rule.
+The frozen rule object is always built as `toRule(JSON.parse(genes/rule-genes.json))` (see `genes.mjs`).
+`ruleV2()` in `core.mjs` is the default of an earlier rule and is not the frozen rule.
 
 ## Files
 
@@ -31,36 +31,28 @@ node reference/selfcheck.mjs
 node reference/example-battle.mjs reference/genes/rule-genes.json
 ```
 
-The self-check prints one line per rule shape and ends each with `TAMAM` (OK); it sets a non-zero exit code
-otherwise. `pnpm test:rules` at the repository root runs the self-check and the package tests.
+The self-check prints one line per rule shape and ends each with `OK`; it sets a non-zero exit code otherwise.
+`pnpm test:rules` at the repository root runs the self-check and the package tests.
 
-`tutorial-seeds.mjs` takes a career configuration file and writes its result to `gecis5/tohum.json` relative to the
-working directory; create that folder before running it. The package tests reproduce its seed numbers directly
-with `winPair` (`../test/setups-seeds.test.js`).
+`tutorial-seeds.mjs` takes a career configuration file (its `rule` field is the rule object) and writes its result
+to `pass5/tutorial-seeds.json` relative to the working directory; create that folder before running it. The package
+tests reproduce its seed numbers directly with `winPair` (`../test/setups-seeds.test.js`).
 
-## Glossary of Turkish identifiers
+## Names in the code
 
-| Turkish | English |
+| name | meaning |
 |---|---|
-| huy | nature (hidden element and affinity) |
-| çekirdek (`cekirdek`) | core |
-| genler | genes (rule parameters) |
-| sınama (`sinama`) | self-check |
-| örnek dövüş (`ornek-dovus`) | example battle |
-| tohum | seed (tutorial opponent) |
-| odak | focus |
-| evrim | evolution |
-| kural | rule |
-| `STAT`: Güç, Zırh, Hız, Can | Power, Armor, Speed, Vitality |
-| `ELEM`: Ateş, Ot, Toprak, Su | Fire, Grass, Earth, Water |
-| yatkınlık (`aff`) | affinity |
-| uyum | attunement ("Attuned!") |
-| atılım (`atilimT`, `atilimX`) | surge (first-round bonus of the faster side) |
-| kritik | critical hit |
-| kurulum | setup |
-| alan | field (population of opponents) |
-| parlak / olağan / yaralı (`shiny`, `ord`, `wound`) | Radiant / Plain / Scarred |
-| kalan dövüş (`cardRem`) | remaining battles (Radiant card value) |
-| meydan okuyan / savunan | challenger / defender |
-| kazanan | winner |
-| zar | die |
+| nature | the hidden element and affinity of a creature |
+| genes | the rule parameters (`genes/*.json`) |
+| `STAT`: Power, Armor, Speed, Vitality | the four stats; `P`, `A`, `S`, `H` in an effective profile |
+| `ELEM`: Fire, Grass, Earth, Water | the four elements |
+| `aff` | affinity (in `profile`: the attuned stat, or 4 when not attuned) |
+| `fB` | attunement bonus per focus [Power, Armor, Speed, Vitality] |
+| `surgeT`, `surgeX` | surge: the faster side's first-round bonus `surgeX` when it is `surgeT` or more Speed ahead |
+| `roundT`, `roundX` | the faster side's bonus `roundX` on every hit when it is `roundT` or more Speed ahead |
+| `shiny` / `ord` / `wound` | the evolution classes Radiant / Plain / Scarred |
+| `cardRem` | Radiant card value per remaining battle |
+| setup | the four stat points a player picks (sum 16, each at most 8) |
+| field | a weighted population of opponent setups |
+| A / B | challenger / defender |
+| `rA` | the challenger's element relation: 0 superior, 1 neutral, 2 weak |

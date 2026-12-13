@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prepares the entry screen's intro clip (the short film before "Enter the village") for the web app.
 //
-//   node prepare-intro.mjs --src "<raw folder>/cikti/intro" --out "<repo>/assets/intro"
+//   node prepare-intro.mjs --src "<raw art folder>/intro" --out "<repo>/assets/intro"
 //
 // Reads `<src>/intro.json` (per orientation: `file`, `poster`, `end`, `button`, `egg`, `title_zone`, sizes and
 // timings), copies the two clips as they are (H.264 with the clip's own sound, AAC), writes the first frame (`poster`) and the last
@@ -20,7 +20,7 @@ const QUALITY = 82;
 
 const { values: args } = parseArgs({ options: { src: { type: "string" }, out: { type: "string" } } });
 if (!args.src || !args.out) {
-  console.error('usage: node prepare-intro.mjs --src "<raw>/cikti/intro" --out "<repo>/assets/intro"');
+  console.error('usage: node prepare-intro.mjs --src "<raw art folder>/intro" --out "<repo>/assets/intro"');
   process.exit(2);
 }
 const SRC = resolve(args.src);

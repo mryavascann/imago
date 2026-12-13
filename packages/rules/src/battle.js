@@ -146,7 +146,7 @@ export function battle({ challenger, defender, arena, dice }) {
   const sB = B.effective.S;
   const challengerFirst = sA > sB;
   const diff = challengerFirst ? sA - sB : sB - sA;
-  const surge = diff >= RULE.atilimT;
+  const surge = diff >= RULE.surgeT;
   const quick = diff >= RULE.roundT;
   const critThreshold = diff * RULE.spNum; // crit when crit die < threshold (die <= 15, so min(16, .) is moot)
 
@@ -154,7 +154,7 @@ export function battle({ challenger, defender, arena, dice }) {
   const basesOf = (/** @type {number} */ f, /** @type {boolean} */ faster) =>
     Array.from({ length: ROUNDS }, (_, r) => {
       let b = f;
-      if (faster && surge && r === 0) b += RULE.atilimX;
+      if (faster && surge && r === 0) b += RULE.surgeX;
       if (faster && quick) b += RULE.roundX;
       return b < 0 ? 0 : u8(b);
     });

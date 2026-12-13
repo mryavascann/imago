@@ -151,7 +151,7 @@ export function referenceBattle(A: Side, B: Side, arena: number, dice: Dice): Ex
     attunedA: attuned(A),
     attunedB: attuned(B),
     aFirst: f.aFirst,
-    surge: Math.abs(dS) >= RULE.atilimT,
+    surge: Math.abs(dS) >= RULE.surgeT,
     strikeHits,
     strikes,
     crits,

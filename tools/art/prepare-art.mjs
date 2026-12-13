@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prepares the raw Imago drawings for the web app.
 //
-//   node prepare-art.mjs --src "<raw folder>/cikti" --out "<repo>/assets" [--contact "<scratch dir>"]
+//   node prepare-art.mjs --src "<raw art folder>" --out "<repo>/assets" [--contact "<scratch dir>"]
 //
 // Reads the valid source files (see SOURCES below and docs/art-pipeline.md), slices every sheet by its grid,
 // finds each frame's content by alpha, cleans the alpha, puts all frames of one creature on one common frame box
@@ -48,14 +48,14 @@ const ACTIONS = {
 const ELEMENTS = ["Fire", "Grass", "Earth", "Water"];
 const PATHS = ["attack", "endurance"];
 
-// ---- sources (from imago-cizim/OKU.md) -------------------------------------------------------------------------
+// ---- sources (from the raw art folder's readme) -----------------------------------------------------------------
 // attack: 8 frames, 4 columns x 2 rows. idleHit: 5 frames in one row (idle 1-3, hit 1-2). looks: Plain | Radiant | Scarred.
 // sizeClass: relative body size in the global scale rule (1 = every creature's idle body has the same visual mass).
 // facing: which way the creature looks in its sheets after MIRROR is applied (recorded in the manifest).
 //
 // File choice: for every creature and sheet kind the highest-versioned file present wins
-// (`<base>.png` < `<base>-v2.png` < `<base>-v3.png` ...). OVERRIDES pins a file when OKU.md says the newest one is
-// not valid; OBSOLETE removes files OKU.md marks as invalid from the candidates.
+// (`<base>.png` < `<base>-v2.png` < `<base>-v3.png` ...). OVERRIDES pins a file when the raw folder's readme says the
+// newest one is not valid; OBSOLETE removes files the readme marks as invalid from the candidates.
 
 const SHEETS = {
   attack: { base: "attack-sheet", cols: 4, rows: 2 },
@@ -86,10 +86,10 @@ const CREATURES = [
   { name: "shellwhale", displayName: "Shellwhale", element: 3, path: "endurance", facing: "right", sizeClass: 1, looks: true },
 ];
 
-/** Pinned choices `<creature>/<kind>` -> file name, for when OKU.md says the newest file is not the valid one. */
+/** Pinned choices `<creature>/<kind>` -> file name, for when the raw folder's readme says the newest file is not the valid one. */
 const OVERRIDES = {};
 
-/** Files OKU.md marks as invalid; never chosen even if they look like a sheet (relative to creatures/). */
+/** Files the raw folder's readme marks as invalid; never chosen even if they look like a sheet (relative to creatures/). */
 const OBSOLETE = new Set(["quartzram/idle-sheet.png", "quartzram/hit-sheet.png", "quartzram/radiant.png", "quartzram/scarred.png"]);
 
 /**

@@ -1,11 +1,11 @@
-// Arama genlerini kural nesnesine çevirir (arama, ayar ve doğrulama betikleri ortak kullanır).
+// Turns a genes object into a rule object (shared by the search, tuning and validation scripts).
 import { ruleV2 } from './core.mjs';
-export function toRule(g, name = 'aday') {
+export function toRule(g, name = 'candidate') {
   return {
     ...ruleV2(), name,
     rounds: g.rounds, dieBits: g.dieBits, hitBase: g.hitBase, hpBase: g.hpBase, hpMul: g.hpMul,
     elem: g.elemArr || [2 * g.elemA, g.elemA, 0], arena: g.arena,
-    atilimT: g.atilimT, atilimX: g.atilimX, roundT: g.roundT, roundX: g.roundX, spNum: g.spNum, endMode: g.endMode,
+    surgeT: g.surgeT, surgeX: g.surgeX, roundT: g.roundT, roundX: g.roundX, spNum: g.spNum, endMode: g.endMode,
     affQ: g.affQ, affF: g.affF, armorMode: g.armorMode,
     armorNum: g.armorSub[0], armorShift: g.armorSub[1], armorK: g.armorK, armorSh: g.armorSh,
     apNum: g.apNum, apSh: g.apSh, armorC: g.armorC, ecP: g.ecP, ecX: g.ecX, egP: g.egP, egX: g.egX,

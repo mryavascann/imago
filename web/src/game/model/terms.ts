@@ -31,7 +31,7 @@ const dieMax = DIE_SIDES - 1;
 export const TERMS: Record<TermKey, { title: string; text: string }> = {
   surge: {
     title: "Surge",
-    text: `When one creature is ${RULE.atilimT} or more Speed ahead, its first hit of the battle gets +${RULE.atilimX}.`,
+    text: `When one creature is ${RULE.surgeT} or more Speed ahead, its first hit of the battle gets +${RULE.surgeX}.`,
   },
   crit: {
     title: "Critical hit",

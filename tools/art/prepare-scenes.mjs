@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prepares the drawn scenes (opaque backdrops) for the web app.
 //
-//   node prepare-scenes.mjs --src "<raw folder>/cikti/scenes" --out "<repo>/assets/scenes"
+//   node prepare-scenes.mjs --src "<raw art folder>/scenes" --out "<repo>/assets/scenes"
 //
 // Every `<name>.png` is scaled to its target size (a 16:9 scene to 1920x1080, a 9:16 one to 1080x1920) and written as
 // `<name>.webp` (like the arenas). A `<name>.json` layout next to it (the village: per building x, base and width as
@@ -19,7 +19,7 @@ const PORTRAIT = { width: 1080, height: 1920 };
 
 const { values: args } = parseArgs({ options: { src: { type: "string" }, out: { type: "string" } } });
 if (!args.src || !args.out) {
-  console.error('usage: node prepare-scenes.mjs --src "<raw>/cikti/scenes" --out "<repo>/assets/scenes"');
+  console.error('usage: node prepare-scenes.mjs --src "<raw art folder>/scenes" --out "<repo>/assets/scenes"');
   process.exit(2);
 }
 const SRC = resolve(args.src);

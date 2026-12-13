@@ -32,7 +32,7 @@ function bucketLikelihood({ power, elementBonus, arenaBonus, faster, surge, roun
     const flat = coreDmg(RULE, power, aOpp) + elementBonus + arenaBonus;
     for (const [quick, pq] of quickOptions) {
       let b = flat;
-      if (faster && surge && round === 0) b += RULE.atilimX;
+      if (faster && surge && round === 0) b += RULE.surgeX;
       if (faster && quick) b += RULE.roundX;
       if (b < 0) b = 0;
       for (let die = 0; die < 4; die++) {

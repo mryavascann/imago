@@ -18,7 +18,7 @@
     "ok": true
   },
   "reserve": "200000000",
-  "target": "C:\\Users\\Buğra\\Desktop\\projeler\\imago\\deployments\\sepolia.json",
+  "target": "deployments/sepolia.json",
   "changed": [
     "seasonVault",
     "seasonDeployBlock",

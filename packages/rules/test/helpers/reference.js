@@ -1,4 +1,4 @@
-// Runs the frozen reference (`reference/core.mjs`, never edited) on one battle with explicit dice, using
+// Runs the frozen reference (`reference/core.mjs`, its logic never edited) on one battle with explicit dice, using
 // the same dice injection as `reference/example-battle.mjs`. The rule object is built here independently of src/.
 import { profile, fightSample, rel, rng } from '../../reference/core.mjs';
 import { toRule } from '../../reference/genes.mjs';

@@ -18,7 +18,7 @@
     "ok": true
   },
   "reserve": "20000000",
-  "target": "C:\\Users\\Buğra\\AppData\\Local\\Temp\\claude\\s\\864793538351\\scratchpad\\sepolia-publish-copy.json",
+  "target": "<temp>/sepolia-publish-copy.json",
   "changed": [
     "seasonVault",
     "seasonDeployBlock",

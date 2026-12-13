@@ -195,12 +195,12 @@
     "0": {
       "tx": "0x8deb608d5375a4d8f9fbb03a060fa5a2fb0231801efb6de89b5752f79d84badf",
       "gasUsed": 4543871,
-      "file": "C:\\Users\\Buğra\\Desktop\\projeler\\imago\\docs\\measurements\\season-close-sepolia-2026-12-10T21-27-17-582Z.json"
+      "file": "docs/measurements/season-close-sepolia-2026-12-10T21-27-17-582Z.json"
     },
     "1": {
       "tx": "0xcd1b5a74f3241cc975d91aafc24f683cfbf21baed91191c0fbe52cb321c9c7b7",
       "gasUsed": 149600,
-      "file": "C:\\Users\\Buğra\\Desktop\\projeler\\imago\\docs\\measurements\\season-close-sepolia-2026-12-10T21-51-44-044Z.json"
+      "file": "docs/measurements/season-close-sepolia-2026-12-10T21-51-44-044Z.json"
     }
   }
 }
