@@ -4,9 +4,9 @@
 
 **Imago is a browser game on Zama's FHEVM (Sepolia).** You hatch a creature whose element and affinity are drawn onchain and encrypted: nobody can read them, you included. Every battle is fought by the contract on those encrypted values; you only get signs. When you're sure, you call its evolution. When your first game ends, its sealed values open, its six rivals' too, and your browser recomputes all six battles from chain data: **6/6 verified**. No game server decides anything: every rule runs in the contract.
 
-![Network: Sepolia](https://img.shields.io/badge/network-Sepolia-5b4bd6) ![Zama FHEVM v0.14](https://img.shields.io/badge/Zama%20FHEVM-v0.14-ffd208) ![ERC-7984 prizes](https://img.shields.io/badge/prizes-ERC--7984-2f9e6e) ![Contracts verified](https://img.shields.io/badge/contracts-verified%20on%20Sourcify-2b7bb9) ![Tests: 1,180 passing](https://img.shields.io/badge/tests-1%2C187%20passing-2f9e6e)
+![Network: Sepolia](https://img.shields.io/badge/network-Sepolia-5b4bd6) ![Zama FHEVM v0.14](https://img.shields.io/badge/Zama%20FHEVM-v0.14-ffd208) ![ERC-7984 prizes](https://img.shields.io/badge/prizes-ERC--7984-2f9e6e) ![Contracts verified](https://img.shields.io/badge/contracts-verified%20on%20Sourcify-2b7bb9) ![Tests: 1,180 passing](https://img.shields.io/badge/tests-1%2C191%20passing-2f9e6e)
 
-**[Play](https://playimago.xyz)** · **[Demo video, 2 min](<video link>)** · **[Submission post](<post link>)** · **[Judges start here](#for-judges)**
+**[Play](https://playimago.xyz)** · **[Demo video, 2 min](https://youtu.be/6To6px8eSLE)** · **[Submission post](<post link>)** · **[Judges start here](#for-judges)**
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
@@ -27,7 +27,7 @@
 | Game contract | [`ImagoGame` 0xdF03…F7db](https://sepolia.etherscan.io/address/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db), verified on [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xdF034c5B893bc36Ee934648C7A9e4E879edAF7db) |
 | Ranked seasons | [`SeasonVaultV3` 0x8C4b…f1B3](https://sepolia.etherscan.io/address/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3), prizes in an ERC-7984 confidential token |
 | FHE in the contract | `FHE.randEuint8`, `FHE.fromExternal`, arithmetic and comparisons on ciphertexts, `FHE.allow` per owner, `FHE.makePubliclyDecryptable`, `FHE.checkSignatures` ([how each is used](#why-zama-and-where-the-game-uses-it)) |
-| Tests | 1,187 passing: rules 51 · contracts 259 · web 747 · api 130 |
+| Tests | 1,191 passing: rules 51 · contracts 259 · web 751 · api 130 |
 | License | [BSD-3-Clause-Clear](LICENSE) |
 
 ## How it plays
@@ -105,7 +105,7 @@ FHE work per battle: 10.0 M HCU (50% of the per-transaction limit), the heaviest
 | Confidentiality design | The nature is hidden from everyone, owner included, and every battle is computed on it; setups stay sealed until retirement; each side gets its own private view. Try "Decrypt my nature": the real `NOT_ENTITLED`. [Who sees what](#who-sees-what). |
 | Fairness | Nature and dice are drawn onchain with encrypted randomness; rival and arena are fixed one transaction earlier from block randomness and shown before you seal. At the end everything opens and your browser recomputes every battle against the result the contract settled. |
 | Functionality | Full careers on Sepolia, egg to retirement, every result written with a KMS proof; 20 careers replay to "6/6 verified" for anyone on [/watch](https://playimago.xyz/watch). Ranked seasons pay prizes in encrypted balances. |
-| Demo quality | 2-minute video, real person, the owner's own voice: `<video link>` |
+| Demo quality | [2-minute video](https://youtu.be/6To6px8eSLE), real person, the owner's own voice |
 | Code quality | The battle contract is tested against a reference simulation of the rule (same inputs, same result); access tests check who-sees-what stage by stage; HCU per transaction is measured in tests. |
 
 **Check it in two minutes:** open [a verified first game on /watch](https://playimago.xyz/watch?creature=149) (no wallet) and see six battles recomputed to "6/6 verified" → open [playimago.xyz](https://playimago.xyz), press "Start your first game", hatch, seal battle 1 → press "Decrypt my nature" and get `NOT_ENTITLED`.
@@ -117,7 +117,7 @@ FHE work per battle: 10.0 M HCU (50% of the per-transaction limit), the heaviest
 Daily seasons, paid in **cUSDT**, an ERC-7984 confidential token on Sepolia (free from the in-game faucet).
 
 - **One ticket per wallet per season, 3 test cUSDT, one transaction:** `confidentialTransferAndCall` into the vault, whose hook records the ticket; the site sends the payment proof for you.
-- **A ticket counts your next five careers.** 85% of every ticket goes to the season pool, plus up to 20 cUSDT a season from a reserve held in the contract.
+- **A ticket counts the first five eggs you hatch after buying it**, in hatch order (the first game does not count). 85% of every ticket goes to the season pool, plus up to 20 cUSDT a season from a reserve held in the contract.
 - **The top half of the ranked tickets get the ticket price back first;** the rest of the pool is shared, weighted towards the top. Prizes land in ERC-7984 balances that only the holder can read; the ranking and each prize are public, so anyone can audit the payout.
 - **Anyone can close a season:** the contract reads the scores from the game contract and checks the ranking itself.
 - **Season 0** (48 h, on [`SeasonVaultV2`](https://sepolia.etherscan.io/address/0xd230a1CD522081Ab0Fa542CaEfdff1C17C46f027)) is closed and paid: 11 tickets, a pool of 148.05 test cUSDT, prizes paid to the top three. On chain: [count](https://sepolia.etherscan.io/tx/0x4e602724824a1227b826c8ea24e4e093456df10540762d50ab9eef588a324056) · [ranking checked and fixed](https://sepolia.etherscan.io/tx/0x36e7f4f1a3950403218bb9c70f0331332665245ec3185725df5cac151f54e857) · [prizes paid](https://sepolia.etherscan.io/tx/0x9c380bfb0fe9e1e1eff03b5e84c4ec54b77a72abc1f69961f03b0c5b1973325f) ([record](docs/measurements/season2-close-s0-sepolia-2026-12-13T13-27-35-266Z.json)). Season 1 runs on [`SeasonVaultV3`](https://sepolia.etherscan.io/address/0x8C4baF814f5008138dffD3a0222125b7cD19f1B3) from 13 Dec 2026, 14:00 UTC, with a new season every 24 h.
@@ -180,7 +180,7 @@ pnpm --filter @imago/web dev
 
 The dev server opens at http://localhost:5173 and plays against the contracts named in `deployments/sepolia.json`. On Windows PowerShell use `pnpm.cmd`. Contract tests alone: `cd contracts && npx hardhat test`. Deployment: [docs/deploy.md](docs/deploy.md).
 
-Tests: rules 51 · contracts 259 (FHEVM mock: the battle rule against the reference simulation, the private views, career rules, the first game, matchmaking, settlement and proofs, access stage by stage, full "6/6 verified" careers, Ranked seasons, HCU per function) · web 747 · api 130.
+Tests: rules 51 · contracts 259 (FHEVM mock: the battle rule against the reference simulation, the private views, career rules, the first game, matchmaking, settlement and proofs, access stage by stage, full "6/6 verified" careers, Ranked seasons, HCU per function) · web 751 · api 130.
 
 ## Art and sound
 
